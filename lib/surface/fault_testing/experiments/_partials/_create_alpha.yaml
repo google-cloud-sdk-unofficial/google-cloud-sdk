@@ -80,7 +80,6 @@
       api_field: experiment.tags
       required: false
       repeated: true
-      hidden: true
       help_text: |-
         Tag keys/values directly bound to this resource.
         For example:

@@ -944,6 +944,33 @@ class CloudcommerceconsumerprocurementV1alpha1(base_api.BaseApiClient):
         supports_download=False,
     )
 
+    def GetProperties(self, request, global_params=None):
+      r"""Gets requested properties (such as downloadable AI plugin archives) for an Entitlement.
+
+      Args:
+        request: (CloudcommerceconsumerprocurementProjectsEntitlementsGetPropertiesRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (GoogleCloudCommerceConsumerProcurementV1alpha1GetEntitlementPropertiesResponse) The response message.
+      """
+      config = self.GetMethodConfig('GetProperties')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    GetProperties.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1alpha1/projects/{projectsId}/entitlements/{entitlementsId}:getProperties',
+        http_method='GET',
+        method_id='cloudcommerceconsumerprocurement.projects.entitlements.getProperties',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=['properties'],
+        relative_path='v1alpha1/{+name}:getProperties',
+        request_field='',
+        request_type_name='CloudcommerceconsumerprocurementProjectsEntitlementsGetPropertiesRequest',
+        response_type_name='GoogleCloudCommerceConsumerProcurementV1alpha1GetEntitlementPropertiesResponse',
+        supports_download=False,
+    )
+
     def List(self, request, global_params=None):
       r"""Lists Entitlement resources that the user has access to, within the scope of the parent resource. This includes all Entitlements that are either parented by a billing account associated with the parent (project) and or the project is a consumer of an Order.
 

@@ -32,11 +32,29 @@ class AttributePath(_messages.Message):
 class Collector(_messages.Message):
   r"""Message describing a Collector agent instance.
 
+  Messages:
+    HostResourceLabelsValue: Output only. The Cloud Monitoring monitored
+      resource labels identifying the host running this collector (for
+      example, `instance_id` and `zone` for `gce_instance`, or `cluster_name`,
+      `namespace_name`, and `pod_name` for `k8s_container`).
+
   Fields:
     fleetId: Optional. The fleet_id the collector is reporting. For example:
       `my-fleet` Note: There is no guarantee that this fleet exists as a
       resource.
-    name: Output only. The name of the Collector. For example: `projects/my-
+    health: Output only. Point-in-time summary of the collector's self-
+      observability health metrics. Populated by GetCollector only; never
+      populated by ListCollectors.
+    hostResourceLabels: Output only. The Cloud Monitoring monitored resource
+      labels identifying the host running this collector (for example,
+      `instance_id` and `zone` for `gce_instance`, or `cluster_name`,
+      `namespace_name`, and `pod_name` for `k8s_container`).
+    hostResourceType: Output only. The Cloud Monitoring monitored resource
+      type of the host running this collector. For example, `gce_instance`,
+      `k8s_container`, or `generic_task`.
+    lastReportTime: Output only. Time of the most recent self-observability
+      data point received from this collector.
+    name: Identifier. The name of the Collector. For example: `projects/my-
       project/locations/us-east1/collectors/${collector}`
     policySetId: Optional. The PolicySet id the collector is reporting. For
       example: `my-policy-set` Note: There is no guarantee that this policy
@@ -46,27 +64,123 @@ class Collector(_messages.Message):
       policy set revision actually exists
   """
 
+  @encoding.MapUnrecognizedFields('additionalProperties')
+  class HostResourceLabelsValue(_messages.Message):
+    r"""Output only. The Cloud Monitoring monitored resource labels
+    identifying the host running this collector (for example, `instance_id`
+    and `zone` for `gce_instance`, or `cluster_name`, `namespace_name`, and
+    `pod_name` for `k8s_container`).
+
+    Messages:
+      AdditionalProperty: An additional property for a HostResourceLabelsValue
+        object.
+
+    Fields:
+      additionalProperties: Additional properties of type
+        HostResourceLabelsValue
+    """
+
+    class AdditionalProperty(_messages.Message):
+      r"""An additional property for a HostResourceLabelsValue object.
+
+      Fields:
+        key: Name of the additional property.
+        value: A string attribute.
+      """
+
+      key = _messages.StringField(1)
+      value = _messages.StringField(2)
+
+    additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
+
   fleetId = _messages.StringField(1)
-  name = _messages.StringField(2)
-  policySetId = _messages.StringField(3)
-  policySetRevision = _messages.StringField(4)
+  health = _messages.MessageField('CollectorHealth', 2)
+  hostResourceLabels = _messages.MessageField('HostResourceLabelsValue', 3)
+  hostResourceType = _messages.StringField(4)
+  lastReportTime = _messages.StringField(5)
+  name = _messages.StringField(6)
+  policySetId = _messages.StringField(7)
+  policySetRevision = _messages.StringField(8)
+
+
+class CollectorHealth(_messages.Message):
+  r"""Point-in-time summary of a Collector's self-observability metrics. Each
+  value is a single point (the latest value, or an aggregate over
+  `aggregation_window`), not a time series. For historical data, query Cloud
+  Monitoring directly. Fields may be unset if the collector does not report
+  the underlying metric.
+
+  Enums:
+    StateValueValuesEnum: Output only. The reporting state of the collector.
+
+  Fields:
+    aggregationWindow: Output only. The fixed backend-determined window over
+      which rate and average values in this message are computed. For example,
+      `300s`.
+    logStats: Output only. Log throughput statistics, averaged over
+      `aggregation_window`.
+    metricStats: Output only. Metric throughput statistics, averaged over
+      `aggregation_window`.
+    processUptime: Output only. Elapsed time since the current collector
+      process started, as of its most recent report. Resets to `0` when the
+      collector process restarts or the host reboots, and is not bounded by
+      `aggregation_window`. Only populated when `state` is `REPORTING` (unset
+      when `NO_LONGER_REPORTING`).
+    state: Output only. The reporting state of the collector.
+    traceStats: Output only. Trace throughput statistics, averaged over
+      `aggregation_window`.
+    version: Output only. The collector distribution and binary version, as
+      reported by the collector. For example, `otelcol-google/0.160.0` or
+      `0.160.0`.
+  """
+
+  class StateValueValuesEnum(_messages.Enum):
+    r"""Output only. The reporting state of the collector.
+
+    Values:
+      STATE_UNSPECIFIED: Reporting state is unknown or could not be
+        determined.
+      REPORTING: The collector has reported self-observability data within the
+        recent reporting window (for example, the past 5 minutes).
+      NO_LONGER_REPORTING: The collector previously reported self-
+        observability data within the metric retention window (for example,
+        the past 24 hours), but has not reported within the recent reporting
+        window (for example, the past 5 minutes). This includes collectors
+        that stopped, lost connectivity, or were intentionally shut down or
+        deleted.
+    """
+    STATE_UNSPECIFIED = 0
+    REPORTING = 1
+    NO_LONGER_REPORTING = 2
+
+  aggregationWindow = _messages.StringField(1)
+  logStats = _messages.MessageField('SignalStats', 2)
+  metricStats = _messages.MessageField('SignalStats', 3)
+  processUptime = _messages.StringField(4)
+  state = _messages.EnumField('StateValueValuesEnum', 5)
+  traceStats = _messages.MessageField('SignalStats', 6)
+  version = _messages.StringField(7)
 
 
 class ComponentPolicy(_messages.Message):
   r"""Describes a policy that is applied as part of a staged sequence.
-  LogTransformPolicy instances execute in stage order (`renaming` ->
-  `addition` -> `removal` -> `redaction`), breaking ties within a stage by
-  their definition order in `PolicySet.component_policies`.
+  Transform policies execute in stage order (`renaming` -> `addition` ->
+  `removal` -> `redaction` for `LogTransformPolicy`; `renaming` -> `addition`
+  for `MetricTransformPolicy`), breaking ties within a stage by their
+  definition order in `PolicySet.component_policies`.
 
   Fields:
     logTransformPolicy: A Log transformation policy.
+    metricTransformPolicy: A Metric transformation policy.
   """
 
   logTransformPolicy = _messages.MessageField('LogTransformPolicy', 1)
+  metricTransformPolicy = _messages.MessageField('MetricTransformPolicy', 2)
 
 
 class FileLogSourcePolicy(_messages.Message):
-  r"""Enables file tailing (`filelog` receiver) within allowed OS log roots.
+  r"""Enables file tailing (`filelog` receiver) for the specified file path
+  globs.
 
   Fields:
     includedPaths: Required. File path glob patterns to tail. At least one
@@ -83,7 +197,7 @@ class Fleet(_messages.Message):
     createTime: Output only. The time the fleet was created.
     description: Optional. A human-readable description of this Fleet.
     name: Identifier. The name of the fleet. For example: `projects/my-
-      project/locations/us-east1/fleets/my-fleet
+      project/locations/us-east1/fleets/my-fleet`.
     updateTime: Output only. The time the fleet was last updated.
   """
 
@@ -148,10 +262,16 @@ class ListFleetsResponse(_messages.Message):
     fleets: The list of fleets
     nextPageToken: A token identifying a page of results the server should
       return.
+    unreachable: Unordered list. Unreachable resources, as service-relative
+      resource names. Currently these are locations that could not be reached,
+      in the form `projects/{project}/locations/{location}`; resources in
+      those locations are missing from the response. The types of resources
+      returned here may expand in the future.
   """
 
   fleets = _messages.MessageField('Fleet', 1, repeated=True)
   nextPageToken = _messages.StringField(2)
+  unreachable = _messages.StringField(3, repeated=True)
 
 
 class ListLocationsResponse(_messages.Message):
@@ -192,10 +312,16 @@ class ListPipelinesResponse(_messages.Message):
     nextPageToken: A token identifying a page of results the server should
       return.
     pipelines: The list of Pipeline
+    unreachable: Unordered list. Unreachable resources, as service-relative
+      resource names. Currently these are locations that could not be reached,
+      in the form `projects/{project}/locations/{location}`; resources in
+      those locations are missing from the response. The types of resources
+      returned here may expand in the future.
   """
 
   nextPageToken = _messages.StringField(1)
   pipelines = _messages.MessageField('Pipeline', 2, repeated=True)
+  unreachable = _messages.StringField(3, repeated=True)
 
 
 class ListPolicySetRevisionsResponse(_messages.Message):
@@ -205,10 +331,16 @@ class ListPolicySetRevisionsResponse(_messages.Message):
     nextPageToken: A token identifying a page of results the server should
       return.
     policySetRevisions: The list of PolicySetRevisions
+    unreachable: Unordered list. Unreachable resources, as service-relative
+      resource names. Currently these are locations that could not be reached,
+      in the form `projects/{project}/locations/{location}`; resources in
+      those locations are missing from the response. The types of resources
+      returned here may expand in the future.
   """
 
   nextPageToken = _messages.StringField(1)
   policySetRevisions = _messages.MessageField('PolicySetRevision', 2, repeated=True)
+  unreachable = _messages.StringField(3, repeated=True)
 
 
 class ListPolicySetsResponse(_messages.Message):
@@ -218,10 +350,16 @@ class ListPolicySetsResponse(_messages.Message):
     nextPageToken: A token identifying a page of results the server should
       return.
     policySets: The list of policy_sets
+    unreachable: Unordered list. Unreachable resources, as service-relative
+      resource names. Currently these are locations that could not be reached,
+      in the form `projects/{project}/locations/{location}`; resources in
+      those locations are missing from the response. The types of resources
+      returned here may expand in the future.
   """
 
   nextPageToken = _messages.StringField(1)
   policySets = _messages.MessageField('PolicySet', 2, repeated=True)
+  unreachable = _messages.StringField(3, repeated=True)
 
 
 class ListRolloutsResponse(_messages.Message):
@@ -231,10 +369,16 @@ class ListRolloutsResponse(_messages.Message):
     nextPageToken: A token identifying a page of results the server should
       return.
     rollouts: The list of Rollouts.
+    unreachable: Unordered list. Unreachable resources, as service-relative
+      resource names. Currently these are locations that could not be reached,
+      in the form `projects/{project}/locations/{location}`; resources in
+      those locations are missing from the response. The types of resources
+      returned here may expand in the future.
   """
 
   nextPageToken = _messages.StringField(1)
   rollouts = _messages.MessageField('Rollout', 2, repeated=True)
+  unreachable = _messages.StringField(3, repeated=True)
 
 
 class ListRoutesResponse(_messages.Message):
@@ -244,10 +388,16 @@ class ListRoutesResponse(_messages.Message):
     nextPageToken: A token identifying a page of results the server should
       return.
     routes: The list of Routes
+    unreachable: Unordered list. Unreachable resources, as service-relative
+      resource names. Currently these are locations that could not be reached,
+      in the form `projects/{project}/locations/{location}`; resources in
+      those locations are missing from the response. The types of resources
+      returned here may expand in the future.
   """
 
   nextPageToken = _messages.StringField(1)
   routes = _messages.MessageField('Route', 2, repeated=True)
+  unreachable = _messages.StringField(3, repeated=True)
 
 
 class Location(_messages.Message):
@@ -330,7 +480,7 @@ class Location(_messages.Message):
   name = _messages.StringField(5)
 
 
-class LogAddAction(_messages.Message):
+class LogAddition(_messages.Message):
   r"""Inserts or overwrites one field or attribute on a log record. When
   `target` is `record_field`, valid targets are: - `LOG_RECORD_FIELD_BODY`:
   accepts any scalar `Value`; treats an unset body and `""` as absent when
@@ -344,15 +494,15 @@ class LogAddAction(_messages.Message):
 
   Fields:
     target: Required. Target field or attribute to set.
-    upsertEnabled: Optional. If true, overwrites `target` if it already
-      exists. If false (default), preserves the existing value when `target`
+    upsertEnabled: Optional. If `true`, overwrites `target` if it already
+      exists. If `false` (default), preserves the existing value when `target`
       is already present. Missing intermediate map segments in a multi-element
       `AttributePath` (`log_attribute_path` or `body_field_path`) are created
       automatically. When an intermediate path segment already exists as a
       non-map value (scalar or array), `upsert_enabled: false` fails open
       (preserving the existing value) while `upsert_enabled: true` replaces
       the intermediate non-map value with a map.
-    value: Required. The value to assign to `target`.
+    value: The static scalar value to assign to `target`.
   """
 
   target = _messages.MessageField('LogTargetSelector', 1)
@@ -395,7 +545,7 @@ class LogFieldSelector(_messages.Message):
   Fields:
     bodyFieldPath: Path traversing nested fields inside a structured
       (`kvlist_value` / map) `LogRecord.body` (e.g. `["event_id"]` or
-      `["event_data", "TargetUserName"]`). Evaluates to false (non-matching)
+      `["event_data", "TargetUserName"]`). Evaluates to `false` (non-matching)
       if `LogRecord.body` is not a structured map or if the path does not
       exist.
     logAttributePath: Attribute in the LogRecord's `attributes` map, specified
@@ -476,16 +626,16 @@ class LogFilterPolicy(_messages.Message):
 
   Enums:
     ActionValueValuesEnum: Required. Action to take when all matchers evaluate
-      to true.
+      to `true`.
 
   Fields:
-    action: Required. Action to take when all matchers evaluate to true.
+    action: Required. Action to take when all matchers evaluate to `true`.
     matchers: Required. Conditions that must all match (logical AND) for the
       action to apply. At least one matcher is required.
   """
 
   class ActionValueValuesEnum(_messages.Enum):
-    r"""Required. Action to take when all matchers evaluate to true.
+    r"""Required. Action to take when all matchers evaluate to `true`.
 
     Values:
       ACTION_UNSPECIFIED: Unspecified action.
@@ -507,50 +657,23 @@ class LogMatcher(_messages.Message):
   attribute.
 
   Fields:
-    containment: Matches if the target contains the specified value: - For
-      array/list attributes: matches if any element equals the value. - For
-      string fields or attributes: matches if the string contains
-      `string_value` as a substring. - For bytes fields or attributes: matches
-      if the byte sequence contains `bytes_value` as a subsequence.
-    equality: Matches if the target equals the specified scalar value of the
-      same type.
-    exclusiveMaximum: Matches if the numeric target (`int64` or `double`) is
-      strictly less than the exclusive maximum.
-    exclusiveMinimum: Matches if the numeric target (`int64` or `double`) is
-      strictly greater than the exclusive minimum.
-    existence: Matches if the target field or attribute exists. For attributes
-      and structured log body fields (`body_field_path`), this evaluates to
-      true if the attribute key or nested body path is present. For first-
-      class fields (`record_field`, `scope_field`), this evaluates to true
-      when the field is set to a non-default (non-empty / non-zero) value.
-    glob: Matches if the target string value matches the glob pattern.
-      Supports `*` (matches zero or more characters) and `?` (matches any
-      single character), for example `"http.*"` or `"err_?_code"`. Matching is
-      case-sensitive and anchored to the full string value. Applies strictly
-      to string fields and string attribute values; evaluates to `false` for
-      non-string targets.
-    inclusiveMaximum: Matches if the numeric target (`int64` or `double`) is
-      less than or equal to the inclusive maximum.
-    inclusiveMinimum: Matches if the numeric target (`int64` or `double`) is
-      greater than or equal to the inclusive minimum.
-    negated: Optional. If true, inverts the result of the predicate
-      evaluation.
+    negated: Optional. Inverts the evaluation result of the specified
+      predicate.
+    predicate: Required. Predicate evaluated against the selected target. If
+      the selected target field or attribute does not exist, or if its runtime
+      value type is incompatible with the chosen predicate (for example,
+      evaluating `glob` against a non-string value, or a numeric comparison
+      against a string or boolean value), the predicate evaluates to `false`
+      (prior to applying `negated`).
     target: Required. Target field or attribute to evaluate.
   """
 
-  containment = _messages.MessageField('Value', 1)
-  equality = _messages.MessageField('Value', 2)
-  exclusiveMaximum = _messages.MessageField('NumericValue', 3)
-  exclusiveMinimum = _messages.MessageField('NumericValue', 4)
-  existence = _messages.MessageField('GoogleProtobufEmpty', 5)
-  glob = _messages.StringField(6)
-  inclusiveMaximum = _messages.MessageField('NumericValue', 7)
-  inclusiveMinimum = _messages.MessageField('NumericValue', 8)
-  negated = _messages.BooleanField(9)
-  target = _messages.MessageField('LogFieldSelector', 10)
+  negated = _messages.BooleanField(1)
+  predicate = _messages.MessageField('Predicate', 2)
+  target = _messages.MessageField('LogFieldSelector', 3)
 
 
-class LogRedactAction(_messages.Message):
+class LogRedaction(_messages.Message):
   r"""Masks sensitive substrings within a target string. When `target` is
   `record_field`, valid targets are string-valued fields
   (`LOG_RECORD_FIELD_BODY` when string-valued, and
@@ -559,11 +682,11 @@ class LogRedactAction(_messages.Message):
   mutation targets.
 
   Fields:
-    regex: Optional. Optional RE2 regular expression matching substrings
-      within the target string to redact. If empty, the entire target value is
-      replaced with `replacement`.
-    replacement: Optional. Replacement string (e.g. `"[REDACTED]"`). Supports
-      RE2 capture group references (`$1`, `${name}`) when `regex` is set. If
+    regex: Optional RE2 regular expression matching substrings within the
+      target string to redact. If empty, the entire target value is replaced
+      with `replacement`.
+    replacement: Replacement string (e.g. `"[REDACTED]"`). Supports RE2
+      capture group references (`$1`, `${name}`) when `regex` is set. If
       empty, matched substrings (or the entire target value when `regex` is
       empty) are replaced with `""`.
     target: Required. Target string field, attribute, or body field to redact.
@@ -574,7 +697,7 @@ class LogRedactAction(_messages.Message):
   target = _messages.MessageField('LogTargetSelector', 3)
 
 
-class LogRemoveAction(_messages.Message):
+class LogRemoval(_messages.Message):
   r"""Deletes an attribute or structured body field from a log record.
 
   Fields:
@@ -584,15 +707,15 @@ class LogRemoveAction(_messages.Message):
   target = _messages.MessageField('LogAttributeSelector', 1)
 
 
-class LogRenameAction(_messages.Message):
+class LogRenaming(_messages.Message):
   r"""Moves an existing attribute or structured body field to a new
   destination.
 
   Fields:
     source: Required. Existing source attribute or body field to rename.
     target: Required. Destination attribute or body field.
-    upsertEnabled: Optional. If true, overwrites `target` if it already
-      exists. If false (default), the rename is skipped if `target` already
+    upsertEnabled: Optional. If `true`, overwrites `target` if it already
+      exists. If `false` (default), the rename is skipped if `target` already
       exists. Missing intermediate map segments in a multi-element
       `AttributePath` (`log_attribute_path` or `body_field_path`) are created
       automatically. When an intermediate path segment already exists as a
@@ -615,12 +738,12 @@ class LogTargetSelector(_messages.Message):
       field (e.g. `LOG_RECORD_FIELD_BODY`, `LOG_RECORD_FIELD_SEVERITY_TEXT`).
       `LOG_RECORD_FIELD_TRACE_ID` and `LOG_RECORD_FIELD_SPAN_ID` are valid
       only for read-only matching in `LogFieldSelector` and are not valid
-      mutation targets in `LogTargetSelector`. - For `LogAddAction`, valid
+      mutation targets in `LogTargetSelector`. - For `LogAddition`, valid
       `record_field` targets are `LOG_RECORD_FIELD_BODY` (any scalar `Value`;
       treats an unset body and `""` as absent when `upsert_enabled: false`),
       `LOG_RECORD_FIELD_SEVERITY_TEXT` (`string_value`), and
       `LOG_RECORD_FIELD_SEVERITY_NUMBER` (`int_value` in `[1, 24]`). - For
-      `LogRedactAction`, valid `record_field` targets are string-valued fields
+      `LogRedaction`, valid `record_field` targets are string-valued fields
       (`LOG_RECORD_FIELD_BODY` when string-valued, and
       `LOG_RECORD_FIELD_SEVERITY_TEXT`). `LOG_RECORD_FIELD_SEVERITY_NUMBER`
       and `LOG_RECORD_FIELD_SEVERITY_TEXT` are independent OTLP fields
@@ -629,11 +752,11 @@ class LogTargetSelector(_messages.Message):
   Fields:
     bodyFieldPath: Path traversing nested fields inside a structured
       (`kvlist_value` / map) `LogRecord.body` (e.g. `["event_id"]` or
-      `["event_data", "TargetUserName"]`). For `LogAddAction`, if
+      `["event_data", "TargetUserName"]`). For `LogAddition`, if
       `LogRecord.body` is unset or an empty string (`""`), it is initialized
       to an empty structured map before setting the path; if `LogRecord.body`
-      holds a non-empty scalar, array, or bytes value, the action fails open
-      (no-op) regardless of `upsert_enabled`.
+      holds a non-empty scalar, array, or bytes value, the operation fails
+      open (no-op) regardless of `upsert_enabled`.
     logAttributePath: Attribute in the LogRecord's `attributes` map, specified
       by key or nested path (e.g. `["http.route"]` or `["http", "request",
       "method"]`). This only targets `LogRecord.attributes`; first-class
@@ -643,12 +766,12 @@ class LogTargetSelector(_messages.Message):
       `LOG_RECORD_FIELD_BODY`, `LOG_RECORD_FIELD_SEVERITY_TEXT`).
       `LOG_RECORD_FIELD_TRACE_ID` and `LOG_RECORD_FIELD_SPAN_ID` are valid
       only for read-only matching in `LogFieldSelector` and are not valid
-      mutation targets in `LogTargetSelector`. - For `LogAddAction`, valid
+      mutation targets in `LogTargetSelector`. - For `LogAddition`, valid
       `record_field` targets are `LOG_RECORD_FIELD_BODY` (any scalar `Value`;
       treats an unset body and `""` as absent when `upsert_enabled: false`),
       `LOG_RECORD_FIELD_SEVERITY_TEXT` (`string_value`), and
       `LOG_RECORD_FIELD_SEVERITY_NUMBER` (`int_value` in `[1, 24]`). - For
-      `LogRedactAction`, valid `record_field` targets are string-valued fields
+      `LogRedaction`, valid `record_field` targets are string-valued fields
       (`LOG_RECORD_FIELD_BODY` when string-valued, and
       `LOG_RECORD_FIELD_SEVERITY_TEXT`). `LOG_RECORD_FIELD_SEVERITY_NUMBER`
       and `LOG_RECORD_FIELD_SEVERITY_TEXT` are independent OTLP fields
@@ -660,12 +783,12 @@ class LogTargetSelector(_messages.Message):
     `LOG_RECORD_FIELD_BODY`, `LOG_RECORD_FIELD_SEVERITY_TEXT`).
     `LOG_RECORD_FIELD_TRACE_ID` and `LOG_RECORD_FIELD_SPAN_ID` are valid only
     for read-only matching in `LogFieldSelector` and are not valid mutation
-    targets in `LogTargetSelector`. - For `LogAddAction`, valid `record_field`
+    targets in `LogTargetSelector`. - For `LogAddition`, valid `record_field`
     targets are `LOG_RECORD_FIELD_BODY` (any scalar `Value`; treats an unset
     body and `""` as absent when `upsert_enabled: false`),
     `LOG_RECORD_FIELD_SEVERITY_TEXT` (`string_value`), and
     `LOG_RECORD_FIELD_SEVERITY_NUMBER` (`int_value` in `[1, 24]`). - For
-    `LogRedactAction`, valid `record_field` targets are string-valued fields
+    `LogRedaction`, valid `record_field` targets are string-valued fields
     (`LOG_RECORD_FIELD_BODY` when string-valued, and
     `LOG_RECORD_FIELD_SEVERITY_TEXT`). `LOG_RECORD_FIELD_SEVERITY_NUMBER` and
     `LOG_RECORD_FIELD_SEVERITY_TEXT` are independent OTLP fields (mutating one
@@ -704,34 +827,76 @@ class LogTransformPolicy(_messages.Message):
   `ACTION_KEEP` rule matched an attribute that was subsequently overwritten,
   renamed, removed, or redacted during the transform stage such that
   `ACTION_KEEP` no longer matches in Pass 2 (while an `ACTION_DROP` rule still
-  matches), the record is dropped in Pass 2. - Operation Stage Order: Active
-  `LogTransformPolicy` instances execute in the order of their operation type:
-  `renaming` -> `addition` -> `removal` -> `redaction`. - Tie-Breaking: Within
-  the same operation stage, policies execute in their definition order in
-  `PolicySet.component_policies`. - Matching: All conditions in `matchers` are
-  ANDed together. If `matchers` is empty, the action applies to all log
-  records. - Fail-Open: If `action` is unset, or if an action cannot be
-  applied to a record (e.g., `renaming` when `source` does not exist, or
-  `addition`/`renaming` with `upsert_enabled: false` when `target` already
-  exists), the record passes through unmodified.
+  matches), the record is dropped in Pass 2. - Pre-Transform Matcher
+  Evaluation: Each active `LogTransformPolicy` evaluates its `matchers` once
+  against the log record surviving Pass 1 (before Stage 1 `renaming` runs).
+  All conditions in `matchers` are ANDed together; if `matchers` is empty, the
+  policy matches all log records. Every matching policy contributes its
+  configured `renamings`, `additions`, `removals`, and `redactions` to the
+  global stage sequence. - Global Stage Order: Across all matching
+  `LogTransformPolicy` instances, operations execute in fixed stage order:
+  `renaming` (Stage 1) -> `addition` (Stage 2) -> `removal` (Stage 3) ->
+  `redaction` (Stage 4). All matching policies' `renamings` complete before
+  any policy's `additions` begin. - Tie-Breaking & Intra-Policy Order: Within
+  each stage, matching policies execute in their definition order in
+  `PolicySet.component_policies`, and operations within a policy's stage list
+  (`renamings`, `additions`, `removals`, `redactions`) execute in list order.
+  - Validation & Runtime Fail-Open: At least one operation must be specified
+  across `renamings`, `additions`, `removals`, and `redactions`. At runtime,
+  if an individual operation cannot be applied to a record (e.g., `renaming`
+  when `source` does not exist, or `addition`/`renaming` with `upsert_enabled:
+  false` when `target` already exists), that operation is a no-op and
+  remaining operations still execute.
 
   Fields:
-    addition: Inserts or overwrites a field or attribute.
+    additions: Optional. Field or attribute addition operations (Stage 2),
+      applied in list order.
     matchers: Optional. Conditions that must all match (logical AND) for this
-      transformation action to apply. If empty, the action applies to all log
-      records.
-    redaction: Masks sensitive substrings within a target string field,
-      attribute, or body field.
-    removal: Deletes an attribute or structured body field.
-    renaming: Moves an existing attribute or structured body field to a new
-      destination.
+      policy's transformations to apply. Evaluated once against the log record
+      before any transformation stage runs. If empty, the policy applies to
+      all log records.
+    redactions: Optional. String redaction operations (Stage 4), applied in
+      list order.
+    removals: Optional. Attribute or structured body field removal operations
+      (Stage 3), applied in list order.
+    renamings: Optional. Attribute or structured body field rename operations
+      (Stage 1), applied in list order.
   """
 
-  addition = _messages.MessageField('LogAddAction', 1)
+  additions = _messages.MessageField('LogAddition', 1, repeated=True)
   matchers = _messages.MessageField('LogMatcher', 2, repeated=True)
-  redaction = _messages.MessageField('LogRedactAction', 3)
-  removal = _messages.MessageField('LogRemoveAction', 4)
-  renaming = _messages.MessageField('LogRenameAction', 5)
+  redactions = _messages.MessageField('LogRedaction', 3, repeated=True)
+  removals = _messages.MessageField('LogRemoval', 4, repeated=True)
+  renamings = _messages.MessageField('LogRenaming', 5, repeated=True)
+
+
+class MetricAddition(_messages.Message):
+  r"""Inserts a metric attribute or sets a writable metric descriptor or
+  instrumentation scope field when the target is absent or empty. Valid
+  targets for `target` are: - `data_point_attribute_path`,
+  `resource_attribute_path`, or `scope_attribute_path`: inserts the attribute
+  if absent. If the target attribute already exists, the existing value is
+  preserved. Missing intermediate map segments in a multi-element
+  `AttributePath` are created automatically; if an intermediate path segment
+  already exists as a non-map value (scalar or array), the addition fails open
+  (no-op). - `descriptor_field`: valid writable targets are
+  `METRIC_DESCRIPTOR_FIELD_NAME`, `METRIC_DESCRIPTOR_FIELD_DESCRIPTION`, and
+  `METRIC_DESCRIPTOR_FIELD_UNIT` (requires `string_value`, and only sets the
+  field if it is currently empty `""`). `METRIC_DESCRIPTOR_FIELD_TYPE`,
+  `METRIC_DESCRIPTOR_FIELD_AGGREGATION_TEMPORALITY`, and
+  `METRIC_DESCRIPTOR_FIELD_IS_MONOTONIC` are not valid mutation targets. -
+  `scope_field`: valid writable targets are `SCOPE_FIELD_NAME` and
+  `SCOPE_FIELD_VERSION` (requires `string_value`, and only sets the field if
+  it is currently empty `""`). `SCOPE_FIELD_SCHEMA_URL` is not a valid
+  mutation target.
+
+  Fields:
+    target: Required. Target metric field or attribute to set.
+    value: The static scalar value to assign to `target`.
+  """
+
+  target = _messages.MessageField('MetricFieldSelector', 1)
+  value = _messages.MessageField('Value', 2)
 
 
 class MetricFieldSelector(_messages.Message):
@@ -837,16 +1002,16 @@ class MetricFilterPolicy(_messages.Message):
 
   Enums:
     ActionValueValuesEnum: Required. Action to take when all matchers evaluate
-      to true.
+      to `true`.
 
   Fields:
-    action: Required. Action to take when all matchers evaluate to true.
+    action: Required. Action to take when all matchers evaluate to `true`.
     matchers: Required. Conditions that must all match (logical AND) for the
       action to apply. At least one matcher is required.
   """
 
   class ActionValueValuesEnum(_messages.Enum):
-    r"""Required. Action to take when all matchers evaluate to true.
+    r"""Required. Action to take when all matchers evaluate to `true`.
 
     Values:
       ACTION_UNSPECIFIED: Unspecified action.
@@ -868,48 +1033,93 @@ class MetricMatcher(_messages.Message):
   metric field or attribute.
 
   Fields:
-    containment: Matches if the target contains the specified value: - For
-      array/list attributes: matches if any element equals the value. - For
-      string fields or attributes: matches if the string contains
-      `string_value` as a substring. - For bytes fields or attributes: matches
-      if the byte sequence contains `bytes_value` as a subsequence.
-    equality: Matches if the target equals the specified scalar value of the
-      same type.
-    exclusiveMaximum: Matches if the numeric target (`int64` or `double`) is
-      strictly less than the exclusive maximum.
-    exclusiveMinimum: Matches if the numeric target (`int64` or `double`) is
-      strictly greater than the exclusive minimum.
-    existence: Matches if the target field or attribute exists. For attributes
-      (`data_point_attribute_path`, `resource_attribute_path`,
-      `scope_attribute_path`), this evaluates to true if the attribute key is
-      present. For first-class fields (`descriptor_field`, `scope_field`),
-      this evaluates to true when the field is set to a non-default (non-empty
-      / non-zero) value.
-    glob: Matches if the target string value matches the glob pattern.
-      Supports `*` (matches zero or more characters) and `?` (matches any
-      single character), for example `"system.cpu.*"` or `"http.server.*"`.
-      Matching is case-sensitive and anchored to the full string value.
-      Applies strictly to string fields and string attribute values; evaluates
-      to `false` for non-string targets.
-    inclusiveMaximum: Matches if the numeric target (`int64` or `double`) is
-      less than or equal to the inclusive maximum.
-    inclusiveMinimum: Matches if the numeric target (`int64` or `double`) is
-      greater than or equal to the inclusive minimum.
-    negated: Optional. If true, inverts the result of the predicate
-      evaluation.
+    negated: Optional. Inverts the evaluation result of the specified
+      predicate.
+    predicate: Required. Predicate evaluated against the selected target. If
+      the selected target field or attribute does not exist, or if its runtime
+      value type is incompatible with the chosen predicate (for example,
+      evaluating `glob` against a non-string value, or a numeric comparison
+      against a string or boolean value), the predicate evaluates to `false`
+      (prior to applying `negated`).
     target: Required. Target field or attribute to evaluate.
   """
 
-  containment = _messages.MessageField('Value', 1)
-  equality = _messages.MessageField('Value', 2)
-  exclusiveMaximum = _messages.MessageField('NumericValue', 3)
-  exclusiveMinimum = _messages.MessageField('NumericValue', 4)
-  existence = _messages.MessageField('GoogleProtobufEmpty', 5)
-  glob = _messages.StringField(6)
-  inclusiveMaximum = _messages.MessageField('NumericValue', 7)
-  inclusiveMinimum = _messages.MessageField('NumericValue', 8)
-  negated = _messages.BooleanField(9)
-  target = _messages.MessageField('MetricFieldSelector', 10)
+  negated = _messages.BooleanField(1)
+  predicate = _messages.MessageField('Predicate', 2)
+  target = _messages.MessageField('MetricFieldSelector', 3)
+
+
+class MetricRenaming(_messages.Message):
+  r"""Moves an existing metric data point, resource, or instrumentation scope
+  attribute to a new destination without overwriting an existing destination.
+  Valid targets for `source` and `target` are attribute paths
+  (`data_point_attribute_path`, `resource_attribute_path`, or
+  `scope_attribute_path`). First-class metric descriptor fields
+  (`descriptor_field`) and instrumentation scope fields (`scope_field`) cannot
+  be renamed. If `source` does not exist or `target` already exists, the
+  rename is skipped (preserving both `source` and `target`). Missing
+  intermediate map segments in a multi-element `AttributePath` are created
+  automatically; if an intermediate path segment already exists as a non-map
+  value (scalar or array), the rename fails open (no-op).
+
+  Fields:
+    source: Required. Existing source attribute (`data_point_attribute_path`,
+      `resource_attribute_path`, or `scope_attribute_path`) to rename.
+    target: Required. Destination attribute (`data_point_attribute_path`,
+      `resource_attribute_path`, or `scope_attribute_path`).
+  """
+
+  source = _messages.MessageField('MetricFieldSelector', 1)
+  target = _messages.MessageField('MetricFieldSelector', 2)
+
+
+class MetricTransformPolicy(_messages.Message):
+  r"""Describes a Metric transformation policy. Evaluation & Ordering
+  Semantics: - Double-Applied Filtering (Pass 1 & Pass 2):
+  `MetricFilterPolicy` rules run in Pass 1 (Pre-Transform) before
+  `MetricTransformPolicy` stages (`renaming` -> `addition`), and re-run in
+  Pass 2 (Post-Transform) if any transform policy modified the metric. Both
+  `ACTION_KEEP` and `ACTION_DROP` are re-evaluated statelessly in Pass 2
+  against the post-transform metric. Within each pass, `ACTION_KEEP` overrides
+  `ACTION_DROP`; however, if a data point survived Pass 1 only because an
+  `ACTION_KEEP` rule matched an attribute that was subsequently renamed during
+  the transform stage such that `ACTION_KEEP` no longer matches in Pass 2
+  (while an `ACTION_DROP` rule still matches), the data point is dropped in
+  Pass 2. - Pre-Transform Matcher Evaluation: Each active
+  `MetricTransformPolicy` evaluates its `matchers` once against the metric /
+  data point surviving Pass 1 (before Stage 1 `renaming` runs). All conditions
+  in `matchers` are ANDed together; if `matchers` is empty, the policy matches
+  all metrics. Every matching policy contributes its configured `renamings`
+  and `additions` to the global stage sequence. - Global Stage Order: Across
+  all matching `MetricTransformPolicy` instances, operations execute in fixed
+  stage order: `renaming` (Stage 1) -> `addition` (Stage 2). All matching
+  policies' `renamings` complete before any policy's `additions` begin.
+  `MetricTransformPolicy` intentionally omits removal, redaction, and
+  overwrite (`upsert_enabled`) operations so that differentiating metric
+  dimensions are never stripped or overwritten into colliding time series. -
+  Tie-Breaking & Intra-Policy Order: Within each stage, matching policies
+  execute in their definition order in `PolicySet.component_policies`, and
+  operations within a policy's stage list (`renamings`, `additions`) execute
+  in list order. - Validation & Runtime Fail-Open: At least one operation must
+  be specified across `renamings` and `additions`. At runtime, if an
+  individual operation cannot be applied (e.g., `renaming` when `source` does
+  not exist or `target` already exists, or `addition` when `target` is already
+  present), that operation is a no-op and remaining operations still execute.
+
+  Fields:
+    additions: Optional. Field or attribute addition operations (Stage 2),
+      applied in list order when the target is absent or empty.
+    matchers: Optional. Conditions that must all match (logical AND) for this
+      policy's transformations to apply. Evaluated once against the metric
+      before any transformation stage runs. If empty, the policy applies to
+      all metrics.
+    renamings: Optional. Attribute rename operations (Stage 1), applied in
+      list order when the destination attribute is absent.
+  """
+
+  additions = _messages.MessageField('MetricAddition', 1, repeated=True)
+  matchers = _messages.MessageField('MetricMatcher', 2, repeated=True)
+  renamings = _messages.MessageField('MetricRenaming', 3, repeated=True)
 
 
 class NumericValue(_messages.Message):
@@ -1079,16 +1289,17 @@ class PolicySet(_messages.Message):
 
   Fields:
     componentPolicies: Optional. The component policies to be applied.
-      LogTransformPolicy instances execute in stage order (`renaming` ->
-      `addition` -> `removal` -> `redaction`), breaking ties within a stage by
+      Transform policies execute in stage order (`renaming` -> `addition` ->
+      `removal` -> `redaction` for `LogTransformPolicy`; `renaming` ->
+      `addition` for `MetricTransformPolicy`), breaking ties within a stage by
       the order in which they are defined.
     createTime: Output only. The time the PolicySet was created.
     description: Optional. A human-readable description of this PolicySet.
     name: Identifier. The name of the PolicySet. For example: `projects/my-
-      project/locations/us-east1/policySets/my-policy-set
+      project/locations/us-east1/policySets/my-policy-set`.
     policySetRevision: Output only. The revision that this PolicySet is
       associated with. For example: `projects/my-project/locations/us-
-      east1/policySets/my-policy-set/revisions/1234
+      east1/policySets/my-policy-set/revisions/1234`.
     receiverPolicies: Optional. The receiver policies to be applied.
     universalPolicies: Optional. The universal policies that are applied after
       the component policies.
@@ -1121,6 +1332,54 @@ class PolicySetRevision(_messages.Message):
   snapshot = _messages.MessageField('PolicySet', 3)
 
 
+class Predicate(_messages.Message):
+  r"""Defines a comparison operator and operand evaluated against a selected
+  telemetry field or attribute. If the selected target field or attribute does
+  not exist, or if its runtime value type is incompatible with the chosen
+  predicate (for example, evaluating `glob` against a non-string value, or a
+  numeric comparison against a string or boolean value), the predicate
+  evaluates to `false` (prior to applying `negated`).
+
+  Fields:
+    containment: Matches if the target contains the specified value: - For
+      array/list attributes: matches if any element equals the value. - For
+      string fields or attributes: matches if the string contains
+      `string_value` as a substring. - For bytes fields or attributes: matches
+      if the byte sequence contains `bytes_value` as a subsequence.
+    equality: Matches if the target equals the specified scalar value of the
+      same type.
+    exclusiveMaximum: Matches if the numeric target (`int64` or `double`) is
+      strictly less than the exclusive maximum.
+    exclusiveMinimum: Matches if the numeric target (`int64` or `double`) is
+      strictly greater than the exclusive minimum.
+    existence: Matches if the target field or attribute exists. For attributes
+      and structured log body fields (`body_field_path`), this evaluates to
+      true if the attribute key or nested body path is present. For first-
+      class fields (`record_field`, `descriptor_field`, `scope_field`), this
+      evaluates to true when the field is set to a non-default (non-empty /
+      non-zero) value.
+    glob: Matches if the target string value matches the glob pattern.
+      Supports `*` (matches zero or more characters) and `?` (matches any
+      single character), for example `"http.*"` or `"err_?_code"`. Matching is
+      case-sensitive and anchored to the full string value. Applies strictly
+      to string fields and string attribute values; evaluates to `false` for
+      non-string targets.
+    inclusiveMaximum: Matches if the numeric target (`int64` or `double`) is
+      less than or equal to the inclusive maximum.
+    inclusiveMinimum: Matches if the numeric target (`int64` or `double`) is
+      greater than or equal to the inclusive minimum.
+  """
+
+  containment = _messages.MessageField('Value', 1)
+  equality = _messages.MessageField('Value', 2)
+  exclusiveMaximum = _messages.MessageField('NumericValue', 3)
+  exclusiveMinimum = _messages.MessageField('NumericValue', 4)
+  existence = _messages.MessageField('GoogleProtobufEmpty', 5)
+  glob = _messages.StringField(6)
+  inclusiveMaximum = _messages.MessageField('NumericValue', 7)
+  inclusiveMinimum = _messages.MessageField('NumericValue', 8)
+
+
 class ReceiverPolicy(_messages.Message):
   r"""Describes a receiver policy.
 
@@ -1150,11 +1409,15 @@ class Rollout(_messages.Message):
     endTime: Output only. The time the rollout finished running i.e. polcity
       set was pushed to all collectors
     name: Identifier. The name of the rollout. For example: `projects/my-
-      project/locations/us-east1/fleets/my-fleet/rollouts/my-rollout`
+      project/locations/us-east1/fleets/my-fleet/rollouts/my-rollout`.
     policySetRevision: Required. The PolicySet revision resource name that was
       rolled out. Format: `projects/{project}/locations/{location}/policySets/
       {policy_set}/revisions/{revision}`
+    rolledOutCollectorCount: Output only. The number of collectors in the
+      fleet that have converged to the rolled out policy set revision.
     state: Output only. The current state of the rollout.
+    totalCollectorCount: Output only. The total number of collectors observed
+      in the fleet.
   """
 
   class StateValueValuesEnum(_messages.Enum):
@@ -1177,7 +1440,9 @@ class Rollout(_messages.Message):
   endTime = _messages.StringField(2)
   name = _messages.StringField(3)
   policySetRevision = _messages.StringField(4)
-  state = _messages.EnumField('StateValueValuesEnum', 5)
+  rolledOutCollectorCount = _messages.IntegerField(5)
+  state = _messages.EnumField('StateValueValuesEnum', 6)
+  totalCollectorCount = _messages.IntegerField(7)
 
 
 class Route(_messages.Message):
@@ -1204,6 +1469,27 @@ class Route(_messages.Message):
   target = _messages.StringField(4)
   updateTime = _messages.StringField(5)
   writerIdentity = _messages.StringField(6)
+
+
+class SignalStats(_messages.Message):
+  r"""Throughput statistics for a single telemetry signal type processed by a
+  Collector, averaged over `CollectorHealth.aggregation_window`.
+
+  Fields:
+    acceptedItemCountPerSecond: Output only. Item count per second
+      successfully accepted by receivers.
+    refusedItemCountPerSecond: Output only. Item count per second refused by
+      receivers.
+    sendFailedItemCountPerSecond: Output only. Item count per second that
+      exporters failed to send.
+    sentItemCountPerSecond: Output only. Item count per second successfully
+      sent by exporters.
+  """
+
+  acceptedItemCountPerSecond = _messages.FloatField(1)
+  refusedItemCountPerSecond = _messages.FloatField(2)
+  sendFailedItemCountPerSecond = _messages.FloatField(3)
+  sentItemCountPerSecond = _messages.FloatField(4)
 
 
 class StandardQueryParameters(_messages.Message):
@@ -1320,6 +1606,17 @@ class Status(_messages.Message):
   message = _messages.StringField(3)
 
 
+class TelemetrymanagementProjectsLocationsCollectorsGetRequest(_messages.Message):
+  r"""A TelemetrymanagementProjectsLocationsCollectorsGetRequest object.
+
+  Fields:
+    name: Required. Name of the collector. Format:
+      `projects/{project}/locations/{location}/collectors/{collector}`
+  """
+
+  name = _messages.StringField(1, required=True)
+
+
 class TelemetrymanagementProjectsLocationsCollectorsListRequest(_messages.Message):
   r"""A TelemetrymanagementProjectsLocationsCollectorsListRequest object.
 
@@ -1327,11 +1624,16 @@ class TelemetrymanagementProjectsLocationsCollectorsListRequest(_messages.Messag
     filter: Optional. Filtering results. Supported filter expression format:
       `lookback_window = ` (e.g., `lookback_window = 24h` or `lookback_window
       = 1h`). If unspecified, defaults to 24 hours (`24h`).
-    orderBy: Optional. Hint for how to order the results
-    pageSize: Optional. Requested page size. Server may return fewer items
-      than requested. If unspecified, server will pick an appropriate default.
-    pageToken: Optional. A token identifying a page of results the server
-      should return.
+    orderBy: Optional. Specifies the order in which results are returned.
+      Unsupported: must be left empty. Collectors are always ordered by `name`
+      ascending.
+    pageSize: Optional. Requested page size. The server may return fewer items
+      than requested. If unspecified, at most 1000 collectors are returned.
+      The maximum value is 5000; values above 5000 are coerced to 5000.
+    pageToken: Optional. A page token, received from a previous
+      `ListCollectors` call. Provide this to retrieve the subsequent page.
+      When paginating, all other parameters provided to `ListCollectors`
+      (except `page_size`) must match the call that provided the page token.
     parent: Required. Location in which to list collectors. Example:
       projects/my-project/locations/us-east1
   """
@@ -1348,7 +1650,10 @@ class TelemetrymanagementProjectsLocationsFleetsCreateRequest(_messages.Message)
 
   Fields:
     fleet: A Fleet resource to be passed as the request body.
-    fleetId: Required. Id of the requesting object Example: "my-fleet"
+    fleetId: Required. The ID to use for the Fleet, which will become the
+      final component of the Fleet's resource name. This value must be 1-63
+      characters and conform to RFC-1034, matching the regular expression
+      `^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$`. Example: "my-fleet"
     parent: Required. Location in which to create a fleet. Example:
       projects/my-project/locations/us-east1
     requestId: Optional. An optional request ID to identify requests. Specify
@@ -1369,8 +1674,8 @@ class TelemetrymanagementProjectsLocationsFleetsDeleteRequest(_messages.Message)
   r"""A TelemetrymanagementProjectsLocationsFleetsDeleteRequest object.
 
   Fields:
-    name: Required. Name of the resource Example
-      `projects/myproject/locations/us-east1/fleets/myfleet
+    name: Required. Name of the resource. For example: `projects/my-
+      project/locations/us-east1/fleets/my-fleet`.
     requestId: Optional. An optional request ID to identify requests. Specify
       a unique request ID so that if you must retry your request, the server
       will know to ignore the request if it has already been completed. The
@@ -1420,7 +1725,7 @@ class TelemetrymanagementProjectsLocationsFleetsPatchRequest(_messages.Message):
   Fields:
     fleet: A Fleet resource to be passed as the request body.
     name: Identifier. The name of the fleet. For example: `projects/my-
-      project/locations/us-east1/fleets/my-fleet
+      project/locations/us-east1/fleets/my-fleet`.
     requestId: Optional. An optional request ID to identify requests. Specify
       a unique request ID so that if you must retry your request, the server
       will know to ignore the request if it has already been completed. The
@@ -1455,7 +1760,10 @@ class TelemetrymanagementProjectsLocationsFleetsRolloutsCreateRequest(_messages.
       request. The request ID must be a valid UUID with the exception that
       zero UUID is not supported (00000000-0000-0000-0000-000000000000).
     rollout: A Rollout resource to be passed as the request body.
-    rolloutId: Required. Id of the requesting object Example: "my-rollout"
+    rolloutId: Required. The ID to use for the Rollout, which will become the
+      final component of the Rollout's resource name. This value must be 1-63
+      characters and conform to RFC-1034, matching the regular expression
+      `^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$`. Example: "my-rollout"
   """
 
   parent = _messages.StringField(1, required=True)
@@ -1635,7 +1943,10 @@ class TelemetrymanagementProjectsLocationsPipelinesRoutesCreateRequest(_messages
       request. The request ID must be a valid UUID with the exception that
       zero UUID is not supported (00000000-0000-0000-0000-000000000000).
     route: A Route resource to be passed as the request body.
-    routeId: Required. Id of the requesting object Example: "my-route"
+    routeId: Required. The ID to use for the Route, which will become the
+      final component of the Route's resource name. This value must be 1-63
+      characters and conform to RFC-1034, matching the regular expression
+      `^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$`. Example: "my-route"
   """
 
   parent = _messages.StringField(1, required=True)
@@ -1729,8 +2040,10 @@ class TelemetrymanagementProjectsLocationsPolicySetsCreateRequest(_messages.Mess
     parent: Required. Location in which to create the PolicySet Example:
       projects/my-project/locations/us-east1
     policySet: A PolicySet resource to be passed as the request body.
-    policySetId: Required. Id of the requesting object Example: "my-
-      policy_set"
+    policySetId: Required. The ID to use for the PolicySet, which will become
+      the final component of the PolicySet's resource name. This value must be
+      1-63 characters and conform to RFC-1034, matching the regular expression
+      `^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$`. Example: "my-policy-set"
     requestId: Optional. An optional request ID to identify requests. Specify
       a unique request ID so that if you must retry your request, the server
       will know to ignore the request if it has already been completed. The
@@ -1754,8 +2067,8 @@ class TelemetrymanagementProjectsLocationsPolicySetsDeleteRequest(_messages.Mess
       `PolicySet` will also be deleted. Because a `PolicySet` always has at
       least one child `PolicySetRevision`, this field must be set to `true`;
       omitting it or setting it to `false` returns `FAILED_PRECONDITION`.
-    name: Required. Name of the resource Example
-      `projects/myproject/locations/us-east1/policy_sets/mypolicy_set
+    name: Required. Name of the resource. For example: `projects/my-
+      project/locations/us-east1/policySets/my-policy-set`.
     requestId: Optional. An optional request ID to identify requests. Specify
       a unique request ID so that if you must retry your request, the server
       will know to ignore the request if it has already been completed. The
@@ -1805,7 +2118,7 @@ class TelemetrymanagementProjectsLocationsPolicySetsPatchRequest(_messages.Messa
 
   Fields:
     name: Identifier. The name of the PolicySet. For example: `projects/my-
-      project/locations/us-east1/policySets/my-policy-set
+      project/locations/us-east1/policySets/my-policy-set`.
     policySet: A PolicySet resource to be passed as the request body.
     requestId: Optional. An optional request ID to identify requests. Specify
       a unique request ID so that if you must retry your request, the server
@@ -1832,8 +2145,8 @@ class TelemetrymanagementProjectsLocationsPolicySetsRevisionsDeleteRequest(_mess
   object.
 
   Fields:
-    name: Required. Name of the resource Example `projects/my-
-      project/locations/us-east1/policy_sets/my-policy-set/revisions/1234
+    name: Required. Name of the resource. For example: `projects/my-
+      project/locations/us-east1/policySets/my-policy-set/revisions/1234`.
     requestId: Optional. An optional request ID to identify requests. Specify
       a unique request ID so that if you must retry your request, the server
       will know to ignore the request if it has already been completed. The
@@ -1985,48 +2298,20 @@ class TraceMatcher(_messages.Message):
   span field or attribute.
 
   Fields:
-    containment: Matches if the target contains the specified value: - For
-      array/list attributes: matches if any element equals the value. - For
-      string fields or attributes: matches if the string contains
-      `string_value` as a substring. - For bytes fields or attributes: matches
-      if the byte sequence contains `bytes_value` as a subsequence.
-    equality: Matches if the target equals the specified scalar value of the
-      same type.
-    exclusiveMaximum: Matches if the numeric target (`int64` or `double`) is
-      strictly less than the exclusive maximum.
-    exclusiveMinimum: Matches if the numeric target (`int64` or `double`) is
-      strictly greater than the exclusive minimum.
-    existence: Matches if the target field or attribute exists. For attributes
-      (`span_attribute_path`, `resource_attribute_path`,
-      `scope_attribute_path`), this evaluates to true if the attribute key is
-      present. For first-class fields (`record_field`, `scope_field`), this
-      evaluates to true when the field is set to a non-default (non-empty /
-      non-zero) value.
-    glob: Matches if the target string value matches the glob pattern.
-      Supports `*` (matches zero or more characters) and `?` (matches any
-      single character), for example `"/healthz*"` or `"GET /api/v?/users"`.
-      Matching is case-sensitive and anchored to the full string value.
-      Applies strictly to string fields and string attribute values; evaluates
-      to `false` for non-string targets.
-    inclusiveMaximum: Matches if the numeric target (`int64` or `double`) is
-      less than or equal to the inclusive maximum.
-    inclusiveMinimum: Matches if the numeric target (`int64` or `double`) is
-      greater than or equal to the inclusive minimum.
-    negated: Optional. If true, inverts the result of the predicate
-      evaluation.
+    negated: Optional. Inverts the evaluation result of the specified
+      predicate.
+    predicate: Required. Predicate evaluated against the selected target. If
+      the selected target field or attribute does not exist, or if its runtime
+      value type is incompatible with the chosen predicate (for example,
+      evaluating `glob` against a non-string value, or a numeric comparison
+      against a string or boolean value), the predicate evaluates to `false`
+      (prior to applying `negated`).
     target: Required. Target field or attribute to evaluate.
   """
 
-  containment = _messages.MessageField('Value', 1)
-  equality = _messages.MessageField('Value', 2)
-  exclusiveMaximum = _messages.MessageField('NumericValue', 3)
-  exclusiveMinimum = _messages.MessageField('NumericValue', 4)
-  existence = _messages.MessageField('GoogleProtobufEmpty', 5)
-  glob = _messages.StringField(6)
-  inclusiveMaximum = _messages.MessageField('NumericValue', 7)
-  inclusiveMinimum = _messages.MessageField('NumericValue', 8)
-  negated = _messages.BooleanField(9)
-  target = _messages.MessageField('TraceFieldSelector', 10)
+  negated = _messages.BooleanField(1)
+  predicate = _messages.MessageField('Predicate', 2)
+  target = _messages.MessageField('TraceFieldSelector', 3)
 
 
 class TraceSamplingPolicy(_messages.Message):

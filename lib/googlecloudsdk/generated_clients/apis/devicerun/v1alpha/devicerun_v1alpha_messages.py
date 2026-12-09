@@ -855,6 +855,20 @@ class CatalogXcodeDetails(_messages.Message):
   supportedIosVersions = _messages.StringField(1, repeated=True)
 
 
+class ClientInfo(_messages.Message):
+  r"""Information about the client which invoked the session.
+
+  Fields:
+    client: Required. Client name, such as gcloud. Maximum string size is 64
+      bytes (UTF-8 encoded).
+    version: Optional. Client version. Maximum string size is 64 bytes (UTF-8
+      encoded).
+  """
+
+  client = _messages.StringField(1)
+  version = _messages.StringField(2)
+
+
 class Date(_messages.Message):
   r"""Represents a whole or partial calendar date, such as a birthday. The
   time of day and time zone are either specified elsewhere or are
@@ -2169,6 +2183,8 @@ class SessionConfig(_messages.Message):
   r"""SessionConfig is used to create a session.
 
   Fields:
+    clientInfo: Optional. Information about the client which invoked the
+      session.
     displayName: Optional. User-settable, human-readable name for the session.
       Maximum size is 63 bytes when encoded as UTF-8. If set, must match
       regex: `^A-Za-z0-9*$`.
@@ -2178,10 +2194,11 @@ class SessionConfig(_messages.Message):
       session.
   """
 
-  displayName = _messages.StringField(1)
-  jobConfigs = _messages.MessageField('JobConfig', 2, repeated=True)
-  notificationConfig = _messages.MessageField('SessionConfigSessionNotificationConfig', 3)
-  outputDirectoryConfig = _messages.MessageField('SessionConfigSessionOutputFileDirectoryConfig', 4)
+  clientInfo = _messages.MessageField('ClientInfo', 1)
+  displayName = _messages.StringField(2)
+  jobConfigs = _messages.MessageField('JobConfig', 3, repeated=True)
+  notificationConfig = _messages.MessageField('SessionConfigSessionNotificationConfig', 4)
+  outputDirectoryConfig = _messages.MessageField('SessionConfigSessionOutputFileDirectoryConfig', 5)
 
 
 class SessionConfigSessionNotificationConfig(_messages.Message):

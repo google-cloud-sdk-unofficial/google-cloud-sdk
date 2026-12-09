@@ -52,8 +52,6 @@ class AddBackend(base.UpdateCommand):
   support_failover = True
   support_in_flight_balancing = True
   support_inline_service = False
-  # TODO(b/502655802) - Remove all references on promotion to GA.
-  support_external_passthrough = False
 
   @classmethod
   def Args(cls, parser):
@@ -70,7 +68,6 @@ class AddBackend(base.UpdateCommand):
         parser,
         support_global_neg=cls.support_global_neg,
         support_region_neg=cls.support_region_neg,
-        support_external_passthrough=cls.support_external_passthrough,
     )
     backend_flags.AddCapacityLimits(
         parser,
@@ -328,8 +325,6 @@ class AddBackendBeta(AddBackend):
   # Allow --preference flag to be set when updating the backend.
   support_in_flight_balancing = True
   support_inline_service = True
-  # TODO(b/502655802) - Remove all references on promotion to GA.
-  support_external_passthrough = True
 
 
 @base.ReleaseTracks(base.ReleaseTrack.ALPHA)
@@ -353,4 +348,3 @@ class AddBackendAlpha(AddBackend):
   # Allow --preference flag to be set when updating the backend.
   support_in_flight_balancing = True
   support_inline_service = True
-  support_external_passthrough = True

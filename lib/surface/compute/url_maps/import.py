@@ -405,7 +405,6 @@ def _GetClearedFieldsForRoutAction(route_action, field_prefix):
           )
       )
 
-  # imageOptimizationPolicy is currently Alpha and Beta only.
   if hasattr(route_action, 'imageOptimizationPolicy'):
     if not route_action.imageOptimizationPolicy:
       cleared_fields.append(field_prefix + 'imageOptimizationPolicy')

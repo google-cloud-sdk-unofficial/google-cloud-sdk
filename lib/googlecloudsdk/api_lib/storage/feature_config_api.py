@@ -14,13 +14,16 @@
 # limitations under the License.
 """API client for Storage Feature Configurations."""
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
+from typing import Any
 
 from apitools.base.py import encoding
 from apitools.base.py import list_pager
 from googlecloudsdk.api_lib.storage import errors
 from googlecloudsdk.api_lib.util import apis
+from googlecloudsdk.api_lib.util import messages as messages_util
 from googlecloudsdk.api_lib.util import waiter
+from googlecloudsdk.calliope import exceptions
 from googlecloudsdk.core import resources
 from googlecloudsdk.generated_clients.apis.storage.v2 import storage_v2_messages
 
@@ -110,6 +113,48 @@ class FeatureConfigApi:
       return None
     return result
 
+  def _parse_gemini_enrichments_config(
+      self, config_dict: Mapping[str, Any]
+  ) -> 'storage_v2_messages.GeminiEnrichmentsConfig':
+    """Converts a parsed YAML/JSON mapping into GeminiEnrichmentsConfig.
+
+    Args:
+      config_dict: Mapping parsed from a JSON or YAML configuration file, either
+        matching GeminiEnrichmentsConfig fields directly or wrapped under a
+        single top-level 'geminiEnrichmentsConfig' key.
+
+    Returns:
+      Parsed GeminiEnrichmentsConfig message.
+
+    Raises:
+      exceptions.InvalidArgumentException: If config_dict is not a non-empty
+        mapping or cannot be decoded into GeminiEnrichmentsConfig.
+    """
+    if isinstance(config_dict, Mapping) and set(config_dict) == {
+        'geminiEnrichmentsConfig'
+    }:
+      config_dict = config_dict['geminiEnrichmentsConfig']
+    if not isinstance(config_dict, Mapping) or not config_dict:
+      raise exceptions.InvalidArgumentException(
+          '--gemini-enrichments-config-file',
+          'Configuration file must contain a non-empty JSON or YAML object.',
+      )
+    try:
+      return messages_util.DictToMessageWithErrorCheck(
+          dict(config_dict), self.messages.GeminiEnrichmentsConfig
+      )
+    except AttributeError as e:
+      raise exceptions.InvalidArgumentException(
+          '--gemini-enrichments-config-file',
+          'Invalid Gemini enrichments configuration: expected a JSON or YAML'
+          ' object for nested message field.',
+      ) from e
+    except (messages_util.DecodeError, TypeError, ValueError) as e:
+      raise exceptions.InvalidArgumentException(
+          '--gemini-enrichments-config-file',
+          f'Invalid Gemini enrichments configuration: {e}',
+      ) from e
+
   def create_feature_config(
       self,
       parent: str,
@@ -117,6 +162,7 @@ class FeatureConfigApi:
       description: str | None = None,
       auto_annotate_models: list[str] | None = None,
       auto_annotate_processing_location: str | None = None,
+      gemini_enrichments_config: Mapping[str, Any] | None = None,
       include_locations: list[str] | None = None,
       exclude_locations: list[str] | None = None,
       include_bucket_id_regexes: list[str] | None = None,
@@ -135,6 +181,8 @@ class FeatureConfigApi:
       auto_annotate_models: List of models to configure.
       auto_annotate_processing_location: The geographic location where data is
         processed.
+      gemini_enrichments_config: Mapping parsed from JSON/YAML configuration
+        file for Gemini object enrichments.
       include_locations: List of locations to include.
       exclude_locations: List of locations to exclude.
       include_bucket_id_regexes: List of bucket ID regexes to include.
@@ -143,6 +191,11 @@ class FeatureConfigApi:
 
     Returns:
       Operation message if is_async=True, otherwise FeatureConfig message.
+
+    Raises:
+      exceptions.InvalidArgumentException: If gemini_enrichments_config is
+        invalid.
+      CloudApiError: If waiting for the operation fails.
     """
     feature_config = self.messages.FeatureConfig()
     if description is not None:
@@ -159,6 +212,11 @@ class FeatureConfigApi:
       feature_config.autoAnnotateConfig = self.messages.AutoAnnotateConfig(
           models=models,
           processingLocation=auto_annotate_processing_location,
+      )
+
+    if gemini_enrichments_config is not None:
+      feature_config.geminiEnrichmentsConfig = (
+          self._parse_gemini_enrichments_config(gemini_enrichments_config)
       )
 
     # Build Filter

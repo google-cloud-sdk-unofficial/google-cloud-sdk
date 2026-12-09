@@ -43,9 +43,31 @@ class Create(base.CreateCommand):
         required=True, operation='create')
     cls.ORG_SECURITY_POLICY_ARG.AddArgument(parser, operation_type='create')
     flags.AddAction(parser)
-    flags.AddSecurityPolicyId(parser, operation='inserted')
+    flags.AddSecurityPolicyId(
+        parser,
+        operation='inserted',
+        help_text=(
+            'Short name or numeric ID of the existing organization security'
+            ' policy into which the rule is inserted. This value must be'
+            ' provided as a plain text string representing either the numeric'
+            ' policy ID (for example, `123456789`) or the policy short name'
+            ' (for example, `my-org-policy`, which requires `--organization`),'
+            ' rather than a file path, YAML file, JSON configuration, or full'
+            ' resource URI.'
+        ),
+    )
     flags.AddDestIpRanges(parser)
-    flags.AddLayer4Configs(parser)
+    flags.AddLayer4Configs(
+        parser,
+        help_text=(
+            'Comma-separated list of destination protocols and ports to which'
+            ' the firewall rule applies. Each entry consists of a protocol'
+            ' name optionally followed by a colon and a single port or port'
+            ' range (for example, `tcp:80,udp:67-68`). If a protocol is'
+            ' specified without a port range (for example, `icmp`), the rule'
+            ' applies to all ports for that protocol.'
+        ),
+    )
     flags.AddDirection(parser)
     flags.AddEnableLogging(parser)
     flags.AddTargetResources(parser)
@@ -58,7 +80,13 @@ class Create(base.CreateCommand):
         '--cloud-armor',
         action='store_true',
         default=False,
-        help='Specified for Hierarchical Cloud Armor rules.',
+        help=(
+            'Configure the newly created organization security policy rule as'
+            ' a Hierarchical Cloud Armor rule rather than a standard'
+            ' hierarchical firewall rule. Include this boolean flag when'
+            ' adding rules to an organization security policy of type'
+            ' `CLOUD_ARMOR`.'
+        ),
     )
     parser.display_info.AddCacheUpdater(flags.OrgSecurityPoliciesCompleter)
 
@@ -187,10 +215,32 @@ class CreateAlpha(Create):
         required=True, operation='create')
     cls.ORG_SECURITY_POLICY_ARG.AddArgument(parser, operation_type='create')
     flags.AddAction(parser)
-    flags.AddSecurityPolicyId(parser, operation='inserted')
+    flags.AddSecurityPolicyId(
+        parser,
+        operation='inserted',
+        help_text=(
+            'Short name or numeric ID of the existing organization security'
+            ' policy into which the rule is inserted. This value must be'
+            ' provided as a plain text string representing either the numeric'
+            ' policy ID (for example, `123456789`) or the policy short name'
+            ' (for example, `my-org-policy`, which requires `--organization`),'
+            ' rather than a file path, YAML file, JSON configuration, or full'
+            ' resource URI.'
+        ),
+    )
     flags.AddDestIpRanges(parser)
     flags.AddDestPorts(parser)
-    flags.AddLayer4Configs(parser)
+    flags.AddLayer4Configs(
+        parser,
+        help_text=(
+            'Comma-separated list of destination protocols and ports to which'
+            ' the firewall rule applies. Each entry consists of a protocol'
+            ' name optionally followed by a colon and a single port or port'
+            ' range (for example, `tcp:80,udp:67-68`). If a protocol is'
+            ' specified without a port range (for example, `icmp`), the rule'
+            ' applies to all ports for that protocol.'
+        ),
+    )
     flags.AddDirection(parser)
     flags.AddEnableLogging(parser)
     flags.AddTargetResources(parser)
@@ -203,7 +253,13 @@ class CreateAlpha(Create):
         '--cloud-armor',
         action='store_true',
         default=False,
-        help='Specified for Hierarchical Cloud Armor rules.',
+        help=(
+            'Configure the newly created organization security policy rule as'
+            ' a Hierarchical Cloud Armor rule rather than a standard'
+            ' hierarchical firewall rule. Include this boolean flag when'
+            ' adding rules to an organization security policy of type'
+            ' `CLOUD_ARMOR`.'
+        ),
     )
     parser.display_info.AddCacheUpdater(flags.OrgSecurityPoliciesCompleter)
 

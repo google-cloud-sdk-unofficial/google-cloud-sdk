@@ -12,7 +12,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-- release_tracks: [ALPHA]
+- release_tracks: [ALPHA, GA]
   hints:
     read_only: false
   help_text:
@@ -23,15 +23,29 @@
 
       The Skill encryption spec can only be updated while no Skills exist in
       the project and location.
+
+      Customer-managed encryption keys are supported only for Skills in the
+      `us` and `eu` locations. The key must be in the matching Cloud KMS
+      location: `us` for Skills in `us`, and `europe` for Skills in `eu`.
+
+      Before the key is set, the Agent Registry service agent of the project,
+      `service-PROJECT_NUMBER@gcp-sa-agentregistry.iam.gserviceaccount.com`,
+      must have the Cloud KMS CryptoKey Encrypter/Decrypter role
+      (`roles/cloudkms.cryptoKeyEncrypterDecrypter`) on the key. The update
+      fails if the key doesn't exist, isn't enabled, or can't be used by the
+      service agent.
     examples: |
-      To encrypt Skills in location `us-central1` with the Cloud KMS key
-      `projects/my-project/locations/us-central1/keyRings/my-key-ring/cryptoKeys/my-key`,
+      To encrypt Skills in location `us` with the Cloud KMS key
+      `projects/my-project/locations/us/keyRings/my-key-ring/cryptoKeys/my-key`,
       run:
 
-        $ {command} --location=us-central1 --kms-key=projects/my-project/locations/us-central1/keyRings/my-key-ring/cryptoKeys/my-key
+        $ {command} --location=us --kms-key=projects/my-project/locations/us/keyRings/my-key-ring/cryptoKeys/my-key
 
   request:
-    api_version: v1alpha
+    ALPHA:
+      api_version: v1alpha
+    GA:
+      api_version: v1
     collection: agentregistry.projects.locations
     method: updateSkillEncryptionSpec
     display_resource_type: skill encryption spec
@@ -54,7 +68,10 @@
         `projects/PROJECT_ID/locations/LOCATION/keyRings/KEY_RING/cryptoKeys/KEY`.
 
   async:
-    api_version: v1alpha
+    ALPHA:
+      api_version: v1alpha
+    GA:
+      api_version: v1
     collection: agentregistry.projects.locations.operations
     extract_resource_result: false
     result_attribute: response

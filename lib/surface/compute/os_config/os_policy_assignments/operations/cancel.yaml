@@ -28,4 +28,4 @@
   arguments:
     resource:
       help_text: OS policy assignment data to describe.
-      spec: !REF googlecloudsdk.command_lib.compute.os_config.resources:os_policy_assignment_operation
+      spec: !REF googlecloudsdk.command_lib.compute.os_config.resources:cancel_os_policy_assignment_operation

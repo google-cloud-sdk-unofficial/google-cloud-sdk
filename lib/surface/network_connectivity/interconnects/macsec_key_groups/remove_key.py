@@ -79,6 +79,7 @@ class RemoveKey(base.Command):
         poller,
         op_resource,
         'Waiting for operation [{}] to complete'.format(op_ref.name),
+        max_wait_ms=32400000,  # 9 hours
     )
 
 

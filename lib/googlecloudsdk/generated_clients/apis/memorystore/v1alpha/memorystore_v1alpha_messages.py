@@ -2570,7 +2570,7 @@ class Instance(_messages.Message):
     pscAttachmentDetails: Output only. Service attachment details to configure
       PSC connections.
     pscAutoConnections: Optional. Immutable. Deprecated: Use the
-      endpoints.connections.psc_auto_connection value instead.
+      `endpoints.connections.psc_auto_connection` value instead.
     replicaCount: Optional. Number of replica nodes per shard. If omitted the
       default is 0 replicas.
     rotateServerCertificate: Optional. Input only. Rotate the server
@@ -3559,8 +3559,9 @@ class MemorystoreProjectsLocationsInstancesGetCertificateAuthorityRequest(_messa
   object.
 
   Fields:
-    name: Required. The name of the certificate authority. Format: projects/{p
-      roject}/locations/{location}/instances/{instance}/certificateAuthority
+    name: Required. The name of the instance whose certificate authority to
+      retrieve. Format:
+      projects/{project}/locations/{location}/instances/{instance}
   """
 
   name = _messages.StringField(1, required=True)

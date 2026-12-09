@@ -14,26 +14,37 @@
 # limitations under the License.
 """Loads a Serverless Orchestration pipeline YAML and its environment settings.
 
-A pipeline declares its data models under `spec.dataPipeline.dataModels`,
-mirroring the Orchestration API's `Pipeline.spec` ->
-`PipelineSpec.data_pipeline` -> `DataPipeline.data_models`. Each entry is a
-`DataModel`: an `id` and exactly one of:
+The pipeline YAML mirrors the Orchestration API's `Pipeline`, and its `spec`
+defines exactly one kind of pipeline (`PipelineSpec.pipeline_type`):
 
-- `sdp`: a Spark Declarative Pipelines project (`SdpModelSpec`).
-- `dbt`: a dbt project (`DbtModelSpec`).
+- `dataPipeline`: data models under `spec.dataPipeline.dataModels`, mirroring
+  `PipelineSpec.data_pipeline` -> `DataPipeline.data_models`. Each entry is a
+  `DataModel`: an `id` and exactly one of:
+
+  - `sdp`: a Spark Declarative Pipelines project (`SdpModelSpec`).
+  - `dbt`: a dbt project (`DbtModelSpec`).
+
+- `task`: a single task, mirroring `PipelineSpec.task` (`TaskSpec`): exactly
+  one of `pyspark` (`PysparkTask`) or `notebook` (`NotebookTask`), whose
+  `mainFilePath` names a file in the directory of the pipeline YAML.
 
 The pipeline's execution identity comes from `deployment.yaml`
 (`service_account`) or the pipeline's `executionIdentity.serviceAccount.email`
 (`Pipeline.execution_identity`).
+
+`triggers` mirrors `Pipeline.triggers`: each entry is a `PipelineTrigger` whose
+`inlineTrigger` starts runs on the cron schedules of its `eventSources`.
 """
 
 import argparse
 from collections.abc import Mapping, Sequence
 import dataclasses
+import datetime
 import functools
 import os
 import pathlib
 import re
+import types
 from typing import Any, TypeAlias
 
 from googlecloudsdk.api_lib.storage import storage_util
@@ -51,13 +62,22 @@ ORCHESTRATION_SERVICE_RUNNER = "orchestration_service"
 DEFAULT_PIPELINE_FILE_NAME = "pipeline.yaml"
 SDP_MODEL_TYPE = "sdp"
 DBT_MODEL_TYPE = "dbt"
+PYSPARK_TASK_TYPE = "pyspark"
+NOTEBOOK_TASK_TYPE = "notebook"
 
 _SPEC_KEY = "spec"
 _DATA_PIPELINE_KEY = "dataPipeline"
 _DATA_MODELS_KEY = "dataModels"
 _DATA_MODELS_PATH = f"{_SPEC_KEY}.{_DATA_PIPELINE_KEY}.{_DATA_MODELS_KEY}"
+_TASK_KEY = "task"
+_TASK_PATH = f"{_SPEC_KEY}.{_TASK_KEY}"
+_SOURCE_DIRECTORY_KEY = "sourceDirectory"
+_MAIN_FILE_PATH_KEY = "mainFilePath"
+_ENGINE_KEY = "engine"
+_MANAGED_SPARK_KEY = "managedSpark"
 _EXECUTION_IDENTITY_KEY = "executionIdentity"
 _SERVICE_ACCOUNT_EMAIL_PATH = f"{_EXECUTION_IDENTITY_KEY}.serviceAccount.email"
+_TRIGGERS_KEY = "triggers"
 _OPEN_TAG_MASK = "__OPEN_TAG__"
 _CLOSE_TAG_MASK = "__CLOSE_TAG__"
 # `re.DOTALL` lets a tag span lines, e.g. an escaped `\n` in a quoted scalar.
@@ -86,16 +106,38 @@ _MODEL_ID_RULE = (
     " with a letter or digit"
 )
 _SDP_SPEC_CANDIDATES = ("spark-pipeline.yml", "spark-pipeline.yaml")
-# Keys supported under `spec` (`PipelineSpec`: only `data_pipeline`),
-# `spec.dataPipeline` (`DataPipeline`), a `dataModels` entry (`DataModel`: `id`
-# plus the `model_type` oneof), its `sdp` (`SdpDataModel` fields the CLI reads
-# from `pipeline.yaml`) and `sdp.executionConfig` (`SdpExecutionConfig`); any
-# other key is rejected rather than silently ignored.
-_SUPPORTED_SPEC_KEYS = (_DATA_PIPELINE_KEY,)
+# The arms of the `pipeline_type` oneof of `PipelineSpec` that `spec` can set.
+_PIPELINE_TYPE_KEYS = (_DATA_PIPELINE_KEY, _TASK_KEY)
+# Keys supported under `spec` (`PipelineSpec`: the arms of its `pipeline_type`
+# oneof; `source_directory`, which deploy sets, is rejected with its own
+# error), `spec.dataPipeline` (`DataPipeline`), a `dataModels` entry
+# (`DataModel`: `id` plus the `model_type` oneof), its `sdp` (`SdpDataModel`
+# fields the CLI reads from `pipeline.yaml`) and `sdp.executionConfig`
+# (`SdpExecutionConfig`); any other key is rejected rather than silently
+# ignored.
+_SUPPORTED_SPEC_KEYS = _PIPELINE_TYPE_KEYS
 _SUPPORTED_DATA_PIPELINE_KEYS = (_DATA_MODELS_KEY,)
 _SUPPORTED_DATA_MODEL_KEYS = ("id", SDP_MODEL_TYPE, DBT_MODEL_TYPE)
 _SUPPORTED_SDP_KEYS = ("specPath", "executionConfig")
 _SUPPORTED_EXECUTION_CONFIG_KEYS = ("jarUris", "subnetwork", "properties")
+# The arms of the `task_type` oneof of `Task` that the CLI supports, and the
+# file type that each runs, which Managed Spark recognizes by its extension: a
+# PySpark batch runs a `.py` file and a notebook task a Jupyter notebook.
+_MAIN_FILE_SUFFIX_BY_TASK_TYPE = types.MappingProxyType({
+    PYSPARK_TASK_TYPE: ".py",
+    NOTEBOOK_TASK_TYPE: ".ipynb",
+})
+_TASK_TYPE_KEYS = tuple(_MAIN_FILE_SUFFIX_BY_TASK_TYPE)
+# Keys supported under `spec.task` (`Task`: the arms of its `task_type` oneof
+# that run a file), in a `pyspark` (`PysparkTask`) or `notebook`
+# (`NotebookTask`), in its `engine` (`PysparkTaskEngine`, `NotebookTaskEngine`)
+# and in `engine.managedSpark` (`ManagedSparkEngine`, whose `location` the
+# Orchestration service doesn't support yet: tasks run in the pipeline's
+# location).
+_SUPPORTED_TASK_KEYS = _TASK_TYPE_KEYS
+_SUPPORTED_FILE_TASK_KEYS = (_MAIN_FILE_PATH_KEY, _ENGINE_KEY)
+_SUPPORTED_TASK_ENGINE_KEYS = (_MANAGED_SPARK_KEY,)
+_SUPPORTED_MANAGED_SPARK_ENGINE_KEYS = ()
 # `ExecutionIdentity` (the `end_user` arm of its oneof is output-only) and
 # `ServiceAccountIdentity`.
 _SUPPORTED_EXECUTION_IDENTITY_KEYS = ("serviceAccount",)
@@ -122,12 +164,35 @@ _SUPPORTED_PIPELINE_KEYS = (
     _EXECUTION_IDENTITY_KEY,
     "outputArtifactStorage",
     _SPEC_KEY,
+    _TRIGGERS_KEY,
 )
 _SUPPORTED_DEFAULTS_KEYS = ("projectId", "location")
 _SUPPORTED_OUTPUT_ARTIFACT_STORAGE_KEYS = ("gcs",)
 _SUPPORTED_GCS_STORAGE_KEYS = ("uri",)
-_SUPPORTED_DBT_KEYS = ("sourcePath", "managedRuntime", "profileConfig")
+_SUPPORTED_DBT_KEYS = ("sourcePath", "managedRuntime", "targetConfig")
 _SUPPORTED_MANAGED_RUNTIME_KEYS = ("dbtVersion",)
+# Keys supported in a `triggers` entry (`PipelineTrigger`, whose
+# `trigger_binding` oneof only has `inline_trigger`), its `inlineTrigger`
+# (`TriggerSpec`), an `eventSources` entry (`EventSource`, whose `source` oneof
+# only has `cron`) and its `cron` (`CronSource`).
+_SUPPORTED_TRIGGER_KEYS = ("inlineTrigger", "activationMode")
+_SUPPORTED_INLINE_TRIGGER_KEYS = ("eventSources", "startTime", "endTime")
+_SUPPORTED_EVENT_SOURCE_KEYS = ("cron",)
+_SUPPORTED_CRON_SOURCE_KEYS = ("schedule", "timeZone")
+# Values of `PipelineTrigger.activation_mode`, without the unspecified value,
+# which the Orchestration service treats as `ACTIVE`.
+_TRIGGER_ACTIVATION_MODES = ("ACTIVE", "SUSPENDED")
+# An RFC 3339 timestamp with a time zone offset, the JSON form of a
+# `google.protobuf.Timestamp`, e.g. `2026-12-01T09:30:00.5+05:30`. Matched with
+# `fullmatch`.
+_TIMESTAMP_RE = re.compile(
+    r"(?P<date_time>[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2})"
+    r"(?:\.(?P<fraction>[0-9]{1,9}))?"
+    r"(?:[Zz]|(?P<offset_sign>[+-])"
+    r"(?P<offset_hours>[01][0-9]|2[0-3]):(?P<offset_minutes>[0-5][0-9]))"
+)
+# Example of a valid timestamp, for error messages.
+_TIMESTAMP_EXAMPLE = "2026-12-01T00:00:00Z"
 
 
 @dataclasses.dataclass(frozen=True)
@@ -138,8 +203,8 @@ class DbtModelSpec:
     id: ID of the data model, unique within the pipeline (`DataModel.id`).
     project_directory: Absolute path of the dbt project directory.
     dbt_version: Version of the Google-managed dbt runtime, e.g. `1.9`.
-    profile_config: Literal `profileConfig` values, rendered into
-      `profiles.yml` when packaging; empty when `profileConfig` is not set.
+    profile_config: Literal `targetConfig` values, rendered into
+      `profiles.yml` when packaging; empty when `targetConfig` is not set.
   """
 
   id: str
@@ -187,6 +252,66 @@ class SdpModelSpec:
 
 
 @dataclasses.dataclass(frozen=True)
+class CronSource:
+  """A cron schedule that fires a trigger (`CronSource` in the API).
+
+  Attributes:
+    schedule: Cron expression in Unix format with 5 fields, e.g. `0 6 * * *`.
+    time_zone: IANA time zone in which `schedule` is evaluated, e.g.
+      `America/New_York`, or None for the service default, `UTC`.
+  """
+
+  schedule: str
+  time_zone: str | None = None
+
+
+@dataclasses.dataclass(frozen=True)
+class PipelineTrigger:
+  """A trigger that starts runs of the pipeline (`PipelineTrigger` in the API).
+
+  Only inline triggers exist, so the fields of `PipelineTrigger.inline_trigger`
+  (`TriggerSpec`) are fields of this class.
+
+  Attributes:
+    cron_sources: The `cron` of each of the trigger's `eventSources`.
+    start_time: UTC time before which the trigger does not fire, formatted like
+      the API's timestamps (e.g. `2026-12-01T00:00:00Z`), or None.
+    end_time: UTC time from which the trigger does not fire, formatted like
+      `start_time`, or None.
+    activation_mode: `ACTIVE` or `SUSPENDED`, or None for the service default,
+      `ACTIVE`.
+  """
+
+  cron_sources: tuple[CronSource, ...]
+  start_time: str | None = None
+  end_time: str | None = None
+  activation_mode: str | None = None
+
+
+@dataclasses.dataclass(frozen=True)
+class TaskSpec:
+  """Configuration of the single task of a pipeline (`PipelineSpec.task`).
+
+  The task runs on Managed Spark, the only engine of the supported task types.
+
+  Attributes:
+    task_type: `PYSPARK_TASK_TYPE` or `NOTEBOOK_TASK_TYPE`: the arm of the
+      API's `Task.task_type` oneof that the task sets.
+    main_file: Resolved absolute local path of the file that the task runs.
+    main_file_path: Path of `main_file` relative to the directory of the
+      pipeline YAML, with `/` separators, e.g. `jobs/compact_events.py`. It is
+      normalized from the YAML's `mainFilePath`: `.` and `..` segments and
+      symlinked directories are resolved. The file is uploaded at this path
+      under the pipeline's source directory, so it is also the task's
+      `mainFilePath` in the API.
+  """
+
+  task_type: str
+  main_file: pathlib.Path
+  main_file_path: str
+
+
+@dataclasses.dataclass(frozen=True)
 class LoadedPipeline:
   """Validated pipeline configuration and target environment settings.
 
@@ -196,21 +321,32 @@ class LoadedPipeline:
       `defaults.projectId`, or the `core/project` property.
     location: Region to deploy to: `deployment.yaml` `region` or
       `defaults.location`.
-    target: The deployment environment (`--environment`), or `default`; also
-      the dbt target name.
+    target: The deployment environment (`--environment`), or `default`; also the
+      dbt target name.
     service_account: Email of the service account the pipeline runs as.
     artifact_bucket: Bucket name without `gs://`, from `deployment.yaml`
       `artifact_storage` or the `dcs-artifacts-<projectNumber>-<location>`
       default.
     base_dir: Directory containing the pipeline YAML.
-    dbt_models: Validated `dbt` entries of `spec.dataPipeline.dataModels`.
+    dbt_models: Validated `dbt` entries of `spec.dataPipeline.dataModels`; empty
+      for a task pipeline.
     artifact_path_prefix: `artifact_storage.path_prefix` of `deployment.yaml`;
       empty when not set.
-    sdp_models: Validated `sdp` entries of `spec.dataPipeline.dataModels`.
+    sdp_models: Validated `sdp` entries of `spec.dataPipeline.dataModels`; empty
+      for a task pipeline.
     output_artifact_storage_uri: Normalized `outputArtifactStorage.gcs.uri` of
       the pipeline YAML, or None when `outputArtifactStorage` is not set; runs
       then write their outputs to `pipelines/<pipeline_id>/outputs` under
       `artifact_bucket` and `artifact_path_prefix`.
+    template_variables: The variables that resolved the `{{ }}` tags of the
+      pipeline YAML, for rendering the files of its data models the same way
+      (see `ResolveTemplateTags`).
+    triggers: Validated `triggers` of the pipeline YAML, in order; empty when
+      `triggers` is not set.
+    task: Validated `spec.task`, or None for a data pipeline.
+    pipeline_file_path: Path to the pipeline YAML file, or None when omitted in
+      synthetic test fixtures.
+    deployment_file_path: Path to `deployment.yaml`, or None when not used.
   """
 
   pipeline_id: str
@@ -224,6 +360,13 @@ class LoadedPipeline:
   artifact_path_prefix: str = ""
   sdp_models: tuple[SdpModelSpec, ...] = ()
   output_artifact_storage_uri: str | None = None
+  template_variables: Mapping[str, _ScalarValue] = dataclasses.field(
+      default_factory=dict
+  )
+  triggers: tuple[PipelineTrigger, ...] = ()
+  task: TaskSpec | None = None
+  pipeline_file_path: pathlib.Path | None = None
+  deployment_file_path: pathlib.Path | None = None
 
 
 @dataclasses.dataclass(frozen=True)
@@ -234,6 +377,22 @@ class ResolvedPipeline:
   raw_pipeline_yaml: Mapping[str, Any]
   # Path to `deployment.yaml`, or None when `./pipeline.yaml` was used.
   deployment_file_path: pathlib.Path | None
+
+
+@dataclasses.dataclass(frozen=True)
+class _ResolvedPipelineYaml:
+  """A pipeline YAML with its template tags resolved.
+
+  Attributes:
+    pipeline_yaml: The pipeline YAML mapping, with its `{{ }}` tags resolved.
+    environment: The `deployment.yaml` environment, or None without
+      `deployment.yaml`.
+    template_variables: The variables that resolved the tags.
+  """
+
+  pipeline_yaml: Mapping[str, Any]
+  environment: deployment_model.EnvironmentModel | None
+  template_variables: Mapping[str, _ScalarValue]
 
 
 def LoadRawYamlMapping(file_path: pathlib.Path) -> Mapping[str, Any]:
@@ -257,7 +416,9 @@ def LoadRawYamlMapping(file_path: pathlib.Path) -> Mapping[str, Any]:
         f"{_OPEN_TAG_MASK}\\1{_CLOSE_TAG_MASK}", file_content
     )
     yaml_mapping = yaml.load(file_content)
-  except (files.Error, UnicodeDecodeError, yaml.Error) as e:
+  # `ValueError` includes `UnicodeDecodeError`, and what YAML raises for an
+  # unquoted timestamp of an invalid date, e.g. `2026-02-30T00:00:00Z`.
+  except (files.Error, yaml.Error, ValueError) as e:
     raise errors.PipelineLoadError(f"Failed to load '{file_path}': {e}") from e
   if not isinstance(yaml_mapping, Mapping):
     raise errors.PipelineLoadError(f"Expected a YAML mapping in '{file_path}'.")
@@ -329,7 +490,9 @@ def LoadPipeline(args: argparse.Namespace) -> LoadedPipeline:
       and `--pipeline` is omitted.
   """
   resolved_pipeline = GetPipeline(args)
-  raw_pipeline_yaml, environment = _ResolvePipelineYaml(resolved_pipeline, args)
+  resolved_yaml = _ResolvePipelineYaml(resolved_pipeline, args)
+  raw_pipeline_yaml = resolved_yaml.pipeline_yaml
+  environment = resolved_yaml.environment
   pipeline_file_path = resolved_pipeline.pipeline_file_path
   source_description = f"Pipeline '{pipeline_file_path}'"
   environment_name = args.environment
@@ -341,10 +504,12 @@ def LoadPipeline(args: argparse.Namespace) -> LoadedPipeline:
   output_artifact_storage_uri = _GetOutputArtifactStorageUri(
       raw_pipeline_yaml, source_description
   )
+  triggers = _GetTriggersFromPipelineYaml(raw_pipeline_yaml, source_description)
   project = _GetProjectId(environment, defaults, source_description)
   location = _GetLocation(environment, defaults, source_description)
-  dbt_models, sdp_models = _GetDataModelsFromPipelineYaml(
-      raw_pipeline_yaml, pipeline_file_path.parent, project, location
+  base_directory = pipeline_file_path.parent
+  task, dbt_models, sdp_models = _GetPipelineSpecFromPipelineYaml(
+      raw_pipeline_yaml, base_directory, project, location
   )
   service_account = _GetServiceAccountEmail(
       environment, raw_pipeline_yaml, source_description
@@ -359,11 +524,16 @@ def LoadPipeline(args: argparse.Namespace) -> LoadedPipeline:
       target=environment_name or "default",
       service_account=service_account,
       artifact_bucket=artifact_bucket,
-      base_dir=pipeline_file_path.parent,
+      base_dir=base_directory,
       dbt_models=dbt_models,
       artifact_path_prefix=artifact_path_prefix,
       sdp_models=sdp_models,
       output_artifact_storage_uri=output_artifact_storage_uri,
+      template_variables=resolved_yaml.template_variables,
+      triggers=triggers,
+      task=task,
+      pipeline_file_path=pipeline_file_path,
+      deployment_file_path=resolved_pipeline.deployment_file_path,
   )
 
 
@@ -516,7 +686,7 @@ def _NormalizePath(path: pathlib.Path) -> pathlib.Path:
 
 def _ResolvePipelineYaml(
     resolved_pipeline: ResolvedPipeline, args: argparse.Namespace
-) -> tuple[Mapping[str, Any], deployment_model.EnvironmentModel | None]:
+) -> _ResolvedPipelineYaml:
   """Loads the target environment and resolves the pipeline's template tags.
 
   Args:
@@ -526,9 +696,9 @@ def _ResolvePipelineYaml(
       and `_DEPLOY_VAR_*` environment variables set substitution variables.
 
   Returns:
-    `(raw_pipeline_yaml, environment)`: the pipeline YAML with its `{{ }}` tags
-    resolved, and the `deployment.yaml` environment, or None without
-    `deployment.yaml`.
+    The pipeline YAML with its `{{ }}` tags resolved, the `deployment.yaml`
+    environment (None without `deployment.yaml`), and the template variables
+    that resolved the tags.
 
   Raises:
     errors.PipelineLoadError: If a top-level key, `pipelineId` or `runner` is
@@ -549,12 +719,15 @@ def _ResolvePipelineYaml(
   template_variables = _BuildTemplateVariablesMap(
       args.environment, environment, substitution_variables
   )
-  raw_pipeline_yaml = _ResolveMaskedTemplateTags(
-      resolved_pipeline.raw_pipeline_yaml,
-      template_variables,
-      source_description,
+  return _ResolvedPipelineYaml(
+      pipeline_yaml=ResolveTemplateTags(
+          resolved_pipeline.raw_pipeline_yaml,
+          template_variables,
+          source_description,
+      ),
+      environment=environment,
+      template_variables=template_variables,
   )
-  return raw_pipeline_yaml, environment
 
 
 def _VerifyLiteralTopLevelFields(
@@ -827,12 +1000,17 @@ def _ScalarToString(value: _ScalarValue) -> str:
   return str(value)
 
 
-def _ResolveMaskedTemplateTags(
+def ResolveTemplateTags(
     value: Any,
     template_variables: Mapping[str, _ScalarValue],
     source_description: str,
 ) -> Any:
   """Returns `value` with its masked `{{ KEY }}` tags resolved, recursively.
+
+  `value` comes from `LoadRawYamlMapping`, which masks the tags so that YAML
+  parses them as plain text. Besides `pipeline.yaml`, this renders the files of
+  its data models, such as `spark-pipeline.yml`, with
+  `LoadedPipeline.template_variables`.
 
   Args:
     value: A parsed YAML value: a mapping, list, string or other scalar.
@@ -857,7 +1035,7 @@ def _ResolveMaskedTemplateTags(
     )
   if isinstance(value, list):
     return [
-        _ResolveMaskedTemplateTags(item, template_variables, source_description)
+        ResolveTemplateTags(item, template_variables, source_description)
         for item in value
     ]
   return value
@@ -897,7 +1075,7 @@ def _ResolveMaskedTemplateMapping(
           f"Duplicate mapping key '{resolved_key}' after template variable"
           f" resolution in {source_description}."
       )
-    resolved_mapping[resolved_key] = _ResolveMaskedTemplateTags(
+    resolved_mapping[resolved_key] = ResolveTemplateTags(
         item_value, template_variables, source_description
     )
   return resolved_mapping
@@ -1082,6 +1260,37 @@ def _GetRequiredMappingFromMapping(
   return value
 
 
+def _GetOneofKey(
+    mapping: Mapping[str, Any],
+    oneof_keys: Sequence[str],
+    source_description: str,
+) -> str:
+  """Returns the one key of `oneof_keys` that `mapping` sets.
+
+  `oneof_keys` are the arms of an API oneof. As for any field, a null value
+  leaves its key unset.
+
+  Args:
+    mapping: The YAML mapping that sets one arm of the oneof.
+    oneof_keys: The keys of the arms of the oneof.
+    source_description: Describes `mapping` for error messages.
+
+  Returns:
+    The key of `oneof_keys` that `mapping` sets to a non-null value.
+
+  Raises:
+    errors.PipelineLoadError: If `mapping` sets none or more than one of
+      `oneof_keys`.
+  """
+  set_keys = [key for key in oneof_keys if mapping.get(key) is not None]
+  if len(set_keys) != 1:
+    formatted_keys = " or ".join(f"`{key}`" for key in oneof_keys)
+    raise errors.PipelineLoadError(
+        f"{source_description} must define exactly one of {formatted_keys}."
+    )
+  return set_keys[0]
+
+
 def _GetStringDictFromMapping(
     mapping: Mapping[str, Any], key: str, source_description: str
 ) -> dict[str, str]:
@@ -1260,6 +1469,331 @@ def _NormalizeGcsUri(raw_uri: str, field_description: str) -> str:
   return uri
 
 
+def _GetTriggersFromPipelineYaml(
+    raw_pipeline_yaml: Mapping[str, Any], source_description: str
+) -> tuple[PipelineTrigger, ...]:
+  """Parses and validates the `triggers` of the pipeline YAML.
+
+  Each entry mirrors the API's `PipelineTrigger`. The Orchestration service
+  validates what follows its own rules: the cron syntax, the time zone names,
+  the number of event sources and triggers, and that no two triggers are the
+  same.
+
+  Args:
+    raw_pipeline_yaml: The pipeline YAML mapping.
+    source_description: Describes the pipeline YAML for error messages.
+
+  Returns:
+    The triggers in `triggers` order; empty when `triggers` is absent or null.
+
+  Raises:
+    errors.PipelineLoadError: If `triggers` is not a list, or one of its
+      entries is invalid.
+  """
+  raw_triggers = _GetMappingListFromMapping(
+      raw_pipeline_yaml, _TRIGGERS_KEY, _TRIGGERS_KEY, source_description
+  )
+  return tuple(
+      _GetPipelineTrigger(
+          raw_trigger, f"{_TRIGGERS_KEY}[{index}]", source_description
+      )
+      for index, raw_trigger in enumerate(raw_triggers)
+  )
+
+
+def _GetMappingListFromMapping(
+    mapping: Mapping[str, Any],
+    key: str,
+    field_path: str,
+    source_description: str,
+) -> list[Mapping[str, Any]]:
+  """Returns the list of mappings at `key`.
+
+  Args:
+    mapping: The YAML mapping holding `key`.
+    key: The key of the list.
+    field_path: Path of the list in the pipeline YAML, e.g.
+      `triggers[0].inlineTrigger.eventSources`, for error messages.
+    source_description: Describes the pipeline YAML for error messages.
+
+  Returns:
+    The list; empty when `key` is absent or null.
+
+  Raises:
+    errors.PipelineLoadError: If the value at `key` is not a list, or one of
+      its entries is not a mapping.
+  """
+  entries = mapping.get(key)
+  if entries is None:
+    return []
+  if not isinstance(entries, list):
+    raise errors.PipelineLoadError(
+        f"{source_description}: `{field_path}` must be a list."
+    )
+  for index, entry in enumerate(entries):
+    if not isinstance(entry, Mapping):
+      raise errors.PipelineLoadError(
+          f"{source_description}: `{field_path}[{index}]` must be a mapping."
+      )
+  return entries
+
+
+def _GetPipelineTrigger(
+    raw_trigger: Mapping[str, Any], trigger_path: str, source_description: str
+) -> PipelineTrigger:
+  """Parses and validates a `triggers` entry.
+
+  Args:
+    raw_trigger: The `triggers` entry, a `PipelineTrigger`.
+    trigger_path: Path of the entry in the pipeline YAML, e.g. `triggers[0]`.
+    source_description: Describes the pipeline YAML for error messages.
+
+  Returns:
+    The validated trigger.
+
+  Raises:
+    errors.PipelineLoadError: If the entry or its `inlineTrigger` sets an
+      unsupported key, `inlineTrigger` is missing or not a mapping, or one of
+      their fields is invalid.
+  """
+  _VerifyNoUnsupportedKeys(
+      raw_trigger, _SUPPORTED_TRIGGER_KEYS, source_description, trigger_path
+  )
+  trigger_description = f"{source_description} `{trigger_path}`"
+  inline_trigger = _GetRequiredMappingFromMapping(
+      raw_trigger, "inlineTrigger", trigger_description
+  )
+  inline_trigger_path = f"{trigger_path}.inlineTrigger"
+  _VerifyNoUnsupportedKeys(
+      inline_trigger,
+      _SUPPORTED_INLINE_TRIGGER_KEYS,
+      source_description,
+      inline_trigger_path,
+  )
+  inline_trigger_description = f"{source_description} `{inline_trigger_path}`"
+  return PipelineTrigger(
+      cron_sources=_GetCronSources(
+          inline_trigger, inline_trigger_path, source_description
+      ),
+      start_time=_GetOptionalTimestampFromMapping(
+          inline_trigger, "startTime", inline_trigger_description
+      ),
+      end_time=_GetOptionalTimestampFromMapping(
+          inline_trigger, "endTime", inline_trigger_description
+      ),
+      activation_mode=_GetTriggerActivationMode(
+          raw_trigger, trigger_description
+      ),
+  )
+
+
+def _GetCronSources(
+    inline_trigger: Mapping[str, Any],
+    inline_trigger_path: str,
+    source_description: str,
+) -> tuple[CronSource, ...]:
+  """Returns the validated `eventSources` of a trigger's `inlineTrigger`.
+
+  Args:
+    inline_trigger: The `inlineTrigger` mapping, a `TriggerSpec`.
+    inline_trigger_path: Path of `inline_trigger` in the pipeline YAML, e.g.
+      `triggers[0].inlineTrigger`.
+    source_description: Describes the pipeline YAML for error messages.
+
+  Returns:
+    The `cron` of each event source, in `eventSources` order.
+
+  Raises:
+    errors.PipelineLoadError: If `eventSources` is missing, empty or not a
+      list, or one of its entries is invalid.
+  """
+  event_sources_path = f"{inline_trigger_path}.eventSources"
+  raw_event_sources = _GetMappingListFromMapping(
+      inline_trigger, "eventSources", event_sources_path, source_description
+  )
+  if not raw_event_sources:
+    raise errors.PipelineLoadError(
+        f"{source_description} `{inline_trigger_path}` must define"
+        " `eventSources` with at least one entry."
+    )
+  return tuple(
+      _GetCronSource(
+          raw_event_source,
+          f"{event_sources_path}[{index}]",
+          source_description,
+      )
+      for index, raw_event_source in enumerate(raw_event_sources)
+  )
+
+
+def _GetCronSource(
+    raw_event_source: Mapping[str, Any],
+    event_source_path: str,
+    source_description: str,
+) -> CronSource:
+  """Returns the validated `cron` of an `eventSources` entry.
+
+  Args:
+    raw_event_source: The `eventSources` entry, an `EventSource`.
+    event_source_path: Path of the entry in the pipeline YAML, e.g.
+      `triggers[0].inlineTrigger.eventSources[0]`.
+    source_description: Describes the pipeline YAML for error messages.
+
+  Returns:
+    The cron schedule of the entry.
+
+  Raises:
+    errors.PipelineLoadError: If the entry or its `cron` sets an unsupported
+      key, `cron` is missing or not a mapping, `schedule` is not a non-empty
+      string, or `timeZone` is set to anything but a non-empty string.
+  """
+  _VerifyNoUnsupportedKeys(
+      raw_event_source,
+      _SUPPORTED_EVENT_SOURCE_KEYS,
+      source_description,
+      event_source_path,
+  )
+  cron = _GetRequiredMappingFromMapping(
+      raw_event_source, "cron", f"{source_description} `{event_source_path}`"
+  )
+  cron_path = f"{event_source_path}.cron"
+  _VerifyNoUnsupportedKeys(
+      cron, _SUPPORTED_CRON_SOURCE_KEYS, source_description, cron_path
+  )
+  cron_description = f"{source_description} `{cron_path}`"
+  return CronSource(
+      schedule=_GetNonEmptyStringFromMapping(
+          cron, "schedule", cron_description
+      ),
+      time_zone=_GetOptionalNonEmptyStringFromMapping(
+          cron, "timeZone", cron_description
+      ),
+  )
+
+
+def _GetTriggerActivationMode(
+    raw_trigger: Mapping[str, Any], trigger_description: str
+) -> str | None:
+  """Returns the validated `activationMode` of a `triggers` entry.
+
+  Args:
+    raw_trigger: The `triggers` entry.
+    trigger_description: Describes the entry for error messages.
+
+  Returns:
+    `ACTIVE` or `SUSPENDED`, or None when `activationMode` is absent or null.
+
+  Raises:
+    errors.PipelineLoadError: If `activationMode` is set to any other value.
+  """
+  activation_mode = raw_trigger.get("activationMode")
+  if activation_mode is None or activation_mode in _TRIGGER_ACTIVATION_MODES:
+    return activation_mode
+  raise errors.PipelineLoadError(
+      f"{trigger_description}: `activationMode` must be one of"
+      f" {_FormatKeys(_TRIGGER_ACTIVATION_MODES)} (got '{activation_mode}')."
+  )
+
+
+def _GetOptionalTimestampFromMapping(
+    mapping: Mapping[str, Any], key: str, source_description: str
+) -> str | None:
+  """Returns the timestamp at `key` in UTC, formatted like the API's.
+
+  Args:
+    mapping: The YAML mapping holding `key`.
+    key: The key of the timestamp.
+    source_description: Describes `mapping` for error messages.
+
+  Returns:
+    The timestamp as normalized by `_NormalizeTimestamp`, or None when `key` is
+    absent or null.
+
+  Raises:
+    errors.PipelineLoadError: If the value is not a valid timestamp with a time
+      zone offset.
+  """
+  value = mapping.get(key)
+  if value is None:
+    return None
+  timestamp = _NormalizeTimestamp(value)
+  if timestamp is None:
+    raise errors.PipelineLoadError(
+        f"{source_description}: `{key}` must be an RFC 3339 timestamp with a"
+        f" time zone offset, e.g. '{_TIMESTAMP_EXAMPLE}' (got '{value}')."
+    )
+  return timestamp
+
+
+def _NormalizeTimestamp(value: Any) -> str | None:
+  """Returns a timestamp of the pipeline YAML in UTC, formatted like the API's.
+
+  The Orchestration service returns `google.protobuf.Timestamp` fields in this
+  form, which lets `deploy` compare the triggers of the pipeline YAML with the
+  deployed ones.
+
+  Args:
+    value: The timestamp, as accepted by `_ParseTimestamp`.
+
+  Returns:
+    The time in UTC with 0, 3, 6 or 9 fractional digits and a `Z` suffix, e.g.
+    `2026-12-01T04:00:00.500Z`; or None if `value` is not a valid timestamp,
+    or is out of range in UTC.
+  """
+  parsed_timestamp = _ParseTimestamp(value)
+  if parsed_timestamp is None:
+    return None
+  local_time, nanos = parsed_timestamp
+  try:
+    utc_time = local_time.astimezone(datetime.timezone.utc)
+  except OverflowError:
+    return None
+  seconds = utc_time.replace(tzinfo=None).isoformat()
+  fraction = f"{nanos:09d}"
+  while fraction.endswith("000"):
+    fraction = fraction[:-3]
+  return f"{seconds}.{fraction}Z" if fraction else f"{seconds}Z"
+
+
+def _ParseTimestamp(value: Any) -> tuple[datetime.datetime, int] | None:
+  """Parses a timestamp of the pipeline YAML.
+
+  Args:
+    value: An RFC 3339 string with a time zone offset, or a `datetime` that
+      YAML parsed from an unquoted timestamp, which is in UTC when it has no
+      offset.
+
+  Returns:
+    `(time, nanos)`: the time as an aware `datetime` without fractional
+    seconds, and the fractional seconds in nanoseconds; or None if `value` is
+    neither such a string nor a `datetime`, or names an invalid time, such as
+    month 13.
+  """
+  if isinstance(value, datetime.datetime):
+    if value.tzinfo is None:
+      value = value.replace(tzinfo=datetime.timezone.utc)
+    return value.replace(microsecond=0), value.microsecond * 1000
+  timestamp_match = (
+      _TIMESTAMP_RE.fullmatch(value.strip()) if isinstance(value, str) else None
+  )
+  if timestamp_match is None:
+    return None
+  try:
+    local_time = datetime.datetime.strptime(
+        timestamp_match.group("date_time").upper(), "%Y-%m-%dT%H:%M:%S"
+    )
+  except ValueError:
+    return None
+  offset = datetime.timedelta(
+      hours=int(timestamp_match.group("offset_hours") or 0),
+      minutes=int(timestamp_match.group("offset_minutes") or 0),
+  )
+  if timestamp_match.group("offset_sign") == "-":
+    offset = -offset
+  nanos = int((timestamp_match.group("fraction") or "").ljust(9, "0"))
+  return local_time.replace(tzinfo=datetime.timezone(offset)), nanos
+
+
 def _VerifyNoUnsupportedKeys(
     mapping: Mapping[Any, Any],
     supported_keys: Sequence[str],
@@ -1289,7 +1823,7 @@ def _VerifyNoUnsupportedKeys(
         f"{source_description} specifies {_FormatKeys(unsupported_keys)}"
         f"{location}, which is not supported for"
         f" `runner: {ORCHESTRATION_SERVICE_RUNNER}` yet; supported keys:"
-        f" {_FormatKeys(supported_keys)}."
+        f" {_FormatKeys(supported_keys) or 'none'}."
     )
 
 
@@ -1307,6 +1841,9 @@ def _GetDbtProjectDirectory(
   project_directory = base_directory / _GetNonEmptyStringFromMapping(
       dbt_config, "sourcePath", f"{source_description} `dbt`"
   )
+  _VerifyPathDoesNotTraverseOutsideBase(
+      project_directory, base_directory, "sourcePath", source_description
+  )
   if not project_directory.is_dir():
     raise errors.PipelineLoadError(
         f"{source_description}: dbt project directory '{project_directory}'"
@@ -1315,31 +1852,101 @@ def _GetDbtProjectDirectory(
   return project_directory
 
 
-def _GetRawDataModelsFromPipelineYaml(
+def _GetPipelineSpecFromPipelineYaml(
     raw_pipeline_yaml: Mapping[str, Any],
-) -> Any:
-  """Returns the unvalidated `spec.dataPipeline.dataModels` value.
+    base_directory: pathlib.Path,
+    project: str,
+    location: str,
+) -> tuple[
+    TaskSpec | None, tuple[DbtModelSpec, ...], tuple[SdpModelSpec, ...]
+]:
+  """Parses and validates the task or the data models that `spec` defines.
 
-  Walks `spec` -> `dataPipeline` (the API's `Pipeline.spec` ->
-  `PipelineSpec.data_pipeline`), rejecting the other `PipelineSpec` fields.
+  `spec` mirrors the API's `PipelineSpec`, whose `pipeline_type` oneof sets
+  exactly one of `dataPipeline` or `task`.
 
   Args:
-    raw_pipeline_yaml: The pipeline YAML mapping, which defines `spec`.
+    raw_pipeline_yaml: The pipeline YAML mapping.
+    base_directory: Directory of the pipeline YAML; relative paths in it are
+      resolved against this directory.
+    project: The pipeline's project ID.
+    location: The pipeline's location.
+
+  Returns:
+    `(task, dbt_models, sdp_models)`: `task` is None for a data pipeline, and
+    `dbt_models` and `sdp_models` are empty for a task pipeline.
+
+  Raises:
+    errors.PipelineLoadError: If `spec` is missing or invalid, does not set
+      exactly one of `dataPipeline` or `task`, or the one it sets is invalid.
+  """
+  spec = _GetSpecFromPipelineYaml(raw_pipeline_yaml)
+  pipeline_type = _GetOneofKey(
+      spec, _PIPELINE_TYPE_KEYS, f"Pipeline YAML `{_SPEC_KEY}`"
+  )
+  if pipeline_type == _TASK_KEY:
+    return _GetTaskFromSpec(spec, base_directory), (), ()
+  dbt_models, sdp_models = _GetDataModelsFromSpec(
+      spec, base_directory, project, location
+  )
+  return None, dbt_models, sdp_models
+
+
+def _GetSpecFromPipelineYaml(
+    raw_pipeline_yaml: Mapping[str, Any],
+) -> Mapping[str, Any]:
+  """Returns the validated `spec` mapping of the pipeline YAML.
+
+  `spec.sourceDirectory` is rejected with its own error: deploy sets it for a
+  task pipeline, to the Cloud Storage directory that it uploads the main file
+  to.
+
+  Args:
+    raw_pipeline_yaml: The pipeline YAML mapping.
+
+  Returns:
+    The `spec` mapping, which sets only supported keys.
+
+  Raises:
+    errors.PipelineLoadError: If `spec` is missing, is not a mapping, or sets
+      `sourceDirectory` or another unsupported key.
+  """
+  if _SPEC_KEY not in raw_pipeline_yaml:
+    raise errors.PipelineLoadError(
+        f"Pipeline YAML must define `{_DATA_MODELS_PATH}` or `{_TASK_PATH}`."
+    )
+  spec = _GetRequiredMappingFromMapping(
+      raw_pipeline_yaml, _SPEC_KEY, "Pipeline YAML"
+  )
+  if _SOURCE_DIRECTORY_KEY in spec:
+    raise errors.PipelineLoadError(
+        f"Pipeline YAML must not set `{_SPEC_KEY}.{_SOURCE_DIRECTORY_KEY}`:"
+        " deploy sets it for a task pipeline, to the Cloud Storage directory"
+        " that it uploads the main file to."
+    )
+  _VerifyNoUnsupportedKeys(
+      spec, _SUPPORTED_SPEC_KEYS, "Pipeline YAML", _SPEC_KEY
+  )
+  return spec
+
+
+def _GetRawDataModelsFromSpec(spec: Mapping[str, Any]) -> Any:
+  """Returns the unvalidated `spec.dataPipeline.dataModels` value.
+
+  Walks `dataPipeline` (the API's `PipelineSpec.data_pipeline`) of a `spec`
+  that sets it.
+
+  Args:
+    spec: The validated `spec` mapping of the pipeline YAML.
 
   Returns:
     The `dataModels` value, or None when `dataPipeline` does not define it.
 
   Raises:
-    errors.PipelineLoadError: If `spec` or `spec.dataPipeline` is missing, is
-      not a mapping, or has unsupported keys.
+    errors.PipelineLoadError: If `spec.dataPipeline` is not a mapping or has
+      unsupported keys.
   """
-  spec = _GetRequiredMappingFromMapping(
-      raw_pipeline_yaml, _SPEC_KEY, "Pipeline YAML"
-  )
   spec_description = f"Pipeline YAML `{_SPEC_KEY}`"
-  _VerifyNoUnsupportedKeys(
-      spec, _SUPPORTED_SPEC_KEYS, "Pipeline YAML", _SPEC_KEY
-  )
   data_pipeline = _GetRequiredMappingFromMapping(
       spec, _DATA_PIPELINE_KEY, spec_description
   )
@@ -1352,8 +1959,8 @@ def _GetRawDataModelsFromPipelineYaml(
   return data_pipeline.get(_DATA_MODELS_KEY)
 
 
-def _GetDataModelsFromPipelineYaml(
-    raw_pipeline_yaml: Mapping[str, Any],
+def _GetDataModelsFromSpec(
+    spec: Mapping[str, Any],
     base_directory: pathlib.Path,
     project: str,
     location: str,
@@ -1366,7 +1973,7 @@ def _GetDataModelsFromPipelineYaml(
   data model.
 
   Args:
-    raw_pipeline_yaml: The pipeline YAML mapping.
+    spec: The validated `spec` mapping of the pipeline YAML.
     base_directory: Directory of the pipeline YAML; relative paths in it are
       resolved against this directory.
     project: The pipeline's project ID.
@@ -1380,7 +1987,7 @@ def _GetDataModelsFromPipelineYaml(
       entries is invalid.
   """
   entries_by_type = _GroupDataModelEntriesByType(
-      _GetDataModelEntriesFromPipelineYaml(raw_pipeline_yaml)
+      _GetDataModelEntriesFromSpec(spec)
   )
   sdp_entries = entries_by_type[SDP_MODEL_TYPE]
   if len(sdp_entries) > 1:
@@ -1401,26 +2008,22 @@ def _GetDataModelsFromPipelineYaml(
   return dbt_models, sdp_models
 
 
-def _GetDataModelEntriesFromPipelineYaml(
-    raw_pipeline_yaml: Mapping[str, Any],
+def _GetDataModelEntriesFromSpec(
+    spec: Mapping[str, Any],
 ) -> list[Mapping[str, Any]]:
   """Returns the entries of `spec.dataPipeline.dataModels`.
 
   Args:
-    raw_pipeline_yaml: The pipeline YAML mapping.
+    spec: The validated `spec` mapping of the pipeline YAML.
 
   Returns:
     The non-empty list of `dataModels` mappings.
 
   Raises:
-    errors.PipelineLoadError: If `spec` is missing or invalid, `dataModels` is
-      missing, empty or not a list, or one of its entries is not a mapping.
+    errors.PipelineLoadError: If `spec.dataPipeline` is invalid, `dataModels`
+      is missing, empty or not a list, or one of its entries is not a mapping.
   """
-  if _SPEC_KEY not in raw_pipeline_yaml:
-    raise errors.PipelineLoadError(
-        f"Pipeline YAML must define `{_DATA_MODELS_PATH}`."
-    )
-  raw_data_models = _GetRawDataModelsFromPipelineYaml(raw_pipeline_yaml)
+  raw_data_models = _GetRawDataModelsFromSpec(spec)
   if raw_data_models is not None and not isinstance(raw_data_models, list):
     raise errors.PipelineLoadError(
         f"Pipeline YAML `{_DATA_MODELS_PATH}` must be a list."
@@ -1511,17 +2114,9 @@ def _GetDataModelType(entry: Mapping[str, Any], source_description: str) -> str:
     errors.PipelineLoadError: If the entry sets neither or both of `sdp` and
       `dbt`, or the one it sets is not a mapping.
   """
-  present_types = [
-      model_type
-      for model_type in (SDP_MODEL_TYPE, DBT_MODEL_TYPE)
-      if entry.get(model_type) is not None
-  ]
-  if len(present_types) != 1:
-    raise errors.PipelineLoadError(
-        f"{source_description} must define exactly one of `{SDP_MODEL_TYPE}`"
-        f" or `{DBT_MODEL_TYPE}`."
-    )
-  model_type = present_types[0]
+  model_type = _GetOneofKey(
+      entry, (SDP_MODEL_TYPE, DBT_MODEL_TYPE), source_description
+  )
   if not isinstance(entry[model_type], Mapping):
     raise errors.PipelineLoadError(
         f"{source_description}: `{model_type}` must be a Mapping."
@@ -1547,7 +2142,7 @@ def _GetDbtModelSpecFromDbtConfig(
 
   Raises:
     errors.PipelineLoadError: If `dbt_config` sets an unsupported key, or its
-      `sourcePath`, `managedRuntime` or `profileConfig` is invalid.
+      `sourcePath`, `managedRuntime` or `targetConfig` is invalid.
   """
   source_description = f"Data model '{model_id}'"
   _VerifyNoUnsupportedKeys(
@@ -1562,7 +2157,7 @@ def _GetDbtModelSpecFromDbtConfig(
       profile_config=dict(
           _GetTypedFieldFromMapping(
               dbt_config,
-              "profileConfig",
+              "targetConfig",
               Mapping,
               f"{source_description} `dbt`",
               default={},
@@ -1639,16 +2234,18 @@ def _ResolveSdpSpecPath(
       sdp_config, "specPath", str, source_description
   )
   if raw_spec_path is None:
-    return _AutoDiscoverSdpSpecPath(
-        base_directory.resolve(), source_description
-    )
+    return _AutoDiscoverSdpSpecPath(base_directory, source_description)
   if not raw_spec_path.strip():
     raise errors.PipelineLoadError(
         f"{source_description}: `specPath` must not be empty."
     )
-  return _ResolveLocalPathWithinBase(
+  _ResolveLocalPathWithinBase(
       raw_spec_path, base_directory, "specPath", source_description
   )
+  rel_path = pathlib.Path(
+      os.path.abspath(base_directory / raw_spec_path)
+  ).relative_to(os.path.abspath(base_directory))
+  return base_directory / rel_path
 
 
 def _AutoDiscoverSdpSpecPath(
@@ -1673,7 +2270,7 @@ def _AutoDiscoverSdpSpecPath(
         f" '{project_directory}'; specify `specPath` explicitly."
     )
   if len(found) == 1:
-    return found[0].resolve()
+    return found[0]
   raise errors.PipelineLoadError(
       f"{source_description}: `specPath` was not specified and no"
       f" {candidate_names} was found in '{project_directory}'."
@@ -1689,14 +2286,14 @@ def _ResolveLocalPathWithinBase(
   """Resolves `raw_path` under `base_directory`, rejecting symlinks/escapes.
 
   Applies to the individual files an SDP data model references (`specPath`),
-  which are uploaded as-is. A dbt `sourcePath` is validated by the dbt packager
-  instead, which walks the directory contents.
+  which are uploaded as-is, and to the file that a task runs (`mainFilePath`),
+  which is uploaded as-is too.
 
   Args:
     raw_path: The path from `pipeline.yaml`, relative to `base_directory`.
     base_directory: The directory containing `pipeline.yaml`.
     field_name: The `pipeline.yaml` key holding `raw_path`, for error messages.
-    source_description: Describes the data model for error messages.
+    source_description: Describes the data model or task for error messages.
 
   Returns:
     The resolved absolute path of the regular file.
@@ -1861,6 +2458,144 @@ def _ResolveSubnetworkName(
   # A bare name is assumed to live in the pipeline's own project; Shared VPC
   # subnetworks live in the host project and need the full resource name.
   return f"projects/{project}/regions/{location}/subnetworks/{subnetwork}"
+
+
+def _GetTaskFromSpec(
+    spec: Mapping[str, Any],
+    base_directory: pathlib.Path,
+) -> TaskSpec:
+  """Parses and validates `spec.task`.
+
+  `spec.task` mirrors the API's `Task`: it sets exactly one of `pyspark`
+  (`PysparkTask`) or `notebook` (`NotebookTask`), each with a `mainFilePath`
+  and an `engine` that sets `managedSpark`. The other arms of `Task.task_type`
+  are rejected.
+
+  Args:
+    spec: The validated `spec` mapping of the pipeline YAML, which sets `task`.
+    base_directory: Directory of the pipeline YAML, against which
+      `mainFilePath` is resolved.
+
+  Returns:
+    The validated task.
+
+  Raises:
+    errors.PipelineLoadError: If `spec.task` is not a mapping, sets an
+      unsupported key, or does not set exactly one of `pyspark` and
+      `notebook`, or if that task's `mainFilePath` or `engine` is invalid.
+  """
+  task = _GetRequiredMappingFromMapping(
+      spec, _TASK_KEY, f"Pipeline YAML `{_SPEC_KEY}`"
+  )
+  _VerifyNoUnsupportedKeys(
+      task, _SUPPORTED_TASK_KEYS, "Pipeline YAML", _TASK_PATH
+  )
+  task_type = _GetOneofKey(
+      task, _TASK_TYPE_KEYS, f"Pipeline YAML `{_TASK_PATH}`"
+  )
+  task_field = f"{_TASK_PATH}.{task_type}"
+  task_config = _GetRequiredMappingFromMapping(
+      task, task_type, f"Pipeline YAML `{_TASK_PATH}`"
+  )
+  _VerifyNoUnsupportedKeys(
+      task_config, _SUPPORTED_FILE_TASK_KEYS, "Pipeline YAML", task_field
+  )
+  _VerifyManagedSparkTaskEngine(task_config, task_field)
+  main_file = _ResolveTaskMainFile(
+      task_config, task_type, task_field, base_directory
+  )
+  return TaskSpec(
+      task_type=task_type,
+      main_file=main_file,
+      main_file_path=main_file.relative_to(base_directory.resolve()).as_posix(),
+  )
+
+
+def _VerifyManagedSparkTaskEngine(
+    task_config: Mapping[str, Any], task_field: str
+) -> None:
+  """Verifies that the `engine` of a task is `managedSpark: {}`.
+
+  Args:
+    task_config: The `pyspark` or `notebook` mapping of `spec.task`.
+    task_field: Path of `task_config` in the pipeline YAML, for error messages.
+
+  Raises:
+    errors.PipelineLoadError: If `engine` or its `managedSpark` is missing,
+      null or not a mapping, or either sets an unsupported key.
+  """
+  engine_field = f"{task_field}.{_ENGINE_KEY}"
+  engine = _GetRequiredMappingFromMapping(
+      task_config, _ENGINE_KEY, f"Pipeline YAML `{task_field}`"
+  )
+  _VerifyNoUnsupportedKeys(
+      engine, _SUPPORTED_TASK_ENGINE_KEYS, "Pipeline YAML", engine_field
+  )
+  if _MANAGED_SPARK_KEY in engine and engine[_MANAGED_SPARK_KEY] is None:
+    raise errors.PipelineLoadError(
+        f"Pipeline YAML `{engine_field}`: write `{_MANAGED_SPARK_KEY}: {{}}`,"
+        f" since YAML parses an empty `{_MANAGED_SPARK_KEY}:` as null."
+    )
+  managed_spark = _GetRequiredMappingFromMapping(
+      engine, _MANAGED_SPARK_KEY, f"Pipeline YAML `{engine_field}`"
+  )
+  _VerifyNoUnsupportedKeys(
+      managed_spark,
+      _SUPPORTED_MANAGED_SPARK_ENGINE_KEYS,
+      "Pipeline YAML",
+      f"{engine_field}.{_MANAGED_SPARK_KEY}",
+  )
+
+
+def _ResolveTaskMainFile(
+    task_config: Mapping[str, Any],
+    task_type: str,
+    task_field: str,
+    base_directory: pathlib.Path,
+) -> pathlib.Path:
+  """Resolves the `mainFilePath` of a task to the local file that it runs.
+
+  The API resolves `mainFilePath` against `PipelineSpec.source_directory`,
+  which deploy points at the `source` directory of the deployed version in
+  Cloud Storage. Deploy uploads only the main file there, at the same path
+  relative to the pipeline YAML's directory.
+
+  Args:
+    task_config: The `pyspark` or `notebook` mapping of `spec.task`.
+    task_type: `PYSPARK_TASK_TYPE` or `NOTEBOOK_TASK_TYPE`.
+    task_field: Path of `task_config` in the pipeline YAML, for error messages.
+    base_directory: Directory of the pipeline YAML.
+
+  Returns:
+    The resolved absolute path of the regular file.
+
+  Raises:
+    errors.PipelineLoadError: If `mainFilePath` is missing, empty or absolute,
+      escapes `base_directory`, is a symlink, does not exist, is not a regular
+      file, or does not have the extension of the files that `task_type` runs.
+  """
+  source_description = f"Pipeline YAML `{task_field}`"
+  raw_main_file_path = _GetNonEmptyStringFromMapping(
+      task_config, _MAIN_FILE_PATH_KEY, source_description
+  )
+  if os.path.isabs(raw_main_file_path):
+    raise errors.PipelineLoadError(
+        f"{source_description}: `{_MAIN_FILE_PATH_KEY}` '{raw_main_file_path}'"
+        f" must be relative to the pipeline directory '{base_directory}'."
+    )
+  main_file = _ResolveLocalPathWithinBase(
+      raw_main_file_path,
+      base_directory,
+      _MAIN_FILE_PATH_KEY,
+      source_description,
+  )
+  expected_suffix = _MAIN_FILE_SUFFIX_BY_TASK_TYPE[task_type]
+  if main_file.suffix != expected_suffix:
+    raise errors.PipelineLoadError(
+        f"{source_description}: `{_MAIN_FILE_PATH_KEY}` '{raw_main_file_path}'"
+        f" must name a `{expected_suffix}` file."
+    )
+  return main_file
 
 
 def _GetEnvironmentModelFromDeploymentFile(

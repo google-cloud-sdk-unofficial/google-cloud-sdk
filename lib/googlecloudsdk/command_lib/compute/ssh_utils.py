@@ -850,6 +850,11 @@ class BaseSSHHelper(object):
     )
     has_new_metadata = new_metadata != instance.metadata
     if has_new_metadata:
+      if self.keys:
+        log.status.Print(
+            f'Uploading public SSH key [{self.keys.public_key_file}] to'
+            ' instance metadata.'
+        )
       self.SetInstanceMetadata(
           client, instance, new_metadata, project=project
       )
@@ -884,6 +889,11 @@ class BaseSSHHelper(object):
         expiration=expiration,
     )
     if new_metadata != existing_metadata:
+      if self.keys:
+        log.status.Print(
+            f'Uploading public SSH key [{self.keys.public_key_file}] to'
+            ' project metadata.'
+        )
       self.SetProjectMetadata(client, new_metadata, project=project)
       return True
     else:

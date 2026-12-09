@@ -49,6 +49,6 @@ class List(base.ListCommand):
   def Run(self, args):
     xpn_client = xpn_api.GetXpnClient(self.ReleaseTrack())
     xpn_types = xpn_client.messages.XpnResourceId.TypeValueValuesEnum
-    resources = xpn_client.ListEnabledResources(args.project)
+    resources = xpn_client.ListEnabledResources(args.project_id)
     return [resource for resource in resources if
             resource.type == xpn_types.PROJECT]

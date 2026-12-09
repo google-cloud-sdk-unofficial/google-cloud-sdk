@@ -22,12 +22,12 @@
     read_only: true
   hidden: true
   help_text:
-    brief: List dbSystemComputePerformances
-    description: List dbSystemComputePerformances
+    brief: List all DbSystemComputePerformances.
+    description: List all DbSystemComputePerformances.
     examples: |-
-      To list all dbSystemComputePerformances, run:
+      To list all DbSystemComputePerformances in the location `us-east4`, run:
 
-          $ {command}
+        $ {command} --location=us-east4
   arguments:
     params:
     - help_text: |-

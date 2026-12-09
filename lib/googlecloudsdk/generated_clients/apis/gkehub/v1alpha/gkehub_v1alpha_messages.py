@@ -429,6 +429,10 @@ class CloudAuditOptions(_messages.Message):
       grant identifier if the access was granted by a Privileged Access
       Manager (PAM) binding.
     permissionType: The type associated with the permission.
+    traceContextLoggingEnabled: Output only. Indicates whether trace context
+      logging is enabled. Set by IAM when the request originates from an
+      agent. When true, the Cloud Authorization Library records the trace
+      context in the LogEntry.
   """
 
   class LogNameValueValuesEnum(_messages.Enum):
@@ -466,6 +470,7 @@ class CloudAuditOptions(_messages.Message):
   logName = _messages.EnumField('LogNameValueValuesEnum', 3)
   pamAuthorizationMetadata = _messages.MessageField('PrivilegedAccessManagerMetadata', 4)
   permissionType = _messages.EnumField('PermissionTypeValueValuesEnum', 5)
+  traceContextLoggingEnabled = _messages.BooleanField(6)
 
 
 class CloudBuildMembershipSpec(_messages.Message):
@@ -6166,6 +6171,14 @@ class ManagedRolloutConfig(_messages.Message):
   uiprRolloutConfig = _messages.MessageField('UIPRRolloutConfig', 2)
 
 
+class ManualApproval(_messages.Message):
+  r"""Defines configuration for a manual approval gate."""
+
+
+class ManualApprovalState(_messages.Message):
+  r"""Represents the state of a manual approval gate on a stage."""
+
+
 class Membership(_messages.Message):
   r"""Membership contains information about a member cluster.
 
@@ -7842,6 +7855,28 @@ class PrivilegedAccessManagerMetadata(_messages.Message):
   pamBindingIds = _messages.MessageField('AuditPamBindingId', 1, repeated=True)
 
 
+class ProgressionGate(_messages.Message):
+  r"""Defines configuration for a gate that controls progression to the next
+  stage.
+
+  Fields:
+    manualApproval: Optional. Configures a manual approval gate.
+  """
+
+  manualApproval = _messages.MessageField('ManualApproval', 1)
+
+
+class ProgressionGateState(_messages.Message):
+  r"""Represents the state of a progression gate configured on a stage.
+
+  Fields:
+    manualApprovalState: Output only. Reports the state of a manual approval
+      gate.
+  """
+
+  manualApprovalState = _messages.MessageField('ManualApprovalState', 1)
+
+
 class QualifiedVersion(_messages.Message):
   r"""Represents a qualified version with information about it.
 
@@ -8752,6 +8787,8 @@ class RolloutStage(_messages.Message):
     endTime: Optional. Output only. The time at which the stage ended.
     fleetProjects: Output only. The fleet projects from the sequence that was
       used to create this stage. Expected format: projects/{project_number}
+    progressionGateStates: Output only. Reports the states of progression
+      gates configured on this stage.
     runningPauseDuration: Output only. The duration for which the current
       stage of the Rollout was paused while the stage was in `RUNNING` state.
     soakDuration: Optional. Duration to soak after this stage before starting
@@ -8785,12 +8822,13 @@ class RolloutStage(_messages.Message):
   clusterSelector = _messages.MessageField('ClusterSelector', 1)
   endTime = _messages.StringField(2)
   fleetProjects = _messages.StringField(3, repeated=True)
-  runningPauseDuration = _messages.StringField(4)
-  soakDuration = _messages.StringField(5)
-  soakingPauseDuration = _messages.StringField(6)
-  stageNumber = _messages.IntegerField(7, variant=_messages.Variant.INT32)
-  startTime = _messages.StringField(8)
-  state = _messages.EnumField('StateValueValuesEnum', 9)
+  progressionGateStates = _messages.MessageField('ProgressionGateState', 4, repeated=True)
+  runningPauseDuration = _messages.StringField(5)
+  soakDuration = _messages.StringField(6)
+  soakingPauseDuration = _messages.StringField(7)
+  stageNumber = _messages.IntegerField(8, variant=_messages.Variant.INT32)
+  startTime = _messages.StringField(9)
+  state = _messages.EnumField('StateValueValuesEnum', 10)
 
 
 class RolloutTarget(_messages.Message):
@@ -9296,6 +9334,9 @@ class ServiceMeshCondition(_messages.Message):
         limit exceeded.
       MODERNIZATION_REQUIRES_MANUAL_WORKLOAD_RESTART: Cluster contains
         workloads that will require manual restart during modernization.
+      MODERNIZATION_UNEVICTABLE_POD_DISRUPTION_BUDGET: Cluster contains
+        PodDisruptionBudgets that prevent automated pod eviction during
+        modernization.
       MODERNIZATION_SCHEDULED: Modernization is scheduled for a cluster.
       MODERNIZATION_IN_PROGRESS: Modernization is in progress for a cluster.
       MODERNIZATION_COMPLETED: Modernization is completed for a cluster.
@@ -9385,30 +9426,31 @@ class ServiceMeshCondition(_messages.Message):
     MODERNIZATION_INCOMPATIBLE_CONFIG = 43
     MODERNIZATION_INCOMPATIBLE_GATEWAY_POD_SCALE = 44
     MODERNIZATION_REQUIRES_MANUAL_WORKLOAD_RESTART = 45
-    MODERNIZATION_SCHEDULED = 46
-    MODERNIZATION_IN_PROGRESS = 47
-    MODERNIZATION_COMPLETED = 48
-    MODERNIZATION_ABORTED = 49
-    MODERNIZATION_PREPARING = 50
-    MODERNIZATION_STALLED = 51
-    MODERNIZATION_PREPARED = 52
-    MODERNIZATION_MIGRATING_WORKLOADS = 53
-    MODERNIZATION_ROLLING_BACK_CLUSTER = 54
-    MODERNIZATION_AWAITING_MANUAL_WORKLOAD_RESTART = 55
-    MODERNIZATION_WILL_BE_SCHEDULED = 56
-    MODERNIZATION_MANUAL = 57
-    MODERNIZATION_ELIGIBLE = 58
-    MODERNIZATION_MODERNIZING = 59
-    MODERNIZATION_MODERNIZED_SOAKING = 60
-    MODERNIZATION_FINALIZED = 61
-    MODERNIZATION_ROLLING_BACK_FLEET = 62
-    MODERNIZATION_MODERNIZED = 63
-    MODERNIZATION_REQUIRES_CUSTOMER_TRIGGER = 64
-    MODERNIZATION_INCOMPATIBLE_SERVICES_SCALE = 65
-    MODERNIZATION_COMPATIBLE = 66
-    MODERNIZATION_INCOMPATIBLE = 67
-    MODERNIZATION_INCOMPATIBLE_FLEET_SCALE = 68
-    MODERNIZATION_INCOMPATIBLE_FLEET_QUOTA = 69
+    MODERNIZATION_UNEVICTABLE_POD_DISRUPTION_BUDGET = 46
+    MODERNIZATION_SCHEDULED = 47
+    MODERNIZATION_IN_PROGRESS = 48
+    MODERNIZATION_COMPLETED = 49
+    MODERNIZATION_ABORTED = 50
+    MODERNIZATION_PREPARING = 51
+    MODERNIZATION_STALLED = 52
+    MODERNIZATION_PREPARED = 53
+    MODERNIZATION_MIGRATING_WORKLOADS = 54
+    MODERNIZATION_ROLLING_BACK_CLUSTER = 55
+    MODERNIZATION_AWAITING_MANUAL_WORKLOAD_RESTART = 56
+    MODERNIZATION_WILL_BE_SCHEDULED = 57
+    MODERNIZATION_MANUAL = 58
+    MODERNIZATION_ELIGIBLE = 59
+    MODERNIZATION_MODERNIZING = 60
+    MODERNIZATION_MODERNIZED_SOAKING = 61
+    MODERNIZATION_FINALIZED = 62
+    MODERNIZATION_ROLLING_BACK_FLEET = 63
+    MODERNIZATION_MODERNIZED = 64
+    MODERNIZATION_REQUIRES_CUSTOMER_TRIGGER = 65
+    MODERNIZATION_INCOMPATIBLE_SERVICES_SCALE = 66
+    MODERNIZATION_COMPATIBLE = 67
+    MODERNIZATION_INCOMPATIBLE = 68
+    MODERNIZATION_INCOMPATIBLE_FLEET_SCALE = 69
+    MODERNIZATION_INCOMPATIBLE_FLEET_QUOTA = 70
 
   class SeverityValueValuesEnum(_messages.Enum):
     r"""Severity level of the condition.
@@ -9726,6 +9768,9 @@ class ServiceMeshFeatureCondition(_messages.Message):
         limit exceeded.
       MODERNIZATION_REQUIRES_MANUAL_WORKLOAD_RESTART: Cluster contains
         workloads that will require manual restart during modernization.
+      MODERNIZATION_UNEVICTABLE_POD_DISRUPTION_BUDGET: Cluster contains
+        PodDisruptionBudgets that prevent automated pod eviction during
+        modernization.
       MODERNIZATION_SCHEDULED: Modernization is scheduled for a cluster.
       MODERNIZATION_IN_PROGRESS: Modernization is in progress for a cluster.
       MODERNIZATION_COMPLETED: Modernization is completed for a cluster.
@@ -9815,30 +9860,31 @@ class ServiceMeshFeatureCondition(_messages.Message):
     MODERNIZATION_INCOMPATIBLE_CONFIG = 43
     MODERNIZATION_INCOMPATIBLE_GATEWAY_POD_SCALE = 44
     MODERNIZATION_REQUIRES_MANUAL_WORKLOAD_RESTART = 45
-    MODERNIZATION_SCHEDULED = 46
-    MODERNIZATION_IN_PROGRESS = 47
-    MODERNIZATION_COMPLETED = 48
-    MODERNIZATION_ABORTED = 49
-    MODERNIZATION_PREPARING = 50
-    MODERNIZATION_STALLED = 51
-    MODERNIZATION_PREPARED = 52
-    MODERNIZATION_MIGRATING_WORKLOADS = 53
-    MODERNIZATION_ROLLING_BACK_CLUSTER = 54
-    MODERNIZATION_AWAITING_MANUAL_WORKLOAD_RESTART = 55
-    MODERNIZATION_WILL_BE_SCHEDULED = 56
-    MODERNIZATION_MANUAL = 57
-    MODERNIZATION_ELIGIBLE = 58
-    MODERNIZATION_MODERNIZING = 59
-    MODERNIZATION_MODERNIZED_SOAKING = 60
-    MODERNIZATION_FINALIZED = 61
-    MODERNIZATION_ROLLING_BACK_FLEET = 62
-    MODERNIZATION_MODERNIZED = 63
-    MODERNIZATION_REQUIRES_CUSTOMER_TRIGGER = 64
-    MODERNIZATION_INCOMPATIBLE_SERVICES_SCALE = 65
-    MODERNIZATION_COMPATIBLE = 66
-    MODERNIZATION_INCOMPATIBLE = 67
-    MODERNIZATION_INCOMPATIBLE_FLEET_SCALE = 68
-    MODERNIZATION_INCOMPATIBLE_FLEET_QUOTA = 69
+    MODERNIZATION_UNEVICTABLE_POD_DISRUPTION_BUDGET = 46
+    MODERNIZATION_SCHEDULED = 47
+    MODERNIZATION_IN_PROGRESS = 48
+    MODERNIZATION_COMPLETED = 49
+    MODERNIZATION_ABORTED = 50
+    MODERNIZATION_PREPARING = 51
+    MODERNIZATION_STALLED = 52
+    MODERNIZATION_PREPARED = 53
+    MODERNIZATION_MIGRATING_WORKLOADS = 54
+    MODERNIZATION_ROLLING_BACK_CLUSTER = 55
+    MODERNIZATION_AWAITING_MANUAL_WORKLOAD_RESTART = 56
+    MODERNIZATION_WILL_BE_SCHEDULED = 57
+    MODERNIZATION_MANUAL = 58
+    MODERNIZATION_ELIGIBLE = 59
+    MODERNIZATION_MODERNIZING = 60
+    MODERNIZATION_MODERNIZED_SOAKING = 61
+    MODERNIZATION_FINALIZED = 62
+    MODERNIZATION_ROLLING_BACK_FLEET = 63
+    MODERNIZATION_MODERNIZED = 64
+    MODERNIZATION_REQUIRES_CUSTOMER_TRIGGER = 65
+    MODERNIZATION_INCOMPATIBLE_SERVICES_SCALE = 66
+    MODERNIZATION_COMPATIBLE = 67
+    MODERNIZATION_INCOMPATIBLE = 68
+    MODERNIZATION_INCOMPATIBLE_FLEET_SCALE = 69
+    MODERNIZATION_INCOMPATIBLE_FLEET_QUOTA = 70
 
   class SeverityValueValuesEnum(_messages.Enum):
     r"""Severity level of the condition.
@@ -10231,6 +10277,8 @@ class Stage(_messages.Message):
       qualified version. The key is a minor version (e.g. `1.28`) and the
       value contains details of the last qualified patch version for that
       minor version (e.g. `1.28.1-gke.100`).
+    progressionGates: Optional. Configures progression gates that must pass
+      before advancing to the next stage.
     soakDuration: Optional. Soak time after upgrading all the clusters in the
       stage.
   """
@@ -10298,7 +10346,8 @@ class Stage(_messages.Message):
   fleetProjects = _messages.StringField(2, repeated=True)
   lastQualifiedControlPlaneVersions = _messages.MessageField('LastQualifiedControlPlaneVersionsValue', 3)
   lastQualifiedNodeVersions = _messages.MessageField('LastQualifiedNodeVersionsValue', 4)
-  soakDuration = _messages.StringField(5)
+  progressionGates = _messages.MessageField('ProgressionGate', 5, repeated=True)
+  soakDuration = _messages.StringField(6)
 
 
 class StandardQueryParameters(_messages.Message):

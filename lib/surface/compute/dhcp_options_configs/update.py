@@ -20,6 +20,27 @@ from googlecloudsdk.command_lib.compute import scope as compute_scope
 from googlecloudsdk.command_lib.compute.dhcp_options_configs import flags
 
 
+def _ApplyField(kwargs, update_mask, value, clear, field_name):
+  """Applies one field's value or clear flag to the PATCH request.
+
+  The field is set in the request resource only when a replacement value is
+  given, and it is listed in the update mask whenever either the value flag or
+  the matching --clear-* flag is passed. A clear therefore omits the field from
+  the payload while still masking it.
+
+  Args:
+    kwargs: Dict of fields to populate on the DhcpOptionsConfig resource.
+    update_mask: List of camelCase API field names to include in updateMask.
+    value: The replacement value from the field's value flag, or None.
+    clear: Whether the field's --clear-* flag was passed.
+    field_name: The camelCase API field name.
+  """
+  if value is not None:
+    kwargs[field_name] = value
+  if clear or value is not None:
+    update_mask.append(field_name)
+
+
 @base.DefaultUniverseOnly
 @base.ReleaseTracks(base.ReleaseTrack.BETA)
 class UpdateBeta(base.UpdateCommand):
@@ -209,12 +230,8 @@ class UpdateBeta(base.UpdateCommand):
           ]
       )
 
-    # Handle clear-only: wipes all associations on the resource.
-    if args.clear_associations:
-      return client.messages.DhcpOptionsConfig.AssociationsValue(
-          additionalProperties=[]
-      )
-
+    # Handle clear-only: the caller records the root `associations` path in
+    # the update mask and omits the field from the payload.
     return None
 
   def Run(self, args):
@@ -232,128 +249,111 @@ class UpdateBeta(base.UpdateCommand):
     kwargs = {}
     update_mask = []
 
-    # Apply associations to patch payload.
+    # Associations are handled separately because updates emit per-key mask
+    # paths while a clear masks the root `associations` field.
     if associations_val is not None:
       kwargs['associations'] = associations_val
-      if args.clear_associations:
-        update_mask.append('associations')
-      else:
-        for prop in associations_val.additionalProperties:
-          if prop.value.network:
-            update_mask.append(f'associations.{prop.key}.network')
-          else:
-            update_mask.append(f'associations.{prop.key}')
+    if args.clear_associations:
+      update_mask.append('associations')
+    elif associations_val is not None:
+      for prop in associations_val.additionalProperties:
+        if prop.value.network:
+          update_mask.append(f'associations.{prop.key}.network')
+        else:
+          update_mask.append(f'associations.{prop.key}')
 
-    # Apply description update or clear.
-    if args.clear_description or args.description is not None:
-      kwargs['description'] = '' if args.clear_description else args.description
-      update_mask.append('description')
-
-    # Apply lease time update or clear.
-    if args.clear_lease_time or args.lease_time is not None:
-      kwargs['leaseTimeSec'] = 0 if args.clear_lease_time else args.lease_time
-      update_mask.append('leaseTimeSec')
-
-    # Apply domain name update or clear.
-    if args.clear_domain_name or args.domain_name is not None:
-      kwargs['domainName'] = '' if args.clear_domain_name else args.domain_name
-      update_mask.append('domainName')
-
-    # Apply IPv4 DNS server addresses update or clear.
+    _ApplyField(
+        kwargs,
+        update_mask,
+        args.description,
+        args.clear_description,
+        'description',
+    )
+    _ApplyField(
+        kwargs,
+        update_mask,
+        args.lease_time,
+        args.clear_lease_time,
+        'leaseTimeSec',
+    )
+    _ApplyField(
+        kwargs,
+        update_mask,
+        args.domain_name,
+        args.clear_domain_name,
+        'domainName',
+    )
     if self._support_add_dns_server_addresses:
-      if (
-          args.clear_dns_server_ipv4_addresses
-          or args.dns_server_ipv4_addresses is not None
-      ):
-        kwargs['dnsServerIpv4Addresses'] = (
-            []
-            if args.clear_dns_server_ipv4_addresses
-            else args.dns_server_ipv4_addresses
-        )
-        update_mask.append('dnsServerIpv4Addresses')
-
-      # Apply IPv6 DNS server addresses update or clear.
-      if (
-          args.clear_dns_server_ipv6_addresses
-          or args.dns_server_ipv6_addresses is not None
-      ):
-        kwargs['dnsServerIpv6Addresses'] = (
-            []
-            if args.clear_dns_server_ipv6_addresses
-            else args.dns_server_ipv6_addresses
-        )
-        update_mask.append('dnsServerIpv6Addresses')
-
-    # Apply DNS search paths update or clear.
-    if args.clear_dns_search_paths or args.dns_search_paths is not None:
-      kwargs['dnsSearchPaths'] = (
-          [] if args.clear_dns_search_paths else args.dns_search_paths
+      _ApplyField(
+          kwargs,
+          update_mask,
+          args.dns_server_ipv4_addresses,
+          args.clear_dns_server_ipv4_addresses,
+          'dnsServerIpv4Addresses',
       )
-      update_mask.append('dnsSearchPaths')
-
-    # Apply IPv4 NTP server addresses update or clear.
-    if (
-        args.clear_ntp_server_ipv4_addresses
-        or args.ntp_server_ipv4_addresses is not None
-    ):
-      kwargs['ntpServerIpv4Addresses'] = (
-          []
-          if args.clear_ntp_server_ipv4_addresses
-          else args.ntp_server_ipv4_addresses
+      _ApplyField(
+          kwargs,
+          update_mask,
+          args.dns_server_ipv6_addresses,
+          args.clear_dns_server_ipv6_addresses,
+          'dnsServerIpv6Addresses',
       )
-      update_mask.append('ntpServerIpv4Addresses')
-
-    # Apply IPv6 NTP server addresses update or clear.
-    if (
-        args.clear_ntp_server_ipv6_addresses
-        or args.ntp_server_ipv6_addresses is not None
-    ):
-      kwargs['ntpServerIpv6Addresses'] = (
-          []
-          if args.clear_ntp_server_ipv6_addresses
-          else args.ntp_server_ipv6_addresses
-      )
-      update_mask.append('ntpServerIpv6Addresses')
-
-    # Apply IPv4 TFTP server name update or clear.
-    if args.clear_tftp_server_name or args.tftp_server_name is not None:
-      kwargs['tftpServerIpv4Name'] = (
-          '' if args.clear_tftp_server_name else args.tftp_server_name
-      )
-      update_mask.append('tftpServerIpv4Name')
-
-    # Apply IPv4 TFTP server addresses update or clear.
-    if (
-        args.clear_tftp_server_ipv4_addresses
-        or args.tftp_server_ipv4_addresses is not None
-    ):
-      kwargs['tftpServerIpv4Addresses'] = (
-          []
-          if args.clear_tftp_server_ipv4_addresses
-          else args.tftp_server_ipv4_addresses
-      )
-      update_mask.append('tftpServerIpv4Addresses')
-
-    # Apply IPv4 boot file name update or clear.
-    if args.clear_boot_file_name or args.boot_file_name is not None:
-      kwargs['bootFileIpv4Name'] = (
-          '' if args.clear_boot_file_name else args.boot_file_name
-      )
-      update_mask.append('bootFileIpv4Name')
-
-    # Apply IPv6 boot file URL update or clear.
-    if args.clear_boot_file_url or args.boot_file_url is not None:
-      kwargs['bootFileIpv6Url'] = (
-          '' if args.clear_boot_file_url else args.boot_file_url
-      )
-      update_mask.append('bootFileIpv6Url')
-
-    # Apply IPv6 boot file parameters update or clear.
-    if args.clear_boot_file_params or args.boot_file_params is not None:
-      kwargs['bootFileIpv6Parameters'] = (
-          [] if args.clear_boot_file_params else args.boot_file_params
-      )
-      update_mask.append('bootFileIpv6Parameters')
+    _ApplyField(
+        kwargs,
+        update_mask,
+        args.dns_search_paths,
+        args.clear_dns_search_paths,
+        'dnsSearchPaths',
+    )
+    _ApplyField(
+        kwargs,
+        update_mask,
+        args.ntp_server_ipv4_addresses,
+        args.clear_ntp_server_ipv4_addresses,
+        'ntpServerIpv4Addresses',
+    )
+    _ApplyField(
+        kwargs,
+        update_mask,
+        args.ntp_server_ipv6_addresses,
+        args.clear_ntp_server_ipv6_addresses,
+        'ntpServerIpv6Addresses',
+    )
+    _ApplyField(
+        kwargs,
+        update_mask,
+        args.tftp_server_name,
+        args.clear_tftp_server_name,
+        'tftpServerIpv4Name',
+    )
+    _ApplyField(
+        kwargs,
+        update_mask,
+        args.tftp_server_ipv4_addresses,
+        args.clear_tftp_server_ipv4_addresses,
+        'tftpServerIpv4Addresses',
+    )
+    _ApplyField(
+        kwargs,
+        update_mask,
+        args.boot_file_name,
+        args.clear_boot_file_name,
+        'bootFileIpv4Name',
+    )
+    _ApplyField(
+        kwargs,
+        update_mask,
+        args.boot_file_url,
+        args.clear_boot_file_url,
+        'bootFileIpv6Url',
+    )
+    _ApplyField(
+        kwargs,
+        update_mask,
+        args.boot_file_params,
+        args.clear_boot_file_params,
+        'bootFileIpv6Parameters',
+    )
 
     dhcp_options_config = client.messages.DhcpOptionsConfig(**kwargs)
 

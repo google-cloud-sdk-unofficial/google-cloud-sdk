@@ -93,6 +93,25 @@ class Create(base.CreateCommand):
         ),
     )
 
+    reservation_affinity_enum = (
+        messages.HaControllerZoneConfigurationReservationAffinity.ConsumeReservationTypeValueValuesEnum
+    )
+    if cls.ReleaseTrack() == base.ReleaseTrack.PREVIEW:
+      reservation_affinity_type = (
+          lambda x: utils.ReservationAffinityChoiceToEnum(
+              x, reservation_affinity_enum
+          )
+      )
+      reservation_affinity_choices = ', '.join(
+          utils.SUPPORTED_RESERVATION_AFFINITY_CHOICES
+      )
+    else:
+      reservation_affinity_type = lambda x: arg_utils.ChoiceToEnum(
+          x, reservation_affinity_enum
+      )
+      reservation_affinity_choices = utils.EnumTypeToChoices(
+          reservation_affinity_enum
+      )
     parser.add_argument(
         '--zone-configuration',
         required=True,
@@ -107,14 +126,10 @@ class Create(base.CreateCommand):
                     ),
                 ),
                 'reservation-affinity': arg_parsers.ArgObject(
-                    value_type=lambda x: arg_utils.ChoiceToEnum(
-                        x,
-                        messages.HaControllerZoneConfigurationReservationAffinity.ConsumeReservationTypeValueValuesEnum,
-                    ),
+                    value_type=reservation_affinity_type,
                     help_text=(
                         'Specifies the reservation-affinity value.'
-                        ' Must be one of:'
-                        f' {utils.EnumTypeToChoices(messages.HaControllerZoneConfigurationReservationAffinity.ConsumeReservationTypeValueValuesEnum)}'
+                        f' Must be one of: {reservation_affinity_choices}'
                     ),
                 ),
                 'node': arg_parsers.ArgObject(
@@ -128,9 +143,7 @@ class Create(base.CreateCommand):
                     value_type=str,
                     help_text=(
                         'Specifies the node-group name. The node-group must'
-                        ' exist within the HA Controller region. Must be one'
-                        ' of:'
-                        f' {utils.EnumTypeToChoices(messages.HaControllerZoneConfigurationNodeAffinity.OperatorValueValuesEnum)}'
+                        ' exist within the HA Controller region.'
                     ),
                 ),
                 'node-affinity-file': arg_parsers.ArgObject(
@@ -165,47 +178,62 @@ class Create(base.CreateCommand):
             ' the other zone will be inferred based on the replica zones of'
             ' the boot disk currently attached to the instance. During'
             ' inference, the node and reservation affinities will be copied'
-            ' from the instance to the primary zone\'s configuration.'
+            " from the instance to the primary zone's configuration."
         ),
     )
+    network_auto_config_help = (
+        'This flag configures the regional internal passthrough Network'
+        ' Load Balancer for the HA Controller.'
+    )
+    if cls.ReleaseTrack() == base.ReleaseTrack.PREVIEW:
+      network_auto_config_help += (
+          ' If you want to configure per-zone IP addresses for the'
+          ' network interfaces of the virtual machine, then use the'
+          ' `--instance-network-interface` flag.'
+      )
     parser.add_argument(
         '--network-auto-configuration',
         required=False,
         type=arg_parsers.ArgObject(
+            required_keys=['stack-type'],
             spec={
                 'stack-type': arg_parsers.ArgObject(
                     value_type=lambda x: arg_utils.ChoiceToEnum(
                         x,
                         messages.HaControllerNetworkingAutoConfigurationInternal.StackTypeValueValuesEnum),
                     help_text=(
-                        'Specifies the stack type for the network'
-                        ' configuration. Must match the stack type of the'
-                        ' instance. Must be one of:'
-                        f' {utils.EnumTypeToChoices(messages.HaControllerNetworkingAutoConfigurationInternal.StackTypeValueValuesEnum)}'
+                        'Specifies the IP stack type for'
+                        ' the network configuration. The value must be'
+                        ' compatible with the stack type of the instance, and'
+                        ' it must be one of:'
+                        f' {utils.EnumTypeToChoices(messages.HaControllerNetworkingAutoConfigurationInternal.StackTypeValueValuesEnum)}.'
                     ),
                 ),
                 'address': arg_parsers.ArgObject(
                     value_type=str,
                     help_text=(
-                        'Specifies an optional IPv4 address to assign to'
-                        ' the instance. If not specified, an ephemeral IP will'
-                        ' be generated.'
+                        'Specifies an optional IPv4 virtual IP (VIP)'
+                        ' address for the regional forwarding rule. If you'
+                        ' don\'t specify an address and `stack-type` includes'
+                        ' IPv4 (`ipv4-only` or `ipv4-ipv6`), then the system'
+                        ' allocates an ephemeral IPv4 address from the subnet.'
                     ),
                 ),
                 'internal-ipv6-address': arg_parsers.ArgObject(
                     value_type=str,
                     help_text=(
-                        'Specifies an optional IPv6 address to assign to'
-                        ' the instance. If not specified, an ephemeral IP will'
-                        ' be generated.'
+                        'Specifies an optional internal IPv6 virtual'
+                        ' IP (VIP) address for the regional forwarding rule.'
+                        ' If you don\'t specify an address and `stack-type`'
+                        ' includes IPv6 (`ipv6-only` or `ipv4-ipv6`), then the'
+                        ' system allocates an ephemeral IPv6 address from the'
+                        ' subnet.'
                     ),
                 ),
             },
         ),
         action=arg_parsers.FlattenAction(),
-        help=(
-            'Adds a network interface to the instance.'
-        ),
+        help=network_auto_config_help,
     )
     if cls.ReleaseTrack() == base.ReleaseTrack.PREVIEW:
       parser.add_argument(

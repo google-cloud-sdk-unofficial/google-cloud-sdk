@@ -274,6 +274,29 @@ class ResourceInfo(ConceptInfo):
       help_text += hint
     return help_text.format(resource=expansion_name)
 
+  def _GetRawHelpTextForAttribute(self, attribute):
+    """Returns the raw help text for the attribute arg.
+
+    Unlike _GetHelpTextForAttribute(), the generated anchor help, the default
+    project attribute help and the fallthrough hints are omitted, and the
+    {resource} placeholder is not expanded.
+
+    Args:
+      attribute: concepts.Attribute, The resource attribute.
+
+    Returns:
+      str, The raw help text, empty if there is none.
+    """
+    # pylint: disable=g-import-not-at-top
+    from googlecloudsdk.calliope.concepts import concepts
+    # pylint: enable=g-import-not-at-top
+    if self._IsAnchor(attribute):
+      return ''
+    help_text = attribute.help_text or ''
+    if help_text == concepts.DEFAULT_PROJECT_ATTRIBUTE_CONFIG.help_text:
+      return ''
+    return help_text
+
   def _IsRequiredArg(self, attribute):
     # An argument cannot be required if it's hidden
     return not self.hidden and (
@@ -353,20 +376,28 @@ class ResourceInfo(ConceptInfo):
     Args:
       parser: the parser for the Calliope command.
     """
-    args = self.GetAttributeArgs()
-    if not args:
+    attribute_args = []
+    for attribute in self.resource_spec.attributes:
+      arg = self._GetAttributeArg(attribute)
+      if arg:
+        attribute_args.append((attribute, arg))
+    if not attribute_args:
       # Don't create the group if there are not going to be any args generated.
       return
     # If this spec is supposed to be added to a subgroup, that overrides the
     # provided parser.
     parser = self.group or parser
 
-    hidden = any(x.IsHidden() for x in args)
+    hidden = any(arg.IsHidden() for _, arg in attribute_args)
 
     resource_group = parser.add_group(
         help=self.GetGroupHelp(), required=self.args_required, hidden=hidden)
-    for arg in args:
-      arg.AddToParser(resource_group)
+    # Record the raw help for CLI tree generation, before
+    # generated text is added.
+    resource_group.raw_help = self.group_help or ''
+    for attribute, arg in attribute_args:
+      action = arg.AddToParser(resource_group)
+      action.raw_help = self._GetRawHelpTextForAttribute(attribute)
 
   def GetExampleArgList(self):
     """Returns a list of command line example arg strings for the concept."""

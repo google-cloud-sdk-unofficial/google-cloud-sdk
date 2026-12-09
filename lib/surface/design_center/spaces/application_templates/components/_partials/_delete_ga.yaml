@@ -18,6 +18,8 @@
 - release_tracks:
   - GA
   auto_generated: true
+  hints:
+    read_only: false
   help_text:
     brief: Delete a component
     description: Delete a component in an application template.

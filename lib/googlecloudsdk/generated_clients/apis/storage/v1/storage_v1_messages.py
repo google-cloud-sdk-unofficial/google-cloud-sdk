@@ -935,6 +935,7 @@ class BucketStorageLayout(_messages.Message):
       for Custom Dual Regions.
     HierarchicalNamespaceValue: The bucket's hierarchical namespace
       configuration.
+    RapidCacheInfoValue: The Rapid Cache configuration for the bucket.
 
   Fields:
     bucket: The name of the bucket.
@@ -945,6 +946,7 @@ class BucketStorageLayout(_messages.Message):
       storage#storageLayout.
     location: The location of the bucket.
     locationType: The type of the bucket location.
+    rapidCacheInfo: The Rapid Cache configuration for the bucket.
   """
 
   class CustomPlacementConfigValue(_messages.Message):
@@ -966,12 +968,23 @@ class BucketStorageLayout(_messages.Message):
 
     enabled = _messages.BooleanField(1)
 
+  class RapidCacheInfoValue(_messages.Message):
+    r"""The Rapid Cache configuration for the bucket.
+
+    Fields:
+      cacheType: The type of cache in the bucket. Set to `rapid-cache` or
+        `rapid-cache-ultra`, only if there is a cache present.
+    """
+
+    cacheType = _messages.StringField(1)
+
   bucket = _messages.StringField(1)
   customPlacementConfig = _messages.MessageField('CustomPlacementConfigValue', 2)
   hierarchicalNamespace = _messages.MessageField('HierarchicalNamespaceValue', 3)
   kind = _messages.StringField(4, default='storage#storageLayout')
   location = _messages.StringField(5)
   locationType = _messages.StringField(6)
+  rapidCacheInfo = _messages.MessageField('RapidCacheInfoValue', 7)
 
 
 class Buckets(_messages.Message):
@@ -2335,18 +2348,6 @@ class StorageAnywhereCachesListRequest(_messages.Message):
   bucket = _messages.StringField(1, required=True)
   pageSize = _messages.IntegerField(2, variant=_messages.Variant.INT32)
   pageToken = _messages.StringField(3)
-
-
-class StorageAnywhereCachesPauseRequest(_messages.Message):
-  r"""A StorageAnywhereCachesPauseRequest object.
-
-  Fields:
-    anywhereCacheId: The ID of requested Anywhere Cache instance.
-    bucket: Name of the parent bucket.
-  """
-
-  anywhereCacheId = _messages.StringField(1, required=True)
-  bucket = _messages.StringField(2, required=True)
 
 
 class StorageAnywhereCachesResumeRequest(_messages.Message):

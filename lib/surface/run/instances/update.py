@@ -130,6 +130,13 @@ class Update(base.Command):
     flags.AddPublicFlag(parser)
     flags.AddRestartPolicyFlag(parser)
     flags.AddSshFlag(parser, hidden=True)
+    flags.IdentityCertificateFlag(hidden=True).AddToParser(parser)
+    flags.IdentityTypeFlag(
+        release_track=cls.ReleaseTrack(), hidden=True
+    ).AddToParser(parser)
+    flags.FunctionalTypeFlag(resource='instance', hidden=True).AddToParser(
+        parser
+    )
     flags.AddDefaultUrlFlag(parser, resource_kind='instance')
 
     polling_group = parser.add_mutually_exclusive_group()

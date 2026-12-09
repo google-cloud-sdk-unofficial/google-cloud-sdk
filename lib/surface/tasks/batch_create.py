@@ -92,7 +92,9 @@ def _ExtractCreatedTasks(op, task_message_type):
 
 
 @base.UniverseCompatible
-@base.ReleaseTracks(base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA)
+@base.ReleaseTracks(
+    base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA, base.ReleaseTrack.GA
+)
 class BatchCreate(base.CreateCommand):
   """Create multiple tasks from a file in a single batch operation."""
 

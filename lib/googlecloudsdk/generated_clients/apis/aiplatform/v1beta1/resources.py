@@ -1324,6 +1324,17 @@ class Collections(enum.Enum):
       ['name'],
       True
   )
+  PROJECTS_LOCATIONS_EVALUATIONITEMS_REVISIONS = (
+      'projects.locations.evaluationItems.revisions',
+      '{+name}',
+      {
+          '':
+              'projects/{projectsId}/locations/{locationsId}/evaluationItems/'
+              '{evaluationItemsId}/revisions/{revisionsId}',
+      },
+      ['name'],
+      True
+  )
   PROJECTS_LOCATIONS_EVALUATIONMETRICS = (
       'projects.locations.evaluationMetrics',
       '{+name}',
@@ -1387,6 +1398,17 @@ class Collections(enum.Enum):
           '':
               'projects/{projectsId}/locations/{locationsId}/evaluationSets/'
               '{evaluationSetsId}/operations/{operationsId}',
+      },
+      ['name'],
+      True
+  )
+  PROJECTS_LOCATIONS_EVALUATIONSETS_REVISIONS = (
+      'projects.locations.evaluationSets.revisions',
+      '{+name}',
+      {
+          '':
+              'projects/{projectsId}/locations/{locationsId}/evaluationSets/'
+              '{evaluationSetsId}/revisions/{revisionsId}',
       },
       ['name'],
       True

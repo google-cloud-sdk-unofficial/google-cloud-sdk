@@ -464,6 +464,14 @@ class Collections(enum.Enum):
       ['projectsId', 'networksId'],
       True
   )
+  PROJECTS_REGIONS_NETWORKATTACHMENTS = (
+      'projects.regions.networkAttachments',
+      'projects/{projectsId}/regions/{regionsId}/networkAttachments/'
+      '{networkAttachmentsId}',
+      {},
+      ['projectsId', 'regionsId', 'networkAttachmentsId'],
+      True
+  )
   PROJECTS_SECRETS_VERSIONS = (
       'projects.secrets.versions',
       'projects/{projectsId}/secrets/{secretsId}/versions/{versionsId}',

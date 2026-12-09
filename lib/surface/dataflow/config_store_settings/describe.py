@@ -20,7 +20,7 @@ from googlecloudsdk.command_lib.dataflow import config_store_util
 
 
 @base.DefaultUniverseOnly
-@base.ReleaseTracks(base.ReleaseTrack.GA)
+@base.ReleaseTracks(base.ReleaseTrack.ALPHA, base.ReleaseTrack.GA)
 class Describe(base.DescribeCommand):
   """Describe a Dataflow ConfigStore setting."""
 
@@ -28,11 +28,14 @@ class Describe(base.DescribeCommand):
       'DESCRIPTION': 'Describe a Dataflow ConfigStore setting.',
       'EXAMPLES': (
           """\
-          To describe a setting on a project (note: the project must be
-          specified as a project number, not a project ID):
+          To describe a setting on a project (use either project ID or
+          project number):
 
             $ {command} default_launcher_machine_type \\
-              --project=123456789012 --location=us-central1
+              --project=my-project --location=us-central1
+
+            $ {command} default_launcher_machine_type \\
+              --project=123456789 --location=us-central1
 
           To describe the same setting on a folder or an organization:
 
@@ -74,33 +77,3 @@ class Describe(base.DescribeCommand):
     service, request_cls = service_map[resource_type]
     request = request_cls(name=setting_ref.RelativeName())
     return service.Get(request)
-
-
-@base.DefaultUniverseOnly
-@base.ReleaseTracks(base.ReleaseTrack.ALPHA)
-class DescribeAlpha(Describe):
-  """Describe a Dataflow ConfigStore setting."""
-
-  detailed_help = {
-      'DESCRIPTION': 'Describe a Dataflow ConfigStore setting.',
-      'EXAMPLES': (
-          """\
-          To describe a setting on a project (use either project ID or
-          project number):
-
-            $ {command} default_launcher_machine_type \\
-              --project=my-project --location=us-central1
-
-            $ {command} default_launcher_machine_type \\
-              --project=123456789 --location=us-central1
-
-          To describe the same setting on a folder or an organization:
-
-            $ {command} default_launcher_machine_type \\
-              --folder=123456 --location=us-central1
-
-            $ {command} default_launcher_machine_type \\
-              --organization=789012 --location=us-central1
-          """
-      ),
-  }

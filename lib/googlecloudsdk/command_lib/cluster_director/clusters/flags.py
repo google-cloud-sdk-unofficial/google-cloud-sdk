@@ -739,12 +739,13 @@ def AddSlurmNodeSets(
         For example --{name} id=ns1,computeId=c1,type=gke
         For example --{name} id=ns1,computeId=c1,type=gke,container-resource-labels="k1=v1",container-startup-script="echo hello"
 
-        To configure the accelerator topology of the VMs in a nodeset (for
-        example, a TPU slice), use resourcePolicyConfig.
-        For example --{name} id=ns1,computeId=c1,staticNodeCount=2,resourcePolicyConfig="{{acceleratorTopology=2x4}}"
+        To assign external IP addresses to the VMs in a nodeset, use
+        enablePublicIps.
+        For example --{name} id=ns1,computeId=c1,staticNodeCount=1,enablePublicIps=true
 
         Defaults:
         - type: gce
+        - enablePublicIps: false
 
         Note:
         - startupScript:
@@ -754,9 +755,6 @@ def AddSlurmNodeSets(
         - bootDisk.storagePools:
           - At most 1 storage pool is supported.
           - storagePools: The name of the storage pool to use, in the format zones/us-central1-a/storagePools/pool1.
-        - resourcePolicyConfig.acceleratorTopology:
-          - The topology of the interconnected accelerators of the VMs in the
-            nodeset, in the format AxB or AxBxC, where A, B, and C are integers.
       """)
   beta_help = textwrap.dedent(f"""
         Parameters to define slurm cluster nodeset config.
@@ -791,9 +789,9 @@ def AddSlurmNodeSets(
           To update a node set backed by GKE, use container-resource-labels or container-startup-script.
           For example --{update_flag_name} id=ns1,type=gke,container-resource-labels="k1=v1",container-startup-script="echo hello"
 
-          To update the accelerator topology of a node set, use
-          resourcePolicyConfig. To clear it, use resourcePolicyConfig="{{}}".
-          For example --{update_flag_name} id=ns1,resourcePolicyConfig="{{acceleratorTopology=2x4}}"
+          To change whether the VMs in a node set have external IP addresses,
+          use enablePublicIps.
+          For example --{update_flag_name} id=ns1,enablePublicIps=true
         """)
     beta_update_help = textwrap.dedent(f"""
           Parameters to define and update slurm cluster nodeset config.
@@ -1347,7 +1345,7 @@ def AddExistingInstances(
     include_update_flags=False,
 ):
   """Adds an existing instances flag for the given API version."""
-  if api_version not in ["v1alpha"]:
+  if api_version not in ["v1alpha", "v1beta"]:
     raise ValueError(
         f"Unsupported API version for existing-instances: {api_version!r}"
     )
@@ -1355,10 +1353,9 @@ def AddExistingInstances(
   if include_update_flags:
     name = f"add-{name}"
   help_text = textwrap.dedent(f"""
-        Parameters to define Compute Engine orchestrator existing instances
-        config for Imported Clusters.
+        Parameters to define existing instances config for Imported Clusters.
 
-        This flag corresponds to the Imported Clusters product for Cluster
+        This flag corresponds to the Imported Clusters feature of Cluster
         Director, allowing existing Compute Engine instances to be imported into
         the cluster.
 

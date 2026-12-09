@@ -123,7 +123,10 @@ class AlloydbProjectsLocationsBackupsListRequest(_messages.Message):
     pageSize: Requested page size. Server may return fewer items than
       requested. If unspecified, server will pick an appropriate default.
     pageToken: A token identifying a page of results the server should return.
-    parent: Required. Parent value for ListBackupsRequest
+    parent: Required. The name of the parent resource. For the required
+      format, see the comment on the `Backup.name` field. Additionally, you
+      can perform an aggregated list operation by specifying a value with the
+      following format: * `projects/{project}/locations/-`
     view: Optional. The view of the backup to return.
   """
 

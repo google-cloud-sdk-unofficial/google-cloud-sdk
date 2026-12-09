@@ -65,22 +65,16 @@ def WarnOnDeprecatedFlags(args):
         ' instead. It will be removed in a future release.')
 
 
-def _GetBalancingModes(support_external_passthrough=False):
+def _GetBalancingModes():
   """Returns the --balancing-modes flag value choices name:description dict."""
   per_rate_flags = '*--max-rate-per-instance*'
   per_connection_flags = '*--max-connections-per-instance*'
   per_rate_flags += '/*--max-rate-per-endpoint*'
   per_connection_flags += '*--max-max-per-endpoint*'
   rate_and_utilization_protocols = (
-      '`INTERNAL_MANAGED`, `INTERNAL_SELF_MANAGED`, or `EXTERNAL`'
+      '`INTERNAL_MANAGED`, `INTERNAL_SELF_MANAGED`, `EXTERNAL` or '
+      '`EXTERNAL_PASSTHROUGH`'
   )
-  if support_external_passthrough:
-    # Include EXTERNAL_PASSTHROUGH in the list of supported protocols for
-    # RATE and UTILIZATION balancing modes.
-    rate_and_utilization_protocols = (
-        '`INTERNAL_MANAGED`, `INTERNAL_SELF_MANAGED`, `EXTERNAL` or '
-        '`EXTERNAL_PASSTHROUGH`'
-    )
   balancing_modes = {
       'CONNECTION': textwrap.dedent("""
           Available if the backend service's load balancing scheme is either
@@ -148,7 +142,6 @@ def AddBalancingMode(
     parser,
     support_global_neg=False,
     support_region_neg=False,
-    support_external_passthrough=False,
 ):
   """Adds balancing mode argument to the argparse."""
   help_text = """\
@@ -169,9 +162,7 @@ def AddBalancingMode(
     """.format(_JoinTypes(incompatible_types))
   parser.add_argument(
       '--balancing-mode',
-      choices=_GetBalancingModes(
-          support_external_passthrough=support_external_passthrough
-      ),
+      choices=_GetBalancingModes(),
       type=lambda x: x.upper(),
       help=help_text,
   )
@@ -189,12 +180,13 @@ def AddCapacityLimits(parser,
         ['INTERNET_IP_PORT', 'INTERNET_FQDN_PORT'])
   if support_region_neg:
     capacity_incompatible_types.append('SERVERLESS')
-  append_help_text = """\
+  append_help_text = ''
+  if capacity_incompatible_types:
+    append_help_text = """\
 
   This cannot be used when the endpoint type of an attached network endpoint
   group is {0}.
-  """.format(_JoinTypes(
-      capacity_incompatible_types)) if capacity_incompatible_types else ''
+  """.format(_JoinTypes(capacity_incompatible_types))
   capacity_group.add_argument(
       '--max-rate-per-endpoint',
       type=float,

@@ -481,7 +481,7 @@ def GetResourceURIArg():
 def GetListURIArg():
   """Gets list uri required positional argument."""
   return base.Argument(
-      'URI',
+      'artifact_uri',
       help=('An URI identifying a container image or package in '
             'Artifact Registry or Google Cloud Registry.'))
 

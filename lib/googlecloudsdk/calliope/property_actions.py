@@ -38,6 +38,7 @@ def StoreProperty(prop: properties._Property) -> type[argparse.Action]:
   class Action(argparse.Action):
     """The action created for StoreProperty."""
 
+    cli_tree_action_name = 'StoreProperty'
     # store_property is referenced in calliope.parser_arguments.add_argument
     store_property = (prop, None, None)
 
@@ -81,6 +82,7 @@ def StoreBooleanProperty(prop: properties._Property) -> type[argparse.Action]:
   class Action(argparse.Action):
     """The action created for StoreBooleanProperty."""
 
+    cli_tree_action_name = 'StoreBooleanProperty'
     # store_property is referenced in calliope.parser_arguments.add_argument
     store_property = (prop, 'bool', None)
 
@@ -145,6 +147,7 @@ def StoreConstProperty(
   class Action(argparse.Action):
     """The action created for StoreConstProperty."""
 
+    cli_tree_action_name = 'StoreConstProperty'
     # store_property is referenced in calliope.parser_arguments.add_argument
     store_property = (prop, 'value', const)
 

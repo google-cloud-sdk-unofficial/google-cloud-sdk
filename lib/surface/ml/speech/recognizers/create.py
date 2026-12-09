@@ -23,9 +23,21 @@ from googlecloudsdk.core import log
 
 
 @base.UniverseCompatible
-@base.ReleaseTracks(base.ReleaseTrack.ALPHA)
+@base.ReleaseTracks(base.ReleaseTrack.BETA, base.ReleaseTrack.ALPHA)
 class Create(base.Command):
   """Create a speech-to-text recognizer."""
+
+  detailed_help = {
+      'DESCRIPTION': """\
+          {description}
+      """,
+      'EXAMPLES': """\
+          To create a recognizer with the name `my-recognizer` in location
+          `us-central1`, model `latest_long`, and language code `en-US`, run:
+
+            $ {command} my-recognizer --location=us-central1 --model=latest_long --language-codes=en-US
+      """,
+  }
 
   def ValidateCreateRecognizerFlags(self, args):
     """Validates create flags."""

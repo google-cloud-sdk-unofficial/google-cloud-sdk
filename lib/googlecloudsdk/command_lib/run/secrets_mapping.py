@@ -21,6 +21,7 @@ import re
 import uuid
 
 from googlecloudsdk.api_lib.run import container_resource
+from googlecloudsdk.calliope import base
 from googlecloudsdk.command_lib.run import exceptions
 from googlecloudsdk.command_lib.run import platforms
 
@@ -84,7 +85,10 @@ def ParseAnnotation(formatted_annotation, force_managed=False):
       raise ValueError('Invalid secret path %r in annotation' % remote_path)
     # TODO(b/183051152) This could fail to parse existing annotations.
     reachable_secrets[local_alias] = ReachableSecret(
-        remote_path, SpecialConnector.PATH_OR_ENV, force_managed=force_managed
+        remote_path,
+        SpecialConnector.PATH_OR_ENV,
+        force_managed=force_managed,
+        check_release_track=False,
     )
   return reachable_secrets
 
@@ -149,9 +153,11 @@ class ReachableSecret(object):
   """
 
   _PROJECT_NUMBER_PARTIAL = r'(?P<project>[0-9]{1,19})'
+  _PROJECT_ID_OR_NUMBER_PARTIAL = r'(?P<project>[0-9]{1,19}|[a-z0-9-]{6,60})'
+  _LOCATION_PARTIAL = r'/locations/(?P<location>[a-zA-Z0-9-_]{1,64})'
   _SECRET_NAME_PARTIAL = r'(?P<secret>[a-zA-Z0-9-_]{1,255})'
-  _REMOTE_SECRET_VERSION_SHORT = r':(?P<version_short>.+)'
-  _REMOTE_SECRET_VERSION_LONG = r'/versions/(?P<version_long>.+)'
+  _REMOTE_SECRET_VERSION_SHORT = r':(?P<version_short>[^/:]+)'
+  _REMOTE_SECRET_VERSION_LONG = r'/versions/(?P<version_long>[^/:]+)'
   _REMOTE_SECRET_VERSION = (
       r'(?:'
       + _REMOTE_SECRET_VERSION_SHORT
@@ -170,13 +176,32 @@ class ReachableSecret(object):
       + r'$'
   )
 
+  # The user syntax for referring to a regional secret.
+  _REGIONAL_SECRET_FLAG_VALUE = (
+      r'^projects/'
+      + _PROJECT_ID_OR_NUMBER_PARTIAL
+      + _LOCATION_PARTIAL
+      + r'/secrets/'
+      + _SECRET_NAME_PARTIAL
+      + _REMOTE_SECRET_VERSION
+      + r'$'
+  )
+
   @staticmethod
   def IsRemotePath(secret_name):
     return bool(
         re.search(ReachableSecret._REMOTE_SECRET_FLAG_VALUE, secret_name)
+        or re.search(ReachableSecret._REGIONAL_SECRET_FLAG_VALUE, secret_name)
     )
 
-  def __init__(self, flag_value, connector_name, force_managed=False):
+  def __init__(
+      self,
+      flag_value,
+      connector_name,
+      force_managed=False,
+      release_track=base.ReleaseTrack.GA,
+      check_release_track=True,
+  ):
     """Parse flag value to make a ReachableSecret.
 
     Args:
@@ -187,24 +212,44 @@ class ReachableSecret(object):
         you can only use MOUNT_ALL mode with a mount path.
       force_managed: bool. If True, always use the behavior of managed Cloud Run
         even if the platform is set to gke. Used by Cloud Run local development.
+      release_track: base.ReleaseTrack. The release track of the command.
+        Defaults to GA so callers fail closed unless ALPHA is specified.
+      check_release_track: bool. Whether to enforce release-track gating on
+        regional secrets. Set to False only when parsing pre-existing server
+        annotations in ParseAnnotation.
     """
     self._connector = connector_name
     self.force_managed = force_managed
     if force_managed or platforms.IsManaged():
-      match = re.search(self._REMOTE_SECRET_FLAG_VALUE, flag_value)
-      if match:
-        self.remote_project_number = match.group('project')
-        self.secret_name = match.group('secret')
+      regional_match = re.search(self._REGIONAL_SECRET_FLAG_VALUE, flag_value)
+      if regional_match:
+        if check_release_track and release_track != base.ReleaseTrack.ALPHA:
+          raise exceptions.ConfigurationError(
+              'Regional secrets are only supported in the ALPHA release track.'
+          )
+        # Holds a project ID or project number for regional secrets.
+        self.remote_project_number = regional_match.group('project')
+        self.location = regional_match.group('location')
+        self._InitSecretNameAndVersion(regional_match)
+        return
 
-        self.secret_version = match.group('version_short')
-        if self.secret_version is None:
-          self.secret_version = match.group('version_long')
-        if self.secret_version is None:
-          self.secret_version = 'latest'
-
+      remote_match = re.search(self._REMOTE_SECRET_FLAG_VALUE, flag_value)
+      if remote_match:
+        self.remote_project_number = remote_match.group('project')
+        self.location = None
+        self._InitSecretNameAndVersion(remote_match)
         return
 
     self._InitWithLocalSecret(flag_value, connector_name)
+
+  def _InitSecretNameAndVersion(self, match):
+    """Initializes secret_name and secret_version from a regex match."""
+    self.secret_name = match.group('secret')
+    self.secret_version = match.group('version_short')
+    if self.secret_version is None:
+      self.secret_version = match.group('version_long')
+    if self.secret_version is None:
+      self.secret_version = 'latest'
 
   def _InitWithLocalSecret(self, flag_value, connector_name):
     """Init this ReachableSecret for a simple, non-remote secret.
@@ -219,6 +264,7 @@ class ReachableSecret(object):
       ValueError on flag value parse failure.
     """
     self.remote_project_number = None
+    self.location = None
     parts = flag_value.split(':')
     if len(parts) == 1:
       (self.secret_name,) = parts
@@ -239,13 +285,18 @@ class ReachableSecret(object):
         if self.remote_project_number is not None
         else ''
     )
+    location_display = (
+        'location=%s ' % self.location if self.location is not None else ''
+    )
 
     return (
         '<ReachableSecret '
         '{project_display}'
+        '{location_display}'
         'name={secret_name} '
         'version={version_display}>'.format(
             project_display=project_display,
+            location_display=location_display,
             secret_name=self.secret_name,
             version_display=version_display,
         )
@@ -254,6 +305,7 @@ class ReachableSecret(object):
   def __eq__(self, other):
     return (
         self.remote_project_number == other.remote_project_number
+        and self.location == other.location
         and self.secret_name == other.secret_name
         and self.secret_version == other.secret_version
     )
@@ -352,13 +404,23 @@ class ReachableSecret(object):
     """Render a secret path for the run.googleapis.com/secrets annotation.
 
     Returns:
-      str like 'projects/123/secrets/s1'
+      str like 'projects/123/secrets/s1' or
+      'projects/123/locations/us-central1/secrets/s1'
 
     Raises:
       TypeError for a local secret name that doesn't belong in the annotation.
     """
     if not self._IsRemote():
       raise TypeError('Only remote paths go in annotations')
+    if self.location:
+      return (
+          'projects/{remote_project_number}/locations/{location}/'
+          'secrets/{secret_name}'.format(
+              remote_project_number=self.remote_project_number,
+              location=self.location,
+              secret_name=self.secret_name,
+          )
+      )
     return 'projects/{remote_project_number}/secrets/{secret_name}'.format(
         remote_project_number=self.remote_project_number,
         secret_name=self.secret_name,

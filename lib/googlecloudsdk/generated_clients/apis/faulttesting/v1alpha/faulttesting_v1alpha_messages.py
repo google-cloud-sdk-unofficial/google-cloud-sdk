@@ -99,12 +99,36 @@ class CloudSQLFailover(_messages.Message):
   r"""CloudSQLFailover causes a Cloud SQL primary instance to fail over to
   another instance.
 
+  Enums:
+    OperationTypeValueValuesEnum: Optional. The type of operation to perform.
+
   Fields:
     instance: Required. The identifying name of the Cloud SQL instance to fail
       over. Format: `projects/{project}/instances/{instance}`
+    operationType: Optional. The type of operation to perform.
+    targetReplica: Optional. The identifying name of the target replica
+      instance. Format: `projects/{project}/instances/{replica}`
   """
 
+  class OperationTypeValueValuesEnum(_messages.Enum):
+    r"""Optional. The type of operation to perform.
+
+    Values:
+      OPERATION_TYPE_UNSPECIFIED: Unspecified operation type.
+      HA_FAILOVER: High availability failover.
+      DR_FAILOVER: Disaster recovery failover.
+      DR_SWITCHOVER: Disaster recovery switchover.
+      PROMOTION: Promotion of a replica to a primary instance.
+    """
+    OPERATION_TYPE_UNSPECIFIED = 0
+    HA_FAILOVER = 1
+    DR_FAILOVER = 2
+    DR_SWITCHOVER = 3
+    PROMOTION = 4
+
   instance = _messages.StringField(1)
+  operationType = _messages.EnumField('OperationTypeValueValuesEnum', 2)
+  targetReplica = _messages.StringField(3)
 
 
 class Empty(_messages.Message):

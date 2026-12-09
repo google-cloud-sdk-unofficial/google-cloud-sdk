@@ -24,6 +24,7 @@ from surface.run.services import update_traffic
 
 @base.UniverseCompatible
 @base.ReleaseTracks(base.ReleaseTrack.ALPHA)
+@base.RegionalEndpointsNotSupported
 class MultiRegionAdjustTraffic(update_traffic.AdjustTraffic):
   """Adjust the traffic assignments for a Cloud Run Multi-Region service."""
 

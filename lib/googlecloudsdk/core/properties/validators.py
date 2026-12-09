@@ -296,6 +296,31 @@ def ProjectValidator(project):
   )
 
 
+def EndpointOverrideValidator(value):
+  """Checks to see if the endpoint override string is valid."""
+  if value is None:
+    return
+  if not _VALID_ENDPOINT_OVERRIDE_REGEX.match(value):
+    raise InvalidValueError(
+        'The endpoint_overrides property must be an absolute URI beginning '
+        "with http:// or https:// and ending with a trailing '/'. "
+        '[{value}] is not a valid endpoint override.'.format(value=value)
+    )
+
+
+def StorageGrpcEndpointOverrideValidator(value):
+  """Checks to see if the gRPC endpoint override string is valid."""
+  if value is None:
+    return
+  if not _VALID_STORAGE_GRPC_ENDPOINT_OVERRIDE_REGEX.match(value):
+    raise InvalidValueError(
+        'The endpoint_overrides property must be an absolute URI (http:// '
+        "or https:// ending with '/'), a gRPC Target (dns:///, "
+        'google-c2p:///), or a valid hostname:port. '
+        '[{value}] is not a valid endpoint override.'.format(value=value)
+    )
+
+
 VALIDATORS = {
     'AccessContextManagerOrganizationValidator': (
         AccessContextManagerOrganizationValidator
@@ -303,10 +328,14 @@ VALIDATORS = {
     'AccessPolicyValidator': AccessPolicyValidator,
     'BooleanValidator': _BooleanValidator,
     'BuildTimeoutValidator': _BuildTimeoutValidator,
+    'EndpointOverrideValidator': EndpointOverrideValidator,
     'ExistingAbsoluteFilepathValidator': ExistingAbsoluteFilepathValidator,
     'HumanReadableByteAmountValidator': _HumanReadableByteAmountValidator,
     'IntegerValidator': _IntegerValidator,
     'PositiveIntegerValidator': _PositiveIntegerValidator,
     'ProjectValidator': ProjectValidator,
+    'StorageGrpcEndpointOverrideValidator': (
+        StorageGrpcEndpointOverrideValidator
+    ),
     'UserAgentHeaderValueValidator': _UserAgentHeaderValueValidator,
 }

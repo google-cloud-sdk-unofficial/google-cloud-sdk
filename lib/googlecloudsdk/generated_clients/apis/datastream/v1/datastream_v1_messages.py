@@ -294,7 +294,8 @@ class ConnectionProfile(_messages.Message):
     mysqlProfile: Profile for connecting to a MySQL source.
     name: Output only. Identifier. The resource's name.
     oracleProfile: Profile for connecting to an Oracle source.
-    postgresqlProfile: Profile for connecting to a PostgreSQL source.
+    postgresqlProfile: Profile for connecting to a PostgreSQL source or
+      destination.
     privateConnectivity: Private connectivity.
     salesforceMarketingCloudProfile: Profile for connecting to a Salesforce
       Marketing Cloud source.
@@ -2684,7 +2685,7 @@ class PostgresqlObjectIdentifier(_messages.Message):
 
 
 class PostgresqlProfile(_messages.Message):
-  r"""Profile for connecting to a PostgreSQL source.
+  r"""Profile for connecting to a PostgreSQL source or destination.
 
   Fields:
     database: Required. Database for the PostgreSQL connection.

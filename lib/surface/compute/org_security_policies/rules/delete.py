@@ -44,7 +44,18 @@ class Delete(base.DeleteCommand):
     cls.ORG_SECURITY_POLICY_ARG = flags.OrgSecurityPolicyRuleArgument(
         required=True, operation="delete")
     cls.ORG_SECURITY_POLICY_ARG.AddArgument(parser)
-    flags.AddSecurityPolicyId(parser, operation="deleted")
+    flags.AddSecurityPolicyId(
+        parser,
+        operation="deleted",
+        help_text=(
+            "Short name or numeric ID of the organization security policy from"
+            " which the specified rule is deleted. This value must be provided"
+            " as a plain text string representing either the numeric policy ID"
+            " (for example, `123456789`) or the user-defined short name (for"
+            " example, `my-org-policy`, which requires `--organization`),"
+            " rather than a full resource URL."
+        ),
+    )
     flags.AddOrganization(parser, required=False)
     parser.display_info.AddCacheUpdater(flags.OrgSecurityPoliciesCompleter)
 

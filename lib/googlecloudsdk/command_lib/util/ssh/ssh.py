@@ -362,6 +362,11 @@ class Keys(object):
     """Filename of the private key file."""
     return self.keys[_KeyFileKind.PRIVATE].filename
 
+  @property
+  def public_key_file(self):
+    """Filename of the public key file."""
+    return self.keys[_KeyFileKind.PUBLIC].filename
+
   def _StatusMessage(self):
     """Prepares human readable SSH key status information."""
     messages = []
@@ -560,6 +565,10 @@ class Keys(object):
 
       cmd = KeygenCommand(self.key_file, allow_passphrase=allow_passphrase)
       cmd.Run(self.env)
+      log.status.Print(
+          f'Generated SSH keys at [{self.key_file}] and'
+          f' [{self.public_key_file}].'
+      )
 
     if self.env.suite is Suite.PUTTY:
       # This is to fix an encoding issue with PPK's we generated that was
@@ -681,6 +690,9 @@ def DeleteCertificateFile(project_id, zone, instance_id):
   filepath = CertFileFromComputeInstance(project_id, zone, instance_id)
   if os.path.exists(filepath):
     os.remove(filepath)
+    log.status.Print(
+        f'Deleted temporary OS Login SSH certificate [{filepath}].'
+    )
 
 
 def ValidateCertificate(
@@ -1464,6 +1476,9 @@ def GetOsloginState(
     else:
       ValidateCertificate(oslogin_state, project.name, zone, instance.id)
     if not oslogin_state.signed_ssh_key:
+      log.status.Print(
+          'Uploading public SSH key to OS Login for certificate signing.'
+      )
       try:
         if app_engine_params:
           _SignAndWriteAppEngineCertificate(
@@ -1524,6 +1539,7 @@ def GetOsloginState(
       )
       fingerprint = oslogin_utils.FindKeyInKeyList(public_key, keys)
       if not fingerprint or not login_profile.posixAccounts:
+        log.status.Print('Uploading public SSH key to OS Login.')
         import_response = oslogin.ImportSshPublicKey(
             user_email,
             public_key,

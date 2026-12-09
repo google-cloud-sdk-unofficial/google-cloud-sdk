@@ -434,8 +434,7 @@ Convert.detailed_help = {
  Convert Compute Engine Persistent Disk volumes to Hyperdisk volumes.
 
  *{command}* converts a Compute Engine Persistent Disk volume to a Hyperdisk
- volume. For a comprehensive guide, refer to:
- https://cloud.google.com/sdk/gcloud/reference/compute/disks/convert.
+ volume.
 
  This command performs a series of steps to convert the disk:
 

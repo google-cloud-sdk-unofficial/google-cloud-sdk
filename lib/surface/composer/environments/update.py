@@ -23,6 +23,7 @@ from googlecloudsdk.command_lib.composer import image_versions_util as image_ver
 from googlecloudsdk.command_lib.composer import resource_args
 from googlecloudsdk.command_lib.composer import util as command_util
 from googlecloudsdk.core import log
+from googlecloudsdk.core.console import console_io
 
 DETAILED_HELP = {
     'EXAMPLES':
@@ -404,6 +405,7 @@ class Update(base.Command):
         'network': args.network,
         'subnetwork': args.subnetwork,
         'clear-maintenance-window': args.clear_maintenance_window,
+        'rollback-image-version': args.rollback_image_version,
     }
     if self._support_traffic_routing_config:
       possible_args['cloud-run-functions-routing'] = (
@@ -535,6 +537,30 @@ class Update(base.Command):
       params['network'] = args.network
     if args.subnetwork:
       params['subnetwork'] = args.subnetwork
+    if args.rollback_image_version:
+      rollback_targets = (
+          env_obj.config.softwareConfig.imageVersionRollbackTargets
+      )
+      if not rollback_targets:
+        raise command_util.InvalidUserInputError(
+            'No rollback targets available for this environment.'
+        )
+
+      target_image_version = rollback_targets[0].imageVersion
+      console_io.PromptContinue(
+          message=(
+              'You are about to roll back the image version of environment'
+              ' [{}] from [{}] to [{}].'.format(
+                  env_obj.name,
+                  env_obj.config.softwareConfig.imageVersion,
+                  target_image_version,
+              )
+          ),
+          cancel_on_no=True,
+          cancel_string='Rollback aborted by user.',
+          throw_if_unattended=True,
+      )
+      params['update_image_version'] = target_image_version
 
   # TODO(b/245909413): Update Composer version
   def _addScheduledSnapshotFields(self, params, args, is_composer_v1):

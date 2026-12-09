@@ -870,7 +870,29 @@ class FunctionResponsePart(proto.Message):
             URI based data.
 
             This field is a member of `oneof`_ ``data``.
+        media_processing (googlecloudsdk.generated_clients.gapic_clients.aiplatform_v1beta1.types.FunctionResponsePart.MediaProcessing):
+            Optional. Processes this part's media for understanding.
+            Only meaningful for video parts (``inline_data`` or
+            ``file_data`` with video mime). Non-video parts ignore this
+            field.
     """
+    class MediaProcessing(proto.Enum):
+        r"""Processes input media for understanding.
+        New values may be added in the future.
+
+        Values:
+            MEDIA_PROCESSING_UNSPECIFIED (0):
+                Defaults to model-specific processing.
+            STATIC (1):
+                Fixed-rate frame extraction. All frames
+                placed in context.
+            AGENTIC (2):
+                Model-driven dynamic navigation. Recommended
+                for most use cases.
+        """
+        MEDIA_PROCESSING_UNSPECIFIED = 0
+        STATIC = 1
+        AGENTIC = 2
 
     inline_data: 'FunctionResponseBlob' = proto.Field(
         proto.MESSAGE,
@@ -883,6 +905,11 @@ class FunctionResponsePart(proto.Message):
         number=2,
         oneof='data',
         message='FunctionResponseFileData',
+    )
+    media_processing: MediaProcessing = proto.Field(
+        proto.ENUM,
+        number=9,
+        enum=MediaProcessing,
     )
 
 
@@ -1537,7 +1564,10 @@ class GoogleMaps(proto.Message):
             response.
         grounding_types (googlecloudsdk.generated_clients.gapic_clients.aiplatform_v1beta1.types.GoogleMaps.GroundingTypes):
             Optional. Specifies the types of Google Maps grounding to
-            enable. Defaults to ``places`` when unset.
+            enable. Defaults to ``places`` when unset, and to ``places``
+            and ``routing`` for Gemini 4 and later models. When set,
+            only the listed types are enabled; for example, setting only
+            ``places`` disables routing.
     """
 
     class Places(proto.Message):
@@ -1549,7 +1579,8 @@ class GoogleMaps(proto.Message):
 
     class Routing(proto.Message):
         r"""Grounding with Google Maps Routing APIs (ComputeRoutes and
-        SearchAlongRoute).
+        SearchAlongRoute). Also enabled by default for Gemini 4 and
+        later models when no grounding type is specified.
 
         """
 
@@ -1563,9 +1594,10 @@ class GoogleMaps(proto.Message):
                 the default grounding type when no ``GroundingTypes`` are
                 specified.
             routing (googlecloudsdk.generated_clients.gapic_clients.aiplatform_v1beta1.types.GoogleMaps.Routing):
-                Optional. Enables grounding with Google Maps
-                Routing APIs (ComputeRoutes and
-                SearchAlongRoute).
+                Optional. Enables grounding with Google Maps Routing APIs
+                (ComputeRoutes and SearchAlongRoute). Also enabled by
+                default for Gemini 4 and later models when no
+                ``GroundingTypes`` are specified.
         """
 
         places: 'GoogleMaps.Places' = proto.Field(

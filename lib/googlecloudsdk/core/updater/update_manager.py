@@ -1097,7 +1097,7 @@ version [{1}].  To clear your fixed version setting, run:
     if self.IsPythonBundled() and _ContainsBundledPython(to_remove):
       _HaltIfBundledPythonUnix()
       log.warning(BUNDLED_PYTHON_REMOVAL_WARNING)
-    self._RestartIfUsingBundledPython(args=restart_args)
+    self._MaybeRestartForSelfUpdate(args=restart_args)
 
     if 'minikube' in to_install:
       log.warning(MINIKUBE_DEPRECATION_WARNING)
@@ -1148,6 +1148,9 @@ version [{1}].  To clear your fixed version setting, run:
 
     with execution_utils.UninterruptibleSection(stream=log.status):
       self.__Write(log.status, 'Performing in place update...\n')
+      # Clear any files left in the trash by a previous update, if they're no
+      # longer in use.
+      install_state.ClearTrash(ignore_errors=True)
       downloads_map = self._UpdateWithProgressBar(
           components_to_install, 'Downloading',
           self._DownloadFunction(install_state, diff),
@@ -1418,7 +1421,7 @@ To revert your CLI to the previously installed version, you may run:
     if self.IsPythonBundled() and _ContainsBundledPython(to_remove):
       _HaltIfBundledPythonUnix()
       log.warning(BUNDLED_PYTHON_REMOVAL_WARNING)
-    self._RestartIfUsingBundledPython()
+    self._MaybeRestartForSelfUpdate()
 
     if not console_io.PromptContinue(_DONT_CANCEL_MESSAGE):
       return
@@ -1427,6 +1430,7 @@ To revert your CLI to the previously installed version, you may run:
 
     with execution_utils.UninterruptibleSection(stream=log.status):
       self.__Write(log.status, 'Performing in place update...\n')
+      install_state.ClearTrash(ignore_errors=True)
       self._UpdateWithProgressBar(components_to_remove, 'Uninstalling',
                                   install_state.Uninstall, first=True,
                                   last=True)
@@ -1456,7 +1460,7 @@ To revert your CLI to the previously installed version, you may run:
             install_state.BackupInstallationState().InstalledComponents()))
     if self.IsPythonBundled() and not backup_has_bundled_python:
       log.warning(BUNDLED_PYTHON_REMOVAL_WARNING)
-    self._RestartIfUsingBundledPython()
+    self._MaybeRestartForSelfUpdate()
 
     if not console_io.PromptContinue(
         message='Your Google Cloud CLI installation will be restored to its previous '
@@ -1532,7 +1536,7 @@ To revert your CLI to the previously installed version, you may run:
     # Ensure we have the rights to update the SDK now that we know an update is
     # necessary.
     config.EnsureSDKWriteAccess(self.__sdk_root)
-    self._RestartIfUsingBundledPython()
+    self._MaybeRestartForSelfUpdate()
 
     answer = console_io.PromptContinue(
         message='\nThe component manager must perform a self update before you '
@@ -1657,6 +1661,25 @@ prompt, or run:
 
   def _RestartIfUsingBundledPython(self, args=None, command=None):
     RestartIfUsingBundledPython(self.__sdk_root, args, command)
+
+  def _MaybeRestartForSelfUpdate(self, args=None):
+    """Restarts the command if needed to modify the installation it's run from.
+
+    On Windows, files that are in use can't be deleted, so there are two ways
+    of handling this:
+    - Under gocloud, which runs the bundled Python in-process, files that are in
+      use are moved to the trash instead of deleted, and the trash is cleaned
+      up later, so there's no need to restart.
+    - Otherwise, if this is running from the bundled Python, restart the command
+      using a copy of it.
+
+    Args:
+      args: list of str or None, the arguments to restart the command with, if
+        restarting (defaults to the arguments of this invocation).
+    """
+    if local_state.ShouldTrashFilesInUse():
+      return
+    self._RestartIfUsingBundledPython(args=args)
 
   def _GetGcloudPath(self):
     """Determines the path to the gcloud binary."""

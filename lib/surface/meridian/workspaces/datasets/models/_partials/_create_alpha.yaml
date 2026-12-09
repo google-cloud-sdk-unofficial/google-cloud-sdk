@@ -271,6 +271,107 @@
                 one_of_index: 0
                 help_text: |-
                   Optional channel-specific adstock decay rate (`alpha`) in `[0.0, 1.0]`.
+        - group:
+            api_field: model.modelSpec.trainingPeriod
+            required: false
+            help_text: |-
+              Time window of the dataset to train the model on. Both bounds are
+              inclusive, so they use `first_`/`last_` naming (AIP-145). Note:
+              `holdout_config` and experiment `DateInterval`s use half-open `[start, end)`
+              intervals.
+            params:
+            - group:
+                api_field: model.modelSpec.trainingPeriod.firstDate
+                required: false
+                help_text: |-
+                  Represents a whole or partial calendar date, such as a birthday. The time of
+                  day and time zone are either specified elsewhere or are insignificant. The
+                  date is relative to the Gregorian Calendar. This can represent one of the
+                  following:
+
+                  * A full date, with non-zero year, month, and day values.
+                  * A month and day, with a zero year (for example, an anniversary).
+                  * A year on its own, with a zero month and a zero day.
+                  * A year and month, with a zero day (for example, a credit card expiration
+                    date).
+
+                  Related types:
+
+                  * [google.type.TimeOfDay][]
+                  * [google.type.DateTime][]
+                  * [google.protobuf.Timestamp][google.protobuf.Timestamp]
+                params:
+                - arg_name: first-date-year
+                  api_field: model.modelSpec.trainingPeriod.firstDate.year
+                  required: false
+                  repeated: false
+                  type: int
+                  help_text: |-
+                    Year of the date. Must be from 1 to 9999, or 0 to specify a date without
+                    a year.
+                - arg_name: first-date-month
+                  api_field: model.modelSpec.trainingPeriod.firstDate.month
+                  required: false
+                  repeated: false
+                  type: int
+                  help_text: |-
+                    Month of a year. Must be from 1 to 12, or 0 to specify a year without a
+                    month and day.
+                - arg_name: first-date-day
+                  api_field: model.modelSpec.trainingPeriod.firstDate.day
+                  required: false
+                  repeated: false
+                  type: int
+                  help_text: |-
+                    Day of a month. Must be from 1 to 31 and valid for the year and month, or 0
+                    to specify a year by itself or a year and month where the day isn't
+                    significant.
+            - group:
+                api_field: model.modelSpec.trainingPeriod.lastDate
+                required: false
+                help_text: |-
+                  Represents a whole or partial calendar date, such as a birthday. The time of
+                  day and time zone are either specified elsewhere or are insignificant. The
+                  date is relative to the Gregorian Calendar. This can represent one of the
+                  following:
+
+                  * A full date, with non-zero year, month, and day values.
+                  * A month and day, with a zero year (for example, an anniversary).
+                  * A year on its own, with a zero month and a zero day.
+                  * A year and month, with a zero day (for example, a credit card expiration
+                    date).
+
+                  Related types:
+
+                  * [google.type.TimeOfDay][]
+                  * [google.type.DateTime][]
+                  * [google.protobuf.Timestamp][google.protobuf.Timestamp]
+                params:
+                - arg_name: last-date-year
+                  api_field: model.modelSpec.trainingPeriod.lastDate.year
+                  required: false
+                  repeated: false
+                  type: int
+                  help_text: |-
+                    Year of the date. Must be from 1 to 9999, or 0 to specify a date without
+                    a year.
+                - arg_name: last-date-month
+                  api_field: model.modelSpec.trainingPeriod.lastDate.month
+                  required: false
+                  repeated: false
+                  type: int
+                  help_text: |-
+                    Month of a year. Must be from 1 to 12, or 0 to specify a year without a
+                    month and day.
+                - arg_name: last-date-day
+                  api_field: model.modelSpec.trainingPeriod.lastDate.day
+                  required: false
+                  repeated: false
+                  type: int
+                  help_text: |-
+                    Day of a month. Must be from 1 to 31 and valid for the year and month, or 0
+                    to specify a year by itself or a year and month where the day isn't
+                    significant.
     - arg_name: is-default-model
       api_field: model.isDefaultModel
       action: store_true

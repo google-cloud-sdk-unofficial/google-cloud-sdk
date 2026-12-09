@@ -23,9 +23,22 @@ from googlecloudsdk.core import log
 
 
 @base.UniverseCompatible
-@base.ReleaseTracks(base.ReleaseTrack.ALPHA)
+@base.ReleaseTracks(base.ReleaseTrack.BETA, base.ReleaseTrack.ALPHA)
 class Update(base.Command):
   """Update a Speech-to-text recognizer."""
+
+  detailed_help = {
+      'DESCRIPTION': """\
+          {description}
+      """,
+      'EXAMPLES': """\
+          To update a recognizer with the name `my-recognizer` in location
+          `us-central1` to use model `latest_short` and language code `en-US`,
+          run:
+
+            $ {command} my-recognizer --location=us-central1 --model=latest_short --language-codes=en-US
+      """,
+  }
 
   def ValidateUpdateRecognizerFlags(self, args):
     """Validates update flags."""

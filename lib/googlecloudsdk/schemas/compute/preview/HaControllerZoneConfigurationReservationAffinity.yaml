@@ -33,12 +33,8 @@ properties:
     type: string
     enum:
     - ANY_RESERVATION
-    - ANY_RESERVATION_THEN_FAIL
     - NO_RESERVATION
     - SPECIFIC_RESERVATION
-    - SPECIFIC_THEN_ANY_RESERVATION
-    - SPECIFIC_THEN_NO_RESERVATION
-    - UNSPECIFIED
   key:
     description: |-
       Corresponds to the label key of a reservation resource. To target

@@ -15,8 +15,6 @@
 
 """Create an Entra ID certificate for a Cloud SQL instance."""
 
-
-
 from googlecloudsdk.api_lib.sql import api_util
 from googlecloudsdk.api_lib.sql import operations
 from googlecloudsdk.api_lib.sql import validate
@@ -35,6 +33,17 @@ class _BaseAddCert(object):
     base.ASYNC_FLAG.AddToParser(parser)
     flags.AddInstance(parser)
     parser.display_info.AddFormat(flags.ENTRAID_CERTS_FORMAT)
+    parser.add_argument(
+        '--auto-upload',
+        action='store_true',
+        default=False,
+        hidden=True,
+        help=(
+            'If true, also uploads the new certificate to the Entra'
+            ' ID application of the instance by using the manager'
+            ' application, and confirms that the certificate can be used.'
+        ),
+    )
 
   def Run(self, args):
     """Create a Entra ID certificate for a Cloud SQL instance.
@@ -57,11 +66,13 @@ class _BaseAddCert(object):
         params={'project': properties.VALUES.core.project.GetOrFail},
         collection='sql.instances')
 
-    result_operation = sql_client.instances.AddEntraIdCertificate(
-        sql_messages.SqlInstancesAddEntraIdCertificateRequest(
-            project=instance_ref.project, instance=instance_ref.instance
-        )
+    request = sql_messages.SqlInstancesAddEntraIdCertificateRequest(
+        project=instance_ref.project, instance=instance_ref.instance
     )
+    if args.IsSpecified('auto_upload'):
+      request.autoUpload = args.auto_upload
+
+    result_operation = sql_client.instances.AddEntraIdCertificate(request)
 
     operation_ref = client.resource_parser.Create(
         'sql.operations',

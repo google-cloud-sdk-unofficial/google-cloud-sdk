@@ -39,6 +39,7 @@ from googlecloudsdk.calliope import property_actions
 from googlecloudsdk.command_lib.functions.v2.deploy import env_vars_util
 from googlecloudsdk.command_lib.run import config_changes
 from googlecloudsdk.command_lib.run import exceptions as serverless_exceptions
+from googlecloudsdk.command_lib.run import iap_users
 from googlecloudsdk.command_lib.run import platforms
 from googlecloudsdk.command_lib.run import preset_arg
 from googlecloudsdk.command_lib.run import pretty_print
@@ -440,6 +441,132 @@ def AddIapFlag(parser):
       action=arg_parsers.StoreTrueFalseAction,
       required=False,
       help='Whether to enable IAP for the Service.',
+  )
+
+
+# Principals are prefixed with their type, for example `user:` or
+# `principal://`. Only the special identifiers have no prefix.
+_IAP_PRINCIPAL_PATTERN = re.compile(
+    r'^(allUsers|allAuthenticatedUsers|[a-zA-Z]+:\S+)$'
+)
+
+
+def _IapPrincipal(value):
+  """Validates a principal of the --add-iap-users or --remove-iap-users flag."""
+  if not _IAP_PRINCIPAL_PATTERN.match(value):
+    raise arg_parsers.ArgumentTypeError(
+        'Invalid principal [{}]: principals must be prefixed with their type,'
+        ' for example `user:alice@example.com` or'
+        ' `group:team@example.com`.'.format(value)
+    )
+  return value
+
+
+def AddIapUsersFlags(parser):
+  """Adds the --add-iap-users and --remove-iap-users flags."""
+  parser.add_argument(
+      '--add-iap-users',
+      type=arg_parsers.ArgList(element_type=_IapPrincipal, min_length=1),
+      action=arg_parsers.UpdateAction,
+      metavar='PRINCIPAL',
+      help=(
+          'Comma-separated list of principals to grant access to the service'
+          ' through Identity-Aware Proxy (IAP). The principals are granted the'
+          ' IAP-secured Web App User role (`roles/iap.httpsResourceAccessor`)'
+          ' on the service. Principals must be prefixed with their type, for'
+          ' example `user:alice@example.com`, `group:team@example.com`,'
+          ' `serviceAccount:sa@project.iam.gserviceaccount.com`, or'
+          ' `domain:example.com`. IAP must already be enabled on the service,'
+          ' or be enabled with `--iap`. Principals that already have access'
+          ' are skipped.'
+      ),
+  )
+  parser.add_argument(
+      '--remove-iap-users',
+      type=arg_parsers.ArgList(element_type=_IapPrincipal, min_length=1),
+      action=arg_parsers.UpdateAction,
+      metavar='PRINCIPAL',
+      help=(
+          'Comma-separated list of principals to revoke access to the service'
+          ' through Identity-Aware Proxy (IAP), in the same format as'
+          ' `--add-iap-users`. Only the IAP-secured Web App User role bindings'
+          ' granted on the service without IAM conditions are removed. Access'
+          ' granted with IAM conditions, or on the project, is not affected.'
+          ' If both `--add-iap-users` and `--remove-iap-users` are specified,'
+          ' all changes are applied in a single update of the IAP policy of'
+          ' the service.'
+      ),
+  )
+
+
+def ValidateIapUsersFlags(args):
+  """Validates the --add-iap-users and --remove-iap-users flags.
+
+  Args:
+    args: argparse.Namespace, the command arguments.
+
+  Raises:
+    ConflictingArgumentsException: if principals are added with --no-iap.
+    InvalidArgumentException: if principals are both added and removed.
+  """
+  to_add = getattr(args, 'add_iap_users', None) or []
+  to_remove = getattr(args, 'remove_iap_users', None) or []
+  if to_add and FlagIsExplicitlySet(args, 'iap') and not args.iap:
+    raise c_exceptions.ConflictingArgumentsException(
+        '--add-iap-users', '--no-iap'
+    )
+  added_and_removed = sorted(set(to_add) & set(to_remove))
+  if added_and_removed:
+    raise c_exceptions.InvalidArgumentException(
+        '--remove-iap-users',
+        'Principals cannot be both added and removed: {}.'.format(
+            ', '.join(added_and_removed)
+        ),
+    )
+
+
+def ValidateIapEnabledForIapUsers(args, existing_service):
+  """Validates that IAP is enabled on the service if IAP users are added.
+
+  Args:
+    args: argparse.Namespace, the command arguments.
+    existing_service: service.Service, the service before the change, or None
+      if the service does not exist yet.
+
+  Raises:
+    InvalidArgumentException: if principals are added to a service that will
+      not have IAP enabled.
+  """
+  if not getattr(args, 'add_iap_users', None):
+    return
+  if FlagIsExplicitlySet(args, 'iap') and args.iap:
+    return
+  if existing_service is not None and (
+      (existing_service.annotations.get(service.IAP_ANNOTATION) or '').lower()
+      == 'true'
+  ):
+    return
+  raise c_exceptions.InvalidArgumentException(
+      '--add-iap-users',
+      'IAP is not enabled on the service. Specify `--iap` to enable it.',
+  )
+
+
+def GetIapUsersChange(args):
+  """Returns the requested changes to the principals with IAP access.
+
+  Args:
+    args: argparse.Namespace, the command arguments.
+
+  Returns:
+    iap_users.IapUsersChange, or None if no IAP users flags are specified.
+  """
+  to_add = getattr(args, 'add_iap_users', None)
+  to_remove = getattr(args, 'remove_iap_users', None)
+  if not to_add and not to_remove:
+    return None
+  return iap_users.IapUsersChange(
+      to_add=tuple(to_add or ()), to_remove=tuple(to_remove or ())
   )
 
 
@@ -1933,20 +2060,31 @@ def AddWorkerPoolScalingFlag(
     parser, release_track=base.ReleaseTrack.GA
 ) -> None:
   """Add scaling flag for worker pools."""
-  help_text = (
-      'The scaling mode to use for this WorkerPool. Flag value could be'
-      ' either "auto" for automatic scaling, or a positive integer to'
-      ' configure manual scaling with the given integer as a fixed instance'
-      ' count. If "auto" is specified without any other scaling factor (CPU'
-      ' utilization or a Pub/Sub subscription), it will default to CPU'
-      ' utilization scaling with the system default target. Automatic scaling'
-      ' is in private preview and is only available to allowlisted projects.'
-      ' Contact your account team or support to get your project allowlisted.'
-  )
+  if release_track == base.ReleaseTrack.ALPHA:
+    help_text = (
+        'The scaling mode to use for this WorkerPool. Flag value could be'
+        ' either "auto" for automatic scaling, or a positive integer to'
+        ' configure manual scaling with the given integer as a fixed instance'
+        ' count. If "auto" is specified without any other scaling factor (CPU'
+        ' utilization or a Pub/Sub subscription), it will default to CPU'
+        ' utilization scaling with the system default target.'
+    )
+  else:
+    help_text = (
+        'The scaling mode to use for this WorkerPool. Flag value could be'
+        ' either "auto" for automatic scaling, or a positive integer to'
+        ' configure manual scaling with the given integer as a fixed instance'
+        ' count. If "auto" is specified without any other scaling factor (CPU'
+        ' utilization), it will default to CPU utilization scaling with the'
+        ' system default target.'
+    )
   parser.add_argument(
       '--scaling',
       type=ScalingValue,
-      hidden=release_track != base.ReleaseTrack.ALPHA,
+      hidden=release_track not in (
+          base.ReleaseTrack.ALPHA,
+          base.ReleaseTrack.BETA,
+      ),
       help=help_text,
   )
 
@@ -2629,9 +2767,7 @@ def AddWorkerPoolCpuUtilizationFlag(parser, *, hidden=False) -> None:
       'This represents the CPU utilization target threshold for scaling up'
       ' new instances. Set a value between 0.1 and 0.90 inclusive, or "default"'
       ' to use the system default target. Values are rounded to the second'
-      ' decimal place. This feature is in private preview and is only'
-      ' available to allowlisted projects. Contact your account team or'
-      ' support to get your project allowlisted.'
+      ' decimal place.'
   )
   parser.add_argument(
       '--scaling-cpu-target',
@@ -2643,11 +2779,7 @@ def AddWorkerPoolCpuUtilizationFlag(parser, *, hidden=False) -> None:
 
 def AddWorkerPoolClearCpuUtilizationFlag(parser, *, hidden=False) -> None:
   """Add flag to clear cpu utilization scaling target for worker pools."""
-  help_text = (
-      'Clears the CPU utilization scaling target. This feature is in private'
-      ' preview and is only available to allowlisted projects. Contact your'
-      ' account team or support to get your project allowlisted.'
-  )
+  help_text = 'Clears the CPU utilization scaling target.'
   parser.add_argument(
       '--clear-scaling-cpu-target',
       action='store_true',
@@ -3021,7 +3153,9 @@ def _ValidatedMountPoint(key):
   )
 
 
-def _GetSecretsChanges(args, container_name=None):
+def _GetSecretsChanges(
+    args, container_name=None, release_track=base.ReleaseTrack.GA
+):
   """Return secret env var and volume changes for given args."""
   volume_kwargs = {}
   env_kwargs = {}
@@ -3030,12 +3164,14 @@ def _GetSecretsChanges(args, container_name=None):
       getattr(args, 'update_secrets', None) or args.set_secrets or {}
   )
   volume_kwargs['updates'] = {
-      k: secrets_mapping.ReachableSecret(v, _ValidatedMountPoint(k))
+      k: secrets_mapping.ReachableSecret(
+          v, _ValidatedMountPoint(k), release_track=release_track
+      )
       for k, v in updates.items()
       if _IsVolumeMountKey(k)
   }
   env_kwargs['updates'] = {
-      k: secrets_mapping.ReachableSecret(v, k)
+      k: secrets_mapping.ReachableSecret(v, k, release_track=release_track)
       for k, v in updates.items()
       if not _IsVolumeMountKey(k)
   }
@@ -3373,7 +3509,7 @@ def _GetConfigurationChanges(args, release_track=base.ReleaseTrack.GA):
         )
     )
   if HasSecretsChanges(args):
-    changes.extend(_GetSecretsChanges(args))
+    changes.extend(_GetSecretsChanges(args, release_track=release_track))
   if FlagIsExplicitlySet(args, 'add_volume') and args.add_volume:
     # Volume names must be generated before calling AddVolumeChange
     _ValidateAndMaybeGenerateVolumeNames(args)
@@ -3592,7 +3728,9 @@ def _GetConfigurationChanges(args, release_track=base.ReleaseTrack.GA):
     for container_name, container_args in args.containers.items():
       changes.extend(
           _GetContainerConfigurationChanges(
-              container_args, container_name=container_name
+              container_args,
+              container_name=container_name,
+              release_track=release_track,
           )
       )
 
@@ -3771,7 +3909,9 @@ def _MaybeAddVolumeMountChange(args, changes):
     )
 
 
-def _GetContainerConfigurationChanges(container_args, container_name=None):
+def _GetContainerConfigurationChanges(
+    container_args, container_name=None, release_track=base.ReleaseTrack.GA
+):
   """Returns per-container configuration changes."""
   changes = []
   # FlagIsExplicitlySet can't be used here because args.image is also set from
@@ -3883,7 +4023,11 @@ def _GetContainerConfigurationChanges(container_args, container_name=None):
     )
   if HasSecretsChanges(container_args):
     changes.extend(
-        _GetSecretsChanges(container_args, container_name=container_name)
+        _GetSecretsChanges(
+            container_args,
+            container_name=container_name,
+            release_track=release_track,
+        )
     )
   if FlagIsExplicitlySet(container_args, 'add_volume_mount'):
     changes.append(
@@ -4585,6 +4729,10 @@ def ValidatePublicFlags(args):
   if FlagIsExplicitlySet(args, 'public') and args.public:
     if FlagIsExplicitlySet(args, 'iap') and args.iap:
       raise c_exceptions.ConflictingArgumentsException('--public', '--iap')
+    if FlagIsExplicitlySet(args, 'add_iap_users'):
+      raise c_exceptions.ConflictingArgumentsException(
+          '--public', '--add-iap-users'
+      )
     if (
         FlagIsExplicitlySet(args, 'invoker_iam_check')
         and args.invoker_iam_check
@@ -5093,6 +5241,18 @@ def VerifyGKEFlags(args, release_track, product):
         )
     )
 
+  for iap_users_flag in ('add_iap_users', 'remove_iap_users'):
+    if FlagIsExplicitlySet(args, iap_users_flag):
+      raise serverless_exceptions.ConfigurationError(
+          error_msg.format(
+              flag='--' + iap_users_flag.replace('_', '-'),
+              platform=platforms.PLATFORM_MANAGED,
+              platform_desc=platforms.PLATFORM_SHORT_DESCRIPTIONS[
+                  platforms.PLATFORM_MANAGED
+              ],
+          )
+      )
+
 
 def VerifyKubernetesFlags(args, release_track, product):
   """Raise ConfigurationError if args includes OnePlatform or GKE only arguments."""
@@ -5371,6 +5531,18 @@ def VerifyKubernetesFlags(args, release_track, product):
         )
     )
 
+  for iap_users_flag in ('add_iap_users', 'remove_iap_users'):
+    if FlagIsExplicitlySet(args, iap_users_flag):
+      raise serverless_exceptions.ConfigurationError(
+          error_msg.format(
+              flag='--' + iap_users_flag.replace('_', '-'),
+              platform=platforms.PLATFORM_MANAGED,
+              platform_desc=platforms.PLATFORM_SHORT_DESCRIPTIONS[
+                  platforms.PLATFORM_MANAGED
+              ],
+          )
+      )
+
 
 def GetAndValidatePlatform(args, release_track, product):
   """Returns the platform to run on and validates specified flags.
@@ -5571,17 +5743,6 @@ def RunUploadFlag():
   )
 
 
-def RunBuildFlag():
-  """Create the --run-build flag."""
-  return base.Argument(
-      '--run-build',
-      action='store_true',
-      default=False,
-      hidden=True,
-      help='Enables using Cloud Run API to orchestrate builds.',
-  )
-
-
 def LocalBuildArg():
   return base.Argument(
       '--local-build',
@@ -5618,8 +5779,6 @@ def SourceAndImageFlags(
       group.AddArgument(LocalBuildArg())
     if IsRunUploadSupported(release_track):
       group.AddArgument(RunUploadFlag())
-    if release_track == base.ReleaseTrack.ALPHA:
-      group.AddArgument(RunBuildFlag())
   return group
 
 

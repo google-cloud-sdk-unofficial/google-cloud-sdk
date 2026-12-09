@@ -1425,12 +1425,12 @@ class CloudVmCluster(_messages.Message):
       of the CloudExadataInfrastructure. Example: us-east4-b-r2.
     identityConnector: Output only. The identity connector details which will
       allow OCI to securely access the resources in the customer project.
-    identityConnectorDisabled: Optional. Input only. If set to true, disables
-      the automatic provisioning of the Workload Identity Connector during
-      creation. If set to false or omitted, the Workload Identity Connector
-      will be automatically provisioned by default. Note: Provisioning the
-      Workload Identity Connector is a prerequisite for enabling Google Cloud
-      CMEK.
+    identityConnectorDisabled: Optional. Input only. Immutable. If set to
+      true, disables the automatic provisioning of the Workload Identity
+      Connector during creation. If set to false or omitted, the Workload
+      Identity Connector will be automatically provisioned by default. Note:
+      Provisioning the Workload Identity Connector is a prerequisite for
+      enabling Google Cloud CMEK.
     labels: Optional. Labels or tags associated with the VM Cluster.
     name: Identifier. The name of the VM Cluster resource with the format:
       projects/{project}/locations/{region}/cloudVmClusters/{cloud_vm_cluster}
@@ -3288,12 +3288,12 @@ class ExadbVmCluster(_messages.Message):
       system will pick the zone assigned to the ExascaleDbStorageVault.
     identityConnector: Output only. The identity connector details which will
       allow OCI to securely access the resources in the customer project.
-    identityConnectorDisabled: Optional. Input only. If set to true, disables
-      the automatic provisioning of the Workload Identity Connector during
-      creation. If set to false or omitted, the Workload Identity Connector
-      will be automatically provisioned by default. Note: Provisioning the
-      Workload Identity Connector is a prerequisite for enabling Google Cloud
-      CMEK.
+    identityConnectorDisabled: Optional. Input only. Immutable. If set to
+      true, disables the automatic provisioning of the Workload Identity
+      Connector during creation. If set to false or omitted, the Workload
+      Identity Connector will be automatically provisioned by default. Note:
+      Provisioning the Workload Identity Connector is a prerequisite for
+      enabling Google Cloud CMEK.
     labels: Optional. The labels or tags associated with the ExadbVmCluster.
     name: Identifier. The name of the ExadbVmCluster resource in the following
       format:

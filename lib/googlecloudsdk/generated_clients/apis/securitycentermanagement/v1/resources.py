@@ -198,20 +198,30 @@ class Collections(enum.Enum):
       ['name'],
       True
   )
-  PROJECTS_LOCATIONS_CLUSTERS = (
-      'projects.locations.clusters',
-      'projects/{projectsId}/locations/{locationsId}/clusters/{clustersId}',
+  PROJECTS_LOCATIONS_CLUSTERLOCATIONS = (
+      'projects.locations.clusterLocations',
+      'projects/{projectsId}/locations/{locationsId}/clusterLocations/'
+      '{clusterLocationsId}',
       {},
-      ['projectsId', 'locationsId', 'clustersId'],
+      ['projectsId', 'locationsId', 'clusterLocationsId'],
       True
   )
-  PROJECTS_LOCATIONS_CLUSTERS_SECURITYCENTERSERVICES = (
-      'projects.locations.clusters.securityCenterServices',
+  PROJECTS_LOCATIONS_CLUSTERLOCATIONS_CLUSTERS = (
+      'projects.locations.clusterLocations.clusters',
+      'projects/{projectsId}/locations/{locationsId}/clusterLocations/'
+      '{clusterLocationsId}/clusters/{clustersId}',
+      {},
+      ['projectsId', 'locationsId', 'clusterLocationsId', 'clustersId'],
+      True
+  )
+  PROJECTS_LOCATIONS_CLUSTERLOCATIONS_CLUSTERS_SECURITYCENTERSERVICES = (
+      'projects.locations.clusterLocations.clusters.securityCenterServices',
       '{+name}',
       {
           '':
-              'projects/{projectsId}/locations/{locationsId}/clusters/'
-              '{clustersId}/securityCenterServices/{securityCenterServicesId}',
+              'projects/{projectsId}/locations/{locationsId}/'
+              'clusterLocations/{clusterLocationsId}/clusters/{clustersId}/'
+              'securityCenterServices/{securityCenterServicesId}',
       },
       ['name'],
       True

@@ -62,12 +62,3 @@ class _SectionRun(_Section):
         choices=['gke', 'managed', 'kubernetes'],
         help_text='Target platform for running commands.',
     )
-    self.skip_ar_creation = self._Add(
-        'skip_ar_creation',
-        default=False,
-        hidden=True,
-        help_text=(
-            'Skips client-side Artifact Registry repository creation for'
-            ' unified builds.'
-        ),
-    )

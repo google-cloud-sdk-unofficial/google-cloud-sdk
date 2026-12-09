@@ -14,7 +14,6 @@
 # limitations under the License.
 """Deploy a container to Cloud Run that will run to completion."""
 
-import copy
 import enum
 import os.path
 
@@ -85,6 +84,7 @@ Container Flags
 
 @base.UniverseCompatible
 @base.ReleaseTracks(base.ReleaseTrack.GA)
+@base.RegionalEndpointsSupported
 class Deploy(base.Command):
   """Create or update a Cloud Run job."""
 
@@ -389,12 +389,9 @@ class Deploy(base.Command):
       return job
 
 
-@base.RegionalEndpointsSupported
 @base.ReleaseTracks(base.ReleaseTrack.BETA)
 class BetaDeploy(Deploy):
   """Create or update a Cloud Run job."""
-
-  detailed_help = copy.deepcopy(Deploy.detailed_help)
 
   @classmethod
   def Args(cls, parser):

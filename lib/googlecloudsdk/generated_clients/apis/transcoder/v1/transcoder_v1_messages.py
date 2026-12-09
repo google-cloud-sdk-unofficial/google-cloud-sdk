@@ -798,6 +798,9 @@ class Job(_messages.Message):
   Messages:
     LabelsValue: The labels associated with this job. You can use these to
       organize and group your jobs.
+    TagsValue: Optional. Input only. Immutable. Tag keys/values directly bound
+      to this resource at creation. For example: "123/environment":
+      "production", "123/costCenter": "marketing"
 
   Fields:
     batchModePriority: The processing priority of a batch job. This field can
@@ -836,6 +839,9 @@ class Job(_messages.Message):
       input-and-output-formats).
     startTime: Output only. The time the transcoding started.
     state: Output only. The current state of the job.
+    tags: Optional. Input only. Immutable. Tag keys/values directly bound to
+      this resource at creation. For example: "123/environment": "production",
+      "123/costCenter": "marketing"
     templateId: Input only. Specify the `template_id` to use for populating
       `Job.config`. The default is `preset/web-hd`, which is the only
       supported preset. User defined JobTemplate: `{job_template_id}`
@@ -916,6 +922,32 @@ class Job(_messages.Message):
 
     additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
 
+  @encoding.MapUnrecognizedFields('additionalProperties')
+  class TagsValue(_messages.Message):
+    r"""Optional. Input only. Immutable. Tag keys/values directly bound to
+    this resource at creation. For example: "123/environment": "production",
+    "123/costCenter": "marketing"
+
+    Messages:
+      AdditionalProperty: An additional property for a TagsValue object.
+
+    Fields:
+      additionalProperties: Additional properties of type TagsValue
+    """
+
+    class AdditionalProperty(_messages.Message):
+      r"""An additional property for a TagsValue object.
+
+      Fields:
+        key: Name of the additional property.
+        value: A string attribute.
+      """
+
+      key = _messages.StringField(1)
+      value = _messages.StringField(2)
+
+    additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
+
   batchModePriority = _messages.IntegerField(1, variant=_messages.Variant.INT32)
   config = _messages.MessageField('JobConfig', 2)
   createTime = _messages.StringField(3)
@@ -930,8 +962,9 @@ class Job(_messages.Message):
   outputUri = _messages.StringField(12)
   startTime = _messages.StringField(13)
   state = _messages.EnumField('StateValueValuesEnum', 14)
-  templateId = _messages.StringField(15)
-  ttlAfterCompletionDays = _messages.IntegerField(16, variant=_messages.Variant.INT32)
+  tags = _messages.MessageField('TagsValue', 15)
+  templateId = _messages.StringField(16)
+  ttlAfterCompletionDays = _messages.IntegerField(17, variant=_messages.Variant.INT32)
 
 
 class JobConfig(_messages.Message):
@@ -975,6 +1008,9 @@ class JobTemplate(_messages.Message):
   Messages:
     LabelsValue: The labels associated with this job template. You can use
       these to organize and group your job templates.
+    TagsValue: Optional. Input only. Immutable. Tag keys/values directly bound
+      to this resource at creation. For example: "123/environment":
+      "production", "123/costCenter": "marketing"
 
   Fields:
     config: The configuration for this template.
@@ -982,6 +1018,9 @@ class JobTemplate(_messages.Message):
       organize and group your job templates.
     name: The resource name of the job template. Format: `projects/{project_nu
       mber}/locations/{location}/jobTemplates/{job_template}`
+    tags: Optional. Input only. Immutable. Tag keys/values directly bound to
+      this resource at creation. For example: "123/environment": "production",
+      "123/costCenter": "marketing"
   """
 
   @encoding.MapUnrecognizedFields('additionalProperties')
@@ -1009,9 +1048,36 @@ class JobTemplate(_messages.Message):
 
     additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
 
+  @encoding.MapUnrecognizedFields('additionalProperties')
+  class TagsValue(_messages.Message):
+    r"""Optional. Input only. Immutable. Tag keys/values directly bound to
+    this resource at creation. For example: "123/environment": "production",
+    "123/costCenter": "marketing"
+
+    Messages:
+      AdditionalProperty: An additional property for a TagsValue object.
+
+    Fields:
+      additionalProperties: Additional properties of type TagsValue
+    """
+
+    class AdditionalProperty(_messages.Message):
+      r"""An additional property for a TagsValue object.
+
+      Fields:
+        key: Name of the additional property.
+        value: A string attribute.
+      """
+
+      key = _messages.StringField(1)
+      value = _messages.StringField(2)
+
+    additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
+
   config = _messages.MessageField('JobConfig', 1)
   labels = _messages.MessageField('LabelsValue', 2)
   name = _messages.StringField(3)
+  tags = _messages.MessageField('TagsValue', 4)
 
 
 class ListJobTemplatesResponse(_messages.Message):

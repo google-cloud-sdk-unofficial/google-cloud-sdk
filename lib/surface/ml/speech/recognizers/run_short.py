@@ -21,9 +21,21 @@ from googlecloudsdk.command_lib.ml.speech import flags_v2
 
 
 @base.UniverseCompatible
-@base.ReleaseTracks(base.ReleaseTrack.ALPHA)
+@base.ReleaseTracks(base.ReleaseTrack.BETA, base.ReleaseTrack.ALPHA)
 class RunShort(base.Command):
   """Get transcripts of short (less than 60 seconds) audio from an audio file."""
+
+  detailed_help = {
+      'DESCRIPTION': """\
+          {description}
+      """,
+      'EXAMPLES': """\
+          To transcribe a short audio file `audio.wav` using a recognizer with
+          the name `my-recognizer` in location `us-central1`, run:
+
+            $ {command} my-recognizer --location=us-central1 --audio=audio.wav
+      """,
+  }
 
   def ValidateRunShortFlags(self, args):
     """Validates run short flags."""

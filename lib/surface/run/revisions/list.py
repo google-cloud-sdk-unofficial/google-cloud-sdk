@@ -14,8 +14,6 @@
 # limitations under the License.
 """Command for listing available reivions."""
 
-import copy
-
 from googlecloudsdk.calliope import base
 from googlecloudsdk.command_lib.run import commands
 from googlecloudsdk.command_lib.run import connection_context
@@ -30,7 +28,8 @@ from googlecloudsdk.core import log
 
 
 @base.UniverseCompatible
-@base.ReleaseTracks(base.ReleaseTrack.GA)
+@base.ReleaseTracks(base.ReleaseTrack.BETA, base.ReleaseTrack.GA)
+@base.RegionalEndpointsSupported
 class List(commands.List):
   """List available revisions."""
 
@@ -127,16 +126,8 @@ class List(commands.List):
         yield rev
 
 
-@base.ReleaseTracks(base.ReleaseTrack.BETA)
-@base.RegionalEndpointsSupported
-class BetaList(List):
-  """List available revisions."""
-
-  detailed_help = copy.deepcopy(List.detailed_help)
-
-
 @base.ReleaseTracks(base.ReleaseTrack.ALPHA)
-class AlphaList(BetaList):
+class AlphaList(List):
   """List available revisions."""
 
   @classmethod

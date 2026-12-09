@@ -25,6 +25,7 @@ from surface.run.services import update
 
 
 @base.ReleaseTracks(base.ReleaseTrack.GA)
+@base.RegionalEndpointsNotSupported
 class MultiRegionUpdate(update.Update):
   """Update environment variables, add/remove regions, and other configuration settings in Multi-Region Services."""
 

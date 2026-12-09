@@ -15,8 +15,6 @@
 """Command for obtaining details about tasks."""
 
 
-import copy
-
 from googlecloudsdk.calliope import base
 from googlecloudsdk.command_lib.run import connection_context
 from googlecloudsdk.command_lib.run import exceptions
@@ -30,7 +28,10 @@ from googlecloudsdk.core.resource import resource_printer
 
 
 @base.UniverseCompatible
-@base.ReleaseTracks(base.ReleaseTrack.GA)
+@base.ReleaseTracks(
+    base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA, base.ReleaseTrack.GA
+)
+@base.RegionalEndpointsSupported
 class Describe(base.DescribeCommand):
   """Obtain details about tasks."""
 
@@ -79,11 +80,3 @@ class Describe(base.DescribeCommand):
       raise exceptions.ArgumentError('Cannot find task [{}].'.format(
           task_ref.Name()))
     return task
-
-
-@base.ReleaseTracks(base.ReleaseTrack.BETA, base.ReleaseTrack.ALPHA)
-@base.RegionalEndpointsSupported
-class BetaDescribe(Describe):
-  """Obtain details about tasks."""
-
-  detailed_help = copy.deepcopy(Describe.detailed_help)

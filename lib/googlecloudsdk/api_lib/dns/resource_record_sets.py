@@ -16,6 +16,7 @@
 
 
 import dataclasses
+import ipaddress
 import re
 from typing import Any, Collection, Mapping
 
@@ -27,7 +28,6 @@ from googlecloudsdk.api_lib.util import apis
 from googlecloudsdk.calliope import arg_parsers
 from googlecloudsdk.core import exceptions
 from googlecloudsdk.core import resources
-import ipaddr
 
 
 class UnsupportedRecordType(exceptions.Error):
@@ -321,7 +321,7 @@ def GetHealthCheckSelfLink(health_check: str, project: str):
 def IsIPv4(ip: str) -> bool:
   """Returns True if ip is an IPv4."""
   try:
-    ipaddr.IPv4Address(ip)
+    ipaddress.IPv4Address(ip)
     return True
   except ValueError:
     return False
@@ -330,7 +330,7 @@ def IsIPv4(ip: str) -> bool:
 def IsIPv6(ip: str) -> bool:
   """Returns True if ip is an IPv6."""
   try:
-    ipaddr.IPv6Address(ip)
+    ipaddress.IPv6Address(ip)
     return True
   except ValueError:
     return False

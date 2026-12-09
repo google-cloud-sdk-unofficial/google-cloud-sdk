@@ -22,9 +22,21 @@ from googlecloudsdk.core import log
 
 
 @base.UniverseCompatible
-@base.ReleaseTracks(base.ReleaseTrack.ALPHA)
+@base.ReleaseTracks(base.ReleaseTrack.BETA, base.ReleaseTrack.ALPHA)
 class Delete(base.Command):
   """Delete a Speech-to-text recognizer."""
+
+  detailed_help = {
+      'DESCRIPTION': """\
+          {description}
+      """,
+      'EXAMPLES': """\
+          To delete a recognizer with the name `my-recognizer` in location
+          `us-central1`, run:
+
+            $ {command} my-recognizer --location=us-central1
+      """,
+  }
 
   @staticmethod
   def Args(parser):

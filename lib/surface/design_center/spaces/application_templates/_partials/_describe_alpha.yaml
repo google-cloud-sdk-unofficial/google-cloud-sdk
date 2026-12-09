@@ -18,6 +18,8 @@
 - release_tracks:
   - ALPHA
   auto_generated: true
+  hints:
+    read_only: true
   help_text:
     brief: Describe an application template
     description: Describe an application template.

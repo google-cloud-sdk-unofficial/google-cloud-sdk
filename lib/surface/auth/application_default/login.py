@@ -140,7 +140,7 @@ class Login(base.Command):
         ),
     )
     parser.add_argument(
-        'account',
+        'account_name',
         nargs='?',
         help=(
             'User account used for authorization. When the account specified'
@@ -190,12 +190,15 @@ class Login(base.Command):
 
     # Currently the original scopes are not stored in the ADC. If they were, a
     # change in scopes could also be used to determine a cache hit.
-    if args.account and not args.scopes:
-      if ShouldUseCachedCredentials(args.account):
+    # The global --account flag also names the account when ACCOUNT_NAME is
+    # omitted.
+    account = args.account_name or args.account
+    if account and not args.scopes:
+      if ShouldUseCachedCredentials(account):
         log.warning(
             '\nValid credentials already exist for {}. To force refresh the'
-            ' existing credentials, omit the "ACCOUNT" positional field.'
-            .format(args.account)
+            ' existing credentials, omit the "ACCOUNT_NAME" positional field.'
+            .format(account)
         )
         return
 
@@ -288,9 +291,9 @@ class Login(base.Command):
     if not creds:
       return
 
-    if args.account and hasattr(creds, 'with_account'):
-      _ = command_auth_util.ExtractAndValidateAccount(args.account, creds)
-      creds = creds.with_account(args.account)
+    if account and hasattr(creds, 'with_account'):
+      _ = command_auth_util.ExtractAndValidateAccount(account, creds)
+      creds = creds.with_account(account)
 
     if not target_impersonation_principal:
       if args.IsSpecified('client_id_file'):

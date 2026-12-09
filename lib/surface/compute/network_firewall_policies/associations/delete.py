@@ -22,6 +22,7 @@ from googlecloudsdk.calliope import base
 from googlecloudsdk.command_lib.compute.network_firewall_policies import flags
 
 
+@base.UniverseCompatible
 class Delete(base.CreateCommand):
   r"""Delete a new association between a firewall policy and an network or folder resource.
 
@@ -35,7 +36,31 @@ class Delete(base.CreateCommand):
   def Args(cls, parser):
     cls.NETWORK_FIREWALL_POLICY_ARG = (
         flags.NetworkFirewallPolicyAssociationArgument(
-            required=True, operation='delete'))
+            required=True,
+            operation='delete',
+            short_help=(
+                'Name of the network firewall policy from which to delete the'
+                ' association. This value explicitly identifies the target'
+                ' network firewall policy whose link to a resource, such as a'
+                ' VPC network, is being removed (for example, `my-policy`).'
+            ),
+            region_help_text=(
+                'Google Cloud region string (for example, `us-central1`) of'
+                ' the network firewall policy whose association is being'
+                ' deleted. This value explicitly identifies the geographic'
+                ' location of the firewall policy and overrides any default'
+                ' `compute/region` property value configured for this command'
+                ' invocation.'
+            ),
+            global_help_text=(
+                'Indicate that the referenced network firewall policy is global'
+                ' in scope. When specified, the command targets and deletes the'
+                ' association from a global network firewall policy rather than'
+                ' a regional one. This flag is mutually exclusive with'
+                ' `--firewall-policy-region`.'
+            ),
+        )
+    )
     cls.NETWORK_FIREWALL_POLICY_ARG.AddArgument(parser, operation_type='delete')
     flags.AddArgsDeleteAssociation(parser)
     parser.display_info.AddCacheUpdater(flags.NetworkFirewallPoliciesCompleter)

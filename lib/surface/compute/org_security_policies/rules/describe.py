@@ -45,7 +45,17 @@ class Describe(base.DescribeCommand):
         required=True, operation="describe")
     cls.ORG_SECURITY_POLICY_ARG.AddArgument(parser)
     flags.AddOrganization(parser, required=False)
-    flags.AddSecurityPolicyId(parser, operation="described")
+    flags.AddSecurityPolicyId(
+        parser,
+        operation="described",
+        help_text=(
+            "Short name or numeric ID of the organization security policy that"
+            " contains the rule to describe. This value is specified as a"
+            " string identifier (for example, `123456789`, or `my-org-policy`"
+            " with `--organization`) to locate the parent policy from which"
+            " the rule's configuration details are retrieved."
+        ),
+    )
 
   def Run(self, args):
     holder = base_classes.ComputeApiHolder(self.ReleaseTrack())

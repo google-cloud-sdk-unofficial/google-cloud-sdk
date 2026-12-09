@@ -39,7 +39,14 @@ class Create(base.CreateCommand):
   @classmethod
   def Args(cls, parser):
     cls.NETWORK_FIREWALL_POLICY_ARG = flags.NetworkFirewallPolicyArgument(
-        required=True, operation='create'
+        required=True,
+        operation='create',
+        short_help=(
+            'Name or fully qualified URI of the network firewall policy to'
+            ' create. This identifier must be a single string referencing the'
+            ' policy resource, rather than a file path or serialized'
+            ' configuration object.'
+        ),
     )
     cls.NETWORK_FIREWALL_POLICY_ARG.AddArgument(parser, operation_type='create')
     flags.AddArgNetworkFirewallPolicyCreation(parser)
@@ -99,6 +106,7 @@ class Create(base.CreateCommand):
     )
 
 
+@base.UniverseCompatible
 @base.ReleaseTracks(base.ReleaseTrack.BETA)
 class CreateBeta(Create):
   """Create a Compute Engine Network firewall policy.
@@ -111,6 +119,7 @@ class CreateBeta(Create):
   support_policy_source = True
 
 
+@base.UniverseCompatible
 @base.ReleaseTracks(base.ReleaseTrack.ALPHA)
 class CreateAlpha(Create):
   """Create a Compute Engine Network firewall policy.

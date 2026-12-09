@@ -1022,11 +1022,25 @@ class CDNPolicyAddSignaturesOptions(_messages.Message):
         `GENERATE_TOKEN_HLS_COOKIELESS` action, the
         `PROPAGATE_TOKEN_DASH_COOKIELESS` action, or the
         `GENERATE_TOKEN_DASH_COOKIELESS` action.
+      PROPAGATE_TOKEN_DASH_COOKIELESS: Copies the authentication token used in
+        the request to the URLs in a DASH manifest. This action cannot be
+        combined with the `GENERATE_COOKIE` action, the
+        `GENERATE_TOKEN_HLS_COOKIELESS` action, the
+        `PROPAGATE_TOKEN_HLS_COOKIELESS` action, or the
+        `GENERATE_TOKEN_DASH_COOKIELESS` action.
+      GENERATE_TOKEN_DASH_COOKIELESS: Generates a new signed request
+        authentication token and returns the new token by manipulating URLs in
+        a DASH manifest. This action cannot be combined with the
+        `GENERATE_COOKIE` action, the `GENERATE_TOKEN_HLS_COOKIELESS` action,
+        the `PROPAGATE_TOKEN_HLS_COOKIELESS` action, or the
+        `PROPAGATE_TOKEN_DASH_COOKIELESS` action.
     """
     SIGNATURE_ACTION_UNSPECIFIED = 0
     GENERATE_COOKIE = 1
     GENERATE_TOKEN_HLS_COOKIELESS = 2
     PROPAGATE_TOKEN_HLS_COOKIELESS = 3
+    PROPAGATE_TOKEN_DASH_COOKIELESS = 4
+    GENERATE_TOKEN_DASH_COOKIELESS = 5
 
   actions = _messages.EnumField('ActionsValueListEntryValuesEnum', 1, repeated=True)
   copiedParameters = _messages.StringField(2, repeated=True)
@@ -2179,11 +2193,12 @@ class ExtensionChain(_messages.Message):
   extensions to execute.
 
   Fields:
-    extensions: Required. A set of extensions to execute for the matching
-      request. At least one extension is required. Up to 3 extensions can be
-      defined for each extension chain for `LbTrafficExtension` and
-      `CdnEdgeExtension` resources. `LbRouteExtension`, `LbEdgeExtension`, and
-      `LbTcpExtension` chains are limited to 1 extension per extension chain.
+    extensions: Required. A set of extensions to run for the matching request.
+      Up to three extensions can be defined for each extension chain for the
+      `LbTrafficExtension` resource. You can define a maximum of two
+      extensions for each extension chain for the `CdnEdgeExtension` resource.
+      `LbRouteExtension`, `LbEdgeExtension`, and `LbTcpExtension` chains are
+      limited to one extension per extension chain.
     matchCondition: Required. Conditions under which this chain is invoked for
       a request.
     name: Required. The name for this extension chain. The name is logged as
@@ -2337,9 +2352,9 @@ class ExtensionChainExtension(_messages.Message):
       in the format:
       `projects/{project}/locations/{location}/wasmPlugins/{plugin}` or `//net
       workservices.googleapis.com/projects/{project}/locations/{location}/wasm
-      Plugins/{wasmPlugin}`. Plugin extensions are currently supported for the
-      `LbTrafficExtension`, the `LbRouteExtension`, the `LbEdgeExtension`, and
-      the `CdnEdgeExtension` resources.
+      Plugins/{wasmPlugin}`. Supports plugin extensions for
+      `LbTrafficExtension`, `LbRouteExtension`, `LbEdgeExtension`, and
+      `CdnEdgeExtension` resources.
     supportedEvents: Optional. A set of events during request or response
       processing for which this extension is called. For the
       `LbTrafficExtension` resource, this field is required. For the
@@ -3174,8 +3189,8 @@ class HeaderMatch(_messages.Message):
 
   Fields:
     exactMatch: Optional. The value of the header must exactly match contents
-      of `exact_match`. Only one of `exact_match`, prefix_match, suffix_match,
-      or present_match must be set.
+      of `exact_match`. Only one of `exact_match`, `prefix_match`,
+      `suffix_match`, `regex_match`, or `present_match` must be set.
     headerName: Required. The header name to match on. The `:method` pseudo-
       header may be used to match on the request HTTP method.
     invertMatch: Optional. If set to `false`, HeaderMatch is considered a
@@ -3183,15 +3198,24 @@ class HeaderMatch(_messages.Message):
       `HeaderMatch` is considered a match when the match criteria above are
       not met. The default is `false`.
     prefixMatch: Optional. The value of the header must start with the
-      contents of `prefix_match`. Only one of exact_match, `prefix_match`,
-      suffix_match, or present_match must be set.
-    presentMatch: Optional. A header with the contents of header_name must
+      contents of `prefix_match`. Only one of `exact_match`, `prefix_match`,
+      `suffix_match`, `regex_match`, or `present_match` must be set.
+    presentMatch: Optional. A header with the contents of `header_name` must
       exist. The match takes place whether or not the request's header has a
-      value. Only one of exact_match, prefix_match, suffix_match, or
-      `present_match` must be set.
+      value. Only one of `exact_match`, `prefix_match`, `suffix_match`,
+      `regex_match`, or `present_match` must be set.
+    regexMatch: Optional. The value of the header (not the header name) must
+      match the regular expression specified in `regex_match`. `regex_match`
+      must match the entire header value. The value must be between 1 and 1024
+      characters (inclusive) and must conform to RE2 specifications. Capture
+      groups cannot be nested or repeated, contain `.*`, `.+`, or `.?`, or be
+      combined with `.*`, `.+`, or `.?` in the same sequence. Repetitions
+      cannot be nested. Character classes cannot contain `/` or non-ASCII
+      characters. Only one of `exact_match`, `prefix_match`, `suffix_match`,
+      `regex_match`, or `present_match` must be set.
     suffixMatch: Optional. The value of the header must end with the contents
-      of `suffix_match`. Only one of exact_match, prefix_match,
-      `suffix_match`, or present_match must be set.
+      of `suffix_match`. Only one of `exact_match`, `prefix_match`,
+      `suffix_match`, `regex_match`, or `present_match` must be set.
   """
 
   exactMatch = _messages.StringField(1)
@@ -3199,7 +3223,8 @@ class HeaderMatch(_messages.Message):
   invertMatch = _messages.BooleanField(3)
   prefixMatch = _messages.StringField(4)
   presentMatch = _messages.BooleanField(5)
-  suffixMatch = _messages.StringField(6)
+  regexMatch = _messages.StringField(6)
+  suffixMatch = _messages.StringField(7)
 
 
 class HostRule(_messages.Message):
@@ -5161,30 +5186,43 @@ class MatchRule(_messages.Message):
       the request must exactly match the value specified in `full_path_match`
       after removing any query parameters and anchors that might be part of
       the original URL. `full_path_match` must begin with a `/`. The value
-      must be between 1 and 1024 characters, (inclusive). One of prefix_match,
-      `full_path_match`, or path_template_match must be specified.
+      must be between 1 and 1024 characters, (inclusive). One of
+      `prefix_match`, `full_path_match`, `path_template_match`, or
+      `regex_match` must be specified.
     headerMatches: Optional. A list of HeaderMatch criteria, all of which must
       match corresponding headers in the request. You can specify up to three
       headers to match on.
-    ignoreCase: Optional. Specifies that prefix_match and full_path_match
+    ignoreCase: Optional. Specifies that `prefix_match` and `full_path_match`
       matches are not case sensitive. The default value is `false`, which
-      means that matches are case sensitive.
+      means that matches are case sensitive. `ignore_case` cannot be set to
+      `true` when `regex_match` is specified.
     pathTemplateMatch: Optional. To satisfy the `MatchRule` condition, the
       path of the request must match the wildcard pattern specified in
       `path_template_match` after removing any query parameters and anchors
       that might be part of the original URL. `path_template_match` must be
       between 1 and 255 characters (inclusive). The pattern specified by
       `path_template_match` can have at most 10 wildcard operators and 10
-      variable captures. One of prefix_match, full_path_match, or
-      `path_template_match` must be specified.
+      variable captures. One of `prefix_match`, `full_path_match`,
+      `path_template_match`, or `regex_match` must be specified.
     prefixMatch: Optional. To satisfy the `MatchRule` condition, the request's
       path must begin with the specified `prefix_match`. `prefix_match` must
       begin with a `/`. The value must be between 1 and 1024 characters
-      (inclusive). One of `prefix_match`, full_path_match, or
-      path_template_match must be specified.
+      (inclusive). One of `prefix_match`, `full_path_match`,
+      `path_template_match`, or `regex_match` must be specified.
     queryParameterMatches: Optional. A list of QueryParameterMatcher criteria,
       all of which must match corresponding query parameters in the request.
       You can specify up to five query parameters to match on.
+    regexMatch: Optional. To satisfy the `MatchRule` condition, the path of
+      the request must match the regular expression specified in `regex_match`
+      after removing any query parameters and anchors that might be part of
+      the original URL. `regex_match` must match the entire path. The value
+      must be between 1 and 1024 characters (inclusive), must conform to RE2
+      specifications, and can have at most 8 capture groups. Capture groups
+      cannot be nested or repeated, contain `.*`, `.+`, or `.?`, or be
+      combined with `.*`, `.+`, or `.?` in the same sequence. Repetitions
+      cannot be nested. Character classes cannot contain `/` or non-ASCII
+      characters. One of `prefix_match`, `full_path_match`,
+      `path_template_match`, or `regex_match` must be specified.
   """
 
   fullPathMatch = _messages.StringField(1)
@@ -5193,6 +5231,7 @@ class MatchRule(_messages.Message):
   pathTemplateMatch = _messages.StringField(4)
   prefixMatch = _messages.StringField(5)
   queryParameterMatches = _messages.MessageField('QueryParameterMatcher', 6, repeated=True)
+  regexMatch = _messages.StringField(7)
 
 
 class Mesh(_messages.Message):
@@ -10290,19 +10329,19 @@ class NetworkservicesProjectsLocationsWasmPluginsGetRequest(_messages.Message):
   r"""A NetworkservicesProjectsLocationsWasmPluginsGetRequest object.
 
   Enums:
-    ViewValueValuesEnum: Determines how much data must be returned in the
-      response. See [AIP-157](https://google.aip.dev/157).
+    ViewValueValuesEnum: Optional. Determines how much data must be returned
+      in the response. See [AIP-157](https://google.aip.dev/157).
 
   Fields:
     name: Required. A name of the `WasmPlugin` resource to get. Must be in the
       format `projects/{project}/locations/global/wasmPlugins/{wasm_plugin}`.
-    view: Determines how much data must be returned in the response. See
-      [AIP-157](https://google.aip.dev/157).
+    view: Optional. Determines how much data must be returned in the response.
+      See [AIP-157](https://google.aip.dev/157).
   """
 
   class ViewValueValuesEnum(_messages.Enum):
-    r"""Determines how much data must be returned in the response. See
-    [AIP-157](https://google.aip.dev/157).
+    r"""Optional. Determines how much data must be returned in the response.
+    See [AIP-157](https://google.aip.dev/157).
 
     Values:
       WASM_PLUGIN_VIEW_UNSPECIFIED: Unspecified value. Do not use.
@@ -10325,12 +10364,13 @@ class NetworkservicesProjectsLocationsWasmPluginsListRequest(_messages.Message):
   r"""A NetworkservicesProjectsLocationsWasmPluginsListRequest object.
 
   Fields:
-    pageSize: Maximum number of `WasmPlugin` resources to return per call. If
-      not specified, at most 50 `WasmPlugin` resources are returned. The
-      maximum value is 1000; values above 1000 are coerced to 1000.
-    pageToken: The value returned by the last `ListWasmPluginsResponse` call.
-      Indicates that this is a continuation of a prior `ListWasmPlugins` call,
-      and that the next page of data is to be returned.
+    pageSize: Optional. Maximum number of `WasmPlugin` resources to return per
+      call. If not specified, at most 50 `WasmPlugin` resources are returned.
+      The maximum value is 1000; values above 1000 are coerced to 1000.
+    pageToken: Optional. The value returned by the last
+      `ListWasmPluginsResponse` call. Indicates that this is a continuation of
+      a prior `ListWasmPlugins` call, and that the next page of data is to be
+      returned.
     parent: Required. The project and location from which the `WasmPlugin`
       resources are listed, specified in the following format:
       `projects/{project}/locations/global`.
@@ -10412,14 +10452,14 @@ class NetworkservicesProjectsLocationsWasmPluginsVersionsListRequest(_messages.M
   r"""A NetworkservicesProjectsLocationsWasmPluginsVersionsListRequest object.
 
   Fields:
-    pageSize: Maximum number of `WasmPluginVersion` resources to return per
-      call. If not specified, at most 50 `WasmPluginVersion` resources are
-      returned. The maximum value is 1000; values above 1000 are coerced to
-      1000.
-    pageToken: The value returned by the last `ListWasmPluginVersionsResponse`
-      call. Indicates that this is a continuation of a prior
-      `ListWasmPluginVersions` call, and that the next page of data is to be
-      returned.
+    pageSize: Optional. Maximum number of `WasmPluginVersion` resources to
+      return per call. If not specified, at most 50 `WasmPluginVersion`
+      resources are returned. The maximum value is 1000; values above 1000 are
+      coerced to 1000.
+    pageToken: Optional. The value returned by the last
+      `ListWasmPluginVersionsResponse` call. Indicates that this is a
+      continuation of a prior `ListWasmPluginVersions` call, and that the next
+      page of data is to be returned.
     parent: Required. The `WasmPlugin` resource whose `WasmPluginVersion`s are
       listed, specified in the following format:
       `projects/{project}/locations/global/wasmPlugins/{wasm_plugin}`.
@@ -12515,25 +12555,37 @@ class UrlRewrite(_messages.Message):
       `host_rewrite`. The host value must be between 1 and 255 characters.
     pathPrefixRewrite: Optional. Before forwarding the request to the selected
       origin, the matching portion of the request's path is replaced by
-      `path_prefix_rewrite`. If specified, the path value must start with a
-      `/` and be between 1 and 1024 characters long (inclusive).
-      `path_prefix_rewrite` can only be used when all of a route's match_rules
-      specify prefix_match or full_path_match. Only one of
-      `path_prefix_rewrite` and path_template_rewrite can be specified.
+      `path_prefix_rewrite`. If set, the path value must start with a `/` and
+      be between 1 and 1024 characters long (inclusive). `path_prefix_rewrite`
+      can only be used when all of a route's `match_rules` set `prefix_match`
+      or `full_path_match`. Only one of `path_prefix_rewrite`,
+      `path_template_rewrite`, and `regex_rewrite` can be set.
     pathTemplateRewrite: Optional. Before forwarding the request to the
-      selected origin, if the request matched a path_template_match, the
+      selected origin, if the request matched a `path_template_match`, the
       matching portion of the request's path is rewritten using the pattern
-      specified by `path_template_rewrite`. `path_template_rewrite` must be
-      between 1 and 255 characters (inclusive), must start with a `/`, and
-      must only use variables captured by the route's `path_template_match`.
+      set by `path_template_rewrite`. `path_template_rewrite` must be between
+      1 and 255 characters (inclusive), must start with a `/`, and must only
+      use variables captured by the route's `path_template_match`.
       `path_template_rewrite` can only be used when all of a route's
-      match_rules specify `path_template_match`. Only one of
-      path_prefix_rewrite and `path_template_rewrite` can be specified.
+      `match_rules` set `path_template_match`. Only one of
+      `path_prefix_rewrite`, `path_template_rewrite`, and `regex_rewrite` can
+      be set.
+    regexRewrite: Optional. Before forwarding the request to the selected
+      origin, if the request matched a `regex_match`, the matching portion of
+      the request's path is rewritten using the pattern set by
+      `regex_rewrite`. `regex_rewrite` must be between 1 and 1024 characters
+      (inclusive), must start with a `/`, must conform to RE2 rewrite
+      specifications, and must reference every capture group defined in the
+      route's `regex_match`, and no others. `regex_rewrite` can only be used
+      when all of a route's `match_rules` set `regex_match`. Only one of
+      `path_prefix_rewrite`, `path_template_rewrite`, and `regex_rewrite` can
+      be set.
   """
 
   hostRewrite = _messages.StringField(1)
   pathPrefixRewrite = _messages.StringField(2)
   pathTemplateRewrite = _messages.StringField(3)
+  regexRewrite = _messages.StringField(4)
 
 
 class WasmPlugin(_messages.Message):

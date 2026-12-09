@@ -201,7 +201,15 @@ def _AddCommonTopLevelArguments(parser):
   )
   base.ChoiceArgument(
       '--reboot-config',
-      help_str='Post-patch reboot settings.',
+      help_str=(
+          'Post-patch reboot configuration for the patch job execution,'
+          ' specified as a string enum. Supported values are `always`'
+          ' (unconditionally reboots the machine after the update completes),'
+          ' `default` (allows the OS Config agent to decide if a reboot is'
+          ' necessary by checking system signals such as registry keys or'
+          ' `/var/run/reboot-required`), and `never` (prevents the machine'
+          ' from rebooting after the update completes).'
+      ),
       choices={
           'default':
               """\
@@ -230,7 +238,14 @@ def _AddAptGroupArguments(parser):
       '--apt-excludes',
       metavar='APT_EXCLUDES',
       type=arg_parsers.ArgList(),
-      help="""List of Apt packages to exclude from update.""",
+      help=(
+          'Comma-separated list of exact Apt package names to exclude from'
+          ' the update process (for example, `apache2,nginx`). During'
+          ' execution on Debian or Ubuntu instances, the specified packages'
+          ' are bypassed while all other eligible packages are upgraded.'
+          ' Provide the precise package names without version constraints or'
+          ' wildcard characters.'
+      ),
   )
   mutually_exclusive_group.add_argument(
       '--apt-exclusive-packages',

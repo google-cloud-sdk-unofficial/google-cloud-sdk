@@ -31,9 +31,10 @@ from googlecloudsdk.core.credentials import store as c_store
 def _Run(args):
   """Run the print_identity_token command."""
   do_impersonation = args.IsSpecified('impersonate_service_account')
-  cred = c_store.Load(
-      args.account,
-      allow_account_impersonation=do_impersonation)
+  # The positional wins. The --account flag applies only when the positional is
+  # omitted.
+  account = args.account_name or args.account
+  cred = c_store.Load(account, allow_account_impersonation=do_impersonation)
   is_impersonated_account = auth_util.IsImpersonationCredential(cred)
   if args.audiences:
     if not auth_util.ValidIdTokenCredential(cred):

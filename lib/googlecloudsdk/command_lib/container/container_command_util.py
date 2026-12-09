@@ -391,6 +391,10 @@ def ParseUpdateOptionsBase(args, locations):
       wiz_sensor_proxy_secret_uri=getattr(
           args, 'wiz_sensor_proxy_secret_uri', None
       ),
+      wiz_sensor_image_tag=getattr(args, 'wiz_sensor_image_tag', None),
+      wiz_sensor_system_critical_priority=getattr(
+          args, 'wiz_sensor_system_critical_priority', None
+      ),
       monitoring_service=args.monitoring_service,
       logging_service=args.logging_service,
       monitoring=args.monitoring,

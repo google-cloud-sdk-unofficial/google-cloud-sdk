@@ -76,6 +76,15 @@ properties:
       to [RFC-1034](https://datatracker.ietf.org/doc/html/rfc1034) (lower-case,
       alphanumeric, and at most 63 characters).
     $ref: StorageResourcesValue.yaml
+  tags:
+    description: |-
+      [Tags](https://cloud.google.com/resource- manager/docs/tags/tags-creating-
+      and-managing) bound to the cluster resource. Tag keys and values have the
+      same definition as IAM [tags](https://cloud.google.com/iam/docs/tags-
+      access- control#definitions). Keys must be in the format
+      `tagKeys/{tag_key_id}`, and values are in the format
+      `tagValues/{tag_value_id}`.
+    $ref: TagsValue.yaml
   vmTags:
     description: |-
       [Tags](https://docs.cloud.google.com/compute/docs/tag- resources) applied

@@ -2063,7 +2063,7 @@ class SqladminV1beta4(base_api.BaseApiClient):
     )
 
     def ReconcileNetworking(self, request, global_params=None):
-      r"""To repair and re-create networking resources for a given instance. Example: reconcile PSC networking - this operation will re-create the PSC DNS write endpoints on mentioned VPC networks, and disable and re-enable the service connection mapping for the given instance.
+      r"""Repairs and recreates networking resources for a Cloud SQL instance. For Private Service Connect (PSC), this operation recreates PSC DNS write endpoints on specified VPC networks and reconciles Private Service Connect connectivity infrastructure for the instance.
 
       Args:
         request: (SqlProjectsInstancesReconcileNetworkingRequest) input message

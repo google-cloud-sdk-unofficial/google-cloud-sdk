@@ -77,14 +77,17 @@ _NOTIFICATION_PAYLOAD_FORMAT_KEY_TO_API_CONSTANT = {
 
 def _get_download_link(object_resource):
   """Generates link https://cloud.google.com/storage/docs/request-endpoints."""
+  api_version = properties.VALUES.storage.json_api_version.Get()
   custom_endpoint = properties.VALUES.api_endpoint_overrides.storage.Get()
   if custom_endpoint:
-    base = custom_endpoint.replace('storage/v1/', '')
+    base = custom_endpoint.replace(f'storage/{api_version}/', '').replace(
+        'storage/v1/', ''
+    )
   else:
     base = core_apis.UniversifyAddress('https://storage.googleapis.com/')
   url_string = '{}download/storage/{}/b/{}/o/{}?alt=media'.format(
       base,
-      properties.VALUES.storage.json_api_version.Get(),
+      api_version,
       object_resource.bucket,
       # We need to change the default `safe` so that `/` is escaped.
       # Copying GCS client library that treats `~` as safe without explanation.
@@ -291,18 +294,6 @@ class CloudStorageLroPoller(waiter.CloudOperationPollerNoResources):
     if operations_util.is_location_operations_resource(operation_name):
       return operations_api.OperationsApi().get(operation_name)
 
-    google_longrunning_operation = getattr(
-        self._MESSAGES, 'GoogleLongrunningOperation', ()
-    )
-    # OperationsApi().get() calls projects_locations_operations.Get under the
-    # hood. In Apitools, this method uses relative_path='v2/{+name}', so passing
-    # bucket-scoped paths (projects/_/buckets/.../operations/...) correctly
-    # dispatches to the Storage Control v2 operations endpoint.
-    if operations_util.is_bucket_operations_resource(operation_name) and (
-        not isinstance(operation_ref, google_longrunning_operation)
-    ):
-      return operations_api.OperationsApi().get(operation_name)
-
     try:
       bucket, operation_id = (
           operations_util.get_operation_bucket_and_id_from_name(operation_name)
@@ -363,13 +354,17 @@ class JsonClient(cloud_api.CloudApi):
     self._upload_http_client = None
 
   @contextlib.contextmanager
-  def _apitools_request_headers_context(self, headers):
-    if headers:
-      old_headers = self.client.additional_http_headers.copy()
-      self.client.additional_http_headers.update(headers)
-    yield
-    if headers:
-      self.client.additional_http_headers = old_headers
+  def _apitools_request_headers_context(self, headers, client=None):
+    if not headers:
+      yield
+      return
+    target_client = client or self.client
+    old_headers = target_client.additional_http_headers.copy()
+    target_client.additional_http_headers.update(headers)
+    try:
+      yield
+    finally:
+      target_client.additional_http_headers = old_headers
 
   def _encryption_headers_context(self, key):
     return self._apitools_request_headers_context(_get_encryption_headers(key))
@@ -782,10 +777,36 @@ class JsonClient(cloud_api.CloudApi):
   @property
   def client_v2(self):
     if self._client_v2 is None:
+      # TODO(b/544801131): storage.buckets.rotateBucketEncryptionKey is not yet
+      # in storage.v1_prod.rest.json / generated storage_v1 during Private
+      # Preview, so we build the request with storage_v2 and rewrite its URL to
+      # the JSON v1 endpoint. Migrate to
+      # self.client.buckets.RotateBucketEncryptionKey (and remove client_v2 if
+      # unused) once storage_v1 is regenerated for Beta/GA.
       self._client_v2 = core_apis.GetClientInstance('storage', 'v2')
       self._client_v2.additional_http_headers = (
           headers_util.get_additional_header_dict()
       )
+      orig_process_http_request = self._client_v2.ProcessHttpRequest
+
+      def _process_http_request(http_request):
+        url_without_query, _, query = http_request.url.partition('?')
+        if (
+            url_without_query.endswith(':rotateBucketEncryptionKey')
+            and '/buckets/' in url_without_query
+        ):
+          bucket = url_without_query.rsplit('/buckets/', 1)[1].removesuffix(
+              ':rotateBucketEncryptionKey'
+          )
+          if bucket and '/' not in bucket:
+            query_suffix = f'?{query}' if query else ''
+            base_url = self.client.url.rstrip('/')
+            http_request.url = (
+                f'{base_url}/b/{bucket}/encryptionKeys/rotate{query_suffix}'
+            )
+        return orig_process_http_request(http_request)
+
+      self._client_v2.ProcessHttpRequest = _process_http_request
     return self._client_v2
 
   @property
@@ -804,18 +825,23 @@ class JsonClient(cloud_api.CloudApi):
         if bucket_name and bucket_name.startswith('projects/')
         else f'projects/_/buckets/{bucket_name}'
     )
+    idempotency_token = request_id or uuid.uuid4().hex
 
     rotate_bucket_encryption_key_request = (
         self.messages_v2.RotateBucketEncryptionKeyRequest(
             kmsKeyVersion=kms_key_version,
-            requestId=request_id or uuid.uuid4().hex,
+            requestId=idempotency_token,
         )
     )
     request = self.messages_v2.StorageProjectsBucketsRotateBucketEncryptionKeyRequest(
         parent=parent,
         rotateBucketEncryptionKeyRequest=rotate_bucket_encryption_key_request,
     )
-    return self.client_v2.projects_buckets.RotateBucketEncryptionKey(request)
+    with self._apitools_request_headers_context(
+        {'x-goog-gcs-idempotency-token': idempotency_token},
+        client=self.client_v2,
+    ):
+      return self.client_v2.projects_buckets.RotateBucketEncryptionKey(request)
 
   @error_util.catch_http_error_raise_gcs_api_error()
   def lock_bucket_retention_policy(self, bucket_resource, request_config):

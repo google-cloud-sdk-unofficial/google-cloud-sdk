@@ -20,10 +20,13 @@ from __future__ import annotations
 
 import typing
 
+from apitools.base.py import exceptions as api_exceptions
 from googlecloudsdk.api_lib.run import instance
 from googlecloudsdk.api_lib.util import waiter
 from googlecloudsdk.command_lib.run import domain_mapping_util
 from googlecloudsdk.command_lib.run import exceptions as serverless_exceptions
+from googlecloudsdk.command_lib.run import stages
+from googlecloudsdk.command_lib.run import unified_build
 from googlecloudsdk.core import exceptions
 from googlecloudsdk.core import resources
 
@@ -350,6 +353,117 @@ class ServiceConditionPoller(ConditionPoller):
         getter, tracker, dependencies, skip_stage_updates=skip_stage_updates
     )
     self._resource_fail_type = serverless_exceptions.DeploymentFailedError
+
+
+class BuildConditionPoller(waiter.OperationPoller):
+  """Polls the revision of a unified build deploy until its builds are done.
+
+  Cloud Run builds the container while the service deploys and reports the
+  build on the revision it creates for the deploy. Like the legacy build, the
+  build stage is driven to completion before the service is polled.
+
+  Cloud Run names and creates that revision asynchronously, so the create or
+  update response usually has no revision name. The name shows up in the
+  service's `status.latestCreatedRevisionName` while the deploy is still in
+  progress, so the service is polled until that name differs from the
+  pre-deploy one, and the revision is read from then on. A service that
+  reaches a terminal state while its revision is not named yet or cannot be
+  read ends the build stage, so a deploy that fails before building does not
+  wait forever.
+  """
+
+  def __init__(
+      self,
+      tracker,
+      operations,
+      revision_ref_getter,
+      service_ref,
+      previous_service=None,
+  ):
+    """Initialize the BuildConditionPoller.
+
+    Arguments:
+      tracker: a StagedProgressTracker containing the build stage.
+      operations: ServerlessOperations, fetches the service and its revisions.
+      revision_ref_getter: function(revision_name) -> revision Resource.
+      service_ref: Resource, the service being deployed.
+      previous_service: service.Service before the deploy, or None for a new
+        service; its latest created revision is not the one being built.
+    """
+    self._tracker = tracker
+    self._operations = operations
+    self._revision_ref_getter = revision_ref_getter
+    self._service_ref = service_ref
+    # A service that was just created or updated may not have a status yet.
+    self._previous_revision_name = (
+        getattr(previous_service.status, 'latestCreatedRevisionName', None)
+        if previous_service
+        else None
+    )
+    self._revision_ref = None
+    self._conditions = None
+    self._tracker.StartStage(stages.BUILD_READY)
+
+  def IsDone(self, unused_rev):
+    return self._tracker.IsComplete(stages.BUILD_READY)
+
+  def Poll(self, unused_ref):
+    try:
+      rev = self._GetRevision()
+    except api_exceptions.HttpError as e:
+      self._tracker.CompleteStageWithWarning(
+          stages.BUILD_READY, 'Could not read the build status: {}'.format(e)
+      )
+      return None
+    if rev is not None:
+      self._conditions = rev.conditions
+      unified_build.UpdateBuildStage(self._tracker, rev)
+    return rev
+
+  def _GetRevision(self):
+    """Returns the revision being built, or None while it cannot be read.
+
+    While the revision is not named yet, or when the named revision cannot be
+    read, the service decides whether the stage ends.
+    """
+    serv = None
+    if self._revision_ref is None:
+      serv = self._operations.GetService(self._service_ref)
+      if serv is None:
+        return None
+      # A service that was just created or updated may not have a status yet.
+      name = getattr(serv.status, 'latestCreatedRevisionName', None)
+      if name and name != self._previous_revision_name:
+        self._revision_ref = self._revision_ref_getter(name)
+    if self._revision_ref is not None:
+      rev = self._operations.GetRevision(self._revision_ref)
+      if rev is not None:
+        return rev
+      # The named revision cannot be read; let the service decide.
+      if serv is None:
+        serv = self._operations.GetService(self._service_ref)
+      if serv is None:
+        return None
+    self._EndStageIfServiceIsTerminal(serv)
+    return None
+
+  def _EndStageIfServiceIsTerminal(self, serv):
+    """Ends the build stage when the service finished without a readable revision."""
+    if not serv.conditions.IsTerminal():
+      return
+    self._conditions = serv.conditions
+    if serv.conditions.IsReady():
+      self._tracker.CompleteStage(stages.BUILD_READY)
+    else:
+      self._tracker.FailStage(
+          stages.BUILD_READY, None, serv.conditions.DescriptiveMessage()
+      )
+
+  def GetResult(self, rev):
+    return rev
+
+  def GetConditions(self):
+    return self._conditions
 
 
 class WorkerPoolConditionPoller(ConditionPoller):

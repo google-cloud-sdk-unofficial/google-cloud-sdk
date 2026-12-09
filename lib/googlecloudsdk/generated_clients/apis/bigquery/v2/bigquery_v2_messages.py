@@ -393,7 +393,8 @@ class ArimaSingleModelForecastingMetrics(_messages.Message):
 
 
 class ArrowRecordBatch(_messages.Message):
-  r"""Arrow RecordBatch. This feature is not yet available.
+  r"""Arrow RecordBatch. [Preview](https://cloud.google.com/products/#product-
+  launch-stages)
 
   Fields:
     serializedRecordBatch: IPC-serialized Arrow RecordBatch.
@@ -408,7 +409,8 @@ class ArrowSchema(_messages.Message):
   bytes using IPC:
   https://arrow.apache.org/docs/format/Columnar.html#serialization-and-
   interprocess-communication-ipc See code samples on how this message can be
-  deserialized. This feature is not yet available.
+  deserialized. [Preview](https://cloud.google.com/products/#product-launch-
+  stages)
 
   Fields:
     serializedSchema: IPC serialized Arrow schema.
@@ -418,8 +420,8 @@ class ArrowSchema(_messages.Message):
 
 
 class ArrowSerializationOptions(_messages.Message):
-  r"""Contains options specific to Arrow Serialization. This feature is not
-  yet available.
+  r"""Contains options specific to Arrow Serialization.
+  [Preview](https://cloud.google.com/products/#product-launch-stages)
 
   Enums:
     BufferCompressionValueValuesEnum: The compression codec to use for Arrow
@@ -440,8 +442,8 @@ class ArrowSerializationOptions(_messages.Message):
 
     Values:
       COMPRESSION_UNSPECIFIED: If unspecified no compression will be used.
-      LZ4_FRAME: LZ4 Frame
-        (https://github.com/lz4/lz4/blob/dev/doc/lz4_Frame_format.md)
+      LZ4_FRAME: [LZ4
+        Frame](https://github.com/lz4/lz4/blob/dev/doc/lz4_Frame_format.md)
       ZSTD: Zstandard compression.
     """
     COMPRESSION_UNSPECIFIED = 0
@@ -4681,6 +4683,24 @@ class InputDataChange(_messages.Message):
   recordsReadDiffPercentage = _messages.FloatField(1, variant=_messages.Variant.FLOAT)
 
 
+class InstalledPackage(_messages.Message):
+  r""" Information about a package installed in the routine execution
+  environment.
+
+  Fields:
+    name: Output only. The name of the installed package.
+    sourceRepository: Output only. The source repository from which this
+      package was installed. Populated only when the package was installed
+      from an additional package repository. E.g. 'https://my-region-
+      python.pkg.dev/my-project/my-repo/simple'
+    version: Output only. The version of the installed package.
+  """
+
+  name = _messages.StringField(1)
+  sourceRepository = _messages.StringField(2)
+  version = _messages.StringField(3)
+
+
 class IntArray(_messages.Message):
   r"""An array of int.
 
@@ -7593,12 +7613,12 @@ class QueryRequest(_messages.Message):
       JobCreationMode.
     QueryResultsFormatValueValuesEnum: Optional. The query results format. If
       the value is anything other than `STRUCT_ENCODING` or unspecified: * The
-      schema of the results will be provided in `QueryResponse.results_schema`
-      field. * The results of the first page will be provided in
-      `QueryResponse.results` field. * The `QueryResponse.rows` will not be
-      populated. * The `QueryResponse.schema` for `QueryResponse.rows` will
-      also not be populated since it is the schema of the
-      `QueryResponse.rows`. This feature is not yet available.
+      schema of the results is provided in the `QueryResponse.results_schema`
+      field. * The results of the first page are provided in the
+      `QueryResponse.results` field. * The `QueryResponse.rows` is not
+      populated. * The `QueryResponse.schema` for `QueryResponse.rows` is not
+      populated since it is the schema of the `QueryResponse.rows`.
+      [Preview](https://cloud.google.com/products/#product-launch-stages)
 
   Messages:
     LabelsValue: Optional. The labels associated with this query. Labels can
@@ -7675,12 +7695,12 @@ class QueryRequest(_messages.Message):
     queryParameters: Query parameters for GoogleSQL queries.
     queryResultsFormat: Optional. The query results format. If the value is
       anything other than `STRUCT_ENCODING` or unspecified: * The schema of
-      the results will be provided in `QueryResponse.results_schema` field. *
-      The results of the first page will be provided in
-      `QueryResponse.results` field. * The `QueryResponse.rows` will not be
-      populated. * The `QueryResponse.schema` for `QueryResponse.rows` will
-      also not be populated since it is the schema of the
-      `QueryResponse.rows`. This feature is not yet available.
+      the results is provided in the `QueryResponse.results_schema` field. *
+      The results of the first page are provided in the
+      `QueryResponse.results` field. * The `QueryResponse.rows` is not
+      populated. * The `QueryResponse.schema` for `QueryResponse.rows` is not
+      populated since it is the schema of the `QueryResponse.rows`.
+      [Preview](https://cloud.google.com/products/#product-launch-stages)
     requestId: Optional. A unique user provided identifier to ensure
       idempotent behavior for queries. Note that this is different from the
       job_id. It has the following properties: 1. It is case-sensitive,
@@ -7760,12 +7780,13 @@ class QueryRequest(_messages.Message):
 
   class QueryResultsFormatValueValuesEnum(_messages.Enum):
     r"""Optional. The query results format. If the value is anything other
-    than `STRUCT_ENCODING` or unspecified: * The schema of the results will be
-    provided in `QueryResponse.results_schema` field. * The results of the
-    first page will be provided in `QueryResponse.results` field. * The
-    `QueryResponse.rows` will not be populated. * The `QueryResponse.schema`
-    for `QueryResponse.rows` will also not be populated since it is the schema
-    of the `QueryResponse.rows`. This feature is not yet available.
+    than `STRUCT_ENCODING` or unspecified: * The schema of the results is
+    provided in the `QueryResponse.results_schema` field. * The results of the
+    first page are provided in the `QueryResponse.results` field. * The
+    `QueryResponse.rows` is not populated. * The `QueryResponse.schema` for
+    `QueryResponse.rows` is not populated since it is the schema of the
+    `QueryResponse.rows`.
+    [Preview](https://cloud.google.com/products/#product-launch-stages)
 
     Values:
       QUERY_RESULTS_FORMAT_UNSPECIFIED: If unspecified it will default to
@@ -7773,7 +7794,7 @@ class QueryRequest(_messages.Message):
       STRUCT_ENCODING: Default encoding of results as struct in
         `QueryResponse.rows`
       ARROW: Arrow is a standard open source column-based message format. See
-        https://arrow.apache.org/ for more details.
+        the Apache Arrow documentation for more details.
     """
     QUERY_RESULTS_FORMAT_UNSPECIFIED = 0
     STRUCT_ENCODING = 1
@@ -7880,7 +7901,8 @@ class QueryResponse(_messages.Message):
     numDmlAffectedRows: Output only. The number of rows affected by a DML
       statement. Present only for DML statements INSERT, UPDATE or DELETE.
     pageRowCount: Output only. The number of rows out of `total_rows` returned
-      in this response. This feature is not yet available.
+      in this response. [Preview](https://cloud.google.com/products/#product-
+      launch-stages)
     pageToken: A token used for paging results. A non-empty token indicates
       that additional results are available. To see additional results, query
       the [`jobs.getQueryResults`](https://cloud.google.com/bigquery/docs/refe
@@ -8492,6 +8514,29 @@ class ReplicaOptions(_messages.Message):
   defaultKmsKeyName = _messages.StringField(1)
 
 
+class ResourcePolicyMember(_messages.Message):
+  r"""Output-only policy member strings of a Google Cloud resource's built-in
+  identity.
+
+  Fields:
+    iamPolicyNamePrincipal: Output only. IAM policy binding member referring
+      to a Google Cloud resource by user-assigned name
+      (https://google.aip.dev/122). If a resource is deleted and recreated
+      with the same name, the binding will be applicable to the new resource.
+      Example: `principal://parametermanager.googleapis.com/projects/12345/nam
+      e/locations/us-central1-a/parameters/my-parameter`
+    iamPolicyUidPrincipal: Output only. IAM policy binding member referring to
+      a Google Cloud resource by system-assigned unique identifier
+      (https://google.aip.dev/148#uid). If a resource is deleted and recreated
+      with the same name, the binding will not be applicable to the new
+      resource Example: `principal://parametermanager.googleapis.com/projects/
+      12345/uid/locations/us-central1-a/parameters/a918fed5`
+  """
+
+  iamPolicyNamePrincipal = _messages.StringField(1)
+  iamPolicyUidPrincipal = _messages.StringField(2)
+
+
 class RestrictionConfig(_messages.Message):
   r"""A RestrictionConfig object.
 
@@ -8737,6 +8782,9 @@ class RoutineBuildStatus(_messages.Message):
       build has failed.
     imageSizeBytes: Output only. The size of the image in bytes. Populated
       only after the build succeeds.
+    installedPackages: Output only. The list of installed packages in the
+      routine's execution environment. Populated only after the build
+      succeeds.
   """
 
   class BuildStateValueValuesEnum(_messages.Enum):
@@ -8758,6 +8806,7 @@ class RoutineBuildStatus(_messages.Message):
   buildStateUpdateTime = _messages.StringField(3)
   errorResult = _messages.MessageField('ErrorProto', 4)
   imageSizeBytes = _messages.IntegerField(5)
+  installedPackages = _messages.MessageField('InstalledPackage', 6, repeated=True)
 
 
 class RoutineReference(_messages.Message):
@@ -9863,6 +9912,9 @@ class Table(_messages.Message):
       iceberg partitioned, and metastore partitioned tables. This field is
       only populated for metastore partitioned tables. For other table
       formats, this is an output only field.
+    policyMember: Output only. Contains the resource identity token of the
+      view that users can use to include in their policy bindings for
+      authorization. This should be set only for views.
     rangePartitioning: If specified, configures range partitioning for this
       table.
     replicas: Optional. Output only. Table references of all replicas
@@ -10043,21 +10095,22 @@ class Table(_messages.Message):
   numTotalLogicalBytes = _messages.IntegerField(35)
   numTotalPhysicalBytes = _messages.IntegerField(36)
   partitionDefinition = _messages.MessageField('PartitioningDefinition', 37)
-  rangePartitioning = _messages.MessageField('RangePartitioning', 38)
-  replicas = _messages.MessageField('TableReference', 39, repeated=True)
-  requirePartitionFilter = _messages.BooleanField(40, default=False)
-  resourceTags = _messages.MessageField('ResourceTagsValue', 41)
-  restrictions = _messages.MessageField('RestrictionConfig', 42)
-  schema = _messages.MessageField('TableSchema', 43)
-  selfLink = _messages.StringField(44)
-  snapshotDefinition = _messages.MessageField('SnapshotDefinition', 45)
-  streamingBuffer = _messages.MessageField('Streamingbuffer', 46)
-  tableConstraints = _messages.MessageField('TableConstraints', 47)
-  tableReference = _messages.MessageField('TableReference', 48)
-  tableReplicationInfo = _messages.MessageField('TableReplicationInfo', 49)
-  timePartitioning = _messages.MessageField('TimePartitioning', 50)
-  type = _messages.StringField(51)
-  view = _messages.MessageField('ViewDefinition', 52)
+  policyMember = _messages.MessageField('ResourcePolicyMember', 38)
+  rangePartitioning = _messages.MessageField('RangePartitioning', 39)
+  replicas = _messages.MessageField('TableReference', 40, repeated=True)
+  requirePartitionFilter = _messages.BooleanField(41, default=False)
+  resourceTags = _messages.MessageField('ResourceTagsValue', 42)
+  restrictions = _messages.MessageField('RestrictionConfig', 43)
+  schema = _messages.MessageField('TableSchema', 44)
+  selfLink = _messages.StringField(45)
+  snapshotDefinition = _messages.MessageField('SnapshotDefinition', 46)
+  streamingBuffer = _messages.MessageField('Streamingbuffer', 47)
+  tableConstraints = _messages.MessageField('TableConstraints', 48)
+  tableReference = _messages.MessageField('TableReference', 49)
+  tableReplicationInfo = _messages.MessageField('TableReplicationInfo', 50)
+  timePartitioning = _messages.MessageField('TimePartitioning', 51)
+  type = _messages.StringField(52)
+  view = _messages.MessageField('ViewDefinition', 53)
 
 
 class TableCell(_messages.Message):

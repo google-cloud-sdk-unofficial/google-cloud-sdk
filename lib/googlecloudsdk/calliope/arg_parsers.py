@@ -91,6 +91,14 @@ class InvalidTypeError(Error):
   """Error for when contributor provides incorrect type arguments."""
 
 
+class ArgType(object):
+  """Base class for arg types."""
+
+  @property
+  def __name__(self):
+    return self.__class__.__name__
+
+
 def _GenerateErrorMessage(error, user_input=None, error_idx=None):
   """Constructs an error message for an exception.
 
@@ -260,22 +268,12 @@ def GetBinarySizePerUnit(suffix, type_abbr='B'):
   return _BINARY_SIZE_SCALES.get(unit)
 
 
-def _ValueParser(
-    scales,
-    default_unit,
-    lower_bound=None,
-    upper_bound=None,
-    strict_case=True,
-    type_abbr='B',
-    suggested_binary_size_scales=None,
-    target_unit=None,
-    allow_float=False,
-):
-  """A helper that returns a function that can parse values with units.
+class _ValueParser(ArgType):
+  """A parser that can parse values with units.
 
   Casing for all units matters.
 
-  Args:
+  Attributes:
     scales: {str: int}, A dictionary mapping units to their magnitudes in
       relation to the lowest magnitude unit in the dict.
     default_unit: str, The default unit to use if the user's input is missing
@@ -290,65 +288,115 @@ def _ValueParser(
     target_unit: str, optional target unit to convert the parsed value into.
     allow_float: bool, whether to allow returning float values when target_unit
       is specified.
-
-  Returns:
-    A function that can parse values.
+    parsed_lower_bound: int or float, The parsed lower_bound value, or None if
+      lower_bound is None.
+    parsed_upper_bound: int or float, The parsed upper_bound value, or None if
+      upper_bound is None.
   """
-  if target_unit:
-    target_unit_check = _DeleteTypeAbbr(target_unit, type_abbr)
-    if not strict_case:
-      target_unit_check = target_unit_check.upper()
-    scales_check = (
-        scales
-        if strict_case
-        else dict([(k.upper(), v) for k, v in scales.items()])
-    )
-    if target_unit_check not in scales_check:
-      raise ValueError('Unknown target_unit: {0}'.format(target_unit))
 
-  def UnitsByMagnitude(suggested_binary_size_scales=None):
+  def __init__(
+      self,
+      scales,
+      default_unit,
+      lower_bound=None,
+      upper_bound=None,
+      strict_case=True,
+      type_abbr='B',
+      suggested_binary_size_scales=None,
+      target_unit=None,
+      allow_float=False,
+  ):
+    if isinstance(strict_case, six.string_types):
+      strict_case = strict_case.lower() == 'true'
+    if isinstance(allow_float, six.string_types):
+      allow_float = allow_float.lower() == 'true'
+    self.scales = scales
+    self.default_unit = default_unit
+    self.lower_bound = lower_bound
+    self.upper_bound = upper_bound
+    self.strict_case = strict_case
+    self.type_abbr = type_abbr
+    self.suggested_binary_size_scales = suggested_binary_size_scales
+    self.target_unit = target_unit
+    self.allow_float = allow_float
+
+    if self.target_unit:
+      target_unit_check = _DeleteTypeAbbr(self.target_unit, self.type_abbr)
+      if not self.strict_case:
+        target_unit_check = target_unit_check.upper()
+      scales_check = (
+          self.scales
+          if self.strict_case
+          else dict([(k.upper(), v) for k, v in self.scales.items()])
+      )
+      if target_unit_check not in scales_check:
+        raise ValueError('Unknown target_unit: {0}'.format(self.target_unit))
+
+    if self.lower_bound is None:
+      self.parsed_lower_bound = None
+    else:
+      self.parsed_lower_bound = self._Parse(self.lower_bound)
+
+    if self.upper_bound is None:
+      self.parsed_upper_bound = None
+    else:
+      self.parsed_upper_bound = self._Parse(self.upper_bound)
+
+  def _UnitsByMagnitude(self, suggested_binary_size_scales=None):
     """Returns a list of the units in scales sorted by magnitude."""
     scale_items = sorted(
-        six.iteritems(scales), key=lambda value: (value[1], value[0]))
+        six.iteritems(self.scales), key=lambda value: (value[1], value[0])
+    )
     if suggested_binary_size_scales is None:
-      return [key + type_abbr for key, _ in scale_items]
+      return [key + self.type_abbr for key, _ in scale_items]
     return [
-        key + type_abbr
+        key + self.type_abbr
         for key, _ in scale_items
-        if key + type_abbr in suggested_binary_size_scales
+        if key + self.type_abbr in suggested_binary_size_scales
     ]
 
-  def Parse(value):
+  def _Parse(self, value):
     """Parses value that can contain a unit and type abbreviation."""
     match = re.match(_VALUE_PATTERN, value, re.VERBOSE)
     if not match:
       raise ArgumentTypeError(
           _GenerateErrorMessage(
               InvalidInputErrorMessage(
-                  UnitsByMagnitude(suggested_binary_size_scales)),
-              user_input=value))
+                  self._UnitsByMagnitude(self.suggested_binary_size_scales)
+              ),
+              user_input=value,
+          )
+      )
     suffix = match.group('suffix') or ''
     amount, suffix = ConvertToWholeNumber(match.group('amount'), suffix)
     if not float(amount).is_integer():
       raise ArgumentTypeError(
           _GenerateErrorMessage(
               InvalidInputErrorMessage(
-                  UnitsByMagnitude(suggested_binary_size_scales)),
-              user_input=value))
+                  self._UnitsByMagnitude(self.suggested_binary_size_scales)
+              ),
+              user_input=value,
+          )
+      )
     amount = int(amount)
-    unit = _DeleteTypeAbbr(suffix, type_abbr)
-    if strict_case:
+    unit = _DeleteTypeAbbr(suffix, self.type_abbr)
+    target_unit_case = None
+    if self.strict_case:
       unit_case = unit
-      default_unit_case = _DeleteTypeAbbr(default_unit, type_abbr)
-      scales_case = scales
-      if target_unit:
-        target_unit_case = _DeleteTypeAbbr(target_unit, type_abbr)
+      default_unit_case = _DeleteTypeAbbr(self.default_unit, self.type_abbr)
+      scales_case = self.scales
+      if self.target_unit:
+        target_unit_case = _DeleteTypeAbbr(self.target_unit, self.type_abbr)
     else:
       unit_case = unit.upper()
-      default_unit_case = _DeleteTypeAbbr(default_unit.upper(), type_abbr)
-      scales_case = dict([(k.upper(), v) for k, v in scales.items()])
-      if target_unit:
-        target_unit_case = _DeleteTypeAbbr(target_unit.upper(), type_abbr)
+      default_unit_case = _DeleteTypeAbbr(
+          self.default_unit.upper(), self.type_abbr
+      )
+      scales_case = dict([(k.upper(), v) for k, v in self.scales.items()])
+      if self.target_unit:
+        target_unit_case = _DeleteTypeAbbr(
+            self.target_unit.upper(), self.type_abbr
+        )
 
     if not unit and unit == suffix:
       return_value = amount * scales_case[default_unit_case]
@@ -357,58 +405,62 @@ def _ValueParser(
     else:
       raise ArgumentTypeError(
           _GenerateErrorMessage(
-              'unit must be one of {0}'.format(', '.join(UnitsByMagnitude())),
-              user_input=unit))
+              'unit must be one of {0}'.format(
+                  ', '.join(self._UnitsByMagnitude())
+              ),
+              user_input=unit,
+          )
+      )
 
-    if target_unit:
+    if self.target_unit:
       converted = return_value / scales_case[target_unit_case]
-      if allow_float:
+      if self.allow_float:
         return converted
       if converted.is_integer():
         return int(converted)
       raise ArgumentTypeError(
           _GenerateErrorMessage(
-              'value must be a whole number of {0}'.format(target_unit),
+              'value must be a whole number of {0}'.format(self.target_unit),
               user_input=value,
           )
       )
     return return_value
 
-  if lower_bound is None:
-    parsed_lower_bound = None
-  else:
-    parsed_lower_bound = Parse(lower_bound)
-
-  if upper_bound is None:
-    parsed_upper_bound = None
-  else:
-    parsed_upper_bound = Parse(upper_bound)
-
-  def ParseWithBoundsChecking(value):
-    """Same as Parse except bound checking is performed."""
+  def __call__(self, value):
+    """Same as _Parse except bound checking is performed."""
     if value is None:
       return None
+    parsed_value = self._Parse(value)
+    if (
+        self.parsed_lower_bound is not None
+        and parsed_value < self.parsed_lower_bound
+    ):
+      raise ArgumentTypeError(
+          _GenerateErrorMessage(
+              'value must be greater than or equal to {0}'.format(
+                  self.lower_bound
+              ),
+              user_input=value,
+          )
+      )
+    elif (
+        self.parsed_upper_bound is not None
+        and parsed_value > self.parsed_upper_bound
+    ):
+      raise ArgumentTypeError(
+          _GenerateErrorMessage(
+              'value must be less than or equal to {0}'.format(
+                  self.upper_bound
+              ),
+              user_input=value,
+          )
+      )
     else:
-      parsed_value = Parse(value)
-      if parsed_lower_bound is not None and parsed_value < parsed_lower_bound:
-        raise ArgumentTypeError(
-            _GenerateErrorMessage(
-                'value must be greater than or equal to {0}'.format(
-                    lower_bound),
-                user_input=value))
-      elif parsed_upper_bound is not None and parsed_value > parsed_upper_bound:
-        raise ArgumentTypeError(
-            _GenerateErrorMessage(
-                'value must be less than or equal to {0}'.format(upper_bound),
-                user_input=value))
-      else:
-        return parsed_value
-
-  return ParseWithBoundsChecking
+      return parsed_value
 
 
-def RegexpValidator(pattern, description):
-  """Returns a function that validates a string against a regular expression.
+class RegexpValidator(ArgType):
+  """Validates a string against a regular expression.
 
   For example:
 
@@ -420,24 +472,25 @@ def RegexpValidator(pattern, description):
   >>> # SystemExit raised and the error "error: argument foo: Bad value [?]:
   >>> # must contain one or more alphanumeric characters" is displayed
 
-  Args:
+  Attributes:
     pattern: str, the pattern to compile into a regular expression to check
     description: an error message to show if the argument doesn't match
-
-  Returns:
-    function: str -> str, usable as an argparse type
   """
 
-  def Parse(value):
-    if not re.match(pattern + '$', value):
-      raise ArgumentTypeError('Bad value [{0}]: {1}'.format(value, description))
+  def __init__(self, pattern, description):
+    self.pattern = pattern
+    self.description = description
+
+  def __call__(self, value):
+    if not re.match(self.pattern + '$', value):
+      raise ArgumentTypeError(
+          'Bad value [{0}]: {1}'.format(value, self.description)
+      )
     return value
 
-  return Parse
 
-
-def CustomFunctionValidator(fn, description, parser=None):
-  """Returns a function that validates the input by running it through fn.
+class CustomFunctionValidator(ArgType):
+  """Validates the input by running it through fn.
 
   For example:
 
@@ -450,37 +503,36 @@ def CustomFunctionValidator(fn, description, parser=None):
   >>> # SystemExit raised and the error "error: argument foo: Bad value [3]:
   >>> # This is not even!" is displayed
 
-  Args:
+  Attributes:
     fn: str -> boolean
     description: an error message to show if boolean function returns False
-    parser: an arg_parser that is applied to to value before validation. The
+    parser: an arg_parser that is applied to value before validation. The
       value is also returned by this parser.
-
-  Returns:
-    function: str -> str, usable as an argparse type
   """
 
-  def Parse(value):
+  def __init__(self, fn, description, parser=None):
+    self.fn = fn
+    self.description = description
+    self.parser = parser
+
+  def __call__(self, value):
     """Validates and returns a custom object from an argument string value."""
     try:
-      parsed_value = parser(value) if parser else value
+      parsed_value = self.parser(value) if self.parser else value
     except ArgumentTypeError:
       pass
     else:
-      if fn(parsed_value):
+      if self.fn(parsed_value):
         return parsed_value
     encoded_value = console_attr.SafeText(value)
-    formatted_err = 'Bad value [{0}]: {1}'.format(encoded_value, description)
+    formatted_err = 'Bad value [{0}]: {1}'.format(
+        encoded_value, self.description
+    )
     raise ArgumentTypeError(formatted_err)
 
-  return Parse
 
-
-def Duration(default_unit='s',
-             lower_bound='0',
-             upper_bound=None,
-             parsed_unit='s'):
-  """Returns a function that can parse time durations.
+class Duration(ArgType):
+  """Parses time durations.
 
   See times.ParseDuration() for details. If the unit is omitted, seconds is
   assumed. The parsed unit is assumed to be seconds, but can be specified as
@@ -494,39 +546,59 @@ def Duration(default_unit='s',
     parser = Duration(parsed_unit='us')
     assert parser('10s') == 10000000
 
-  Args:
+  Attributes:
     default_unit: str, The default duration unit.
     lower_bound: str, An inclusive lower bound for values.
     upper_bound: str, An inclusive upper bound for values.
     parsed_unit: str, The unit that the result should be returned as. Can be
       's', 'ms', or 'us'.
+    parsed_lower_bound: int or float, The parsed lower_bound value, or None if
+      lower_bound is None.
+    parsed_upper_bound: int or float, The parsed upper_bound value, or None if
+      upper_bound is None.
 
   Raises:
     ArgumentTypeError: If either the lower_bound or upper_bound
-      cannot be parsed. The returned function will also raise this
-      error if it cannot parse its input. This exception is also
-      raised if the returned function receives an out-of-bounds
+      cannot be parsed. Calling the instance will also raise this
+      error if it cannot parse its input or receives an out-of-bounds
       input.
-
-  Returns:
-    A function that accepts a single time duration as input to be
-      parsed an returns an integer if the parsed value is not a fraction;
-      Otherwise, a float value rounded up to 4 decimals places.
   """
 
-  def Parse(value):
+  def __init__(
+      self,
+      default_unit='s',
+      lower_bound='0',
+      upper_bound=None,
+      parsed_unit='s',
+  ):
+    self.default_unit = default_unit
+    self.lower_bound = lower_bound
+    self.upper_bound = upper_bound
+    self.parsed_unit = parsed_unit
+    if self.lower_bound is None:
+      self.parsed_lower_bound = None
+    else:
+      self.parsed_lower_bound = self._Parse(self.lower_bound)
+
+    if self.upper_bound is None:
+      self.parsed_upper_bound = None
+    else:
+      self.parsed_upper_bound = self._Parse(self.upper_bound)
+
+  def _Parse(self, value):
     """Parses a duration from value and returns it in the parsed_unit."""
-    if parsed_unit == 'ms':
+    if self.parsed_unit == 'ms':
       multiplier = 1000
-    elif parsed_unit == 'us':
+    elif self.parsed_unit == 'us':
       multiplier = 1000000
-    elif parsed_unit == 's':
+    elif self.parsed_unit == 's':
       multiplier = 1
     else:
       raise ArgumentTypeError(
-          _GenerateErrorMessage('parsed_unit must be one of s, ms, us.'))
+          _GenerateErrorMessage('parsed_unit must be one of s, ms, us.')
+      )
     try:
-      duration = times.ParseDuration(value, default_suffix=default_unit)
+      duration = times.ParseDuration(value, default_suffix=self.default_unit)
       parsed_value = duration.total_seconds * multiplier
       parsed_int_value = int(parsed_value)
       parsed_rounded_value = round(parsed_value, 4)
@@ -536,51 +608,51 @@ def Duration(default_unit='s',
       return parsed_int_value
     except times.Error as e:
       message = six.text_type(e).rstrip('.')
-      raise ArgumentTypeError(_GenerateErrorMessage(
-          'Failed to parse duration: {0}'.format(message, user_input=value)))
+      raise ArgumentTypeError(
+          _GenerateErrorMessage(
+              'Failed to parse duration: {0}'.format(message, user_input=value)
+          )
+      ) from e
 
-  parsed_lower_bound = Parse(lower_bound)
-
-  if upper_bound is None:
-    parsed_upper_bound = None
-  else:
-    parsed_upper_bound = Parse(upper_bound)
-
-  def ParseWithBoundsChecking(value):
-    """Same as Parse except bound checking is performed."""
+  def __call__(self, value):
+    """Same as _Parse except bound checking is performed."""
     if value is None:
       return None
-    parsed_value = Parse(value)
-    if parsed_lower_bound is not None and parsed_value < parsed_lower_bound:
+    parsed_value = self._Parse(value)
+    if (
+        self.parsed_lower_bound is not None
+        and parsed_value < self.parsed_lower_bound
+    ):
       raise ArgumentTypeError(
           _GenerateErrorMessage(
-              'value must be greater than or equal to {0}'.format(lower_bound),
-              user_input=value))
-    if parsed_upper_bound is not None and parsed_value > parsed_upper_bound:
+              'value must be greater than or equal to {0}'.format(
+                  self.lower_bound
+              ),
+              user_input=value,
+          )
+      )
+    if (
+        self.parsed_upper_bound is not None
+        and parsed_value > self.parsed_upper_bound
+    ):
       raise ArgumentTypeError(
           _GenerateErrorMessage(
-              'value must be less than or equal to {0}'.format(upper_bound),
-              user_input=value))
+              'value must be less than or equal to {0}'.format(
+                  self.upper_bound
+              ),
+              user_input=value,
+          )
+      )
     return parsed_value
 
-  return ParseWithBoundsChecking
 
-
-def BinarySize(
-    lower_bound=None,
-    upper_bound=None,
-    suggested_binary_size_scales=None,
-    default_unit='G',
-    type_abbr='B',
-    target_unit=None,
-    allow_float=False,
-):
-  """Returns a function that can parse binary sizes.
+class BinarySize(_ValueParser):
+  """Parses binary sizes.
 
   Binary sizes are defined as base-2 values representing number of
   bytes.
 
-  Input to the parsing function must be a string of the form:
+  Input to the parsing object must be a string of the form:
 
     DECIMAL[UNIT]
 
@@ -598,7 +670,7 @@ def BinarySize(
     parser = BinarySize()
     assert parser('2.5KB') == 2560
 
-  Args:
+  Attributes:
     lower_bound: str, An inclusive lower bound for values.
     upper_bound: str, An inclusive upper bound for values.
     suggested_binary_size_scales: list, A list of strings with units that will
@@ -612,26 +684,32 @@ def BinarySize(
 
   Raises:
     ArgumentTypeError: If either the lower_bound or upper_bound
-      cannot be parsed. The returned function will also raise this
-      error if it cannot parse its input. This exception is also
-      raised if the returned function receives an out-of-bounds
+      cannot be parsed. Calling the instance will also raise this
+      error if it cannot parse its input or receives an out-of-bounds
       input.
-
-  Returns:
-    A function that accepts a single binary size as input to be
-      parsed.
   """
-  return _ValueParser(
-      _BINARY_SIZE_SCALES,
-      default_unit=default_unit,
-      lower_bound=lower_bound,
-      upper_bound=upper_bound,
-      strict_case=False,
-      type_abbr=type_abbr,
-      suggested_binary_size_scales=suggested_binary_size_scales,
-      target_unit=target_unit,
-      allow_float=allow_float,
-  )
+
+  def __init__(
+      self,
+      lower_bound=None,
+      upper_bound=None,
+      suggested_binary_size_scales=None,
+      default_unit='G',
+      type_abbr='B',
+      target_unit=None,
+      allow_float=False,
+  ):
+    super(BinarySize, self).__init__(
+        _BINARY_SIZE_SCALES,
+        default_unit=default_unit,
+        lower_bound=lower_bound,
+        upper_bound=upper_bound,
+        strict_case=False,
+        type_abbr=type_abbr,
+        suggested_binary_size_scales=suggested_binary_size_scales,
+        target_unit=target_unit,
+        allow_float=allow_float,
+    )
 
 
 _KV_PAIR_DELIMITER = '='
@@ -808,14 +886,10 @@ class DayOfWeek(object):
     return fixed
 
 
-def _BoundedType(type_builder,
-                 type_description,
-                 lower_bound=None,
-                 upper_bound=None,
-                 unlimited=False):
-  """Returns a function that can parse given type within some bound.
+class _BoundedType(ArgType):
+  """Parses a given type within some bound.
 
-  Args:
+  Attributes:
     type_builder: A callable for building the requested type from the value
       string.
     type_description: str, Description of the requested type (for verbose
@@ -825,12 +899,29 @@ def _BoundedType(type_builder,
     upper_bound: of type compatible with type_builder, The value must be <=
       upper_bound.
     unlimited: bool, If True then a value of 'unlimited' means no limit.
-
-  Returns:
-    A function that can parse given type within some bound.
   """
 
-  def Parse(value):
+  def __init__(
+      self,
+      type_builder,
+      type_description,
+      lower_bound=None,
+      upper_bound=None,
+      unlimited=False,
+  ):
+    if isinstance(unlimited, six.string_types):
+      unlimited = unlimited.lower() == 'true'
+    if lower_bound is not None and isinstance(lower_bound, six.string_types):
+      lower_bound = type_builder(lower_bound)
+    if upper_bound is not None and isinstance(upper_bound, six.string_types):
+      upper_bound = type_builder(upper_bound)
+    self.type_builder = type_builder
+    self.type_description = type_description
+    self.lower_bound = lower_bound
+    self.upper_bound = upper_bound
+    self.unlimited = unlimited
+
+  def __call__(self, value):
     """Parses value as a type constructed by type_builder.
 
     Args:
@@ -842,43 +933,66 @@ def _BoundedType(type_builder,
     Returns:
       Value converted to the requested type.
     """
-    if unlimited and value == 'unlimited':
+    if self.unlimited and value == 'unlimited':
       return None
 
     try:
-      v = type_builder(value)
-    except ValueError:
+      v = self.type_builder(value)
+    except ValueError as exc:
       raise ArgumentTypeError(
           _GenerateErrorMessage(
-              'Value must be {0}'.format(type_description), user_input=value))
+              'Value must be {0}'.format(self.type_description),
+              user_input=value,
+          )
+      ) from exc
 
-    if lower_bound is not None and v < lower_bound:
+    if self.lower_bound is not None and v < self.lower_bound:
       raise ArgumentTypeError(
           _GenerateErrorMessage(
-              'Value must be greater than or equal to {0}'.format(lower_bound),
-              user_input=value))
+              'Value must be greater than or equal to {0}'.format(
+                  self.lower_bound
+              ),
+              user_input=value,
+          )
+      )
 
-    if upper_bound is not None and upper_bound < v:
+    if self.upper_bound is not None and self.upper_bound < v:
       raise ArgumentTypeError(
           _GenerateErrorMessage(
-              'Value must be less than or equal to {0}'.format(upper_bound),
-              user_input=value))
+              'Value must be less than or equal to {0}'.format(
+                  self.upper_bound
+              ),
+              user_input=value,
+          )
+      )
 
     return v
 
-  return Parse
+
+class BoundedInt(_BoundedType):
+  """Parses an integer within some bound."""
+
+  def __init__(self, lower_bound=None, upper_bound=None, unlimited=False):
+    super(BoundedInt, self).__init__(
+        int,
+        'an integer',
+        lower_bound=lower_bound,
+        upper_bound=upper_bound,
+        unlimited=unlimited,
+    )
 
 
-def BoundedInt(*args, **kwargs):
-  parser = _BoundedType(int, 'an integer', *args, **kwargs)
-  parser.__name__ = 'BoundedInt'
-  return parser
+class BoundedFloat(_BoundedType):
+  """Parses a floating point number within some bound."""
 
-
-def BoundedFloat(*args, **kwargs):
-  parser = _BoundedType(float, 'a floating point number', *args, **kwargs)
-  parser.__name__ = 'BoundedFloat'
-  return parser
+  def __init__(self, lower_bound=None, upper_bound=None, unlimited=False):
+    super(BoundedFloat, self).__init__(
+        float,
+        'a floating point number',
+        lower_bound=lower_bound,
+        upper_bound=upper_bound,
+        unlimited=unlimited,
+    )
 
 
 def _SplitOnDelim(arg_value, delim):
@@ -1025,10 +1139,6 @@ def UniverseHelpText(default=None, universe_help=None):
     return f'UNIVERSE INFO: {universe_help}\n\n{default}'
 
   return default
-
-
-class ArgType(object):
-  """Base class for arg types."""
 
 
 class ArgBoolean(usage_text.ArgTypeUsage, ArgType):
@@ -1203,6 +1313,9 @@ class ArgList(usage_text.ArgTypeUsage, ArgType):
       ArgumentTypeError: If the list is malformed.
     """
     self.element_type = element_type
+    # The type the elements are converted with before the choices check,
+    # kept apart from element_type, which choices wrap in ChoiceType below.
+    self.raw_element_type = element_type
     self.choices = choices
     self.hidden_choices = hidden_choices or []
 
@@ -2355,6 +2468,8 @@ def FlattenAction(dedup=True):
         2) --inputs '["v1", "v2", "v3", "v4"]'
     """
 
+    cli_tree_action_name = 'FlattenAction'
+
     def __call__(self, parser, namespace, values, option_string=None):
       existing_values = getattr(namespace, self.dest, None)
       all_values = _ConcatList(existing_values, values)
@@ -2425,6 +2540,8 @@ def StoreOnceWarningAction(flag_name):
 
   class Action(argparse.Action):
     """Emits a warning message when a flag is specified more than once."""
+
+    cli_tree_action_name = 'StoreOnceWarningAction'
 
     def OnSecondArgumentPrintWarning(self):
       log.warning(
@@ -2728,6 +2845,8 @@ def StoreFilePathAndContentsAction(binary=False):
       Stores file contents under original flag DEST and stores file path under
       DEST_path.
     """
+
+    cli_tree_action_name = 'StoreFilePathAndContentsAction'
 
     def __init__(self, *args, **kwargs):
       super(Action, self).__init__(*args, **kwargs)

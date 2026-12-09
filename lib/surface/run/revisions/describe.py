@@ -14,8 +14,6 @@
 # limitations under the License.
 """Command for obtaining details about revisions."""
 
-import copy
-
 from googlecloudsdk.calliope import base
 from googlecloudsdk.command_lib.run import connection_context
 from googlecloudsdk.command_lib.run import exceptions
@@ -30,7 +28,10 @@ from googlecloudsdk.core.resource import resource_printer
 
 
 @base.UniverseCompatible
-@base.ReleaseTracks(base.ReleaseTrack.GA)
+@base.ReleaseTracks(
+    base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA, base.ReleaseTrack.GA
+)
+@base.RegionalEndpointsSupported
 class Describe(base.DescribeCommand):
   """Obtain details about revisions."""
 
@@ -89,11 +90,3 @@ class Describe(base.DescribeCommand):
           'Cannot find revision [{}]'.format(revision_ref.revisionsId)
       )
     return wrapped_revision
-
-
-@base.ReleaseTracks(base.ReleaseTrack.BETA, base.ReleaseTrack.ALPHA)
-@base.RegionalEndpointsSupported
-class BetaDescribe(Describe):
-  """Obtain details about revisions."""
-
-  detailed_help = copy.deepcopy(Describe.detailed_help)

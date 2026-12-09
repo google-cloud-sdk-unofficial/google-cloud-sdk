@@ -34,6 +34,7 @@ from google.auth import exceptions as google_auth_exceptions
 from google.auth import external_account as google_auth_external_account
 from google.auth import external_account_authorized_user as google_auth_external_account_authorized_user
 from google.auth import impersonated_credentials as google_auth_impersonated
+from google.auth import transport as google_auth_transport
 from googlecloudsdk.core import config
 from googlecloudsdk.core import config_sqlite_store
 from googlecloudsdk.core import exceptions
@@ -976,7 +977,13 @@ def MaybeAttachAccessTokenCacheStoreGoogleAuth(
     store.Put()
 
   credentials.refresh = _WrappedRefresh
+  _WrapBeforeRequestWithRabAutoCaching(credentials, store)
+  return credentials
 
+
+def _WrapBeforeRequestWithRabAutoCaching(credentials, store):
+  """Attaches the access token store and wraps before_request for RAB caching."""
+  credentials._access_token_store = store  # pylint: disable=protected-access
   if hasattr(credentials, 'before_request'):
     orig_before_request = credentials.before_request
 
@@ -1001,7 +1008,74 @@ def MaybeAttachAccessTokenCacheStoreGoogleAuth(
         store.PutRegionalAccessBoundary()
 
     credentials.before_request = _WrappedBeforeRequest
-  return credentials
+
+
+class _LazyGoogleAuthRequest(google_auth_transport.Request):
+  """Lazily constructs requests.GoogleAuthRequest() on first HTTP call."""
+
+  def __init__(self):
+    self._request = None
+
+  def __call__(
+      self, url, method='GET', body=None, headers=None, timeout=None, **kwargs
+  ):
+    if self._request is None:
+      # pylint: disable=g-import-not-at-top
+      from googlecloudsdk.core import requests
+      # pylint: enable=g-import-not-at-top
+      self._request = requests.GoogleAuthRequest()
+    return self._request(
+        url,
+        method=method,
+        body=body,
+        headers=headers,
+        timeout=timeout,
+        **kwargs,
+    )
+
+
+def RefreshRegionalAccessBoundary(credentials, request=None):
+  """Performs a blocking Regional Access Boundary refresh and caches changes.
+
+  Used by commands such as `gcloud config config-helper` that export credential
+  metadata without invoking `credentials.before_request`. Persists updated
+  Regional Access Boundary fields only to the access token cache (when attached
+  and changed), without modifying the static credential store.
+
+  Args:
+    credentials: google.auth.credentials.Credentials, the loaded credentials.
+    request: Optional[google.auth.transport.Request], the transport used for
+      lookup. If omitted, a GoogleAuthRequest transport is lazily constructed
+      only if an HTTP lookup is actually performed.
+  """
+  if not (
+      hasattr(credentials, 'regional_access_boundary')
+      and hasattr(credentials, '_maybe_start_regional_access_boundary_refresh')
+  ):
+    return
+
+  if request is None:
+    request = _LazyGoogleAuthRequest()
+
+  old_rab = getattr(credentials, 'regional_access_boundary', None)
+  old_rab_expiry = getattr(
+      credentials, 'regional_access_boundary_expiry', None
+  )
+
+  if hasattr(credentials, '_set_blocking_regional_access_boundary_lookup'):
+    credentials._set_blocking_regional_access_boundary_lookup()  # pylint: disable=protected-access
+  credentials._maybe_start_regional_access_boundary_refresh(request, '')  # pylint: disable=protected-access
+
+  new_rab = getattr(credentials, 'regional_access_boundary', None)
+  new_rab_expiry = getattr(
+      credentials, 'regional_access_boundary_expiry', None
+  )
+
+  access_token_store = getattr(credentials, '_access_token_store', None)
+  if isinstance(access_token_store, AccessTokenStoreGoogleAuth) and (
+      new_rab != old_rab or new_rab_expiry != old_rab_expiry
+  ):
+    access_token_store.PutRegionalAccessBoundary()
 
 
 class CredentialStoreWithCache(CredentialStore):
@@ -1048,31 +1122,7 @@ class CredentialStoreWithCache(CredentialStore):
       store.Put()
 
     credentials.refresh = _WrappedRefresh
-    if hasattr(credentials, 'before_request'):
-      orig_before_request = credentials.before_request
-
-      def _WrappedBeforeRequest(request, method, url, headers):
-        old_rab = getattr(credentials, 'regional_access_boundary', None)
-        old_rab_expiry = getattr(
-            credentials, 'regional_access_boundary_expiry', None
-        )
-
-        if hasattr(
-            credentials, '_set_blocking_regional_access_boundary_lookup'
-        ):
-          credentials._set_blocking_regional_access_boundary_lookup()  # pylint: disable=protected-access
-
-        orig_before_request(request, method, url, headers)
-
-        new_rab = getattr(credentials, 'regional_access_boundary', None)
-        new_rab_expiry = getattr(
-            credentials, 'regional_access_boundary_expiry', None
-        )
-
-        if new_rab != old_rab or new_rab_expiry != old_rab_expiry:
-          store.PutRegionalAccessBoundary()
-
-      credentials.before_request = _WrappedBeforeRequest
+    _WrapBeforeRequestWithRabAutoCaching(credentials, store)
     return credentials
 
   def GetAccounts(self):

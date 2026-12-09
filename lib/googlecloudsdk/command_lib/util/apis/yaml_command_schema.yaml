@@ -554,6 +554,11 @@ properties:
     - SET_IAM_POLICY
     - GENERIC
 
+  # Whether the command supports regional endpoints. Used only for methodless
+  # commands (such as CONFIG_EXPORT) that do not have a `request` block;
+  # commands with a `request` block must set this under `request:`.
+  regional_endpoint_compatibility: {enum: [REQUIRED, SUPPORTED, NOT_SUPPORTED]}
+
   # Corresponds to the detailed_help attribute on command classes. Typically
   # looks something like this (brief and description are required):
   # help_text:
@@ -625,12 +630,14 @@ properties:
       # endpoint is not specified.
       # If SUPPORTED, the command will support a regional endpoints. If a regional endpoint
       # is not specified, the command will use the global endpoint.
+      # If NOT_SUPPORTED, the command explicitly only supports global endpoints.
       # If not set, the command will only use global endpoints.
       regional_endpoint_compatibility: {enum: [REQUIRED, SUPPORTED, NOT_SUPPORTED]}
       # Whether to add a --endpoint-location flag to the command.
       # This flag is only necessary if regional_endpoint_compatibility is REQUIRED or SUPPORTED
       # and the user needs to make an API call to a regional endpoint without location,
-      # region, or zone in the path.
+      # region, or zone in the path. It cannot be set unless regional_endpoint_compatibility is
+      # REQUIRED or SUPPORTED.
       add_regional_endpoint_flag: {type: boolean}
       # Used for methods that return paginated results. If set to True, makes a single api
       # request rather than utilizing YieldFromList method. YieldFromList method makes

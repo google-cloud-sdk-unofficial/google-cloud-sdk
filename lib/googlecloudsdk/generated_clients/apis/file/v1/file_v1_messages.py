@@ -216,6 +216,31 @@ class CancelOperationRequest(_messages.Message):
   r"""The request message for Operations.CancelOperation."""
 
 
+class CreateFromSourceRequest(_messages.Message):
+  r"""Request for creating a volume from an existing data source (such as a
+  backup).
+
+  Fields:
+    backup: The resource name of the backup to create from. Format:
+      projects/{project}/locations/{location}/backups/{backup}
+    ipAcls: Optional. IP ACLs defining permissions/ACLs to apply to the newly
+      created volume.
+    quota: Optional. The limit for how much data can be written to this
+      volume, in MiB.
+    requestId: Optional. A unique ID used to identify the request, so retries
+      are idempotent. Must be a valid UUID4; the zero UUID
+      (`00000000-0000-0000-0000-000000000000`) is not supported.
+    volumeId: Required. Unique identifier for the volume which also appears in
+      the volumes resource name.
+  """
+
+  backup = _messages.StringField(1)
+  ipAcls = _messages.MessageField('NfsExportOptions', 2, repeated=True)
+  quota = _messages.IntegerField(3)
+  requestId = _messages.StringField(4)
+  volumeId = _messages.StringField(5)
+
+
 class DailyCycle(_messages.Message):
   r"""Time window specified for daily operations.
 
@@ -711,6 +736,193 @@ class FileProjectsLocationsOperationsListRequest(_messages.Message):
   pageSize = _messages.IntegerField(3, variant=_messages.Variant.INT32)
   pageToken = _messages.StringField(4)
   returnPartialSuccess = _messages.BooleanField(5)
+
+
+class FileProjectsLocationsVolumePoolsCreateRequest(_messages.Message):
+  r"""A FileProjectsLocationsVolumePoolsCreateRequest object.
+
+  Fields:
+    parent: Required. The project and location for which to create the volume
+      pool, in the format `projects/{project}/locations/{location}`.
+    volumePool: A VolumePool resource to be passed as the request body.
+    volumePoolId: Required. The ID to use for the volume pool, which will
+      become the final component of the volume pool's resource name.
+  """
+
+  parent = _messages.StringField(1, required=True)
+  volumePool = _messages.MessageField('VolumePool', 2)
+  volumePoolId = _messages.StringField(3)
+
+
+class FileProjectsLocationsVolumePoolsDeleteRequest(_messages.Message):
+  r"""A FileProjectsLocationsVolumePoolsDeleteRequest object.
+
+  Fields:
+    force: Optional. If set to `true`, the volume pool is deleted even if it
+      has volumes, and its volumes are deleted with it. Otherwise, the request
+      fails if the volume pool has any volumes.
+    name: Required. The volume pool resource name, in the format
+      `projects/{project}/locations/{location}/volumePools/{volume_pool}`.
+  """
+
+  force = _messages.BooleanField(1)
+  name = _messages.StringField(2, required=True)
+
+
+class FileProjectsLocationsVolumePoolsGetRequest(_messages.Message):
+  r"""A FileProjectsLocationsVolumePoolsGetRequest object.
+
+  Fields:
+    name: Required. The volume pool resource name, in the format
+      `projects/{project}/locations/{location}/volumePools/{volume_pool}`.
+  """
+
+  name = _messages.StringField(1, required=True)
+
+
+class FileProjectsLocationsVolumePoolsListRequest(_messages.Message):
+  r"""A FileProjectsLocationsVolumePoolsListRequest object.
+
+  Fields:
+    filter: Optional. List filter.
+    orderBy: Optional. Sort results. Supported values are "name", "name desc"
+      or "" (unsorted).
+    pageSize: Optional. The maximum number of items to return.
+    pageToken: Optional. The next_page_token value to use if there are
+      additional results to retrieve for this list request.
+    parent: Required. The project and location for which to retrieve volume
+      pool information, in the format
+      `projects/{project}/locations/{location}`. To retrieve volume pool
+      information for all locations, use "-" as the value of `{location}`.
+  """
+
+  filter = _messages.StringField(1)
+  orderBy = _messages.StringField(2)
+  pageSize = _messages.IntegerField(3, variant=_messages.Variant.INT32)
+  pageToken = _messages.StringField(4)
+  parent = _messages.StringField(5, required=True)
+
+
+class FileProjectsLocationsVolumePoolsPatchRequest(_messages.Message):
+  r"""A FileProjectsLocationsVolumePoolsPatchRequest object.
+
+  Fields:
+    name: Identifier. The resource name of the volume pool, in the format
+      `projects/{project}/locations/{location}/volumePools/{volume_pool}`.
+    updateMask: Optional. Mask of fields to update. At least one path must be
+      supplied in this field.
+    volumePool: A VolumePool resource to be passed as the request body.
+  """
+
+  name = _messages.StringField(1, required=True)
+  updateMask = _messages.StringField(2)
+  volumePool = _messages.MessageField('VolumePool', 3)
+
+
+class FileProjectsLocationsVolumePoolsVolumesCreateFromSourceRequest(_messages.Message):
+  r"""A FileProjectsLocationsVolumePoolsVolumesCreateFromSourceRequest object.
+
+  Fields:
+    createFromSourceRequest: A CreateFromSourceRequest resource to be passed
+      as the request body.
+    parent: Required. The parent resource where this volume will be created.
+      Format:
+      projects/{project}/locations/{location}/volumePools/{volume_pool}
+  """
+
+  createFromSourceRequest = _messages.MessageField('CreateFromSourceRequest', 1)
+  parent = _messages.StringField(2, required=True)
+
+
+class FileProjectsLocationsVolumePoolsVolumesCreateRequest(_messages.Message):
+  r"""A FileProjectsLocationsVolumePoolsVolumesCreateRequest object.
+
+  Fields:
+    parent: Required. The parent volume pool path, in the format
+      `projects/{project}/locations/{location}/volumePools/{volume_pool}`.
+    volume: A Volume resource to be passed as the request body.
+    volumeId: Required. The ID to use for the volume. The ID must be unique
+      within the specified volume pool.
+  """
+
+  parent = _messages.StringField(1, required=True)
+  volume = _messages.MessageField('Volume', 2)
+  volumeId = _messages.StringField(3)
+
+
+class FileProjectsLocationsVolumePoolsVolumesDeleteRequest(_messages.Message):
+  r"""A FileProjectsLocationsVolumePoolsVolumesDeleteRequest object.
+
+  Fields:
+    name: Required. The volume resource name, in the format `projects/{project
+      }/locations/{location}/volumePools/{volume_pool}/volumes/{volume}`.
+  """
+
+  name = _messages.StringField(1, required=True)
+
+
+class FileProjectsLocationsVolumePoolsVolumesGetRequest(_messages.Message):
+  r"""A FileProjectsLocationsVolumePoolsVolumesGetRequest object.
+
+  Fields:
+    name: Required. The volume resource name, in the format `projects/{project
+      }/locations/{location}/volumePools/{volume_pool}/volumes/{volume}`.
+  """
+
+  name = _messages.StringField(1, required=True)
+
+
+class FileProjectsLocationsVolumePoolsVolumesListRequest(_messages.Message):
+  r"""A FileProjectsLocationsVolumePoolsVolumesListRequest object.
+
+  Fields:
+    filter: Optional. List filter.
+    orderBy: Optional. Sort results. Supported values are "name", "name desc"
+      or "" (unsorted).
+    pageSize: Optional. The maximum number of items to return.
+    pageToken: Optional. The next_page_token value to use if there are
+      additional results to retrieve for this list request.
+    parent: Required. The volume pool for which to retrieve volume
+      information, in the format
+      `projects/{project}/locations/{location}/volumePools/{volume_pool}`.
+  """
+
+  filter = _messages.StringField(1)
+  orderBy = _messages.StringField(2)
+  pageSize = _messages.IntegerField(3, variant=_messages.Variant.INT32)
+  pageToken = _messages.StringField(4)
+  parent = _messages.StringField(5, required=True)
+
+
+class FileProjectsLocationsVolumePoolsVolumesPatchRequest(_messages.Message):
+  r"""A FileProjectsLocationsVolumePoolsVolumesPatchRequest object.
+
+  Fields:
+    name: Identifier. The resource name of the volume, in the format `projects
+      /{project}/locations/{location}/volumePools/{volume_pool}/volumes/{volum
+      e}`.
+    updateMask: Required. Mask of fields to update. At least one path must be
+      supplied in this field.
+    volume: A Volume resource to be passed as the request body.
+  """
+
+  name = _messages.StringField(1, required=True)
+  updateMask = _messages.StringField(2)
+  volume = _messages.MessageField('Volume', 3)
+
+
+class FileProjectsLocationsVolumePoolsVolumesUnfreezeRequest(_messages.Message):
+  r"""A FileProjectsLocationsVolumePoolsVolumesUnfreezeRequest object.
+
+  Fields:
+    name: Required. The name of the volume to unfreeze. Format: `projects/{pro
+      ject}/locations/{location}/volumePools/{volume_pool}/volumes/{volume}`.
+    unfreezeVolumeRequest: A UnfreezeVolumeRequest resource to be passed as
+      the request body.
+  """
+
+  name = _messages.StringField(1, required=True)
+  unfreezeVolumeRequest = _messages.MessageField('UnfreezeVolumeRequest', 2)
 
 
 class FileShareConfig(_messages.Message):
@@ -1696,6 +1908,38 @@ class ListSnapshotsResponse(_messages.Message):
   unreachable = _messages.StringField(3, repeated=True)
 
 
+class ListVolumePoolsResponse(_messages.Message):
+  r"""ListVolumePoolsResponse is the result of ListVolumePoolsRequest.
+
+  Fields:
+    nextPageToken: Optional. The token you can use to retrieve the next page
+      of results. Not returned if there are no more results in the list.
+    unreachable: Unordered list. Locations that could not be reached.
+    volumePools: Unordered list. A list of volume pools in the project for the
+      specified location.
+  """
+
+  nextPageToken = _messages.StringField(1)
+  unreachable = _messages.StringField(2, repeated=True)
+  volumePools = _messages.MessageField('VolumePool', 3, repeated=True)
+
+
+class ListVolumesResponse(_messages.Message):
+  r"""ListVolumesResponse is the result of ListVolumesRequest.
+
+  Fields:
+    nextPageToken: Optional. The token you can use to retrieve the next page
+      of results. Not returned if there are no more results in the list.
+    unreachable: Unordered list. Locations that could not be reached.
+    volumes: Unordered list. A list of volumes in the project for the
+      specified volume pool.
+  """
+
+  nextPageToken = _messages.StringField(1)
+  unreachable = _messages.StringField(2, repeated=True)
+  volumes = _messages.MessageField('Volume', 3, repeated=True)
+
+
 class Location(_messages.Message):
   r"""A resource that represents a Google Cloud location.
 
@@ -1881,6 +2125,21 @@ class ManagedActiveDirectoryConfig(_messages.Message):
 
   computer = _messages.StringField(1)
   domain = _messages.StringField(2)
+
+
+class MountPoint(_messages.Message):
+  r"""Mount details for a volume.
+
+  Fields:
+    ipAddress: Output only. The IP address of the physical Filestore instance
+      hosting the volume.
+    mountName: Output only. The mount name of the volume. Must be 63
+      characters or less and consist of uppercase or lowercase letters,
+      numbers, and underscores.
+  """
+
+  ipAddress = _messages.StringField(1)
+  mountName = _messages.StringField(2)
 
 
 class NetworkConfig(_messages.Message):
@@ -2692,6 +2951,24 @@ class TimeOfDay(_messages.Message):
   seconds = _messages.IntegerField(4, variant=_messages.Variant.INT32)
 
 
+class UnfreezeVolumeRequest(_messages.Message):
+  r"""Request for unfreezing a volume.
+
+  Fields:
+    ipAcls: Optional. IP ACLs defining permissions/ACLs to apply to the
+      unfrozen volume
+    quota: Optional. The limit for how much data can be written to this
+      volume, in MiB.
+    requestId: Optional. A unique ID used to identify the request, so retries
+      are idempotent. Must be a valid UUID4; the zero UUID
+      (`00000000-0000-0000-0000-000000000000`) is not supported.
+  """
+
+  ipAcls = _messages.MessageField('NfsExportOptions', 1, repeated=True)
+  quota = _messages.IntegerField(2)
+  requestId = _messages.StringField(3)
+
+
 class UpdatePolicy(_messages.Message):
   r"""Maintenance policy applicable to instance updates.
 
@@ -2739,6 +3016,178 @@ class UpdatePolicy(_messages.Message):
   channel = _messages.EnumField('ChannelValueValuesEnum', 1)
   denyMaintenancePeriods = _messages.MessageField('DenyMaintenancePeriod', 2, repeated=True)
   window = _messages.MessageField('MaintenanceWindow', 3)
+
+
+class Volume(_messages.Message):
+  r"""Volume representation of a Cloud Filestore volume.
+
+  Enums:
+    StateValueValuesEnum: Optional. The state of the volume. This field is
+      caller-settable via `UpdateVolume` to transition a volume from `HOT` to
+      `COLD` (freezing the volume). In `CreateVolume`, this field is output-
+      only: the volume is created as `HOT` when `ip_acls` is non-empty. When
+      `ip_acls` is empty, the volume may be created `WARM` with no
+      `mount_point` until `ip_acls` are set with `UpdateVolume`.
+
+  Messages:
+    LabelsValue: Optional. Resource labels to represent user provided
+      metadata.
+
+  Fields:
+    createTime: Output only. The time when the volume was created.
+    description: Optional. A description of the volume with 2048 characters or
+      less. Requests with longer descriptions will be rejected.
+    ipAcls: Optional. User-defined permissions protecting mount points.
+    labels: Optional. Resource labels to represent user provided metadata.
+    mountPoint: Output only. The mount point of the volume.
+    name: Identifier. The resource name of the volume, in the format `projects
+      /{project}/locations/{location}/volumePools/{volume_pool}/volumes/{volum
+      e}`.
+    quotaMib: Optional. The maximum size of the volume in mebibytes (MiB).
+    state: Optional. The state of the volume. This field is caller-settable
+      via `UpdateVolume` to transition a volume from `HOT` to `COLD` (freezing
+      the volume). In `CreateVolume`, this field is output-only: the volume is
+      created as `HOT` when `ip_acls` is non-empty. When `ip_acls` is empty,
+      the volume may be created `WARM` with no `mount_point` until `ip_acls`
+      are set with `UpdateVolume`.
+  """
+
+  class StateValueValuesEnum(_messages.Enum):
+    r"""Optional. The state of the volume. This field is caller-settable via
+    `UpdateVolume` to transition a volume from `HOT` to `COLD` (freezing the
+    volume). In `CreateVolume`, this field is output-only: the volume is
+    created as `HOT` when `ip_acls` is non-empty. When `ip_acls` is empty, the
+    volume may be created `WARM` with no `mount_point` until `ip_acls` are set
+    with `UpdateVolume`.
+
+    Values:
+      STATE_UNSPECIFIED: The state of the volume is unknown.
+      CREATING: The volume is being created.
+      HOT: The volume is hot and bound to a physical share.
+      WARM: The volume is warm - volume is unmountable and doesn't count as an
+        active share, but is on hot storage.
+      COLD: The volume is cold and released from its physical share.
+    """
+    STATE_UNSPECIFIED = 0
+    CREATING = 1
+    HOT = 2
+    WARM = 3
+    COLD = 4
+
+  @encoding.MapUnrecognizedFields('additionalProperties')
+  class LabelsValue(_messages.Message):
+    r"""Optional. Resource labels to represent user provided metadata.
+
+    Messages:
+      AdditionalProperty: An additional property for a LabelsValue object.
+
+    Fields:
+      additionalProperties: Additional properties of type LabelsValue
+    """
+
+    class AdditionalProperty(_messages.Message):
+      r"""An additional property for a LabelsValue object.
+
+      Fields:
+        key: Name of the additional property.
+        value: A string attribute.
+      """
+
+      key = _messages.StringField(1)
+      value = _messages.StringField(2)
+
+    additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
+
+  createTime = _messages.StringField(1)
+  description = _messages.StringField(2)
+  ipAcls = _messages.MessageField('NfsExportOptions', 3, repeated=True)
+  labels = _messages.MessageField('LabelsValue', 4)
+  mountPoint = _messages.MessageField('MountPoint', 5)
+  name = _messages.StringField(6)
+  quotaMib = _messages.IntegerField(7)
+  state = _messages.EnumField('StateValueValuesEnum', 8)
+
+
+class VolumePool(_messages.Message):
+  r"""VolumePool representation of a Cloud Filestore volume pool.
+
+  Enums:
+    StateValueValuesEnum: Output only. The state of the volume pool.
+
+  Messages:
+    LabelsValue: Optional. Resource labels to represent user provided
+      metadata.
+
+  Fields:
+    activeVolumeCount: Optional. The number of active volumes. Default: 100.
+    activeVolumeIops: Optional. The number of IOPs provisioned per active
+      volume.
+    autoFreezeDelay: Optional. How long a volume stays `WARM` after it is
+      deactivated before it is automatically frozen (moved to `COLD`). Must be
+      positive if set. Default: 7 days.
+    createTime: Output only. The time when the volume pool was created.
+    defaultVolumeQuotaMib: Optional. The default quota per volume in MiB. Must
+      be between 100 MiB and 102400 MiB (100 GiB). Default: 1024 MiB.
+    description: Optional. A description of the volume pool with 2048
+      characters or less.
+    labels: Optional. Resource labels to represent user provided metadata.
+    name: Identifier. The resource name of the volume pool, in the format
+      `projects/{project}/locations/{location}/volumePools/{volume_pool}`.
+    network: Required. The VPC network to which the VolumePool should be
+      attached. Only Private Service Connect (PSC) is supported.
+    state: Output only. The state of the volume pool.
+    uid: Output only. System-assigned unique identifier for the volume pool.
+  """
+
+  class StateValueValuesEnum(_messages.Enum):
+    r"""Output only. The state of the volume pool.
+
+    Values:
+      STATE_UNSPECIFIED: State is not specified.
+      READY: Volume pool is available for use.
+      DELETING: Volume pool is being deleted.
+      INVALID: Volume pool is in an invalid state.
+    """
+    STATE_UNSPECIFIED = 0
+    READY = 1
+    DELETING = 2
+    INVALID = 3
+
+  @encoding.MapUnrecognizedFields('additionalProperties')
+  class LabelsValue(_messages.Message):
+    r"""Optional. Resource labels to represent user provided metadata.
+
+    Messages:
+      AdditionalProperty: An additional property for a LabelsValue object.
+
+    Fields:
+      additionalProperties: Additional properties of type LabelsValue
+    """
+
+    class AdditionalProperty(_messages.Message):
+      r"""An additional property for a LabelsValue object.
+
+      Fields:
+        key: Name of the additional property.
+        value: A string attribute.
+      """
+
+      key = _messages.StringField(1)
+      value = _messages.StringField(2)
+
+    additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
+
+  activeVolumeCount = _messages.IntegerField(1, variant=_messages.Variant.INT32)
+  activeVolumeIops = _messages.IntegerField(2, variant=_messages.Variant.INT32)
+  autoFreezeDelay = _messages.StringField(3)
+  createTime = _messages.StringField(4)
+  defaultVolumeQuotaMib = _messages.IntegerField(5, variant=_messages.Variant.INT32)
+  description = _messages.StringField(6)
+  labels = _messages.MessageField('LabelsValue', 7)
+  name = _messages.StringField(8)
+  network = _messages.StringField(9)
+  state = _messages.EnumField('StateValueValuesEnum', 10)
+  uid = _messages.StringField(11)
 
 
 class WeeklyCycle(_messages.Message):

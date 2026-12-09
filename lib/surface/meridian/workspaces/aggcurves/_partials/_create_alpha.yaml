@@ -43,7 +43,7 @@
         api_field: aggcurve.aggCurveSpec
         required: true
         help_text: |-
-          Input specification for the agg curve.
+          Input specification for the aggregation curve.
         params:
         - arg_name: agg-curve-spec-min-spend-multiplier
           api_field: aggcurve.aggCurveSpec.minSpendMultiplier
@@ -82,7 +82,7 @@
       required: false
       repeated: true
       help_text: |-
-        The model IDs used to generate the agg curves.
+        The model IDs used to generate the aggregation curves.
     - arg_name: labels
       api_field: aggcurve.labels
       required: false
@@ -94,7 +94,7 @@
       - api_field: value
     - arg_name: model-resources
       help_text: |-
-        The model resource names used to generate the agg curves.
+        The model resource names used to generate the aggregation curves.
       is_positional: false
       is_primary_resource: false
       resource_spec: !REF googlecloudsdk.command_lib.meridian.v1alpha_resources:projects_locations_workspaces_datasets_models

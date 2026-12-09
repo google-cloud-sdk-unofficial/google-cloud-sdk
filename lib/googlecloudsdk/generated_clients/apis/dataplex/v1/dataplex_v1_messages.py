@@ -5074,6 +5074,69 @@ class GoogleCloudDataplexV1BatchChangeMetadataResponse(_messages.Message):
   failedRequests = _messages.MessageField('FailedRequestsValue', 1)
 
 
+class GoogleCloudDataplexV1BatchOperationMetadata(_messages.Message):
+  r"""Represents the metadata of a long-running operation.
+
+  Messages:
+    FailedRequestsValue: Output only. A map of failed requests, where the key
+      is the index of the request in a batch and the value is the error
+      status.
+
+  Fields:
+    apiVersion: Output only. API version used to start the operation.
+    createTime: Output only. The time the operation was created.
+    endTime: Output only. The time the operation finished running.
+    failedRequests: Output only. A map of failed requests, where the key is
+      the index of the request in a batch and the value is the error status.
+    requestedCancellation: Output only. Identifies whether the user has
+      requested cancellation of the operation. Operations that have
+      successfully been cancelled have Operation.error value with a
+      google.rpc.Status.code of 1, corresponding to Code.CANCELLED.
+    statusMessage: Output only. Human-readable status of the operation, if
+      any.
+    target: Output only. Server-defined resource path for the target of the
+      operation.
+    verb: Output only. Name of the verb executed by the operation. This
+      corresponds to the type of operation being performed. For example:
+      'batchCreate' or 'batchChangeMetadata'.
+  """
+
+  @encoding.MapUnrecognizedFields('additionalProperties')
+  class FailedRequestsValue(_messages.Message):
+    r"""Output only. A map of failed requests, where the key is the index of
+    the request in a batch and the value is the error status.
+
+    Messages:
+      AdditionalProperty: An additional property for a FailedRequestsValue
+        object.
+
+    Fields:
+      additionalProperties: Additional properties of type FailedRequestsValue
+    """
+
+    class AdditionalProperty(_messages.Message):
+      r"""An additional property for a FailedRequestsValue object.
+
+      Fields:
+        key: Name of the additional property.
+        value: A GoogleRpcStatus attribute.
+      """
+
+      key = _messages.StringField(1)
+      value = _messages.MessageField('GoogleRpcStatus', 2)
+
+    additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
+
+  apiVersion = _messages.StringField(1)
+  createTime = _messages.StringField(2)
+  endTime = _messages.StringField(3)
+  failedRequests = _messages.MessageField('FailedRequestsValue', 4)
+  requestedCancellation = _messages.BooleanField(5)
+  statusMessage = _messages.StringField(6)
+  target = _messages.StringField(7)
+  verb = _messages.StringField(8)
+
+
 class GoogleCloudDataplexV1BusinessGlossaryEvent(_messages.Message):
   r"""Payload associated with Business Glossary related log events.
 

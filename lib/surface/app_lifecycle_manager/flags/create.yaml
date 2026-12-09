@@ -208,6 +208,18 @@
         help_text: |-
           Value is a single double flag value for the variant.
 
+    - arg_name: with-default-evaluation
+      type: bool
+      action: store_true
+      default: null
+      required: false
+      is_positional: false
+      help_text: |-
+        If set, populates the flag with default boolean variants (`Enabled`=`true`
+        and `Disabled`=`false`) and sets the default variant in the evaluation
+        spec to `Disabled`. Only supported when `--flag-value-type=bool` and
+        cannot be specified together with `--variants` or `--evaluation-spec`.
+
     - arg_name: unit-kind
       help_text: |-
         Reference to the UnitKind that can consume this Flag.
@@ -285,3 +297,5 @@
     api_version: v1beta1
     collection:
     - saasservicemgmt.projects.locations.flags
+    modify_request_hooks:
+    - googlecloudsdk.command_lib.saas_runtime.flags:HandleDefaultEvaluation

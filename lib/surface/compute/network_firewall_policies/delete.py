@@ -22,6 +22,7 @@ from googlecloudsdk.calliope import base
 from googlecloudsdk.command_lib.compute.network_firewall_policies import flags
 
 
+@base.UniverseCompatible
 class Delete(base.DeleteCommand):
   """Delete a Compute Engine network firewall policy.
 
@@ -34,7 +35,18 @@ class Delete(base.DeleteCommand):
   @classmethod
   def Args(cls, parser):
     cls.FIREWALL_POLICY_ARG = flags.NetworkFirewallPolicyArgument(
-        required=True, operation='delete')
+        required=True,
+        operation='delete',
+        short_help=(
+            'Name of the network firewall policy to delete. This must be'
+            ' specified as a standard short name string containing only'
+            ' lowercase letters, numbers, and hyphens (for example,'
+            ' `my-firewall-policy`), or as a fully qualified resource URI.'
+            ' Deletion fails if the policy is currently associated with any'
+            ' VPC networks; all network associations must be removed before the'
+            ' policy can be deleted.'
+        ),
+    )
     cls.FIREWALL_POLICY_ARG.AddArgument(parser, operation_type='delete')
     parser.display_info.AddCacheUpdater(flags.NetworkFirewallPoliciesCompleter)
 

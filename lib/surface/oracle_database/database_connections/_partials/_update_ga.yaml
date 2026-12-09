@@ -82,6 +82,7 @@
       resource_method_params:
         databaseConnection.passwordSecretVersion: '{__relative_name__}'
       required: false
+      clearable: true
     - arg_name: labels
       api_field: databaseConnection.labels
       required: false

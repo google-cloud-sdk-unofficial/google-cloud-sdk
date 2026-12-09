@@ -58,6 +58,33 @@ class TelemetrymanagementV1alpha(base_api.BaseApiClient):
       self._upload_configs = {
           }
 
+    def Get(self, request, global_params=None):
+      r"""Gets a single Collector, including a point-in-time summary of its self-observability health metrics. Unlike ListCollectors, which returns only basic identity and configuration state, GetCollector also populates `Collector.health`. For historical or time-series data, query Cloud Monitoring directly.
+
+      Args:
+        request: (TelemetrymanagementProjectsLocationsCollectorsGetRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (Collector) The response message.
+      """
+      config = self.GetMethodConfig('Get')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Get.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1alpha/projects/{projectsId}/locations/{locationsId}/collectors/{collectorsId}',
+        http_method='GET',
+        method_id='telemetrymanagement.projects.locations.collectors.get',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=[],
+        relative_path='v1alpha/{+name}',
+        request_field='',
+        request_type_name='TelemetrymanagementProjectsLocationsCollectorsGetRequest',
+        response_type_name='Collector',
+        supports_download=False,
+    )
+
     def List(self, request, global_params=None):
       r"""Lists Collectors in a given project and location.
 
@@ -123,7 +150,7 @@ class TelemetrymanagementV1alpha(base_api.BaseApiClient):
     )
 
     def Delete(self, request, global_params=None):
-      r"""Deletes a single Rollout.
+      r"""Deletes a single Rollout. The following rollouts cannot be deleted, and requests to delete them fail with `FAILED_PRECONDITION`: * A rollout in the `RUNNING` state. To stop a running rollout, create a newer rollout on the same fleet, which aborts it. The aborted rollout can then be deleted. * The most recently created rollout in the `SUCCEEDED` state on its fleet. This rollout records the policy set revision that is the current configuration of the fleet, so it can never be deleted. It can be deleted once a newer rollout on the fleet succeeds.
 
       Args:
         request: (TelemetrymanagementProjectsLocationsFleetsRolloutsDeleteRequest) input message
@@ -241,7 +268,7 @@ class TelemetrymanagementV1alpha(base_api.BaseApiClient):
     )
 
     def Delete(self, request, global_params=None):
-      r"""Deletes a single Fleet.
+      r"""Deletes a single Fleet. A fleet that has rollouts cannot be deleted, and requests to delete it fail with `FAILED_PRECONDITION`. Since the most recently created succeeded rollout on a fleet cannot be deleted, a fleet on which a rollout succeeded cannot be deleted.
 
       Args:
         request: (TelemetrymanagementProjectsLocationsFleetsDeleteRequest) input message

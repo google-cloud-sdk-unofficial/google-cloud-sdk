@@ -42,6 +42,10 @@ class Create(base.CreateCommand):
 
   @classmethod
   def Args(cls, parser):
+    # The PREVIEW track uses the compute `preview` API client, which does not
+    # include the `purpose` field yet.
+    if cls.ReleaseTrack() != base.ReleaseTrack.PREVIEW:
+      flags.AddPdpPurpose(parser)
     flags.MakePublicDelegatedPrefixesArg().AddArgument(parser)
     flags.AddCreatePdpArgsToParser(parser)
 
@@ -109,11 +113,6 @@ class CreateBeta(Create):
   """
 
   _api_version = compute_api.COMPUTE_BETA_API_VERSION
-
-  @classmethod
-  def Args(cls, parser):
-    flags.AddPdpPurpose(parser)
-    super(CreateBeta, cls).Args(parser)
 
 
 @base.ReleaseTracks(base.ReleaseTrack.ALPHA)

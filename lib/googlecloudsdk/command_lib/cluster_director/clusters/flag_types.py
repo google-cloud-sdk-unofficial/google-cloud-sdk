@@ -425,6 +425,7 @@ class FlagTypes:
                   spec={"acceleratorTopology": str},
                   enable_shorthand=True,
               ),
+              "enablePublicIps": bool,
               "computeInstance": arg_parsers.ArgObject(
                   spec={
                       "startupScript": str,
@@ -456,22 +457,28 @@ class FlagTypes:
           disable_key_description=True,
       )
     else:
+      spec = {
+          "id": str,
+          "computeId": str,
+          "staticNodeCount": int,
+          "maxDynamicNodeCount": int,
+          "computeInstance": arg_parsers.ArgObject(
+              spec={
+                  "startupScript": str,
+                  "labels": LABEL,
+                  "bootDisk": self.GetProtoBootDiskType(),
+              },
+              enable_shorthand=True,
+          ),
+          "storageConfigs": STORAGE_CONFIG,
+      }
+      if self.is_beta:
+        spec["resourcePolicyConfig"] = arg_parsers.ArgObject(
+            spec={"acceleratorTopology": str},
+            enable_shorthand=True,
+        )
       return arg_parsers.ArgObject(
-          spec={
-              "id": str,
-              "computeId": str,
-              "staticNodeCount": int,
-              "maxDynamicNodeCount": int,
-              "computeInstance": arg_parsers.ArgObject(
-                  spec={
-                      "startupScript": str,
-                      "labels": LABEL,
-                      "bootDisk": self.GetProtoBootDiskType(),
-                  },
-                  enable_shorthand=True,
-              ),
-              "storageConfigs": STORAGE_CONFIG,
-          },
+          spec=spec,
           required_keys=["id"],
           enable_shorthand=True,
           repeated=True,

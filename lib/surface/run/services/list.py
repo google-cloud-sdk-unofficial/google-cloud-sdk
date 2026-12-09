@@ -14,8 +14,6 @@
 # limitations under the License.
 """Command for listing available services."""
 
-import copy
-
 from googlecloudsdk.api_lib.run import global_methods
 from googlecloudsdk.calliope import base
 from googlecloudsdk.command_lib.run import commands
@@ -29,12 +27,12 @@ from googlecloudsdk.command_lib.run import serverless_operations
 from googlecloudsdk.command_lib.util.concepts import concept_parsers
 from googlecloudsdk.command_lib.util.concepts import presentation_specs
 from googlecloudsdk.core import log
-from googlecloudsdk.core import properties
 from googlecloudsdk.core.util import regional
 
 
 @base.UniverseCompatible
-@base.ReleaseTracks(base.ReleaseTrack.GA)
+@base.ReleaseTracks(base.ReleaseTrack.BETA, base.ReleaseTrack.GA)
+@base.RegionalEndpointsSupported
 class List(commands.List):
   """List available services."""
 
@@ -121,11 +119,7 @@ class List(commands.List):
     """List available services."""
     is_managed = platforms.GetPlatform() == platforms.PLATFORM_MANAGED
     if is_managed and not args.IsSpecified('region'):
-      endpoint_mode = properties.VALUES.regional.endpoint_mode.Get()
-      if (
-          regional.IsRegionalEndpointCompatible()
-          and endpoint_mode == properties.constants.regional.REGIONAL
-      ):
+      if regional.IsRegionalEndpointRequired():
         raise exceptions.ArgumentError(
             'You must specify a region using the `--region` flag when '
             'regional endpoints are enabled.'
@@ -164,16 +158,8 @@ class List(commands.List):
         return commands.SortByName(client.ListServices(namespace_ref))
 
 
-@base.ReleaseTracks(base.ReleaseTrack.BETA)
-@base.RegionalEndpointsSupported
-class BetaList(List):
-  """List available services."""
-
-  detailed_help = copy.deepcopy(List.detailed_help)
-
-
 @base.ReleaseTracks(base.ReleaseTrack.ALPHA)
-class AlphaList(BetaList):
+class AlphaList(List):
   """List available services."""
 
   @classmethod

@@ -28,7 +28,10 @@ from googlecloudsdk.core import log
 
 
 @base.UniverseCompatible
-@base.ReleaseTracks(base.ReleaseTrack.GA)
+@base.ReleaseTracks(
+    base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA, base.ReleaseTrack.GA
+)
+@base.RegionalEndpointsSupported
 class List(commands.List):
   """List available worker pool revisions."""
 
@@ -125,9 +128,3 @@ class List(commands.List):
           )
       ):
         yield rev
-
-
-@base.ReleaseTracks(base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA)
-@base.RegionalEndpointsSupported
-class BetaList(List):
-  """List available worker pool revisions."""

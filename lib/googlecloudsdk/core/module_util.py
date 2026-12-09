@@ -108,6 +108,9 @@ def GetModulePath(obj):
     if not module:
       return None
   try:
+    qualname = getattr(obj, '__qualname__', None)
+    if qualname and '<locals>' not in qualname:
+      return module + ':' + qualname
     return module + ':' + obj.__name__
   except AttributeError:
     try:

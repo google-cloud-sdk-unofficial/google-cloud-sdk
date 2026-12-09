@@ -28,3 +28,11 @@
       Store reusable cluster flag configurations in a YAML or JSON file and pass
       `--flags-file=FILE` to reuse complex arguments across multiple cluster
       deployments while overriding individual flags on the command line.
+
+      ### Imported clusters
+      The `--existing-instances` flag (in `ALPHA` and `BETA`) corresponds to
+      the Imported Clusters feature of Cluster Director, allowing you to import
+      existing Compute Engine instances (by project, zonal or regional managed
+      instance group, reservation, reservation block, or reservation sub-block,
+      optionally filtered by labels) into a cluster without provisioning new
+      compute, network, or storage resources.

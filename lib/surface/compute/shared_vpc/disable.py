@@ -43,4 +43,4 @@ class Disable(base.Command):
 
   def Run(self, args):
     xpn_client = xpn_api.GetXpnClient(self.ReleaseTrack())
-    xpn_client.DisableHost(args.project)
+    xpn_client.DisableHost(args.project_id)

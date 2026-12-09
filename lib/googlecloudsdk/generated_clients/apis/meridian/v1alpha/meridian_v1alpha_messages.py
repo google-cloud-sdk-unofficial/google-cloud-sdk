@@ -11,19 +11,6 @@ from apitools.base.py import extra_types
 package = 'meridian'
 
 
-class AcceptDatasetProposalRequest(_messages.Message):
-  r"""Request message for Meridian.AcceptDatasetProposal.
-
-  Fields:
-    expectedProposalId: Required. The proposal ID the user actually reviewed.
-      Concurrency guard.
-    requestId: Optional. A unique request ID to identify requests.
-  """
-
-  expectedProposalId = _messages.StringField(1)
-  requestId = _messages.StringField(2)
-
-
 class AdstockDecayByChannel(_messages.Message):
   r"""Specifies the adstock decay function for each channel. Next ID: 2
 
@@ -68,21 +55,8 @@ class AdstockDecayByChannel(_messages.Message):
   channelDecays = _messages.MessageField('ChannelDecaysValue', 1)
 
 
-class AgentProposal(_messages.Message):
-  r"""Candidate proposal produced by the Pre-Modeling Agent.
-
-  Fields:
-    createTime: Output only. Creation timestamp of the proposal.
-    proposalId: Output only. Server-generated unique identifier for this
-      proposal.
-  """
-
-  createTime = _messages.StringField(1)
-  proposalId = _messages.StringField(2)
-
-
 class AggCurveSpec(_messages.Message):
-  r"""Input specification for the agg curve.
+  r"""Input specification for the aggregation curve.
 
   Fields:
     confidenceLevel: Optional. Confidence level for prior and posterior
@@ -102,33 +76,39 @@ class AggCurveSpec(_messages.Message):
 
 
 class Aggcurve(_messages.Message):
-  r"""Represents an Agg Curve output.
+  r"""Represents an Aggregation Curve output.
 
   Enums:
-    StateValueValuesEnum: Output only. The current state of the agg curve
-      creation job.
+    StateValueValuesEnum: Output only. The current state of the aggregation
+      curve creation job.
 
   Messages:
     LabelsValue: Optional. Labels for resource organization.
 
   Fields:
-    aggCurveSpec: Required. The input specification for the agg curve.
-    createTime: Output only. Date when the agg curve resource was created.
+    aggCurveSpec: Required. The input specification for the aggregation curve.
+    computeEndTime: Output only. Timestamp when actual aggregation curve
+      compute execution completed.
+    computeStartTime: Output only. Timestamp when actual aggregation curve
+      compute execution started.
+    createTime: Output only. Date when the aggregation curve resource was
+      created.
     displayName: Optional. The display name of the aggregation curve.
     error: Output only. Error message details if the creation job failed.
     labels: Optional. Labels for resource organization.
     modelResources: Optional. The model resource names used to generate the
-      agg curves.
-    models: Optional. The model IDs used to generate the agg curves.
+      aggregation curves.
+    models: Optional. The model IDs used to generate the aggregation curves.
     name: Identifier. The resource name of the Aggcurve. Format: projects/{pro
       ject}/locations/{location}/workspaces/{workspace}/aggcurves/{aggcurve}
-    state: Output only. The current state of the agg curve creation job.
-    updateTime: Output only. Date when the agg curve resource was last
+    state: Output only. The current state of the aggregation curve creation
+      job.
+    updateTime: Output only. Date when the aggregation curve resource was last
       updated.
   """
 
   class StateValueValuesEnum(_messages.Enum):
-    r"""Output only. The current state of the agg curve creation job.
+    r"""Output only. The current state of the aggregation curve creation job.
 
     Values:
       STATE_UNSPECIFIED: State unspecified.
@@ -170,15 +150,17 @@ class Aggcurve(_messages.Message):
     additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
 
   aggCurveSpec = _messages.MessageField('AggCurveSpec', 1)
-  createTime = _messages.StringField(2)
-  displayName = _messages.StringField(3)
-  error = _messages.MessageField('ErrorInfo', 4)
-  labels = _messages.MessageField('LabelsValue', 5)
-  modelResources = _messages.StringField(6, repeated=True)
-  models = _messages.StringField(7, repeated=True)
-  name = _messages.StringField(8)
-  state = _messages.EnumField('StateValueValuesEnum', 9)
-  updateTime = _messages.StringField(10)
+  computeEndTime = _messages.StringField(2)
+  computeStartTime = _messages.StringField(3)
+  createTime = _messages.StringField(4)
+  displayName = _messages.StringField(5)
+  error = _messages.MessageField('ErrorInfo', 6)
+  labels = _messages.MessageField('LabelsValue', 7)
+  modelResources = _messages.StringField(8, repeated=True)
+  models = _messages.StringField(9, repeated=True)
+  name = _messages.StringField(10)
+  state = _messages.EnumField('StateValueValuesEnum', 11)
+  updateTime = _messages.StringField(12)
 
 
 class AggregationConfig(_messages.Message):
@@ -1029,8 +1011,6 @@ class Dataset(_messages.Message):
   r"""Message describing Dataset object
 
   Enums:
-    AgentJobStateValueValuesEnum: Output only. The status of the pre-modeling
-      agent job execution.
     DataValidationStateValueValuesEnum: Output only. The state of data
       validation.
     EdaJobStateValueValuesEnum: Output only. The status of the EDA job
@@ -1041,10 +1021,6 @@ class Dataset(_messages.Message):
     LabelsValue: Optional. Labels as key value pairs
 
   Fields:
-    agentError: Output only. Detailed error information if the agent job
-      failed.
-    agentJobState: Output only. The status of the pre-modeling agent job
-      execution.
     createTime: Output only. Create time stamp
     dataValidationState: Output only. The state of data validation.
     datasetSchema: Output only. Holds the data summary schema for the dataset.
@@ -1059,32 +1035,12 @@ class Dataset(_messages.Message):
       data validation state for modeling.
     labels: Optional. Labels as key value pairs
     name: Identifier. The resource name of the dataset.
-    pendingProposal: Output only. The pending proposal from the pre-modeling
-      agent, if any.
-    recommendedModelSpecPresent: Output only. Indicates whether a recommended
-      ModelSpec exists for this dataset.
     state: Output only. The lifecycle state of the dataset.
     tenantProjectDatasetId: Output only. The ID of the dataset in the tenant
       project.
     updateTime: Output only. Update time stamp
     workspaceSlice: Immutable. Holds mapping and filtering rules.
   """
-
-  class AgentJobStateValueValuesEnum(_messages.Enum):
-    r"""Output only. The status of the pre-modeling agent job execution.
-
-    Values:
-      AGENT_JOB_STATE_UNSPECIFIED: Default value.
-      AGENT_JOB_STATE_IN_PROGRESS: Agent job in progress.
-      AGENT_JOB_STATE_COMPLETED: Agent job completed successfully,
-        pending_proposal is set and awaiting review.
-      AGENT_JOB_STATE_FAILED: Agent job failed. Details are in
-        Dataset.agent_error.
-    """
-    AGENT_JOB_STATE_UNSPECIFIED = 0
-    AGENT_JOB_STATE_IN_PROGRESS = 1
-    AGENT_JOB_STATE_COMPLETED = 2
-    AGENT_JOB_STATE_FAILED = 3
 
   class DataValidationStateValueValuesEnum(_messages.Enum):
     r"""Output only. The state of data validation.
@@ -1165,25 +1121,21 @@ class Dataset(_messages.Message):
 
     additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
 
-  agentError = _messages.MessageField('ErrorInfo', 1)
-  agentJobState = _messages.EnumField('AgentJobStateValueValuesEnum', 2)
-  createTime = _messages.StringField(3)
-  dataValidationState = _messages.EnumField('DataValidationStateValueValuesEnum', 4)
-  datasetSchema = _messages.MessageField('MeridianDatasetSchema', 5)
-  defaultModelId = _messages.StringField(6)
-  displayName = _messages.StringField(7)
-  edaJobState = _messages.EnumField('EdaJobStateValueValuesEnum', 8)
-  error = _messages.MessageField('ErrorInfo', 9)
-  etag = _messages.StringField(10)
-  hasEdaOverrides = _messages.BooleanField(11)
-  labels = _messages.MessageField('LabelsValue', 12)
-  name = _messages.StringField(13)
-  pendingProposal = _messages.MessageField('AgentProposal', 14)
-  recommendedModelSpecPresent = _messages.BooleanField(15)
-  state = _messages.EnumField('StateValueValuesEnum', 16)
-  tenantProjectDatasetId = _messages.StringField(17)
-  updateTime = _messages.StringField(18)
-  workspaceSlice = _messages.MessageField('MasterTableSlice', 19)
+  createTime = _messages.StringField(1)
+  dataValidationState = _messages.EnumField('DataValidationStateValueValuesEnum', 2)
+  datasetSchema = _messages.MessageField('MeridianDatasetSchema', 3)
+  defaultModelId = _messages.StringField(4)
+  displayName = _messages.StringField(5)
+  edaJobState = _messages.EnumField('EdaJobStateValueValuesEnum', 6)
+  error = _messages.MessageField('ErrorInfo', 7)
+  etag = _messages.StringField(8)
+  hasEdaOverrides = _messages.BooleanField(9)
+  labels = _messages.MessageField('LabelsValue', 10)
+  name = _messages.StringField(11)
+  state = _messages.EnumField('StateValueValuesEnum', 12)
+  tenantProjectDatasetId = _messages.StringField(13)
+  updateTime = _messages.StringField(14)
+  workspaceSlice = _messages.MessageField('MasterTableSlice', 15)
 
 
 class Date(_messages.Message):
@@ -1236,19 +1188,6 @@ class DateRange(_messages.Message):
 
   endDate = _messages.MessageField('Date', 1)
   startDate = _messages.MessageField('Date', 2)
-
-
-class DeclineDatasetProposalRequest(_messages.Message):
-  r"""Request message for Meridian.DeclineDatasetProposal.
-
-  Fields:
-    expectedProposalId: Required. The proposal ID the user actually reviewed.
-      Concurrency guard.
-    requestId: Optional. A unique request ID to identify requests.
-  """
-
-  expectedProposalId = _messages.StringField(1)
-  requestId = _messages.StringField(2)
 
 
 class Deterministic(_messages.Message):
@@ -1916,70 +1855,6 @@ class FeatureSelection(_messages.Message):
   paidRfChannels = _messages.StringField(6, repeated=True)
 
 
-class FetchDatasetProposalResponse(_messages.Message):
-  r"""Response message for Meridian.FetchDatasetProposal.
-
-  Enums:
-    CandidateDataValidationStateValueValuesEnum: Validation state of the
-      candidate dataset slice.
-    CandidateEdaJobStateValueValuesEnum: EDA job state of the candidate
-      dataset slice.
-
-  Fields:
-    candidateDataValidationState: Validation state of the candidate dataset
-      slice.
-    candidateEdaJobState: EDA job state of the candidate dataset slice.
-    changeSummary: Human-readable summary of fixes applied by the agent.
-    createTime: Creation timestamp of the proposal.
-    proposalId: Output only. Server-generated unique identifier for this
-      proposal.
-    proposedEffectiveTableMapping: Proposed effective table mapping after
-      agent fixes.
-  """
-
-  class CandidateDataValidationStateValueValuesEnum(_messages.Enum):
-    r"""Validation state of the candidate dataset slice.
-
-    Values:
-      DATA_VALIDATION_STATE_UNSPECIFIED: The default value. This value is used
-        if the state is omitted.
-      DATA_VALIDATION_STATE_PROCESSING: Indicates that the data validation job
-        is in progress.
-      DATA_VALIDATION_STATE_SUCCEEDED: Indicates that the data validation job
-        completed and checks passed.
-      DATA_VALIDATION_STATE_PARTIALLY_SUCCEEDED: Indicates that the data
-        validation job completed but checks failed.
-      DATA_VALIDATION_STATE_FAILED: Indicates that the data validation job
-        failed.
-    """
-    DATA_VALIDATION_STATE_UNSPECIFIED = 0
-    DATA_VALIDATION_STATE_PROCESSING = 1
-    DATA_VALIDATION_STATE_SUCCEEDED = 2
-    DATA_VALIDATION_STATE_PARTIALLY_SUCCEEDED = 3
-    DATA_VALIDATION_STATE_FAILED = 4
-
-  class CandidateEdaJobStateValueValuesEnum(_messages.Enum):
-    r"""EDA job state of the candidate dataset slice.
-
-    Values:
-      EDA_JOB_STATE_UNSPECIFIED: State unspecified.
-      EDA_JOB_STATE_IN_PROGRESS: Job in progress.
-      EDA_JOB_STATE_COMPLETED: Job completed successfully.
-      EDA_JOB_STATE_FAILED: Job failed.
-    """
-    EDA_JOB_STATE_UNSPECIFIED = 0
-    EDA_JOB_STATE_IN_PROGRESS = 1
-    EDA_JOB_STATE_COMPLETED = 2
-    EDA_JOB_STATE_FAILED = 3
-
-  candidateDataValidationState = _messages.EnumField('CandidateDataValidationStateValueValuesEnum', 1)
-  candidateEdaJobState = _messages.EnumField('CandidateEdaJobStateValueValuesEnum', 2)
-  changeSummary = _messages.StringField(3)
-  createTime = _messages.StringField(4)
-  proposalId = _messages.StringField(5)
-  proposedEffectiveTableMapping = _messages.MessageField('BigQueryTableMapping', 6)
-
-
 class FetchEdaReportResponse(_messages.Message):
   r"""Response message for Meridian.FetchEdaReport.
 
@@ -2012,16 +1887,6 @@ class FetchMainModelsResponse(_messages.Message):
 
   defaultModel = _messages.MessageField('Model', 1)
   latestModel = _messages.MessageField('Model', 2)
-
-
-class FetchRecommendedModelSpecResponse(_messages.Message):
-  r"""Response message for Meridian.FetchRecommendedModelSpec.
-
-  Fields:
-    modelSpec: The recommended model specification.
-  """
-
-  modelSpec = _messages.MessageField('ModelSpec', 1)
 
 
 class FunctionParam(_messages.Message):
@@ -3658,22 +3523,6 @@ class MeridianProjectsLocationsWorkspacesCreateRequest(_messages.Message):
   workspaceId = _messages.StringField(5)
 
 
-class MeridianProjectsLocationsWorkspacesDatasetsAcceptProposalRequest(_messages.Message):
-  r"""A MeridianProjectsLocationsWorkspacesDatasetsAcceptProposalRequest
-  object.
-
-  Fields:
-    acceptDatasetProposalRequest: A AcceptDatasetProposalRequest resource to
-      be passed as the request body.
-    name: Required. The name of the dataset to accept the proposal for.
-      Format: projects/{project}/locations/{location}/workspaces/{workspace}/d
-      atasets/{dataset}
-  """
-
-  acceptDatasetProposalRequest = _messages.MessageField('AcceptDatasetProposalRequest', 1)
-  name = _messages.StringField(2, required=True)
-
-
 class MeridianProjectsLocationsWorkspacesDatasetsBatchCreateRequest(_messages.Message):
   r"""A MeridianProjectsLocationsWorkspacesDatasetsBatchCreateRequest object.
 
@@ -3756,22 +3605,6 @@ class MeridianProjectsLocationsWorkspacesDatasetsCreateRequest(_messages.Message
   requestId = _messages.StringField(4)
 
 
-class MeridianProjectsLocationsWorkspacesDatasetsDeclineProposalRequest(_messages.Message):
-  r"""A MeridianProjectsLocationsWorkspacesDatasetsDeclineProposalRequest
-  object.
-
-  Fields:
-    declineDatasetProposalRequest: A DeclineDatasetProposalRequest resource to
-      be passed as the request body.
-    name: Required. The name of the dataset to decline the proposal for.
-      Format: projects/{project}/locations/{location}/workspaces/{workspace}/d
-      atasets/{dataset}
-  """
-
-  declineDatasetProposalRequest = _messages.MessageField('DeclineDatasetProposalRequest', 1)
-  name = _messages.StringField(2, required=True)
-
-
 class MeridianProjectsLocationsWorkspacesDatasetsDeleteRequest(_messages.Message):
   r"""A MeridianProjectsLocationsWorkspacesDatasetsDeleteRequest object.
 
@@ -3819,33 +3652,6 @@ class MeridianProjectsLocationsWorkspacesDatasetsFetchEdaReportRequest(_messages
   edaReportType = _messages.EnumField('EdaReportTypeValueValuesEnum', 1)
   name = _messages.StringField(2, required=True)
   sendAsFile = _messages.BooleanField(3)
-
-
-class MeridianProjectsLocationsWorkspacesDatasetsFetchProposalRequest(_messages.Message):
-  r"""A MeridianProjectsLocationsWorkspacesDatasetsFetchProposalRequest
-  object.
-
-  Fields:
-    name: Required. The name of the dataset to fetch the agent proposal for.
-      Format: projects/{project}/locations/{location}/workspaces/{workspace}/d
-      atasets/{dataset}
-  """
-
-  name = _messages.StringField(1, required=True)
-
-
-class MeridianProjectsLocationsWorkspacesDatasetsFetchRecommendedModelSpecRequest(_messages.Message):
-  r"""A
-  MeridianProjectsLocationsWorkspacesDatasetsFetchRecommendedModelSpecRequest
-  object.
-
-  Fields:
-    name: Required. The name of the dataset to fetch the recommended model
-      spec for. Format: projects/{project}/locations/{location}/workspaces/{wo
-      rkspace}/datasets/{dataset}
-  """
-
-  name = _messages.StringField(1, required=True)
 
 
 class MeridianProjectsLocationsWorkspacesDatasetsGetEdaResultRequest(_messages.Message):
@@ -4285,23 +4091,6 @@ class MeridianProjectsLocationsWorkspacesDatasetsPreviewRequest(_messages.Messag
   pageToken = _messages.StringField(3)
 
 
-class MeridianProjectsLocationsWorkspacesDatasetsTriggerPreModelingAgentRequest(_messages.Message):
-  r"""A
-  MeridianProjectsLocationsWorkspacesDatasetsTriggerPreModelingAgentRequest
-  object.
-
-  Fields:
-    name: Required. The name of the dataset to run the pre-modeling agent on.
-      Format: projects/{project}/locations/{location}/workspaces/{workspace}/d
-      atasets/{dataset}
-    triggerPreModelingAgentRequest: A TriggerPreModelingAgentRequest resource
-      to be passed as the request body.
-  """
-
-  name = _messages.StringField(1, required=True)
-  triggerPreModelingAgentRequest = _messages.MessageField('TriggerPreModelingAgentRequest', 2)
-
-
 class MeridianProjectsLocationsWorkspacesDatasetsValidateRequest(_messages.Message):
   r"""A MeridianProjectsLocationsWorkspacesDatasetsValidateRequest object.
 
@@ -4463,11 +4252,19 @@ class Model(_messages.Message):
       State of the modeling job.
     modelingState: Output only. The current state of the model.
     mspBqDatasetId: Output only. The MSP dataset ID for the model.
+    mspEndTime: Output only. Timestamp when actual model scenario planning
+      (MSP) compute execution completed.
+    mspStartTime: Output only. Timestamp when actual model scenario planning
+      (MSP) compute execution started.
     name: Identifier. The resource name. Format: projects/{project}/locations/
       {location}/workspaces/{workspace}/datasets/{dataset}/models/{model}
     notes: Optional. User-provided notes about this model version.
     scenarioPlanningParams: Optional. Parameters for scenario planning.
     tenantProjectModelId: Output only. The tenant project model ID.
+    trainingEndTime: Output only. Timestamp when actual model training compute
+      execution completed.
+    trainingStartTime: Output only. Timestamp when actual model training
+      compute execution started.
     updateTime: Output only. The time the model was last updated.
     version: Output only. The sequential version number, auto-assigned on
       creation (1, 2, 3...).
@@ -4569,13 +4366,17 @@ class Model(_messages.Message):
   modelingJobState = _messages.EnumField('ModelingJobStateValueValuesEnum', 12)
   modelingState = _messages.EnumField('ModelingStateValueValuesEnum', 13)
   mspBqDatasetId = _messages.StringField(14)
-  name = _messages.StringField(15)
-  notes = _messages.StringField(16)
-  scenarioPlanningParams = _messages.MessageField('ScenarioPlanningParameters', 17)
-  tenantProjectModelId = _messages.StringField(18)
-  updateTime = _messages.StringField(19)
-  version = _messages.IntegerField(20, variant=_messages.Variant.INT32)
-  warnings = _messages.MessageField('ModelWarning', 21, repeated=True)
+  mspEndTime = _messages.StringField(15)
+  mspStartTime = _messages.StringField(16)
+  name = _messages.StringField(17)
+  notes = _messages.StringField(18)
+  scenarioPlanningParams = _messages.MessageField('ScenarioPlanningParameters', 19)
+  tenantProjectModelId = _messages.StringField(20)
+  trainingEndTime = _messages.StringField(21)
+  trainingStartTime = _messages.StringField(22)
+  updateTime = _messages.StringField(23)
+  version = _messages.IntegerField(24, variant=_messages.Variant.INT32)
+  warnings = _messages.MessageField('ModelWarning', 25, repeated=True)
 
 
 class ModelArtifact(_messages.Message):
@@ -5074,8 +4875,6 @@ class Outcome(_messages.Message):
     CheckTypeValueValuesEnum: Type of check performed.
 
   Fields:
-    aiFixable: Indicates whether this check type can be automatically resolved
-      by the Pre-Modeling Agent.
     checkType: Type of check performed.
     findings: List of findings for this check.
   """
@@ -5102,9 +4901,8 @@ class Outcome(_messages.Message):
     CHECK_TYPE_COST_PER_MEDIA_UNIT = 5
     CHECK_TYPE_DATA_VALIDATION = 6
 
-  aiFixable = _messages.BooleanField(1)
-  checkType = _messages.EnumField('CheckTypeValueValuesEnum', 2)
-  findings = _messages.MessageField('EdaFinding', 3, repeated=True)
+  checkType = _messages.EnumField('CheckTypeValueValuesEnum', 1)
+  findings = _messages.MessageField('EdaFinding', 2, repeated=True)
 
 
 class PaidMediaChannelSpec(_messages.Message):
@@ -5610,9 +5408,15 @@ class ROIConsistencyConfig(_messages.Message):
 
 class RandomHoldout(_messages.Message):
   r"""Specifies randomized holdout sampling with an optional PRNG seed. Next
-  ID: 3
+  ID: 4
 
   Fields:
+    balanced: Whether the draw is balanced across time periods as well as
+      geos. Every geo always holds out the same number of time periods; when
+      this is true the number of held-out observations per time period
+      additionally differs by at most one across time periods. When false (the
+      default), each geo's held-out periods are a simple random sample,
+      independent of the other geos.
     ratio: Proportion of observations randomly selected for holdout evaluation
       (e.g. 0.2 for a 20% random holdout sample). Must be in the range (0.0,
       1.0).
@@ -5625,8 +5429,9 @@ class RandomHoldout(_messages.Message):
       of a draw is `resolved`.
   """
 
-  ratio = _messages.FloatField(1)
-  seed = _messages.IntegerField(2)
+  balanced = _messages.BooleanField(1)
+  ratio = _messages.FloatField(2)
+  seed = _messages.IntegerField(3)
 
 
 class ReadArtifactContentResponse(_messages.Message):
@@ -6647,19 +6452,6 @@ class TriggerAggcurveRequest(_messages.Message):
   """
 
   name = _messages.StringField(1)
-
-
-class TriggerPreModelingAgentRequest(_messages.Message):
-  r"""Request message for Meridian.TriggerPreModelingAgent.
-
-  Fields:
-    requestId: Optional. A unique request ID to identify requests.
-    selectedEdaIssues: Optional. Identifiers of EDA findings/issues selected
-      by the user to address.
-  """
-
-  requestId = _messages.StringField(1)
-  selectedEdaIssues = _messages.StringField(2, repeated=True)
 
 
 class TruncatedNormal(_messages.Message):

@@ -278,13 +278,19 @@ class Capacity(base.Command):
             inst_sel.minCpuPlatform = min_cpu_platform
         selections_map[selection_name] = inst_sel
     elif args.instance_selection_machine_types:
-      for i, machine_types_list in enumerate(
-          args.instance_selection_machine_types
-      ):
+      if args.provisioning_model == "FLEX_START":
+        selection_groups = []
+        for machine_types in args.instance_selection_machine_types:
+          for machine_type in machine_types:
+            selection_groups.append([machine_type])
+      else:
+        selection_groups = args.instance_selection_machine_types
+
+      for i, machine_types in enumerate(selection_groups):
         selection_name = "instance-selection-{}".format(i + 1)
         selections_map[selection_name] = (
             messages.CapacityAdviceRequestInstanceFlexibilityPolicyInstanceSelection(
-                machineTypes=machine_types_list,
+                machineTypes=machine_types,
             )
         )
 

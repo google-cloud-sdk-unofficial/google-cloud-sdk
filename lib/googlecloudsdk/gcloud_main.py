@@ -239,12 +239,20 @@ def main(gcloud_cli=None, credential_providers=None):
 
   with creds_context_managers.CredentialProvidersManager(credential_providers):
     try:
-      if payload_str and parser_mode != 'python':
+      if payload_str and parser_mode in (None, '', 'auto'):
         # Remove GOCLOUD_PAYLOAD after consuming it so child gcloud invocations
         # do not inherit and re-execute the parent command's payload.
         encoding.SetEncodedValue(os.environ, 'GOCLOUD_PAYLOAD', None)
         gcloud_cli.ExecutePayload(payload_str)
+      elif payload_str and parser_mode == 'verify':
+        # pylint:disable=g-import-not-at-top
+        from googlecloudsdk.core import gocloud_verifier
+
+        with gocloud_verifier.VerificationScope(payload_str):
+          gcloud_cli.Execute()
       else:
+        if payload_str:
+          encoding.SetEncodedValue(os.environ, 'GOCLOUD_PAYLOAD', None)
         gcloud_cli.Execute()
       # Flush stdout so that if we've received a SIGPIPE we handle the broken
       # pipe within this try block, instead of potentially during interpreter

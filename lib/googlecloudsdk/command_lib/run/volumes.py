@@ -16,6 +16,7 @@
 
 import abc
 import argparse
+import re
 import types as builtin_types
 from typing import Any, TypedDict
 
@@ -25,6 +26,14 @@ from googlecloudsdk.command_lib.run import exceptions as serverless_exceptions
 from googlecloudsdk.generated_clients.apis.run.v1 import run_v1_messages
 
 _supported_volume_types = {}
+
+# Format of a Filestore volume resource name, as shown to users.
+_FILESTORE_VOLUME_NAME_FORMAT = (
+    'projects/PROJECT/locations/LOCATION/volumePools/VOLUME_POOL/volumes/VOLUME'
+)
+_FILESTORE_VOLUME_NAME_PATTERN = re.compile(
+    r'projects/[^/]+/locations/[^/]+/volumePools/[^/]+/volumes/[^/]+'
+)
 
 VolumeDict = TypedDict(
     'VolumeDict',
@@ -43,6 +52,7 @@ VolumeDict = TypedDict(
         'version': str,
         'path': str,
         'instances': str,
+        'volume': str,
     },
     total=False,
 )
@@ -114,7 +124,10 @@ def volume_help(release_track):
   for _, volume_type in sorted(
       _supported_volume_types.items(), key=lambda t: t[0]
   ):
-    if release_track in volume_type.release_tracks():
+    if (
+        release_track in volume_type.release_tracks()
+        and not volume_type.hidden()
+    ):
       hlp.append(volume_type.generate_help(release_track))
 
   return '\n\n'.join(hlp)
@@ -154,6 +167,11 @@ class _VolumeType(abc.ABC):
       A list of base.ReleaseTrack
     """
     return base.ReleaseTrack.AllValues()
+
+  @classmethod
+  def hidden(cls) -> bool:
+    """Whether this volume type should be hidden from help text."""
+    return False
 
   @classmethod
   @abc.abstractmethod
@@ -674,6 +692,81 @@ class _CloudStorageDiskVolume(_VolumeType):
     return types.Volume(
         name=volume['name'],
         gcs=source,
+    )
+
+
+@_registered_volume_type
+class _FilestoreVolume(_VolumeType):
+  """Volume Type representing a Filestore volume."""
+
+  @classmethod
+  def release_tracks(cls) -> list[base.ReleaseTrack]:
+    return [base.ReleaseTrack.ALPHA]
+
+  @classmethod
+  def hidden(cls) -> bool:
+    return True
+
+  @classmethod
+  def name(cls) -> str:
+    return 'filestore'
+
+  @classmethod
+  def help(cls) -> str:
+    return 'A volume backed by an existing Filestore volume.'
+
+  @classmethod
+  def required_fields(cls, release_track: base.ReleaseTrack) -> dict[str, str]:
+    return {
+        'volume': (
+            'The resource name of the Filestore volume, in the form'
+            f' `{_FILESTORE_VOLUME_NAME_FORMAT}`.'
+        ),
+    }
+
+  @classmethod
+  def optional_fields(cls, release_track: base.ReleaseTrack) -> dict[str, str]:
+    return {
+        'name': (
+            'The name of the volume. A name will be generated if the'
+            ' `mount-path` flag is specified. A name is required if'
+            ' `mount-path` is not specified.'
+        ),
+        'mount-path': (
+            'The path at which the volume should be mounted. The `mount-path`'
+            ' parameter is only supported for single container services which'
+            ' do not make use of the --container flag. For multi-container'
+            ' services, specify the `mount-path` parameter under the'
+            ' --add-volume-mount flag.'
+        ),
+    }
+
+  @classmethod
+  def validate_fields(
+      cls, volume: VolumeDict, release_track: base.ReleaseTrack
+  ) -> None:
+    if not _FILESTORE_VOLUME_NAME_PATTERN.fullmatch(volume['volume']):
+      raise serverless_exceptions.ConfigurationError(
+          f"Volume {volume['name']}: field 'volume' must be of the form"
+          f' {_FILESTORE_VOLUME_NAME_FORMAT}'
+      )
+
+  @classmethod
+  def fill_volume(
+      cls,
+      volume: VolumeDict,
+      new_vol: run_v1_messages.Volume,
+      messages: builtin_types.ModuleType,
+  ) -> None:
+    new_vol.filestore = messages.FilestoreVolumeSource(volume=volume['volume'])
+
+  @classmethod
+  def create_volume_v2(
+      cls, volume: VolumeDict, types: builtin_types.ModuleType
+  ) -> Any:
+    return types.Volume(
+        name=volume['name'],
+        filestore=types.FilestoreVolumeSource(volume=volume['volume']),
     )
 
 

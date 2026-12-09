@@ -18,7 +18,8 @@
 - release_tracks:
   - GA
   auto_generated: true
-  hidden: true
+  hints:
+    read_only: false
   help_text:
     brief: Export IaC for an application template
     description: Exports Terraform files for an application template, with options to configure module references (such as downloading modules locally).

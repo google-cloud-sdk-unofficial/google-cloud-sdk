@@ -950,7 +950,11 @@ def AddKmsKeyArg(
     release_track: The release track of the command.
     hidden: Whether to hide this argument.
   """
-  if release_track not in (base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA):
+  if release_track not in (
+      base.ReleaseTrack.ALPHA,
+      base.ReleaseTrack.BETA,
+      base.ReleaseTrack.GA,
+  ):
     return
   permission_info = (
       "The 'Network Security Service Agent' service account must hold"

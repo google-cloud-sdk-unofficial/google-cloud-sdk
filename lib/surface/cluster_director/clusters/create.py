@@ -183,12 +183,13 @@ class Create(base.CreateCommand):
       )
     if api_version in ("v1alpha", "v1beta"):
       compute_engine_group = orchestrator_group.add_group(
-          help=(
-              "Configuration of orchestration type for Managed Compute"
-              " Clusters."
-          ),
+          mutex=True,
+          help="Configuration of Compute Engine Orchestrator.",
       )
       flags.AddManagedInstanceGroups(
+          parser=compute_engine_group, api_version=api_version
+      )
+      flags.AddExistingInstances(
           parser=compute_engine_group, api_version=api_version
       )
 

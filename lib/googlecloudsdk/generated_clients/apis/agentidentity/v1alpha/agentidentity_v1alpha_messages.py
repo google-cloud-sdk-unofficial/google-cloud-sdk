@@ -610,7 +610,7 @@ class AgentidentityProjectsLocationsListRequest(_messages.Message):
 
 
 class ApiKeyParams(_messages.Message):
-  r"""Configuration for API key authentication.
+  r"""Provides configuration for API key authentication.
 
   Fields:
     apiKey: Optional. Input only. The API key for this auth provider.
@@ -918,7 +918,8 @@ class Binding(_messages.Message):
 
 
 class ClientAssertionJwtAuth(_messages.Message):
-  r"""Configuration for client ID and client assertion JWT authentication.
+  r"""Provides configuration for client ID and client assertion JWT
+  authentication.
 
   Fields:
     clientId: Required. The client identifier.
@@ -928,7 +929,7 @@ class ClientAssertionJwtAuth(_messages.Message):
 
 
 class ClientSecretAuth(_messages.Message):
-  r"""Configuration for client ID and client secret authentication.
+  r"""Provides configuration for client ID and client secret authentication.
 
   Fields:
     clientId: Required. The client identifier.
@@ -940,7 +941,8 @@ class ClientSecretAuth(_messages.Message):
 
 
 class ConnectorReferenceAuthProvider(_messages.Message):
-  r"""Configuration parameters for the Connector Reference auth provider.
+  r"""Provides configuration parameters for the Connector Reference auth
+  provider.
 
   Messages:
     AuthorizationDetailsValueListEntry: A AuthorizationDetailsValueListEntry
@@ -984,7 +986,8 @@ class ConnectorReferenceAuthProvider(_messages.Message):
 
 
 class CrossAppAccessAuthProvider(_messages.Message):
-  r"""Configuration parameters for the Cross-App Access auth provider.
+  r"""Provides configuration parameters for the Cross-App Access auth
+  provider.
 
   Messages:
     AdditionalParametersValue: Optional. Additional parameters to be passed to
@@ -1139,7 +1142,7 @@ class Expr(_messages.Message):
 
 
 class GeminiEnterpriseAuthProviderParams(_messages.Message):
-  r"""Configuration for Gemini Enterprise authentication."""
+  r"""Provides configuration for Gemini Enterprise authentication."""
 
 
 class GoogleAccount(_messages.Message):
@@ -1578,7 +1581,7 @@ class TestIamPermissionsResponse(_messages.Message):
 
 
 class ThreeLeggedOAuth(_messages.Message):
-  r"""Configuration for 3-legged OAuth (3LO) authentication.
+  r"""Provides configuration for 3-legged OAuth (3LO) authentication.
 
   Fields:
     authorizationUrl: Optional. The authorization endpoint to send users to
@@ -1608,7 +1611,7 @@ class ThreeLeggedOAuth(_messages.Message):
 
 
 class TwoLeggedOAuth(_messages.Message):
-  r"""Configuration for 2-legged OAuth (2LO) authentication.
+  r"""Provides configuration for 2-legged OAuth (2LO) authentication.
 
   Fields:
     clientId: Optional. The client ID of the OAuth client.

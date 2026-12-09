@@ -476,6 +476,7 @@ class GoogleCloudRecaptchaenterpriseV1Bot(_messages.Message):
       applications can handle identifier values not explicitly listed here.
       Deprecated values might take some time to stop showing up in responses.
       New values can be pushed so this list should be taken as non exhaustive.
+    verificationInfo: Optional. Verification information for the bot.
   """
 
   class BotTypeValueValuesEnum(_messages.Enum):
@@ -497,6 +498,39 @@ class GoogleCloudRecaptchaenterpriseV1Bot(_messages.Message):
 
   botType = _messages.EnumField('BotTypeValueValuesEnum', 1)
   name = _messages.StringField(2)
+  verificationInfo = _messages.MessageField('GoogleCloudRecaptchaenterpriseV1BotVerificationInfo', 3)
+
+
+class GoogleCloudRecaptchaenterpriseV1BotVerificationInfo(_messages.Message):
+  r"""Verification information and metadata for a bot.
+
+  Enums:
+    VerificationLevelValueValuesEnum: Optional. Enumerated field representing
+      the verification level of the bot.
+
+  Fields:
+    verificationLevel: Optional. Enumerated field representing the
+      verification level of the bot.
+  """
+
+  class VerificationLevelValueValuesEnum(_messages.Enum):
+    r"""Optional. Enumerated field representing the verification level of the
+    bot.
+
+    Values:
+      VERIFICATION_LEVEL_UNSPECIFIED: Default unspecified verification level.
+      SUSPECTED: Bot identity is suspected based on reCAPTCHA signals, but not
+        verified.
+      SELF_IDENTIFIED: Bot has self-identified, but its identity has not been
+        verified by reCAPTCHA.
+      VERIFIED: Bot identity has been verified by reCAPTCHA.
+    """
+    VERIFICATION_LEVEL_UNSPECIFIED = 0
+    SUSPECTED = 1
+    SELF_IDENTIFIED = 2
+    VERIFIED = 3
+
+  verificationLevel = _messages.EnumField('VerificationLevelValueValuesEnum', 1)
 
 
 class GoogleCloudRecaptchaenterpriseV1ChallengeMetrics(_messages.Message):
@@ -1519,6 +1553,8 @@ class GoogleCloudRecaptchaenterpriseV1RiskAnalysis(_messages.Message):
   Fields:
     challenge: Output only. Challenge information for Universal,
       `POLICY_BASED_CHALLENGE` and `INVISIBLE` keys.
+    detectedBots: Output only. Bots (both verified and suspected) detected in
+      the event.
     extendedVerdictReasons: Output only. Additional reasons contributing to
       the risk analysis verdict. These reasons are available to Enterprise
       tier projects only. Contact sales for more information. The set of
@@ -1599,11 +1635,12 @@ class GoogleCloudRecaptchaenterpriseV1RiskAnalysis(_messages.Message):
     SUSPECTED_CHARGEBACK = 7
 
   challenge = _messages.EnumField('ChallengeValueValuesEnum', 1)
-  extendedVerdictReasons = _messages.StringField(2, repeated=True)
-  lastChallengeType = _messages.EnumField('LastChallengeTypeValueValuesEnum', 3)
-  reasons = _messages.EnumField('ReasonsValueListEntryValuesEnum', 4, repeated=True)
-  score = _messages.FloatField(5, variant=_messages.Variant.FLOAT)
-  verifiedBots = _messages.MessageField('GoogleCloudRecaptchaenterpriseV1Bot', 6, repeated=True)
+  detectedBots = _messages.MessageField('GoogleCloudRecaptchaenterpriseV1Bot', 2, repeated=True)
+  extendedVerdictReasons = _messages.StringField(3, repeated=True)
+  lastChallengeType = _messages.EnumField('LastChallengeTypeValueValuesEnum', 4)
+  reasons = _messages.EnumField('ReasonsValueListEntryValuesEnum', 5, repeated=True)
+  score = _messages.FloatField(6, variant=_messages.Variant.FLOAT)
+  verifiedBots = _messages.MessageField('GoogleCloudRecaptchaenterpriseV1Bot', 7, repeated=True)
 
 
 class GoogleCloudRecaptchaenterpriseV1ScoreDistribution(_messages.Message):

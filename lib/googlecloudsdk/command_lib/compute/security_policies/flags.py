@@ -93,7 +93,9 @@ def SecurityPolicyArgumentForTargetResource(resource, required=False):
           resource)))
 
 
-def SecurityPolicyRegionalArgumentForTargetResource(resource, required=False):
+def SecurityPolicyRegionalArgumentForTargetResource(
+    resource, required=False, short_help=None, region_help_text=None
+):
   return compute_flags.ResourceArgument(
       resource_name='security policy',
       name='--security-policy',
@@ -101,10 +103,15 @@ def SecurityPolicyRegionalArgumentForTargetResource(resource, required=False):
       plural=False,
       required=required,
       regional_collection='compute.regionSecurityPolicies',
-      short_help=(
-          ('The security policy that will be set for this {0}. To remove the '
-           'policy from this {0} set the policy to an empty string.'
-          ).format(resource)))
+      region_help_text=region_help_text,
+      short_help=short_help
+      or (
+          (
+              'The security policy that will be set for this {0}. To remove the'
+              ' policy from this {0} set the policy to an empty string.'
+          ).format(resource)
+      ),
+  )
 
 
 def SecurityPolicyMultiScopeArgumentForTargetResource(
@@ -236,7 +243,12 @@ def AddCloudArmorAdaptiveProtectionAutoDeploy(parser):
       ))
 
 
-def AddAdvancedOptions(parser, required=False, enable_large_body_size=False):
+def AddAdvancedOptions(
+    parser,
+    required=False,
+    enable_large_body_size=False,
+    json_custom_content_types_help_text=None,
+):
   """Adds the cloud armor advanced options arguments to the argparse."""
   parser.add_argument(
       '--json-parsing',
@@ -251,13 +263,15 @@ def AddAdvancedOptions(parser, required=False, enable_large_body_size=False):
       '--json-custom-content-types',
       type=arg_parsers.ArgList(),
       metavar='CONTENT_TYPE',
-      help="""\
+      help=json_custom_content_types_help_text
+      or """\
       A comma-separated list of custom Content-Type header values to apply JSON
       parsing for preconfigured WAF rules. Only applicable when JSON parsing is
       enabled, like ``--json-parsing=STANDARD''. When configuring a Content-Type
       header value, only the type/subtype needs to be specified, and the
       parameters should be excluded.
-      """)
+      """,
+  )
 
   parser.add_argument(
       '--log-level',

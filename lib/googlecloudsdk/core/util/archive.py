@@ -17,12 +17,8 @@
 
 
 import os
-import shutil
-import tempfile
-import time
 import zipfile
 from googlecloudsdk.core import log
-import googlecloudsdk.core.util.files as files
 import six
 
 try:
@@ -37,9 +33,8 @@ except ImportError:
 def MakeZipFromDir(dest_zip_file, src_dir, predicate=None):
   """Create a ZIP archive from a directory.
 
-  This is similar to shutil.make_archive. However, prior to Python 3.8,
-  shutil.make_archive cannot create ZIP archives for files with mtimes older
-  than 1980. So that's why this function exists.
+  This is similar to shutil.make_archive, but additionally supports filtering
+  the archived paths with a predicate.
 
   Examples:
     Filesystem:
@@ -67,54 +62,27 @@ def MakeZipFromDir(dest_zip_file, src_dir, predicate=None):
 
   if predicate is None:
     predicate = lambda x: True
-  zip_file = zipfile.ZipFile(dest_zip_file, 'w', _ZIP_COMPRESSION)
+  # We need strict_timestamps=False to support files/dirs with pre-1980 mtimes.
+  zip_file = zipfile.ZipFile(
+      dest_zip_file, 'w', _ZIP_COMPRESSION, strict_timestamps=False
+  )
   try:
     for root, _, filelist in os.walk(six.text_type(src_dir)):
       dir_path = os.path.normpath(os.path.relpath(root, src_dir))
       if not predicate(dir_path):
         continue
-      if dir_path != os.curdir:
-        AddToArchive(zip_file, src_dir, dir_path, False)
+      # Directories are added as entries (without contents) so that empty
+      # directories are preserved.
+      rel_paths = [dir_path] if dir_path != os.curdir else []
       for file_name in filelist:
         file_path = os.path.join(dir_path, file_name)
-        if not predicate(file_path):
-          continue
-        AddToArchive(zip_file, src_dir, file_path, True)
+        if predicate(file_path):
+          rel_paths.append(file_path)
+      for rel_path in rel_paths:
+        full_path = os.path.join(src_dir, rel_path)
+        try:
+          zip_file.write(full_path, rel_path)
+        except FileNotFoundError:
+          log.warning('Skipping non-existent path: %s', full_path)
   finally:
     zip_file.close()
-
-
-def AddToArchive(zip_file, src_dir, rel_path, is_file):
-  """Add a file or directory (without its contents) to a ZIP archive.
-
-  Args:
-    zip_file: the ZIP archive
-    src_dir: the base directory for rel_path, will not be recorded in the
-      archive
-    rel_path: the relative path to the file or directory to add
-    is_file: a Boolean indicating whether rel_path points to a file (rather than
-      a directory)
-  """
-  full_path = os.path.join(src_dir, rel_path)
-
-  try:
-    mtime = os.path.getmtime(full_path)
-    if time.gmtime(mtime)[0] < 1980:
-      # ZIP files can't contain entries for which the mtime is older than 1980.
-      # We will create a temporary copy of the file or directory (which
-      # will have a fresh mtime) and add it instead.
-      if is_file:
-        temp_file_handle, temp_file_path = tempfile.mkstemp()
-        os.close(temp_file_handle)
-        shutil.copyfile(full_path, temp_file_path)
-        zip_file.write(temp_file_path, rel_path)
-        os.remove(temp_file_path)
-      else:
-        with files.TemporaryDirectory() as temp_dir:
-          zip_file.write(temp_dir, rel_path)
-    else:
-      zip_file.write(full_path, rel_path)
-
-  except FileNotFoundError:
-    log.warning('Skipping non-existent path: %s', full_path)
-    return

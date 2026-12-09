@@ -865,17 +865,16 @@ class BuildOptions(_messages.Message):
     logging: Option to specify the logging mode, which determines if and where
       build logs are stored.
     machineType: Compute Engine machine type on which to run the build.
+    metrics: Optional. Custom build metrics configuration.
     pool: Optional. Specification for execution on a `WorkerPool`. See
       [running builds in a private
       pool](https://cloud.google.com/build/docs/private-pools/run-builds-in-
       private-pool) for more information.
     pubsubTopic: Optional. Option to specify the Pub/Sub topic to receive
       build status updates.
-    rankedMachineSeries: Optional. Ranked list (earlier items have higher
-      priority) of Machine Series to consider when provisioning Worker VMs. A
-      concrete machine type will be selected based on machine availability in
-      the given region. This field must be empty for the Build to be eligible
-      to be paired with a pre-provisioned worker VM.
+    rankedMachineSeries: Optional. Deprecated: Use
+      PrivatePoolV1Config.WorkerConfig.ranked_machine_series instead. This
+      field has no effect.
     requestedVerifyOption: Requested verifiability options.
     resolvedWorkerRelease: Output only. Worker release resolved from the
       release channel.
@@ -1067,17 +1066,18 @@ class BuildOptions(_messages.Message):
   logStreamingOption = _messages.EnumField('LogStreamingOptionValueValuesEnum', 12)
   logging = _messages.EnumField('LoggingValueValuesEnum', 13)
   machineType = _messages.EnumField('MachineTypeValueValuesEnum', 14)
-  pool = _messages.MessageField('PoolOption', 15)
-  pubsubTopic = _messages.StringField(16)
-  rankedMachineSeries = _messages.EnumField('RankedMachineSeriesValueListEntryValuesEnum', 17, repeated=True)
-  requestedVerifyOption = _messages.EnumField('RequestedVerifyOptionValueValuesEnum', 18)
-  resolvedWorkerRelease = _messages.StringField(19)
-  secretEnv = _messages.StringField(20, repeated=True)
-  sourceProvenanceHash = _messages.EnumField('SourceProvenanceHashValueListEntryValuesEnum', 21, repeated=True)
-  substitutionOption = _messages.EnumField('SubstitutionOptionValueValuesEnum', 22)
-  volumes = _messages.MessageField('Volume', 23, repeated=True)
-  workerPool = _messages.StringField(24)
-  workerRelease = _messages.StringField(25)
+  metrics = _messages.MessageField('Metrics', 15)
+  pool = _messages.MessageField('PoolOption', 16)
+  pubsubTopic = _messages.StringField(17)
+  rankedMachineSeries = _messages.EnumField('RankedMachineSeriesValueListEntryValuesEnum', 18, repeated=True)
+  requestedVerifyOption = _messages.EnumField('RequestedVerifyOptionValueValuesEnum', 19)
+  resolvedWorkerRelease = _messages.StringField(20)
+  secretEnv = _messages.StringField(21, repeated=True)
+  sourceProvenanceHash = _messages.EnumField('SourceProvenanceHashValueListEntryValuesEnum', 22, repeated=True)
+  substitutionOption = _messages.EnumField('SubstitutionOptionValueValuesEnum', 23)
+  volumes = _messages.MessageField('Volume', 24, repeated=True)
+  workerPool = _messages.StringField(25)
+  workerRelease = _messages.StringField(26)
 
 
 class BuildResourceUsage(_messages.Message):
@@ -1203,6 +1203,8 @@ class BuildStage(_messages.Message):
       CANCELLED: Cancelled by user.
       TIMED_OUT: Exceeded wall-clock timeout.
       SKIPPED: (Stages Only) Skipped because an upstream dependency failed.
+      CANCELLING: (`PipelineRun` Only) Indicates that cancellation is in
+        progress.
     """
     EXECUTION_STATE_UNSPECIFIED = 0
     PENDING = 1
@@ -1212,6 +1214,7 @@ class BuildStage(_messages.Message):
     CANCELLED = 5
     TIMED_OUT = 6
     SKIPPED = 7
+    CANCELLING = 8
 
   @encoding.MapUnrecognizedFields('additionalProperties')
   class EvaluatedParamsValue(_messages.Message):
@@ -4554,10 +4557,12 @@ class ListPipelinesResponse(_messages.Message):
     nextPageToken: A token identifying a page of results the server should
       return.
     pipelines: The list of Pipelines.
+    unreachable: Unordered list. Locations that could not be reached.
   """
 
   nextPageToken = _messages.StringField(1)
   pipelines = _messages.MessageField('Pipeline', 2, repeated=True)
+  unreachable = _messages.StringField(3, repeated=True)
 
 
 class ListWorkerPoolsResponse(_messages.Message):
@@ -4616,6 +4621,17 @@ class MergeQueueFilter(_messages.Message):
   """
 
   targetBranch = _messages.MessageField('BranchFilter', 1)
+
+
+class Metrics(_messages.Message):
+  r"""Configuration for custom build metrics.
+
+  Fields:
+    samplingInterval: Optional. Configures the rate at which metrics are
+      sampled during a build. Valid values are between 5s to 60s.
+  """
+
+  samplingInterval = _messages.StringField(1)
 
 
 class NetworkConfig(_messages.Message):
@@ -5153,6 +5169,8 @@ class PipelineRun(_messages.Message):
       CANCELLED: Cancelled by user.
       TIMED_OUT: Exceeded wall-clock timeout.
       SKIPPED: (Stages Only) Skipped because an upstream dependency failed.
+      CANCELLING: (`PipelineRun` Only) Indicates that cancellation is in
+        progress.
     """
     EXECUTION_STATE_UNSPECIFIED = 0
     PENDING = 1
@@ -5162,6 +5180,7 @@ class PipelineRun(_messages.Message):
     CANCELLED = 5
     TIMED_OUT = 6
     SKIPPED = 7
+    CANCELLING = 8
 
   @encoding.MapUnrecognizedFields('additionalProperties')
   class EvaluatedParamsValue(_messages.Message):
@@ -6625,20 +6644,30 @@ class TrustedPoolConfig(_messages.Message):
   Fields:
     buildSecurityPolicy: Optional. Build security policy sets the security
       requirements for the trusted pool.
-    defaultWorkloadAccount: Required. This BYOSA is used by the build to
+    defaultWorkloadAccount: Optional. This BYOSA is used by the build to
       access resources while the build is running for example build step
-      container images. This is a mandatory field. This cannot be the same as
-      the resource_access_account.
+      container images. This cannot be the same as the
+      `resource_access_account`. It is the default `service_account` for
+      builds that do not specify one. `resource_access_account` and
+      `default_workload_account` must either both be set or both be left
+      unset. Format: `projects/{PROJECT_ID}/serviceAccounts/{ACCOUNT}` or the
+      bare service account email `{ACCOUNT}`.
     githubEnterpriseAccess: Optional. Controls access to TBI GitHub Enterprise
       Server (GHES) instances. When enabled, authorizes partner worker pools
       to perform both pull (source fetch) and push (artifact/release upload)
       operations against internal GHES repos.
     linuxPool: Linux pool sets the linux pool type.
-    resourceAccessAccount: Required. This BYOSA is used for fetching
+    resourceAccessAccount: Optional. This BYOSA is used for fetching
       sources/dependencies or pushing artifacts to output locations such as
       Artifact Registry. This service account is used exclusively by the TBI
       borg job to fetch configs from GoB and push/pull artifacts to/from
-      Artifact Registry and Cloud Storage.
+      Artifact Registry and Cloud Storage. It is the default
+      `options.infra_service_account` for builds that do not specify one.
+      `resource_access_account` and `default_workload_account` must either
+      both be set or both be left unset; if unset, every build on the pool
+      must specify both `service_account` and `options.infra_service_account`.
+      Format: `projects/{PROJECT_ID}/serviceAccounts/{ACCOUNT}` or the bare
+      service account email `{ACCOUNT}`.
     waitingForQuota: Output only. Indicates if this trusted pool is waiting
       for quota.
     windowsPool: Windows pool sets the windows pool type.

@@ -2125,28 +2125,29 @@ class Expr(_messages.Message):
 
 
 class FirewallAttachment(_messages.Message):
-  r"""Deprecated: Message describing Attachment object
+  r"""Deprecated: Use NSI in-band instead. Message describing a firewall
+  attachment.
 
   Enums:
     StateValueValuesEnum: Output only. Current state of the attachment.
 
   Messages:
-    LabelsValue: Labels as key value pairs
+    LabelsValue: Labels as key-value pairs.
 
   Fields:
-    createTime: Output only. Create time stamp
-    labels: Labels as key value pairs
-    name: Immutable. Identifier. name of resource
+    createTime: Output only. Create timestamp.
+    labels: Labels as key-value pairs.
+    name: Immutable. Identifier. The name of the resource.
     producerForwardingRuleName: Required. Name of the regional load balancer
-      which the intercepted traffic should be forwarded to: 'projects/{project
-      _id}/regions/{region}/forwardingRules/{forwardingRule}'
+      that the intercepted traffic is forwarded to. Format:
+      `projects/{project}/regions/{region}/forwardingRules/{forwarding_rule}`.
     producerNatSubnetworkName: Required. Name of the subnet that is used to
-      NAT the IP addresses of the intercepted traffic in the attachment's VPC:
-      'projects/{project_id}/{location}/subnetworks/{subnetwork_name}'
+      NAT the IP addresses of the intercepted traffic in the attachment's VPC.
+      Format: `projects/{project}/{location}/subnetworks/{subnetwork_name}`.
     reconciling: Output only. Whether reconciling is in progress, recommended
       per https://google.aip.dev/128.
     state: Output only. Current state of the attachment.
-    updateTime: Output only. Update time stamp
+    updateTime: Output only. Update timestamp.
   """
 
   class StateValueValuesEnum(_messages.Enum):
@@ -2167,7 +2168,7 @@ class FirewallAttachment(_messages.Message):
 
   @encoding.MapUnrecognizedFields('additionalProperties')
   class LabelsValue(_messages.Message):
-    r"""Labels as key value pairs
+    r"""Labels as key-value pairs.
 
     Messages:
       AdditionalProperty: An additional property for a LabelsValue object.
@@ -2200,58 +2201,63 @@ class FirewallAttachment(_messages.Message):
 
 
 class FirewallEndpoint(_messages.Message):
-  r"""Message describing Endpoint object.
+  r"""Message describing a firewall endpoint.
 
   Enums:
     StateValueValuesEnum: Output only. Current state of the endpoint.
     TypeValueValuesEnum: Optional. Endpoint type.
 
   Messages:
-    LabelsValue: Optional. Labels as key value pairs
+    LabelsValue: Optional. Labels as key-value pairs.
 
   Fields:
-    associatedNetworks: Output only. Deprecated: List of networks that are
-      associated with this endpoint in the local zone. This is a projection of
-      the FirewallEndpointAssociations pointing at this endpoint. A network
-      will only appear in this list after traffic routing is fully configured.
-      Format: projects/{project}/global/networks/{name}.
-    associations: Output only. List of FirewallEndpointAssociations that are
-      associated to this endpoint. An association will only appear in this
-      list after traffic routing is fully configured.
+    associatedNetworks: Output only. Deprecated: Use the `network` field in
+      the `associations` message instead. List of networks that are associated
+      with this endpoint in the local zone. This is a projection of the
+      firewall endpoint association resources pointing at this endpoint. A
+      network only appears in this list after traffic routing is fully
+      configured. Format: `projects/{project}/global/networks/{name}`.
+    associations: Output only. List of firewall endpoint association resources
+      that are associated with this endpoint. An association only appears in
+      this list after traffic routing is fully configured.
     billingProjectId: Optional. Project to charge for the deployed firewall
       endpoint. This field must be specified when creating the endpoint in the
       organization scope, and should be omitted otherwise.
-    createTime: Output only. Create time stamp.
-    description: Optional. Description of the firewall endpoint. Max length
-      2048 characters.
-    deviceInfo: Output only. Runtime device and policy info for the endpoint.
+    createTime: Output only. Create timestamp.
+    description: Optional. Description of the firewall endpoint. The maximum
+      length is 2048 characters.
+    deviceInfo: Output only. Runtime device and policy information for the
+      endpoint.
     endpointSettings: Optional. Settings for the endpoint.
     explicitPrivateServiceConnectAttachment: Output only. The resource name of
-      the explicit PSC Attachment. Format:
-      projects/{project}/regions/{region}/serviceAttachments/{id}
-    firstPartyEndpointSettings: Optional. Firewall endpoint settings for first
-      party firewall endpoints.
-    jumboFramesEnabled: Optional. Immutable. Deprecated: Indicates whether
-      Jumbo Frames are enabled. Default value is false.
+      the explicit Private Service Connect (PSC) attachment. Format:
+      `projects/{project}/regions/{region}/serviceAttachments/{id}`.
+    firstPartyEndpointSettings: Optional. Firewall endpoint settings for
+      first-party firewall endpoints.
+    jumboFramesEnabled: Optional. Immutable. Deprecated: Use the
+      `jumbo_frames_enabled` field in the `endpoint_settings` message instead.
+      Indicates whether jumbo frames are enabled. The default value is
+      `false`.
     kmsKey: Optional. Immutable. The resource name of the KMS key used for
       CMEK encryption. If no key is specified, Google-managed encryption keys
-      are used. The key must be in the same region as the endpoint. Format: pr
-      ojects/{project}/locations/{location}/keyRings/{key_ring}/cryptoKeys/{ke
-      y}
-    labels: Optional. Labels as key value pairs
-    name: Immutable. Identifier. Name of resource.
+      are used. The key must be in the same region as the endpoint. Format: `p
+      rojects/{project}/locations/{location}/keyRings/{key_ring}/cryptoKeys/{k
+      ey}`.
+    labels: Optional. Labels as key-value pairs.
+    name: Immutable. Identifier. The name of the resource.
     reconciling: Output only. Whether reconciling is in progress, recommended
       per https://google.aip.dev/128.
-    satisfiesPzi: Output only. [Output Only] Reserved for future use.
-    satisfiesPzs: Output only. [Output Only] Reserved for future use.
-    scmInfo: Output only. Endpoint info related to SCM.
+    satisfiesPzi: Output only. Reserved for future use.
+    satisfiesPzs: Output only. Reserved for future use.
+    scmInfo: Output only. Endpoint information related to SCM.
     scmSettings: Optional. Settings for Strata Cloud Manager (SCM).
     state: Output only. Current state of the endpoint.
-    thirdPartyEndpointSettings: Optional. Firewall endpoint settings for third
-      party firewall endpoints.
+    thirdPartyEndpointSettings: Optional. Firewall endpoint settings for
+      third-party firewall endpoints.
     type: Optional. Endpoint type.
-    updateTime: Output only. Update time stamp
-    wildfireSettings: Optional. Settings for WildFire analysis.
+    updateTime: Output only. Update timestamp.
+    wildfireSettings: Optional. Settings for Advanced malware sandbox
+      (WildFire) analysis.
   """
 
   class StateValueValuesEnum(_messages.Enum):
@@ -2278,8 +2284,8 @@ class FirewallEndpoint(_messages.Message):
 
     Values:
       TYPE_UNSPECIFIED: Not set.
-      FIRST_PARTY: First party firewall endpoint.
-      THIRD_PARTY: Third party firewall endpoint.
+      FIRST_PARTY: First-party firewall endpoint.
+      THIRD_PARTY: Third-party firewall endpoint.
     """
     TYPE_UNSPECIFIED = 0
     FIRST_PARTY = 1
@@ -2287,7 +2293,7 @@ class FirewallEndpoint(_messages.Message):
 
   @encoding.MapUnrecognizedFields('additionalProperties')
   class LabelsValue(_messages.Message):
-    r"""Optional. Labels as key value pairs
+    r"""Optional. Labels as key-value pairs.
 
     Messages:
       AdditionalProperty: An additional property for a LabelsValue object.
@@ -2335,29 +2341,29 @@ class FirewallEndpoint(_messages.Message):
 
 
 class FirewallEndpointAssociation(_messages.Message):
-  r"""Message describing Association object
+  r"""Message describing a firewall endpoint association.
 
   Enums:
     StateValueValuesEnum: Output only. Current state of the association.
 
   Messages:
-    LabelsValue: Optional. Labels as key value pairs
+    LabelsValue: Optional. Labels as key-value pairs.
 
   Fields:
-    createTime: Output only. Create time stamp
-    disabled: Optional. Whether the association is disabled. True indicates
-      that traffic won't be intercepted
-    firewallEndpoint: Required. The URL of the FirewallEndpoint that is being
-      associated.
-    labels: Optional. Labels as key value pairs
-    name: Immutable. Identifier. name of resource
-    network: Required. The URL of the network that is being associated.
-    reconciling: Output only. Whether reconciling is in progress, recommended
-      per https://google.aip.dev/128.
-    state: Output only. Current state of the association.
-    tlsInspectionPolicy: Optional. The URL of the TlsInspectionPolicy that is
+    createTime: Output only. Create timestamp.
+    disabled: Optional. Whether the association is disabled. Setting this to
+      `true` indicates that traffic isn't intercepted. The default value is
+      `false`.
+    firewallEndpoint: Required. The URL of the `FirewallEndpoint` that is
       being associated.
-    updateTime: Output only. Update time stamp
+    labels: Optional. Labels as key-value pairs.
+    name: Immutable. Identifier. The name of the resource.
+    network: Required. The URL of the network that is being associated.
+    reconciling: Output only. Whether reconciliation is in progress.
+    state: Output only. Current state of the association.
+    tlsInspectionPolicy: Optional. The URL of the `TlsInspectionPolicy` that
+      is being associated.
+    updateTime: Output only. Update timestamp.
   """
 
   class StateValueValuesEnum(_messages.Enum):
@@ -2380,7 +2386,7 @@ class FirewallEndpointAssociation(_messages.Message):
 
   @encoding.MapUnrecognizedFields('additionalProperties')
   class LabelsValue(_messages.Message):
-    r"""Optional. Labels as key value pairs
+    r"""Optional. Labels as key-value pairs.
 
     Messages:
       AdditionalProperty: An additional property for a LabelsValue object.
@@ -2415,15 +2421,15 @@ class FirewallEndpointAssociation(_messages.Message):
 
 
 class FirewallEndpointAssociationReference(_messages.Message):
-  r"""This is a subset of the FirewallEndpointAssociation message, containing
-  fields to be used by the consumer.
+  r"""A subset of the `FirewallEndpointAssociation` message, containing fields
+  to be used by the consumer.
 
   Fields:
-    name: Output only. The resource name of the FirewallEndpointAssociation.
-      Format: projects/{project}/locations/{location}/firewallEndpointAssociat
-      ions/{id}
-    network: Output only. The VPC network associated. Format:
-      projects/{project}/global/networks/{name}.
+    name: Output only. The resource name of the `FirewallEndpointAssociation`.
+      Format: `projects/{project}/locations/{location}/firewallEndpointAssocia
+      tions/{id}`.
+    network: Output only. The associated VPC network. Format:
+      `projects/{project}/global/networks/{name}`.
   """
 
   name = _messages.StringField(1)
@@ -2450,14 +2456,14 @@ class FirewallEndpointDeviceInfo(_messages.Message):
   Fields:
     activatedApps: Output only. Any additional activated apps for this
       endpoint.
-    antivirusContentVersion: Output only. The currently-running Antivirus
+    antivirusContentVersion: Output only. The currently running Antivirus
       content version.
-    panOsVersion: Output only. The currently-running PAN-OS version.
-    policyName: Output only. The policy name, e.g. folder ID in the external
-      policy manager.
-    policyVersion: Output only. A locally unique identifier for the currently-
+    panOsVersion: Output only. The currently running PAN-OS version.
+    policyName: Output only. The policy name, for example, the folder ID in
+      the external policy manager.
+    policyVersion: Output only. A locally unique identifier for the currently
       running policy version.
-    threatsContentVersion: Output only. The currently-running Threats content
+    threatsContentVersion: Output only. The currently running Threats content
       version.
   """
 
@@ -2504,11 +2510,11 @@ class FirewallEndpointEndpointSettings(_messages.Message):
   Fields:
     contentCloudRegion: Optional. The content cloud region of the endpoint.
     httpPartialResponseBlocked: Optional. Whether to block HTTP partial
-      responses for the endpoint. When this is true, resumption of blocked
-      malicious HTTP file downloads will be blocked by the firewall. False
-      provides maximum availability, true provides maximum security.
-    jumboFramesEnabled: Optional. Immutable. Indicates whether Jumbo Frames
-      are enabled. Default value is false.
+      responses for the endpoint. When set to `true`, the firewall blocks the
+      resumption of HTTP file downloads. Setting this to `false` provides
+      maximum availability, while `true` provides maximum security.
+    jumboFramesEnabled: Optional. Immutable. Indicates whether jumbo frames
+      are enabled. The default value is `false`.
   """
 
   class ContentCloudRegionValueValuesEnum(_messages.Enum):
@@ -2517,39 +2523,40 @@ class FirewallEndpointEndpointSettings(_messages.Message):
     Values:
       CONTENT_CLOUD_REGION_UNSPECIFIED: Palo Alto Networks content cloud
         region not specified.
-      US_CENTRAL: us.hawkeye.services-edge.paloaltonetworks.com
-      APAC: APAC content cloud portal: apac.hawkeye.services-
-        edge.paloaltonetworks.com
-      INDIA: India content cloud portal: in.hawkeye.services-
-        edge.paloaltonetworks.com
-      UK: UK content cloud portal: uk.hawkeye.services-
-        edge.paloaltonetworks.com
-      FRANCE: France content cloud portal: fr.hawkeye.services-
-        edge.paloaltonetworks.com
-      JAPAN: Japan content cloud portal: jp.hawkeye.services-
-        edge.paloaltonetworks.com
-      AUSTRALIA: Australia content cloud portal: au.hawkeye.services-
-        edge.paloaltonetworks.com
-      CANADA: Canada content cloud portal: ca.hawkeye.services-
-        edge.paloaltonetworks.com
-      SWITZERLAND: Switzerland content cloud portal: ch.hawkeye.services-
-        edge.paloaltonetworks.com
-      NETHERLANDS: Netherlands content cloud portal: nl.hawkeye.services-
-        edge.paloaltonetworks.com
-      INDONESIA: Indonesia content cloud portal: id.hawkeye.services-
-        edge.paloaltonetworks.com
-      QATAR: Qatar content cloud portal: qa.hawkeye.services-
-        edge.paloaltonetworks.com
-      TAIWAN: Taiwan content cloud portal: tw.hawkeye.services-
-        edge.paloaltonetworks.com
-      POLAND: Poland content cloud portal: pl.hawkeye.services-
-        edge.paloaltonetworks.com
-      SOUTH_KOREA: South Korea content cloud portal: kr.hawkeye.services-
-        edge.paloaltonetworks.com
-      SAUDI_ARABIA: Saudi Arabia content cloud portal: sa.hawkeye.services-
-        edge.paloaltonetworks.com
-      ITALY: Italy content cloud portal: it.hawkeye.services-
-        edge.paloaltonetworks.com
+      US_CENTRAL: US Central content cloud portal: `us.hawkeye.services-
+        edge.paloaltonetworks.com`.
+      APAC: APAC content cloud portal: `apac.hawkeye.services-
+        edge.paloaltonetworks.com`.
+      INDIA: India content cloud portal: `in.hawkeye.services-
+        edge.paloaltonetworks.com`.
+      UK: UK content cloud portal: `uk.hawkeye.services-
+        edge.paloaltonetworks.com`.
+      FRANCE: France content cloud portal: `fr.hawkeye.services-
+        edge.paloaltonetworks.com`.
+      JAPAN: Japan content cloud portal: `jp.hawkeye.services-
+        edge.paloaltonetworks.com`.
+      AUSTRALIA: Australia content cloud portal: `au.hawkeye.services-
+        edge.paloaltonetworks.com`.
+      CANADA: Canada content cloud portal: `ca.hawkeye.services-
+        edge.paloaltonetworks.com`.
+      SWITZERLAND: Switzerland content cloud portal: `ch.hawkeye.services-
+        edge.paloaltonetworks.com`.
+      NETHERLANDS: Netherlands content cloud portal: `nl.hawkeye.services-
+        edge.paloaltonetworks.com`.
+      INDONESIA: Indonesia content cloud portal: `id.hawkeye.services-
+        edge.paloaltonetworks.com`.
+      QATAR: Qatar content cloud portal: `qa.hawkeye.services-
+        edge.paloaltonetworks.com`.
+      TAIWAN: Taiwan content cloud portal: `tw.hawkeye.services-
+        edge.paloaltonetworks.com`.
+      POLAND: Poland content cloud portal: `pl.hawkeye.services-
+        edge.paloaltonetworks.com`.
+      SOUTH_KOREA: South Korea content cloud portal: `kr.hawkeye.services-
+        edge.paloaltonetworks.com`.
+      SAUDI_ARABIA: Saudi Arabia content cloud portal: `sa.hawkeye.services-
+        edge.paloaltonetworks.com`.
+      ITALY: Italy content cloud portal: `it.hawkeye.services-
+        edge.paloaltonetworks.com`.
     """
     CONTENT_CLOUD_REGION_UNSPECIFIED = 0
     US_CENTRAL = 1
@@ -2576,64 +2583,17 @@ class FirewallEndpointEndpointSettings(_messages.Message):
 
 
 class FirewallEndpointScmInfo(_messages.Message):
-  r"""Info for Strata Cloud Manager (SCM).
+  r"""Information for Strata Cloud Manager (SCM).
 
   Fields:
-    activatedApps: Output only. Deprecated: Use the `activated_apps` field in
-      the `device_info` message instead. Any additional activated apps for
-      this endpoint.
-    antivirusContentVersion: Output only. Deprecated: Use the
-      `antivirus_content_version` field in the `device_info` message instead.
-      The currently-running Antivirus content version.
     cspId: Output only. The ID of the Customer Support Portal (CSP) associated
       with this endpoint.
-    panOsVersion: Output only. Deprecated: Use the `pan_os_version` field in
-      the `device_info` message instead. The currently-running PAN-OS version.
-    policyName: Output only. Deprecated: Use the `policy_name` field in the
-      `device_info` message instead. The "policy name", i.e. folder ID in SCM.
-    policyVersion: Output only. Deprecated: Use the `policy_version` field in
-      the `device_info` message instead. A locally unique identifier for the
-      currently-running policy version.
-    threatsContentVersion: Output only. Deprecated: Use the
-      `threats_content_version` field in the `device_info` message instead.
-      The currently-running Threats content version.
     tsgId: Output only. The ID of the Tenant Service Group (TSG) containing
       this endpoint.
   """
 
-  activatedApps = _messages.MessageField('FirewallEndpointScmInfoActivatedApp', 1, repeated=True)
-  antivirusContentVersion = _messages.StringField(2)
-  cspId = _messages.StringField(3)
-  panOsVersion = _messages.StringField(4)
-  policyName = _messages.StringField(5)
-  policyVersion = _messages.IntegerField(6, variant=_messages.Variant.INT32)
-  threatsContentVersion = _messages.StringField(7)
-  tsgId = _messages.StringField(8)
-
-
-class FirewallEndpointScmInfoActivatedApp(_messages.Message):
-  r"""Information about an activated app.
-
-  Enums:
-    AppValueValuesEnum: Output only. The app that is activated.
-
-  Fields:
-    app: Output only. The app that is activated.
-  """
-
-  class AppValueValuesEnum(_messages.Enum):
-    r"""Output only. The app that is activated.
-
-    Values:
-      APP_UNSPECIFIED: Unused.
-      AI_RUNTIME_SECURITY: AI Runtime Security.
-      DATA_LOSS_PREVENTION: Data Loss Prevention.
-    """
-    APP_UNSPECIFIED = 0
-    AI_RUNTIME_SECURITY = 1
-    DATA_LOSS_PREVENTION = 2
-
-  app = _messages.EnumField('AppValueValuesEnum', 1)
+  cspId = _messages.StringField(1)
+  tsgId = _messages.StringField(2)
 
 
 class FirewallEndpointScmSettings(_messages.Message):
@@ -2641,26 +2601,27 @@ class FirewallEndpointScmSettings(_messages.Message):
 
   Enums:
     ScmRegionValueValuesEnum: Optional. The region where Strata Cloud Manager
-      (SCM) will process data. Palo Alto Networks supports regions:
-      https://docs.paloaltonetworks.com/strata-cloud-
-      manager/aiops/about/regions-aiops-for-ngfw
+      (SCM) processes data. For a list of Palo Alto Networks supported
+      regions, see [Strata Cloud Manager
+      regions](https://docs.paloaltonetworks.com/strata-cloud-
+      manager/aiops/about/regions-aiops-for-ngfw).
 
   Fields:
     enabled: Optional. Indicates whether the endpoint is managed by SCM.
     scmLabel: Optional. Label for the SCM configuration.
-    scmRegion: Optional. The region where Strata Cloud Manager (SCM) will
-      process data. Palo Alto Networks supports regions:
-      https://docs.paloaltonetworks.com/strata-cloud-
-      manager/aiops/about/regions-aiops-for-ngfw
+    scmRegion: Optional. The region where Strata Cloud Manager (SCM) processes
+      data. For a list of Palo Alto Networks supported regions, see [Strata
+      Cloud Manager regions](https://docs.paloaltonetworks.com/strata-cloud-
+      manager/aiops/about/regions-aiops-for-ngfw).
     scmRegistrationToken: Optional. Input only. The registration token used to
-      phone home to SCM.
+      register the endpoint with SCM.
   """
 
   class ScmRegionValueValuesEnum(_messages.Enum):
-    r"""Optional. The region where Strata Cloud Manager (SCM) will process
-    data. Palo Alto Networks supports regions:
-    https://docs.paloaltonetworks.com/strata-cloud-
-    manager/aiops/about/regions-aiops-for-ngfw
+    r"""Optional. The region where Strata Cloud Manager (SCM) processes data.
+    For a list of Palo Alto Networks supported regions, see [Strata Cloud
+    Manager regions](https://docs.paloaltonetworks.com/strata-cloud-
+    manager/aiops/about/regions-aiops-for-ngfw).
 
     Values:
       SCM_REGION_UNSPECIFIED: SCM region not specified.
@@ -2718,46 +2679,52 @@ class FirewallEndpointScmSettings(_messages.Message):
 
 
 class FirewallEndpointWildfireSettings(_messages.Message):
-  r"""Settings for WildFire analysis.
+  r"""Settings for Advanced malware sandbox analysis.
 
   Enums:
-    WildfireRealtimeLookupTimeoutActionValueValuesEnum: Optional. Action to
-      take on WildFire real time signature lookup timeout. Default value is
-      ALLOW.
-    WildfireRegionValueValuesEnum: Optional. The region where WildFire
-      analysis will be performed. Palo Alto Networks supports regions:
-      https://docs.paloaltonetworks.com/advanced-
+    WildfireRealtimeLookupTimeoutActionValueValuesEnum: Optional. The action
+      to take on an Advanced malware sandbox real-time signature lookup
+      timeout. The default value is `ALLOW`.
+    WildfireRegionValueValuesEnum: Optional. The region where Advanced malware
+      sandbox analysis is performed. For a list of Palo Alto Networks
+      supported regions, see [Advanced WildFire global
+      cloud](https://docs.paloaltonetworks.com/advanced-
       wildfire/administration/advanced-wildfire-overview/advanced-wildfire-
-      deployments/advanced-wildfire-global-cloud
+      deployments/advanced-wildfire-global-cloud).
 
   Fields:
-    enabled: Optional. Indicates whether WildFire analysis is enabled. Default
-      value is false.
-    wildfireInlineCloudAnalysisSettings: Optional. Settings for WildFire
-      inline cloud analysis.
-    wildfireRealtimeLookupDuration: Optional. Duration in milliseconds on a
-      file being held while the WildFire real time signature cloud performs a
-      signature lookup. Value between 1 to 5000 is valid. Default value is
-      1000.
-    wildfireRealtimeLookupTimeoutAction: Optional. Action to take on WildFire
-      real time signature lookup timeout. Default value is ALLOW.
-    wildfireRegion: Optional. The region where WildFire analysis will be
-      performed. Palo Alto Networks supports regions:
-      https://docs.paloaltonetworks.com/advanced-
+    enabled: Optional. Indicates whether Advanced malware sandbox analysis is
+      enabled. The default value is `false`.
+    wildfireInlineCloudAnalysisSettings: Optional. Settings for Advanced
+      malware sandbox inline cloud analysis.
+    wildfireRealtimeLookupDuration: Optional. The duration that a file is held
+      while the Advanced malware sandbox real-time signature cloud performs a
+      signature lookup. Valid values are from 1 to 5000 milliseconds. In
+      canonical JSON encoding, this is represented as a string ending in `s`
+      (for example, `"0.001s"` to `"5s"`). The default value is `1000`
+      milliseconds (`"1s"` in JSON).
+    wildfireRealtimeLookupTimeoutAction: Optional. The action to take on an
+      Advanced malware sandbox real-time signature lookup timeout. The default
+      value is `ALLOW`.
+    wildfireRegion: Optional. The region where Advanced malware sandbox
+      analysis is performed. For a list of Palo Alto Networks supported
+      regions, see [Advanced WildFire global
+      cloud](https://docs.paloaltonetworks.com/advanced-
       wildfire/administration/advanced-wildfire-overview/advanced-wildfire-
-      deployments/advanced-wildfire-global-cloud
+      deployments/advanced-wildfire-global-cloud).
   """
 
   class WildfireRealtimeLookupTimeoutActionValueValuesEnum(_messages.Enum):
-    r"""Optional. Action to take on WildFire real time signature lookup
-    timeout. Default value is ALLOW.
+    r"""Optional. The action to take on an Advanced malware sandbox real-time
+    signature lookup timeout. The default value is `ALLOW`.
 
     Values:
-      WILDFIRE_REALTIME_SIGNATURE_LOOKUP_TIMEOUT_ACTION_UNSPECIFIED: WildFire
-        real time signature lookup timeout action not specified.
-      ALLOW: The files that timed out in the signature lookup will be allowed
-        to transmit.
-      DENY: The files that timed out in the signature lookup will be denied to
+      WILDFIRE_REALTIME_SIGNATURE_LOOKUP_TIMEOUT_ACTION_UNSPECIFIED: Advanced
+        malware sandbox real-time signature lookup timeout action not
+        specified.
+      ALLOW: Files that time out during the signature lookup are allowed to
+        transmit.
+      DENY: Files that time out during the signature lookup are not allowed to
         transmit.
     """
     WILDFIRE_REALTIME_SIGNATURE_LOOKUP_TIMEOUT_ACTION_UNSPECIFIED = 0
@@ -2765,11 +2732,12 @@ class FirewallEndpointWildfireSettings(_messages.Message):
     DENY = 2
 
   class WildfireRegionValueValuesEnum(_messages.Enum):
-    r"""Optional. The region where WildFire analysis will be performed. Palo
-    Alto Networks supports regions:
-    https://docs.paloaltonetworks.com/advanced-
+    r"""Optional. The region where Advanced malware sandbox analysis is
+    performed. For a list of Palo Alto Networks supported regions, see
+    [Advanced WildFire global
+    cloud](https://docs.paloaltonetworks.com/advanced-
     wildfire/administration/advanced-wildfire-overview/advanced-wildfire-
-    deployments/advanced-wildfire-global-cloud
+    deployments/advanced-wildfire-global-cloud).
 
     Values:
       WILDFIRE_REGION_UNSPECIFIED: WildFire region not specified.
@@ -2823,32 +2791,36 @@ class FirewallEndpointWildfireSettings(_messages.Message):
 
 
 class FirewallEndpointWildfireSettingsWildfireInlineCloudAnalysisSettings(_messages.Message):
-  r"""Settings for WildFire inline cloud analysis.
+  r"""Settings for Advanced malware sandbox inline cloud analysis.
 
   Enums:
-    TimeoutActionValueValuesEnum: Optional. Action to take when WildFire
-      inline cloud analysis times out. Default value is ALLOW.
+    TimeoutActionValueValuesEnum: Optional. The action to take when Advanced
+      malware sandbox inline cloud analysis times out. The default value is
+      `ALLOW`.
 
   Fields:
-    maxAnalysisDuration: Optional. Timeout in milliseconds on a file being
-      held while WildFire inline cloud analysis is performed. Value between 1
-      to 240000 is valid. Default value is 30000.
-    submissionTimeoutLoggingDisabled: Optional. Whether to disable WildFire
-      submission log generation for files that timeout during WildFire inline
-      cloud analysis.
-    timeoutAction: Optional. Action to take when WildFire inline cloud
-      analysis times out. Default value is ALLOW.
+    maxAnalysisDuration: Optional. The timeout that a file is held while
+      Advanced malware sandbox inline cloud analysis is performed. Valid
+      values are from 1 to 240000 milliseconds. In canonical JSON encoding,
+      this is represented as a string ending in `s` (for example, `"0.001s"`
+      to `"240s"`). The default value is `30000` milliseconds (`"30s"` in
+      JSON).
+    submissionTimeoutLoggingDisabled: Optional. Whether to disable Advanced
+      malware sandbox submission log generation for files that time out during
+      Advanced malware sandbox inline cloud analysis.
+    timeoutAction: Optional. The action to take when Advanced malware sandbox
+      inline cloud analysis times out. The default value is `ALLOW`.
   """
 
   class TimeoutActionValueValuesEnum(_messages.Enum):
-    r"""Optional. Action to take when WildFire inline cloud analysis times
-    out. Default value is ALLOW.
+    r"""Optional. The action to take when Advanced malware sandbox inline
+    cloud analysis times out. The default value is `ALLOW`.
 
     Values:
-      WILDFIRE_INLINE_CLOUD_ANALYSIS_TIMEOUT_ACTION_UNSPECIFIED: WildFire
-        inline cloud analysis timeout action not specified.
-      ALLOW: The files that timed out will be allowed to transmit.
-      DENY: The files that timed out will be denied to transmit.
+      WILDFIRE_INLINE_CLOUD_ANALYSIS_TIMEOUT_ACTION_UNSPECIFIED: Advanced
+        malware sandbox inline cloud analysis timeout action not specified.
+      ALLOW: Files that time out are allowed to transmit.
+      DENY: Files that time out are not allowed to transmit.
     """
     WILDFIRE_INLINE_CLOUD_ANALYSIS_TIMEOUT_ACTION_UNSPECIFIED = 0
     ALLOW = 1
@@ -4121,13 +4093,15 @@ class ListDomainListsResponse(_messages.Message):
 
 
 class ListFirewallAttachmentsResponse(_messages.Message):
-  r"""Deprecated: Message for response to listing Attachments
+  r"""Deprecated: Use NSI in-band instead. Message for response to listing
+  attachments.
 
   Fields:
-    firewallAttachments: The list of Attachments
-    nextPageToken: A token identifying a page of results the server should
-      return.
-    unreachable: Locations that could not be reached.
+    firewallAttachments: The list of attachments.
+    nextPageToken: A token that can be sent as `page_token` to retrieve the
+      next page. If this field is omitted, there are no subsequent pages.
+    unreachable: Locations that could not be reached. The list of unreachable
+      locations might expand in the future.
   """
 
   firewallAttachments = _messages.MessageField('FirewallAttachment', 1, repeated=True)
@@ -4136,13 +4110,14 @@ class ListFirewallAttachmentsResponse(_messages.Message):
 
 
 class ListFirewallEndpointAssociationsResponse(_messages.Message):
-  r"""Message for response to listing Associations
+  r"""Message for response to listing associations.
 
   Fields:
-    firewallEndpointAssociations: The list of Association
-    nextPageToken: A token identifying a page of results the server should
-      return.
-    unreachable: Locations that could not be reached.
+    firewallEndpointAssociations: The list of associations.
+    nextPageToken: A token that can be sent as `page_token` to retrieve the
+      next page. If this field is omitted, there are no subsequent pages.
+    unreachable: Locations that could not be reached. The list of unreachable
+      locations might expand in the future.
   """
 
   firewallEndpointAssociations = _messages.MessageField('FirewallEndpointAssociation', 1, repeated=True)
@@ -4151,13 +4126,14 @@ class ListFirewallEndpointAssociationsResponse(_messages.Message):
 
 
 class ListFirewallEndpointsResponse(_messages.Message):
-  r"""Message for response to listing Endpoints
+  r"""Message for response to listing endpoints.
 
   Fields:
-    firewallEndpoints: The list of Endpoint
-    nextPageToken: A token identifying a page of results the server should
-      return.
-    unreachable: Locations that could not be reached.
+    firewallEndpoints: The list of endpoints.
+    nextPageToken: A token that can be sent as `page_token` to retrieve the
+      next page. If this field is omitted, there are no subsequent pages.
+    unreachable: Locations that could not be reached. The list of unreachable
+      locations might expand in the future.
   """
 
   firewallEndpoints = _messages.MessageField('FirewallEndpoint', 1, repeated=True)
@@ -4533,14 +4509,12 @@ class ListSSEGatewayReferencesResponse(_messages.Message):
 
 
 class ListSecurityProfileGroupsResponse(_messages.Message):
-  r"""Response returned by the ListSecurityProfileGroups method.
+  r"""Response returned by the `ListSecurityProfileGroups` method.
 
   Fields:
-    nextPageToken: If there might be more results than those appearing in this
-      response, then `next_page_token` is included. To get the next set of
-      results, call this method again using the value of `next_page_token` as
-      `page_token`.
-    securityProfileGroups: List of SecurityProfileGroups resources.
+    nextPageToken: A token that can be sent as `page_token` to retrieve the
+      next page. If this field is omitted, there are no subsequent pages.
+    securityProfileGroups: List of `SecurityProfileGroup` resources.
   """
 
   nextPageToken = _messages.StringField(1)
@@ -4548,14 +4522,12 @@ class ListSecurityProfileGroupsResponse(_messages.Message):
 
 
 class ListSecurityProfilesResponse(_messages.Message):
-  r"""Response returned by the ListSecurityProfiles method.
+  r"""Response returned by the `ListSecurityProfiles` method.
 
   Fields:
-    nextPageToken: If there might be more results than those appearing in this
-      response, then `next_page_token` is included. To get the next set of
-      results, call this method again using the value of `next_page_token` as
-      `page_token`.
-    securityProfiles: List of SecurityProfile resources.
+    nextPageToken: A token that can be sent as `page_token` to retrieve the
+      next page. If this field is omitted, there are no subsequent pages.
+    securityProfiles: List of `SecurityProfile` resources.
   """
 
   nextPageToken = _messages.StringField(1)
@@ -4691,13 +4663,15 @@ class ListUrlListsResponse(_messages.Message):
 
 
 class ListWildfireVerdictChangeRequestsResponse(_messages.Message):
-  r"""Message for response to listing WildfireVerdictChangeRequests.
+  r"""Message for response to listing `WildfireVerdictChangeRequest`
+  resources.
 
   Fields:
-    nextPageToken: A token identifying a page of results the server should
-      return.
+    nextPageToken: A token that can be sent as `page_token` to retrieve the
+      next page. If this field is omitted, there are no subsequent pages.
     unreachable: Unordered list. Locations that could not be reached.
-    wildfireVerdictChangeRequests: The list of WildfireVerdictChangeRequests
+    wildfireVerdictChangeRequests: The list of `WildfireVerdictChangeRequest`
+      resources.
   """
 
   nextPageToken = _messages.StringField(1)
@@ -5895,23 +5869,27 @@ class NetworksecurityOrganizationsLocationsFirewallEndpointsCreateRequest(_messa
   Fields:
     firewallEndpoint: A FirewallEndpoint resource to be passed as the request
       body.
-    firewallEndpointId: Required. Id of the requesting object. If auto-
-      generating Id server-side, remove this field and firewall_endpoint_id
-      from the method_signature of Create RPC.
-    parent: Required. Value for parent.
+    firewallEndpointId: Required. The ID to use for the firewall endpoint,
+      which becomes the final component of the endpoint's resource name. This
+      value must be 1-63 characters long, start with a lowercase letter,
+      contain only lowercase letters, numbers, and hyphens, and cannot end
+      with a hyphen.
+    parent: Required. The parent resource where this firewall endpoint is
+      created. Format: `organizations/{organization}/locations/{location}` or
+      `projects/{project}/locations/{location}`.
     requestId: Optional. An optional request ID to identify requests. Specify
       a unique request ID so that if you must retry your request, the server
-      will know to ignore the request if it has already been completed. The
-      server will guarantee that for at least 60 minutes since the first
-      request. For example, consider a situation where you make an initial
-      request and the request times out. If you make the request again with
-      the same request ID, the server can check if original operation with the
-      same request ID was received, and if so, will ignore the second request.
-      This prevents clients from accidentally creating duplicate commitments.
-      The request ID must be a valid UUID with the exception that zero UUID is
-      not supported (00000000-0000-0000-0000-000000000000).
-    validateOnly: Optional. If set, validate the request and preview the
-      endpoint, but do not actually create it.
+      knows to ignore the request if it has already been completed. The server
+      guarantees that for at least 60 minutes since the first request. For
+      example, consider a situation where you make an initial request and the
+      request times out. If you make the request again with the same request
+      ID, the server can check if the original operation with the same request
+      ID was received, and if so, ignores the second request. This prevents
+      clients from accidentally creating duplicate commitments. The request ID
+      must be a valid UUID with the exception that zero UUID is not supported
+      (`00000000-0000-0000-0000-000000000000`).
+    validateOnly: Optional. If set, validates the request and previews the
+      endpoint, but does not actually create it.
   """
 
   firewallEndpoint = _messages.MessageField('FirewallEndpoint', 1)
@@ -5926,18 +5904,18 @@ class NetworksecurityOrganizationsLocationsFirewallEndpointsDeleteRequest(_messa
   object.
 
   Fields:
-    name: Required. Name of the resource
+    name: Required. The name of the resource.
     requestId: Optional. An optional request ID to identify requests. Specify
       a unique request ID so that if you must retry your request, the server
-      will know to ignore the request if it has already been completed. The
-      server will guarantee that for at least 60 minutes after the first
-      request. For example, consider a situation where you make an initial
-      request and the request times out. If you make the request again with
-      the same request ID, the server can check if original operation with the
-      same request ID was received, and if so, will ignore the second request.
-      This prevents clients from accidentally creating duplicate commitments.
-      The request ID must be a valid UUID with the exception that zero UUID is
-      not supported (00000000-0000-0000-0000-000000000000).
+      knows to ignore the request if it has already been completed. The server
+      guarantees that for at least 60 minutes after the first request. For
+      example, consider a situation where you make an initial request and the
+      request times out. If you make the request again with the same request
+      ID, the server can check if the original operation with the same request
+      ID was received, and if so, ignores the second request. This prevents
+      clients from accidentally creating duplicate commitments. The request ID
+      must be a valid UUID with the exception that zero UUID is not supported
+      (`00000000-0000-0000-0000-000000000000`).
   """
 
   name = _messages.StringField(1, required=True)
@@ -5949,7 +5927,7 @@ class NetworksecurityOrganizationsLocationsFirewallEndpointsGetRequest(_messages
   object.
 
   Fields:
-    name: Required. Name of the resource
+    name: Required. The name of the resource.
   """
 
   name = _messages.StringField(1, required=True)
@@ -5960,12 +5938,19 @@ class NetworksecurityOrganizationsLocationsFirewallEndpointsListRequest(_message
   object.
 
   Fields:
-    filter: Optional. Filtering results
-    orderBy: Hint for how to order the results
-    pageSize: Optional. Requested page size. Server may return fewer items
-      than requested. If unspecified, server will pick an appropriate default.
-    pageToken: A token identifying a page of results the server should return.
-    parent: Required. Parent value for ListEndpointsRequest
+    filter: Optional. Filtering results.
+    orderBy: Optional. Hint for how to order the results.
+    pageSize: Optional. Requested page size. The server might return fewer
+      items than requested. The maximum value is 1000; values above 1000 are
+      coerced to 1000. If unspecified, the server picks an appropriate
+      default.
+    pageToken: A page token, received from a previous `ListFirewallEndpoints`
+      call. Provide this to retrieve the subsequent page. When paginating, all
+      other parameters provided to `ListFirewallEndpoints` must match the call
+      that provided the page token.
+    parent: Required. The parent resource from which the firewall endpoints
+      are listed. Format: `organizations/{organization}/locations/{location}`
+      or `projects/{project}/locations/{location}`.
   """
 
   filter = _messages.StringField(1)
@@ -5982,23 +5967,24 @@ class NetworksecurityOrganizationsLocationsFirewallEndpointsPatchRequest(_messag
   Fields:
     firewallEndpoint: A FirewallEndpoint resource to be passed as the request
       body.
-    name: Immutable. Identifier. Name of resource.
+    name: Immutable. Identifier. The name of the resource.
     requestId: Optional. An optional request ID to identify requests. Specify
       a unique request ID so that if you must retry your request, the server
-      will know to ignore the request if it has already been completed. The
-      server will guarantee that for at least 60 minutes since the first
-      request. For example, consider a situation where you make an initial
-      request and the request times out. If you make the request again with
-      the same request ID, the server can check if original operation with the
-      same request ID was received, and if so, will ignore the second request.
-      This prevents clients from accidentally creating duplicate commitments.
-      The request ID must be a valid UUID with the exception that zero UUID is
-      not supported (00000000-0000-0000-0000-000000000000).
-    updateMask: Required. Field mask is used to specify the fields to be
-      overwritten in the Endpoint resource by the update. The fields specified
-      in the update_mask are relative to the resource, not the full request. A
-      field will be overwritten if it is in the mask. If the user does not
-      provide a mask then all fields will be overwritten.
+      knows to ignore the request if it has already been completed. The server
+      guarantees that for at least 60 minutes since the first request. For
+      example, consider a situation where you make an initial request and the
+      request times out. If you make the request again with the same request
+      ID, the server can check if the original operation with the same request
+      ID was received, and if so, ignores the second request. This prevents
+      clients from accidentally creating duplicate commitments. The request ID
+      must be a valid UUID with the exception that zero UUID is not supported
+      (`00000000-0000-0000-0000-000000000000`).
+    updateMask: Required. Field mask used to specify the fields to be
+      overwritten in the `FirewallEndpoint` resource by the update. The fields
+      specified in the `update_mask` are relative to the resource, not the
+      full request. A field is overwritten if it is in the mask. If the user
+      does not provide a mask, then all fields present in the request are
+      overwritten.
   """
 
   firewallEndpoint = _messages.MessageField('FirewallEndpoint', 1)
@@ -6013,9 +5999,10 @@ class NetworksecurityOrganizationsLocationsFirewallEndpointsWildfireVerdictChang
 
   Fields:
     parent: Required. Parent value for
-      CreateWildfireVerdictChangeRequestRequest. The parent is a firewall
-      endpoint resource. Format: organizations|projects/{project_or_organizati
-      on}/locations/{location}/firewallEndpoints/{firewall_endpoint}
+      `CreateWildfireVerdictChangeRequestRequest`. The parent is a firewall
+      endpoint resource. Format: `organizations/{organization}/locations/{loca
+      tion}/firewallEndpoints/{firewall_endpoint}` or `projects/{project}/loca
+      tions/{location}/firewallEndpoints/{firewall_endpoint}`.
     wildfireVerdictChangeRequest: A WildfireVerdictChangeRequest resource to
       be passed as the request body.
   """
@@ -6029,12 +6016,14 @@ class NetworksecurityOrganizationsLocationsFirewallEndpointsWildfireVerdictChang
   hangeRequestsGetRequest object.
 
   Fields:
-    name: Required. Name of the WildfireVerdictChangeRequest to retrieve.
-      Format: organizations|projects/{project_or_organization}/locations/{loca
-      tion}/firewallEndpoints/{firewall_endpoint}/wildfireVerdictChangeRequest
-      s/{wildfire_verdict_change_request_id} Where
-      {wildfire_verdict_change_request_id} is the ID in the format: ^[0-9a-fA-
-      F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+    name: Required. The name of the `WildfireVerdictChangeRequest` to
+      retrieve. Format: `organizations/{organization}/locations/{location}/fir
+      ewallEndpoints/{firewall_endpoint}/wildfireVerdictChangeRequests/{wildfi
+      re_verdict_change_request_id}` or `projects/{project}/locations/{locatio
+      n}/firewallEndpoints/{firewall_endpoint}/wildfireVerdictChangeRequests/{
+      wildfire_verdict_change_request_id}`. Where
+      `{wildfire_verdict_change_request_id}` is an ID in the format `^[0-9a-
+      fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`.
   """
 
   name = _messages.StringField(1, required=True)
@@ -6045,19 +6034,28 @@ class NetworksecurityOrganizationsLocationsFirewallEndpointsWildfireVerdictChang
   hangeRequestsListRequest object.
 
   Fields:
-    filter: Optional. Filter expression to filter the results. See AIP-160 for
-      filtering syntax. Supported fields are: - `sha256` (string, equality
-      only, e.g. `sha256 = "..."`) - `state` (enum, equality only, e.g. `state
-      = "ACTIVE"`) - `create_time` (timestamp, comparisons, e.g. `create_time
-      > "2026-01-01T00:00:00Z"`)
-    pageSize: Optional. Requested page size. Server may return fewer items
-      than requested. If unspecified, server will pick an appropriate default.
-    pageToken: Optional. A token identifying a page of results the server
-      should return.
+    filter: Optional. Filter expression to filter the results. Supported
+      fields are: - `sha256` (string, equality only, for example, `sha256 =
+      "..."`) - `state` (enum, equality only, valid values are `OPEN`,
+      `CLOSED`, or `PENDING`, for example, `state = "PENDING"`) -
+      `create_time` (timestamp, comparisons, for example, `create_time >=
+      "2026-01-01T00:00:00Z" AND create_time <= "2026-01-31T23:59:59Z"`). If
+      filtering by `create_time`, you must specify both a start time and an
+      end time. If `create_time` is not specified, the query defaults to the
+      past 30 days.
+    pageSize: Optional. Requested page size. The server might return fewer
+      items than requested. If unspecified, the server picks an appropriate
+      default.
+    pageToken: Optional. A page token, received from a previous
+      `ListWildfireVerdictChangeRequests` call. Provide this to retrieve the
+      subsequent page. When paginating, all other parameters provided to
+      `ListWildfireVerdictChangeRequests` must match the call that provided
+      the page token.
     parent: Required. Parent value for
-      ListWildfireVerdictChangeRequestsRequest. The parent is a firewall
-      endpoint resource. Format: organizations|projects/{project_or_organizati
-      on}/locations/{location}/firewallEndpoints/{firewall_endpoint}
+      `ListWildfireVerdictChangeRequestsRequest`. The parent is a firewall
+      endpoint resource. Format: `organizations/{organization}/locations/{loca
+      tion}/firewallEndpoints/{firewall_endpoint}` or `projects/{project}/loca
+      tions/{location}/firewallEndpoints/{firewall_endpoint}`.
   """
 
   filter = _messages.StringField(1)
@@ -6178,14 +6176,15 @@ class NetworksecurityOrganizationsLocationsSecurityProfileGroupsCreateRequest(_m
   object.
 
   Fields:
-    parent: Required. The parent resource of the SecurityProfileGroup. Must be
-      in the format `projects|organizations/*/locations/{location}`.
+    parent: Required. The parent resource of the `SecurityProfileGroup`.
+      Format: `organizations/{organization}/locations/{location}` or
+      `projects/{project}/locations/{location}`.
     securityProfileGroup: A SecurityProfileGroup resource to be passed as the
       request body.
-    securityProfileGroupId: Required. Short name of the SecurityProfileGroup
-      resource to be created. This value should be 1-63 characters long,
-      containing only letters, numbers, hyphens, and underscores, and should
-      not start with a number. E.g. "security_profile_group1".
+    securityProfileGroupId: Required. Short name of the `SecurityProfileGroup`
+      resource to be created. This value must be 1 to 63 characters long,
+      contain only lowercase letters, numbers, and hyphens, and must not start
+      with a number. For example, `security-profile-group1`.
   """
 
   parent = _messages.StringField(1, required=True)
@@ -6199,11 +6198,12 @@ class NetworksecurityOrganizationsLocationsSecurityProfileGroupsDeleteRequest(_m
   object.
 
   Fields:
-    etag: Optional. If client provided etag is out of date, delete will return
-      FAILED_PRECONDITION error.
-    name: Required. A name of the SecurityProfileGroup to delete. Must be in
-      the format `projects|organizations/*/locations/{location}/securityProfil
-      eGroups/{security_profile_group}`.
+    etag: Optional. If the client-provided `etag` is out of date, the delete
+      request returns an `ABORTED` error.
+    name: Required. The name of the `SecurityProfileGroup` to delete. Format:
+      `organizations/{organization}/locations/{location}/securityProfileGroups
+      /{security_profile_group}` or `projects/{project}/locations/{location}/s
+      ecurityProfileGroups/{security_profile_group}`.
   """
 
   etag = _messages.StringField(1)
@@ -6215,9 +6215,10 @@ class NetworksecurityOrganizationsLocationsSecurityProfileGroupsGetRequest(_mess
   object.
 
   Fields:
-    name: Required. A name of the SecurityProfileGroup to get. Must be in the
-      format `projects|organizations/*/locations/{location}/securityProfileGro
-      ups/{security_profile_group}`.
+    name: Required. The name of the `SecurityProfileGroup` to get. Format: `or
+      ganizations/{organization}/locations/{location}/securityProfileGroups/{s
+      ecurity_profile_group}` or `projects/{project}/locations/{location}/secu
+      rityProfileGroups/{security_profile_group}`.
   """
 
   name = _messages.StringField(1, required=True)
@@ -6228,15 +6229,19 @@ class NetworksecurityOrganizationsLocationsSecurityProfileGroupsListRequest(_mes
   object.
 
   Fields:
-    pageSize: Optional. Maximum number of SecurityProfileGroups to return per
-      call.
-    pageToken: Optional. The value returned by the last
-      `ListSecurityProfileGroupsResponse` Indicates that this is a
-      continuation of a prior `ListSecurityProfileGroups` call, and that the
-      system should return the next page of data.
+    pageSize: Optional. Maximum number of `SecurityProfileGroup` resources to
+      return per call. The maximum value is 1000; values above 1000 are
+      coerced to 1000. If unspecified, the server picks an appropriate
+      default.
+    pageToken: Optional. A page token, received from a previous
+      `ListSecurityProfileGroups` call. Provide this to retrieve the
+      subsequent page. When paginating, all other parameters provided to
+      `ListSecurityProfileGroups` must match the call that provided the page
+      token.
     parent: Required. The project or organization and location from which the
-      SecurityProfileGroups should be listed, specified in the format
-      `projects|organizations/*/locations/{location}`.
+      `SecurityProfileGroup` resources are listed. Format:
+      `organizations/{organization}/locations/{location}` or
+      `projects/{project}/locations/{location}`.
   """
 
   pageSize = _messages.IntegerField(1, variant=_messages.Variant.INT32)
@@ -6249,15 +6254,16 @@ class NetworksecurityOrganizationsLocationsSecurityProfileGroupsPatchRequest(_me
   object.
 
   Fields:
-    name: Immutable. Identifier. Name of the SecurityProfileGroup resource. It
-      matches pattern `projects|organizations/*/locations/{location}/securityP
-      rofileGroups/{security_profile_group}`.
+    name: Immutable. Identifier. Name of the `SecurityProfileGroup` resource.
+      Format: `organizations/{organization}/locations/{location}/securityProfi
+      leGroups/{security_profile_group}` or `projects/{project}/locations/{loc
+      ation}/securityProfileGroups/{security_profile_group}`.
     securityProfileGroup: A SecurityProfileGroup resource to be passed as the
       request body.
     updateMask: Required. Field mask is used to specify the fields to be
-      overwritten in the SecurityProfileGroup resource by the update. The
-      fields specified in the update_mask are relative to the resource, not
-      the full request. A field will be overwritten if it is in the mask.
+      overwritten in the `SecurityProfileGroup` resource by the update. The
+      fields specified in the `update_mask` are relative to the resource, not
+      the full request. A field is overwritten if it is in the mask.
   """
 
   name = _messages.StringField(1, required=True)
@@ -6270,14 +6276,15 @@ class NetworksecurityOrganizationsLocationsSecurityProfilesCreateRequest(_messag
   object.
 
   Fields:
-    parent: Required. The parent resource of the SecurityProfile. Must be in
-      the format `projects|organizations/*/locations/{location}`.
+    parent: Required. The parent resource of the `SecurityProfile`. Format:
+      `organizations/{organization}/locations/{location}` or
+      `projects/{project}/locations/{location}`.
     securityProfile: A SecurityProfile resource to be passed as the request
       body.
-    securityProfileId: Required. Short name of the SecurityProfile resource to
-      be created. This value should be 1-63 characters long, containing only
-      letters, numbers, hyphens, and underscores, and should not start with a
-      number. E.g. "security_profile1".
+    securityProfileId: Required. Short name of the `SecurityProfile` resource
+      to be created. This value must be 1 to 63 characters long, contain only
+      lowercase letters, numbers, and hyphens, and must not start with a
+      number. For example, `security-profile1`.
   """
 
   parent = _messages.StringField(1, required=True)
@@ -6290,11 +6297,12 @@ class NetworksecurityOrganizationsLocationsSecurityProfilesDeleteRequest(_messag
   object.
 
   Fields:
-    etag: Optional. If client provided etag is out of date, delete will return
-      FAILED_PRECONDITION error.
-    name: Required. A name of the SecurityProfile to delete. Must be in the
-      format `projects|organizations/*/locations/{location}/securityProfiles/{
-      security_profile_id}`.
+    etag: Optional. If the client-provided `etag` is out of date, the delete
+      request returns an `ABORTED` error.
+    name: Required. The name of the `SecurityProfile` to delete. Format: `orga
+      nizations/{organization}/locations/{location}/securityProfiles/{security
+      _profile}` or `projects/{project}/locations/{location}/securityProfiles/
+      {security_profile}`.
   """
 
   etag = _messages.StringField(1)
@@ -6306,9 +6314,10 @@ class NetworksecurityOrganizationsLocationsSecurityProfilesGetRequest(_messages.
   object.
 
   Fields:
-    name: Required. A name of the SecurityProfile to get. Must be in the
-      format `projects|organizations/*/locations/{location}/securityProfiles/{
-      security_profile_id}`.
+    name: Required. The name of the `SecurityProfile` to get. Format: `organiz
+      ations/{organization}/locations/{location}/securityProfiles/{security_pr
+      ofile}` or `projects/{project}/locations/{location}/securityProfiles/{se
+      curity_profile}`.
   """
 
   name = _messages.StringField(1, required=True)
@@ -6319,14 +6328,18 @@ class NetworksecurityOrganizationsLocationsSecurityProfilesListRequest(_messages
   object.
 
   Fields:
-    pageSize: Optional. Maximum number of SecurityProfiles to return per call.
-    pageToken: Optional. The value returned by the last
-      `ListSecurityProfilesResponse` Indicates that this is a continuation of
-      a prior `ListSecurityProfiles` call, and that the system should return
-      the next page of data.
+    pageSize: Optional. Maximum number of `SecurityProfile` resources to
+      return per call. The maximum value is 1000; values above 1000 are
+      coerced to 1000. If unspecified, the server picks an appropriate
+      default.
+    pageToken: Optional. A page token, received from a previous
+      `ListSecurityProfiles` call. Provide this to retrieve the subsequent
+      page. When paginating, all other parameters provided to
+      `ListSecurityProfiles` must match the call that provided the page token.
     parent: Required. The project or organization and location from which the
-      SecurityProfiles should be listed, specified in the format
-      `projects|organizations/*/locations/{location}`.
+      `SecurityProfile` resources are listed. Format:
+      `organizations/{organization}/locations/{location}` or
+      `projects/{project}/locations/{location}`.
   """
 
   pageSize = _messages.IntegerField(1, variant=_messages.Variant.INT32)
@@ -6339,15 +6352,16 @@ class NetworksecurityOrganizationsLocationsSecurityProfilesPatchRequest(_message
   object.
 
   Fields:
-    name: Immutable. Identifier. Name of the SecurityProfile resource. It
-      matches pattern `projects|organizations/*/locations/{location}/securityP
-      rofiles/{security_profile}`.
+    name: Immutable. Identifier. Name of the `SecurityProfile` resource.
+      Format: `organizations/{organization}/locations/{location}/securityProfi
+      les/{security_profile}` or `projects/{project}/locations/{location}/secu
+      rityProfiles/{security_profile}`.
     securityProfile: A SecurityProfile resource to be passed as the request
       body.
     updateMask: Required. Field mask is used to specify the fields to be
-      overwritten in the SecurityProfile resource by the update. The fields
-      specified in the update_mask are relative to the resource, not the full
-      request. A field will be overwritten if it is in the mask.
+      overwritten in the `SecurityProfile` resource by the update. The fields
+      specified in the `update_mask` are relative to the resource, not the
+      full request. A field is overwritten if it is in the mask.
   """
 
   name = _messages.StringField(1, required=True)
@@ -7843,21 +7857,23 @@ class NetworksecurityProjectsLocationsFirewallAttachmentsCreateRequest(_messages
   Fields:
     firewallAttachment: A FirewallAttachment resource to be passed as the
       request body.
-    firewallAttachmentId: Required. Id of the requesting object. If auto-
-      generating Id server-side, remove this field and firewall_attachment_id
-      from the method_signature of Create RPC.
+    firewallAttachmentId: Required. The ID to use for the firewall attachment,
+      which becomes the final component of the attachment's resource name.
+      This value must be 1-63 characters long, start with a lowercase letter,
+      contain only lowercase letters, numbers, and hyphens, and cannot end
+      with a hyphen.
     parent: Required. Value for parent.
     requestId: Optional. An optional request ID to identify requests. Specify
       a unique request ID so that if you must retry your request, the server
-      will know to ignore the request if it has already been completed. The
-      server will guarantee that for at least 60 minutes since the first
-      request. For example, consider a situation where you make an initial
-      request and the request times out. If you make the request again with
-      the same request ID, the server can check if original operation with the
-      same request ID was received, and if so, will ignore the second request.
-      This prevents clients from accidentally creating duplicate commitments.
-      The request ID must be a valid UUID with the exception that zero UUID is
-      not supported (00000000-0000-0000-0000-000000000000).
+      knows to ignore the request if it has already been completed. The server
+      guarantees that for at least 60 minutes since the first request. For
+      example, consider a situation where you make an initial request and the
+      request times out. If you make the request again with the same request
+      ID, the server can check if the original operation with the same request
+      ID was received, and if so, ignores the second request. This prevents
+      clients from accidentally creating duplicate commitments. The request ID
+      must be a valid UUID with the exception that zero UUID is not supported
+      (`00000000-0000-0000-0000-000000000000`).
   """
 
   firewallAttachment = _messages.MessageField('FirewallAttachment', 1)
@@ -7871,18 +7887,18 @@ class NetworksecurityProjectsLocationsFirewallAttachmentsDeleteRequest(_messages
   object.
 
   Fields:
-    name: Required. Name of the resource
+    name: Required. The name of the resource.
     requestId: Optional. An optional request ID to identify requests. Specify
       a unique request ID so that if you must retry your request, the server
-      will know to ignore the request if it has already been completed. The
-      server will guarantee that for at least 60 minutes after the first
-      request. For example, consider a situation where you make an initial
-      request and the request times out. If you make the request again with
-      the same request ID, the server can check if original operation with the
-      same request ID was received, and if so, will ignore the second request.
-      This prevents clients from accidentally creating duplicate commitments.
-      The request ID must be a valid UUID with the exception that zero UUID is
-      not supported (00000000-0000-0000-0000-000000000000).
+      knows to ignore the request if it has already been completed. The server
+      guarantees that for at least 60 minutes after the first request. For
+      example, consider a situation where you make an initial request and the
+      request times out. If you make the request again with the same request
+      ID, the server can check if the original operation with the same request
+      ID was received, and if so, ignores the second request. This prevents
+      clients from accidentally creating duplicate commitments. The request ID
+      must be a valid UUID with the exception that zero UUID is not supported
+      (`00000000-0000-0000-0000-000000000000`).
   """
 
   name = _messages.StringField(1, required=True)
@@ -7893,7 +7909,7 @@ class NetworksecurityProjectsLocationsFirewallAttachmentsGetRequest(_messages.Me
   r"""A NetworksecurityProjectsLocationsFirewallAttachmentsGetRequest object.
 
   Fields:
-    name: Required. Name of the resource
+    name: Required. The name of the resource.
   """
 
   name = _messages.StringField(1, required=True)
@@ -7903,12 +7919,17 @@ class NetworksecurityProjectsLocationsFirewallAttachmentsListRequest(_messages.M
   r"""A NetworksecurityProjectsLocationsFirewallAttachmentsListRequest object.
 
   Fields:
-    filter: Filtering results
-    orderBy: Hint for how to order the results
-    pageSize: Requested page size. Server may return fewer items than
-      requested. If unspecified, server will pick an appropriate default.
-    pageToken: A token identifying a page of results the server should return.
-    parent: Required. Parent value for ListAttachmentsRequest
+    filter: Filtering results.
+    orderBy: Hint for how to order the results.
+    pageSize: Requested page size. The server might return fewer items than
+      requested. The maximum value is 1000; values above 1000 are coerced to
+      1000. If unspecified, the server picks an appropriate default.
+    pageToken: A page token, received from a previous
+      `ListFirewallAttachments` call. Provide this to retrieve the subsequent
+      page. When paginating, all other parameters provided to
+      `ListFirewallAttachments` must match the call that provided the page
+      token.
+    parent: Required. Parent value for `ListFirewallAttachmentsRequest`.
   """
 
   filter = _messages.StringField(1)
@@ -7925,23 +7946,24 @@ class NetworksecurityProjectsLocationsFirewallAttachmentsPatchRequest(_messages.
   Fields:
     firewallAttachment: A FirewallAttachment resource to be passed as the
       request body.
-    name: Immutable. Identifier. name of resource
+    name: Immutable. Identifier. The name of the resource.
     requestId: Optional. An optional request ID to identify requests. Specify
       a unique request ID so that if you must retry your request, the server
-      will know to ignore the request if it has already been completed. The
-      server will guarantee that for at least 60 minutes since the first
-      request. For example, consider a situation where you make an initial
-      request and the request times out. If you make the request again with
-      the same request ID, the server can check if original operation with the
-      same request ID was received, and if so, will ignore the second request.
-      This prevents clients from accidentally creating duplicate commitments.
-      The request ID must be a valid UUID with the exception that zero UUID is
-      not supported (00000000-0000-0000-0000-000000000000).
-    updateMask: Required. Field mask is used to specify the fields to be
-      overwritten in the Association resource by the update. The fields
-      specified in the update_mask are relative to the resource, not the full
-      request. A field will be overwritten if it is in the mask. If the user
-      does not provide a mask then all fields will be overwritten.
+      knows to ignore the request if it has already been completed. The server
+      guarantees that for at least 60 minutes since the first request. For
+      example, consider a situation where you make an initial request and the
+      request times out. If you make the request again with the same request
+      ID, the server can check if the original operation with the same request
+      ID was received, and if so, ignores the second request. This prevents
+      clients from accidentally creating duplicate commitments. The request ID
+      must be a valid UUID with the exception that zero UUID is not supported
+      (`00000000-0000-0000-0000-000000000000`).
+    updateMask: Required. Field mask used to specify the fields to be
+      overwritten in the `FirewallAttachment` resource by the update. The
+      fields specified in the `update_mask` are relative to the resource, not
+      the full request. A field is overwritten if it is in the mask. If the
+      user does not provide a mask, then all fields present in the request are
+      overwritten.
   """
 
   firewallAttachment = _messages.MessageField('FirewallAttachment', 1)
@@ -7958,22 +7980,25 @@ class NetworksecurityProjectsLocationsFirewallEndpointAssociationsCreateRequest(
   Fields:
     firewallEndpointAssociation: A FirewallEndpointAssociation resource to be
       passed as the request body.
-    firewallEndpointAssociationId: Optional. Id of the requesting object. If
-      auto-generating Id server-side, remove this field and
-      firewall_endpoint_association_id from the method_signature of Create
-      RPC.
-    parent: Required. Value for parent.
+    firewallEndpointAssociationId: Optional. The ID to use for the firewall
+      endpoint association, which becomes the final component of the
+      association's resource name. This value must be 1-63 characters long,
+      start with a lowercase letter, contain only lowercase letters, numbers,
+      and hyphens, and cannot end with a hyphen.
+    parent: Required. The parent resource where this firewall endpoint
+      association is created. Format:
+      `projects/{project}/locations/{location}`.
     requestId: Optional. An optional request ID to identify requests. Specify
       a unique request ID so that if you must retry your request, the server
-      will know to ignore the request if it has already been completed. The
-      server will guarantee that for at least 60 minutes since the first
-      request. For example, consider a situation where you make an initial
-      request and the request times out. If you make the request again with
-      the same request ID, the server can check if original operation with the
-      same request ID was received, and if so, will ignore the second request.
-      This prevents clients from accidentally creating duplicate commitments.
-      The request ID must be a valid UUID with the exception that zero UUID is
-      not supported (00000000-0000-0000-0000-000000000000).
+      knows to ignore the request if it has already been completed. The server
+      guarantees that for at least 60 minutes since the first request. For
+      example, consider a situation where you make an initial request and the
+      request times out. If you make the request again with the same request
+      ID, the server can check if the original operation with the same request
+      ID was received, and if so, ignores the second request. This prevents
+      clients from accidentally creating duplicate commitments. The request ID
+      must be a valid UUID with the exception that zero UUID is not supported
+      (`00000000-0000-0000-0000-000000000000`).
   """
 
   firewallEndpointAssociation = _messages.MessageField('FirewallEndpointAssociation', 1)
@@ -7988,18 +8013,18 @@ class NetworksecurityProjectsLocationsFirewallEndpointAssociationsDeleteRequest(
   object.
 
   Fields:
-    name: Required. Name of the resource
+    name: Required. The name of the resource.
     requestId: Optional. An optional request ID to identify requests. Specify
       a unique request ID so that if you must retry your request, the server
-      will know to ignore the request if it has already been completed. The
-      server will guarantee that for at least 60 minutes after the first
-      request. For example, consider a situation where you make an initial
-      request and the request times out. If you make the request again with
-      the same request ID, the server can check if original operation with the
-      same request ID was received, and if so, will ignore the second request.
-      This prevents clients from accidentally creating duplicate commitments.
-      The request ID must be a valid UUID with the exception that zero UUID is
-      not supported (00000000-0000-0000-0000-000000000000).
+      knows to ignore the request if it has already been completed. The server
+      guarantees that for at least 60 minutes after the first request. For
+      example, consider a situation where you make an initial request and the
+      request times out. If you make the request again with the same request
+      ID, the server can check if the original operation with the same request
+      ID was received, and if so, ignores the second request. This prevents
+      clients from accidentally creating duplicate commitments. The request ID
+      must be a valid UUID with the exception that zero UUID is not supported
+      (`00000000-0000-0000-0000-000000000000`).
   """
 
   name = _messages.StringField(1, required=True)
@@ -8011,7 +8036,7 @@ class NetworksecurityProjectsLocationsFirewallEndpointAssociationsGetRequest(_me
   object.
 
   Fields:
-    name: Required. Name of the resource
+    name: Required. The name of the resource.
   """
 
   name = _messages.StringField(1, required=True)
@@ -8023,12 +8048,20 @@ class NetworksecurityProjectsLocationsFirewallEndpointAssociationsListRequest(_m
   object.
 
   Fields:
-    filter: Optional. Filtering results
-    orderBy: Hint for how to order the results
-    pageSize: Optional. Requested page size. Server may return fewer items
-      than requested. If unspecified, server will pick an appropriate default.
-    pageToken: A token identifying a page of results the server should return.
-    parent: Required. Parent value for ListAssociationsRequest
+    filter: Optional. Filtering results.
+    orderBy: Hint for how to order the results.
+    pageSize: Optional. Requested page size. The server might return fewer
+      items than requested. The maximum value is 1000; values above 1000 are
+      coerced to 1000. If unspecified, the server picks an appropriate
+      default.
+    pageToken: A page token, received from a previous
+      `ListFirewallEndpointAssociations` call. Provide this to retrieve the
+      subsequent page. When paginating, all other parameters provided to
+      `ListFirewallEndpointAssociations` must match the call that provided the
+      page token.
+    parent: Required. The parent resource from which the firewall endpoint
+      associations are listed. Format:
+      `projects/{project}/locations/{location}`.
   """
 
   filter = _messages.StringField(1)
@@ -8046,23 +8079,24 @@ class NetworksecurityProjectsLocationsFirewallEndpointAssociationsPatchRequest(_
   Fields:
     firewallEndpointAssociation: A FirewallEndpointAssociation resource to be
       passed as the request body.
-    name: Immutable. Identifier. name of resource
+    name: Immutable. Identifier. The name of the resource.
     requestId: Optional. An optional request ID to identify requests. Specify
       a unique request ID so that if you must retry your request, the server
-      will know to ignore the request if it has already been completed. The
-      server will guarantee that for at least 60 minutes since the first
-      request. For example, consider a situation where you make an initial
-      request and the request times out. If you make the request again with
-      the same request ID, the server can check if original operation with the
-      same request ID was received, and if so, will ignore the second request.
-      This prevents clients from accidentally creating duplicate commitments.
-      The request ID must be a valid UUID with the exception that zero UUID is
-      not supported (00000000-0000-0000-0000-000000000000).
-    updateMask: Required. Field mask is used to specify the fields to be
-      overwritten in the Association resource by the update. The fields
-      specified in the update_mask are relative to the resource, not the full
-      request. A field will be overwritten if it is in the mask. If the user
-      does not provide a mask then all fields will be overwritten.
+      knows to ignore the request if it has already been completed. The server
+      guarantees that for at least 60 minutes since the first request. For
+      example, consider a situation where you make an initial request and the
+      request times out. If you make the request again with the same request
+      ID, the server can check if the original operation with the same request
+      ID was received, and if so, ignores the second request. This prevents
+      clients from accidentally creating duplicate commitments. The request ID
+      must be a valid UUID with the exception that zero UUID is not supported
+      (`00000000-0000-0000-0000-000000000000`).
+    updateMask: Required. Field mask used to specify the fields to be
+      overwritten in the `FirewallEndpointAssociation` resource by the update.
+      The fields specified in the `update_mask` are relative to the resource,
+      not the full request. A field is overwritten if it is in the mask. If
+      the user does not provide a mask, then all fields present in the request
+      are overwritten.
   """
 
   firewallEndpointAssociation = _messages.MessageField('FirewallEndpointAssociation', 1)
@@ -8094,23 +8128,27 @@ class NetworksecurityProjectsLocationsFirewallEndpointsCreateRequest(_messages.M
   Fields:
     firewallEndpoint: A FirewallEndpoint resource to be passed as the request
       body.
-    firewallEndpointId: Required. Id of the requesting object. If auto-
-      generating Id server-side, remove this field and firewall_endpoint_id
-      from the method_signature of Create RPC.
-    parent: Required. Value for parent.
+    firewallEndpointId: Required. The ID to use for the firewall endpoint,
+      which becomes the final component of the endpoint's resource name. This
+      value must be 1-63 characters long, start with a lowercase letter,
+      contain only lowercase letters, numbers, and hyphens, and cannot end
+      with a hyphen.
+    parent: Required. The parent resource where this firewall endpoint is
+      created. Format: `organizations/{organization}/locations/{location}` or
+      `projects/{project}/locations/{location}`.
     requestId: Optional. An optional request ID to identify requests. Specify
       a unique request ID so that if you must retry your request, the server
-      will know to ignore the request if it has already been completed. The
-      server will guarantee that for at least 60 minutes since the first
-      request. For example, consider a situation where you make an initial
-      request and the request times out. If you make the request again with
-      the same request ID, the server can check if original operation with the
-      same request ID was received, and if so, will ignore the second request.
-      This prevents clients from accidentally creating duplicate commitments.
-      The request ID must be a valid UUID with the exception that zero UUID is
-      not supported (00000000-0000-0000-0000-000000000000).
-    validateOnly: Optional. If set, validate the request and preview the
-      endpoint, but do not actually create it.
+      knows to ignore the request if it has already been completed. The server
+      guarantees that for at least 60 minutes since the first request. For
+      example, consider a situation where you make an initial request and the
+      request times out. If you make the request again with the same request
+      ID, the server can check if the original operation with the same request
+      ID was received, and if so, ignores the second request. This prevents
+      clients from accidentally creating duplicate commitments. The request ID
+      must be a valid UUID with the exception that zero UUID is not supported
+      (`00000000-0000-0000-0000-000000000000`).
+    validateOnly: Optional. If set, validates the request and previews the
+      endpoint, but does not actually create it.
   """
 
   firewallEndpoint = _messages.MessageField('FirewallEndpoint', 1)
@@ -8124,18 +8162,18 @@ class NetworksecurityProjectsLocationsFirewallEndpointsDeleteRequest(_messages.M
   r"""A NetworksecurityProjectsLocationsFirewallEndpointsDeleteRequest object.
 
   Fields:
-    name: Required. Name of the resource
+    name: Required. The name of the resource.
     requestId: Optional. An optional request ID to identify requests. Specify
       a unique request ID so that if you must retry your request, the server
-      will know to ignore the request if it has already been completed. The
-      server will guarantee that for at least 60 minutes after the first
-      request. For example, consider a situation where you make an initial
-      request and the request times out. If you make the request again with
-      the same request ID, the server can check if original operation with the
-      same request ID was received, and if so, will ignore the second request.
-      This prevents clients from accidentally creating duplicate commitments.
-      The request ID must be a valid UUID with the exception that zero UUID is
-      not supported (00000000-0000-0000-0000-000000000000).
+      knows to ignore the request if it has already been completed. The server
+      guarantees that for at least 60 minutes after the first request. For
+      example, consider a situation where you make an initial request and the
+      request times out. If you make the request again with the same request
+      ID, the server can check if the original operation with the same request
+      ID was received, and if so, ignores the second request. This prevents
+      clients from accidentally creating duplicate commitments. The request ID
+      must be a valid UUID with the exception that zero UUID is not supported
+      (`00000000-0000-0000-0000-000000000000`).
   """
 
   name = _messages.StringField(1, required=True)
@@ -8146,7 +8184,7 @@ class NetworksecurityProjectsLocationsFirewallEndpointsGetRequest(_messages.Mess
   r"""A NetworksecurityProjectsLocationsFirewallEndpointsGetRequest object.
 
   Fields:
-    name: Required. Name of the resource
+    name: Required. The name of the resource.
   """
 
   name = _messages.StringField(1, required=True)
@@ -8156,12 +8194,19 @@ class NetworksecurityProjectsLocationsFirewallEndpointsListRequest(_messages.Mes
   r"""A NetworksecurityProjectsLocationsFirewallEndpointsListRequest object.
 
   Fields:
-    filter: Optional. Filtering results
-    orderBy: Hint for how to order the results
-    pageSize: Optional. Requested page size. Server may return fewer items
-      than requested. If unspecified, server will pick an appropriate default.
-    pageToken: A token identifying a page of results the server should return.
-    parent: Required. Parent value for ListEndpointsRequest
+    filter: Optional. Filtering results.
+    orderBy: Optional. Hint for how to order the results.
+    pageSize: Optional. Requested page size. The server might return fewer
+      items than requested. The maximum value is 1000; values above 1000 are
+      coerced to 1000. If unspecified, the server picks an appropriate
+      default.
+    pageToken: A page token, received from a previous `ListFirewallEndpoints`
+      call. Provide this to retrieve the subsequent page. When paginating, all
+      other parameters provided to `ListFirewallEndpoints` must match the call
+      that provided the page token.
+    parent: Required. The parent resource from which the firewall endpoints
+      are listed. Format: `organizations/{organization}/locations/{location}`
+      or `projects/{project}/locations/{location}`.
   """
 
   filter = _messages.StringField(1)
@@ -8177,23 +8222,24 @@ class NetworksecurityProjectsLocationsFirewallEndpointsPatchRequest(_messages.Me
   Fields:
     firewallEndpoint: A FirewallEndpoint resource to be passed as the request
       body.
-    name: Immutable. Identifier. Name of resource.
+    name: Immutable. Identifier. The name of the resource.
     requestId: Optional. An optional request ID to identify requests. Specify
       a unique request ID so that if you must retry your request, the server
-      will know to ignore the request if it has already been completed. The
-      server will guarantee that for at least 60 minutes since the first
-      request. For example, consider a situation where you make an initial
-      request and the request times out. If you make the request again with
-      the same request ID, the server can check if original operation with the
-      same request ID was received, and if so, will ignore the second request.
-      This prevents clients from accidentally creating duplicate commitments.
-      The request ID must be a valid UUID with the exception that zero UUID is
-      not supported (00000000-0000-0000-0000-000000000000).
-    updateMask: Required. Field mask is used to specify the fields to be
-      overwritten in the Endpoint resource by the update. The fields specified
-      in the update_mask are relative to the resource, not the full request. A
-      field will be overwritten if it is in the mask. If the user does not
-      provide a mask then all fields will be overwritten.
+      knows to ignore the request if it has already been completed. The server
+      guarantees that for at least 60 minutes since the first request. For
+      example, consider a situation where you make an initial request and the
+      request times out. If you make the request again with the same request
+      ID, the server can check if the original operation with the same request
+      ID was received, and if so, ignores the second request. This prevents
+      clients from accidentally creating duplicate commitments. The request ID
+      must be a valid UUID with the exception that zero UUID is not supported
+      (`00000000-0000-0000-0000-000000000000`).
+    updateMask: Required. Field mask used to specify the fields to be
+      overwritten in the `FirewallEndpoint` resource by the update. The fields
+      specified in the `update_mask` are relative to the resource, not the
+      full request. A field is overwritten if it is in the mask. If the user
+      does not provide a mask, then all fields present in the request are
+      overwritten.
   """
 
   firewallEndpoint = _messages.MessageField('FirewallEndpoint', 1)
@@ -8208,9 +8254,10 @@ class NetworksecurityProjectsLocationsFirewallEndpointsWildfireVerdictChangeRequ
 
   Fields:
     parent: Required. Parent value for
-      CreateWildfireVerdictChangeRequestRequest. The parent is a firewall
-      endpoint resource. Format: organizations|projects/{project_or_organizati
-      on}/locations/{location}/firewallEndpoints/{firewall_endpoint}
+      `CreateWildfireVerdictChangeRequestRequest`. The parent is a firewall
+      endpoint resource. Format: `organizations/{organization}/locations/{loca
+      tion}/firewallEndpoints/{firewall_endpoint}` or `projects/{project}/loca
+      tions/{location}/firewallEndpoints/{firewall_endpoint}`.
     wildfireVerdictChangeRequest: A WildfireVerdictChangeRequest resource to
       be passed as the request body.
   """
@@ -8224,12 +8271,14 @@ class NetworksecurityProjectsLocationsFirewallEndpointsWildfireVerdictChangeRequ
   RequestsGetRequest object.
 
   Fields:
-    name: Required. Name of the WildfireVerdictChangeRequest to retrieve.
-      Format: organizations|projects/{project_or_organization}/locations/{loca
-      tion}/firewallEndpoints/{firewall_endpoint}/wildfireVerdictChangeRequest
-      s/{wildfire_verdict_change_request_id} Where
-      {wildfire_verdict_change_request_id} is the ID in the format: ^[0-9a-fA-
-      F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+    name: Required. The name of the `WildfireVerdictChangeRequest` to
+      retrieve. Format: `organizations/{organization}/locations/{location}/fir
+      ewallEndpoints/{firewall_endpoint}/wildfireVerdictChangeRequests/{wildfi
+      re_verdict_change_request_id}` or `projects/{project}/locations/{locatio
+      n}/firewallEndpoints/{firewall_endpoint}/wildfireVerdictChangeRequests/{
+      wildfire_verdict_change_request_id}`. Where
+      `{wildfire_verdict_change_request_id}` is an ID in the format `^[0-9a-
+      fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`.
   """
 
   name = _messages.StringField(1, required=True)
@@ -8240,19 +8289,28 @@ class NetworksecurityProjectsLocationsFirewallEndpointsWildfireVerdictChangeRequ
   RequestsListRequest object.
 
   Fields:
-    filter: Optional. Filter expression to filter the results. See AIP-160 for
-      filtering syntax. Supported fields are: - `sha256` (string, equality
-      only, e.g. `sha256 = "..."`) - `state` (enum, equality only, e.g. `state
-      = "ACTIVE"`) - `create_time` (timestamp, comparisons, e.g. `create_time
-      > "2026-01-01T00:00:00Z"`)
-    pageSize: Optional. Requested page size. Server may return fewer items
-      than requested. If unspecified, server will pick an appropriate default.
-    pageToken: Optional. A token identifying a page of results the server
-      should return.
+    filter: Optional. Filter expression to filter the results. Supported
+      fields are: - `sha256` (string, equality only, for example, `sha256 =
+      "..."`) - `state` (enum, equality only, valid values are `OPEN`,
+      `CLOSED`, or `PENDING`, for example, `state = "PENDING"`) -
+      `create_time` (timestamp, comparisons, for example, `create_time >=
+      "2026-01-01T00:00:00Z" AND create_time <= "2026-01-31T23:59:59Z"`). If
+      filtering by `create_time`, you must specify both a start time and an
+      end time. If `create_time` is not specified, the query defaults to the
+      past 30 days.
+    pageSize: Optional. Requested page size. The server might return fewer
+      items than requested. If unspecified, the server picks an appropriate
+      default.
+    pageToken: Optional. A page token, received from a previous
+      `ListWildfireVerdictChangeRequests` call. Provide this to retrieve the
+      subsequent page. When paginating, all other parameters provided to
+      `ListWildfireVerdictChangeRequests` must match the call that provided
+      the page token.
     parent: Required. Parent value for
-      ListWildfireVerdictChangeRequestsRequest. The parent is a firewall
-      endpoint resource. Format: organizations|projects/{project_or_organizati
-      on}/locations/{location}/firewallEndpoints/{firewall_endpoint}
+      `ListWildfireVerdictChangeRequestsRequest`. The parent is a firewall
+      endpoint resource. Format: `organizations/{organization}/locations/{loca
+      tion}/firewallEndpoints/{firewall_endpoint}` or `projects/{project}/loca
+      tions/{location}/firewallEndpoints/{firewall_endpoint}`.
   """
 
   filter = _messages.StringField(1)
@@ -10111,14 +10169,15 @@ class NetworksecurityProjectsLocationsSecurityProfileGroupsCreateRequest(_messag
   object.
 
   Fields:
-    parent: Required. The parent resource of the SecurityProfileGroup. Must be
-      in the format `projects|organizations/*/locations/{location}`.
+    parent: Required. The parent resource of the `SecurityProfileGroup`.
+      Format: `organizations/{organization}/locations/{location}` or
+      `projects/{project}/locations/{location}`.
     securityProfileGroup: A SecurityProfileGroup resource to be passed as the
       request body.
-    securityProfileGroupId: Required. Short name of the SecurityProfileGroup
-      resource to be created. This value should be 1-63 characters long,
-      containing only letters, numbers, hyphens, and underscores, and should
-      not start with a number. E.g. "security_profile_group1".
+    securityProfileGroupId: Required. Short name of the `SecurityProfileGroup`
+      resource to be created. This value must be 1 to 63 characters long,
+      contain only lowercase letters, numbers, and hyphens, and must not start
+      with a number. For example, `security-profile-group1`.
   """
 
   parent = _messages.StringField(1, required=True)
@@ -10131,11 +10190,12 @@ class NetworksecurityProjectsLocationsSecurityProfileGroupsDeleteRequest(_messag
   object.
 
   Fields:
-    etag: Optional. If client provided etag is out of date, delete will return
-      FAILED_PRECONDITION error.
-    name: Required. A name of the SecurityProfileGroup to delete. Must be in
-      the format `projects|organizations/*/locations/{location}/securityProfil
-      eGroups/{security_profile_group}`.
+    etag: Optional. If the client-provided `etag` is out of date, the delete
+      request returns an `ABORTED` error.
+    name: Required. The name of the `SecurityProfileGroup` to delete. Format:
+      `organizations/{organization}/locations/{location}/securityProfileGroups
+      /{security_profile_group}` or `projects/{project}/locations/{location}/s
+      ecurityProfileGroups/{security_profile_group}`.
   """
 
   etag = _messages.StringField(1)
@@ -10147,9 +10207,10 @@ class NetworksecurityProjectsLocationsSecurityProfileGroupsGetRequest(_messages.
   object.
 
   Fields:
-    name: Required. A name of the SecurityProfileGroup to get. Must be in the
-      format `projects|organizations/*/locations/{location}/securityProfileGro
-      ups/{security_profile_group}`.
+    name: Required. The name of the `SecurityProfileGroup` to get. Format: `or
+      ganizations/{organization}/locations/{location}/securityProfileGroups/{s
+      ecurity_profile_group}` or `projects/{project}/locations/{location}/secu
+      rityProfileGroups/{security_profile_group}`.
   """
 
   name = _messages.StringField(1, required=True)
@@ -10160,15 +10221,19 @@ class NetworksecurityProjectsLocationsSecurityProfileGroupsListRequest(_messages
   object.
 
   Fields:
-    pageSize: Optional. Maximum number of SecurityProfileGroups to return per
-      call.
-    pageToken: Optional. The value returned by the last
-      `ListSecurityProfileGroupsResponse` Indicates that this is a
-      continuation of a prior `ListSecurityProfileGroups` call, and that the
-      system should return the next page of data.
+    pageSize: Optional. Maximum number of `SecurityProfileGroup` resources to
+      return per call. The maximum value is 1000; values above 1000 are
+      coerced to 1000. If unspecified, the server picks an appropriate
+      default.
+    pageToken: Optional. A page token, received from a previous
+      `ListSecurityProfileGroups` call. Provide this to retrieve the
+      subsequent page. When paginating, all other parameters provided to
+      `ListSecurityProfileGroups` must match the call that provided the page
+      token.
     parent: Required. The project or organization and location from which the
-      SecurityProfileGroups should be listed, specified in the format
-      `projects|organizations/*/locations/{location}`.
+      `SecurityProfileGroup` resources are listed. Format:
+      `organizations/{organization}/locations/{location}` or
+      `projects/{project}/locations/{location}`.
   """
 
   pageSize = _messages.IntegerField(1, variant=_messages.Variant.INT32)
@@ -10181,15 +10246,16 @@ class NetworksecurityProjectsLocationsSecurityProfileGroupsPatchRequest(_message
   object.
 
   Fields:
-    name: Immutable. Identifier. Name of the SecurityProfileGroup resource. It
-      matches pattern `projects|organizations/*/locations/{location}/securityP
-      rofileGroups/{security_profile_group}`.
+    name: Immutable. Identifier. Name of the `SecurityProfileGroup` resource.
+      Format: `organizations/{organization}/locations/{location}/securityProfi
+      leGroups/{security_profile_group}` or `projects/{project}/locations/{loc
+      ation}/securityProfileGroups/{security_profile_group}`.
     securityProfileGroup: A SecurityProfileGroup resource to be passed as the
       request body.
     updateMask: Required. Field mask is used to specify the fields to be
-      overwritten in the SecurityProfileGroup resource by the update. The
-      fields specified in the update_mask are relative to the resource, not
-      the full request. A field will be overwritten if it is in the mask.
+      overwritten in the `SecurityProfileGroup` resource by the update. The
+      fields specified in the `update_mask` are relative to the resource, not
+      the full request. A field is overwritten if it is in the mask.
   """
 
   name = _messages.StringField(1, required=True)
@@ -10201,14 +10267,15 @@ class NetworksecurityProjectsLocationsSecurityProfilesCreateRequest(_messages.Me
   r"""A NetworksecurityProjectsLocationsSecurityProfilesCreateRequest object.
 
   Fields:
-    parent: Required. The parent resource of the SecurityProfile. Must be in
-      the format `projects|organizations/*/locations/{location}`.
+    parent: Required. The parent resource of the `SecurityProfile`. Format:
+      `organizations/{organization}/locations/{location}` or
+      `projects/{project}/locations/{location}`.
     securityProfile: A SecurityProfile resource to be passed as the request
       body.
-    securityProfileId: Required. Short name of the SecurityProfile resource to
-      be created. This value should be 1-63 characters long, containing only
-      letters, numbers, hyphens, and underscores, and should not start with a
-      number. E.g. "security_profile1".
+    securityProfileId: Required. Short name of the `SecurityProfile` resource
+      to be created. This value must be 1 to 63 characters long, contain only
+      lowercase letters, numbers, and hyphens, and must not start with a
+      number. For example, `security-profile1`.
   """
 
   parent = _messages.StringField(1, required=True)
@@ -10220,11 +10287,12 @@ class NetworksecurityProjectsLocationsSecurityProfilesDeleteRequest(_messages.Me
   r"""A NetworksecurityProjectsLocationsSecurityProfilesDeleteRequest object.
 
   Fields:
-    etag: Optional. If client provided etag is out of date, delete will return
-      FAILED_PRECONDITION error.
-    name: Required. A name of the SecurityProfile to delete. Must be in the
-      format `projects|organizations/*/locations/{location}/securityProfiles/{
-      security_profile_id}`.
+    etag: Optional. If the client-provided `etag` is out of date, the delete
+      request returns an `ABORTED` error.
+    name: Required. The name of the `SecurityProfile` to delete. Format: `orga
+      nizations/{organization}/locations/{location}/securityProfiles/{security
+      _profile}` or `projects/{project}/locations/{location}/securityProfiles/
+      {security_profile}`.
   """
 
   etag = _messages.StringField(1)
@@ -10235,9 +10303,10 @@ class NetworksecurityProjectsLocationsSecurityProfilesGetRequest(_messages.Messa
   r"""A NetworksecurityProjectsLocationsSecurityProfilesGetRequest object.
 
   Fields:
-    name: Required. A name of the SecurityProfile to get. Must be in the
-      format `projects|organizations/*/locations/{location}/securityProfiles/{
-      security_profile_id}`.
+    name: Required. The name of the `SecurityProfile` to get. Format: `organiz
+      ations/{organization}/locations/{location}/securityProfiles/{security_pr
+      ofile}` or `projects/{project}/locations/{location}/securityProfiles/{se
+      curity_profile}`.
   """
 
   name = _messages.StringField(1, required=True)
@@ -10247,14 +10316,18 @@ class NetworksecurityProjectsLocationsSecurityProfilesListRequest(_messages.Mess
   r"""A NetworksecurityProjectsLocationsSecurityProfilesListRequest object.
 
   Fields:
-    pageSize: Optional. Maximum number of SecurityProfiles to return per call.
-    pageToken: Optional. The value returned by the last
-      `ListSecurityProfilesResponse` Indicates that this is a continuation of
-      a prior `ListSecurityProfiles` call, and that the system should return
-      the next page of data.
+    pageSize: Optional. Maximum number of `SecurityProfile` resources to
+      return per call. The maximum value is 1000; values above 1000 are
+      coerced to 1000. If unspecified, the server picks an appropriate
+      default.
+    pageToken: Optional. A page token, received from a previous
+      `ListSecurityProfiles` call. Provide this to retrieve the subsequent
+      page. When paginating, all other parameters provided to
+      `ListSecurityProfiles` must match the call that provided the page token.
     parent: Required. The project or organization and location from which the
-      SecurityProfiles should be listed, specified in the format
-      `projects|organizations/*/locations/{location}`.
+      `SecurityProfile` resources are listed. Format:
+      `organizations/{organization}/locations/{location}` or
+      `projects/{project}/locations/{location}`.
   """
 
   pageSize = _messages.IntegerField(1, variant=_messages.Variant.INT32)
@@ -10266,15 +10339,16 @@ class NetworksecurityProjectsLocationsSecurityProfilesPatchRequest(_messages.Mes
   r"""A NetworksecurityProjectsLocationsSecurityProfilesPatchRequest object.
 
   Fields:
-    name: Immutable. Identifier. Name of the SecurityProfile resource. It
-      matches pattern `projects|organizations/*/locations/{location}/securityP
-      rofiles/{security_profile}`.
+    name: Immutable. Identifier. Name of the `SecurityProfile` resource.
+      Format: `organizations/{organization}/locations/{location}/securityProfi
+      les/{security_profile}` or `projects/{project}/locations/{location}/secu
+      rityProfiles/{security_profile}`.
     securityProfile: A SecurityProfile resource to be passed as the request
       body.
     updateMask: Required. Field mask is used to specify the fields to be
-      overwritten in the SecurityProfile resource by the update. The fields
-      specified in the update_mask are relative to the resource, not the full
-      request. A field will be overwritten if it is in the mask.
+      overwritten in the `SecurityProfile` resource by the update. The fields
+      specified in the `update_mask` are relative to the resource, not the
+      full request. A field is overwritten if it is in the mask.
   """
 
   name = _messages.StringField(1, required=True)
@@ -12549,54 +12623,57 @@ class ScmProfile(_messages.Message):
 
 
 class SecurityProfile(_messages.Message):
-  r"""SecurityProfile is a resource that defines the behavior for one of many
-  ProfileTypes.
+  r"""A resource that defines the behavior for one of many `ProfileType`
+  values.
 
   Enums:
-    TypeValueValuesEnum: Immutable. The single ProfileType that the
-      SecurityProfile resource configures.
+    TypeValueValuesEnum: Immutable. The single `ProfileType` that the
+      `SecurityProfile` resource configures.
 
   Messages:
-    LabelsValue: Optional. Labels as key value pairs.
+    LabelsValue: Optional. Labels as key-value pairs.
 
   Fields:
     createTime: Output only. Resource creation timestamp.
-    customInterceptProfile: The custom TPPI configuration for the
-      SecurityProfile.
-    customMirroringProfile: The custom Packet Mirroring v2 configuration for
-      the SecurityProfile.
-    description: Optional. An optional description of the profile. Max length
-      512 characters.
+    customInterceptProfile: The custom network security in-band integration
+      configuration for the `SecurityProfile`.
+    customMirroringProfile: The custom network security out-of-band
+      integration configuration for the `SecurityProfile`.
+    description: Optional. An optional description of the profile. The maximum
+      length is 512 characters.
     etag: Output only. This checksum is computed by the server based on the
       value of other fields, and may be sent on update and delete requests to
       ensure the client has an up-to-date value before proceeding.
-    labels: Optional. Labels as key value pairs.
-    name: Immutable. Identifier. Name of the SecurityProfile resource. It
-      matches pattern `projects|organizations/*/locations/{location}/securityP
-      rofiles/{security_profile}`.
-    scmProfile: The SCM configuration for the SecurityProfile.
+    labels: Optional. Labels as key-value pairs.
+    name: Immutable. Identifier. Name of the `SecurityProfile` resource.
+      Format: `organizations/{organization}/locations/{location}/securityProfi
+      les/{security_profile}` or `projects/{project}/locations/{location}/secu
+      rityProfiles/{security_profile}`.
+    scmProfile: The SCM configuration for the `SecurityProfile`.
     threatPreventionProfile: The threat prevention configuration for the
-      SecurityProfile.
-    type: Immutable. The single ProfileType that the SecurityProfile resource
-      configures.
+      `SecurityProfile`.
+    type: Immutable. The single `ProfileType` that the `SecurityProfile`
+      resource configures.
     updateTime: Output only. Last resource update timestamp.
     urlFilteringProfile: The URL filtering configuration for the
-      SecurityProfile.
-    wildfireAnalysisProfile: The WildFire Analysis configurations for
-      SecurityProfile.
+      `SecurityProfile`.
+    wildfireAnalysisProfile: The Advanced malware sandbox analysis
+      configuration for the `SecurityProfile`.
   """
 
   class TypeValueValuesEnum(_messages.Enum):
-    r"""Immutable. The single ProfileType that the SecurityProfile resource
-    configures.
+    r"""Immutable. The single `ProfileType` that the `SecurityProfile`
+    resource configures.
 
     Values:
       PROFILE_TYPE_UNSPECIFIED: Profile type not specified.
       THREAT_PREVENTION: Profile type for threat prevention.
-      CUSTOM_MIRRORING: Profile type for packet mirroring v2
-      CUSTOM_INTERCEPT: Profile type for TPPI.
+      CUSTOM_MIRRORING: Profile type for network security out-of-band
+        integration.
+      CUSTOM_INTERCEPT: Profile type for network security in-band integration.
       URL_FILTERING: Profile type for URL filtering.
-      WILDFIRE_ANALYSIS: Profile type for WildFire Analysis.
+      WILDFIRE_ANALYSIS: Profile type for Advanced malware sandbox (WildFire)
+        analysis.
       SCM: Profile type for SCM.
     """
     PROFILE_TYPE_UNSPECIFIED = 0
@@ -12609,7 +12686,7 @@ class SecurityProfile(_messages.Message):
 
   @encoding.MapUnrecognizedFields('additionalProperties')
   class LabelsValue(_messages.Message):
-    r"""Optional. Labels as key value pairs.
+    r"""Optional. Labels as key-value pairs.
 
     Messages:
       AdditionalProperty: An additional property for a LabelsValue object.
@@ -12647,43 +12724,43 @@ class SecurityProfile(_messages.Message):
 
 
 class SecurityProfileGroup(_messages.Message):
-  r"""SecurityProfileGroup is a resource that defines the behavior for various
-  ProfileTypes.
+  r"""A resource that defines the behavior for various `ProfileType` values.
 
   Messages:
-    LabelsValue: Optional. Labels as key value pairs.
+    LabelsValue: Optional. Labels as key-value pairs.
 
   Fields:
     createTime: Output only. Resource creation timestamp.
-    customInterceptProfile: Optional. Reference to a SecurityProfile with the
-      CustomIntercept configuration.
-    customMirroringProfile: Optional. Reference to a SecurityProfile with the
-      CustomMirroring configuration.
-    dataPathId: Output only. Identifier used by the data-path. Unique within
+    customInterceptProfile: Optional. Reference to a `SecurityProfile` with
+      the custom intercept configuration.
+    customMirroringProfile: Optional. Reference to a `SecurityProfile` with
+      the custom mirroring configuration.
+    dataPathId: Output only. Identifier used by the data path. Unique within
       `{container, location}`.
-    description: Optional. An optional description of the profile group. Max
-      length 2048 characters.
+    description: Optional. An optional description of the profile group. The
+      maximum length is 2048 characters.
     etag: Output only. This checksum is computed by the server based on the
       value of other fields, and may be sent on update and delete requests to
       ensure the client has an up-to-date value before proceeding.
-    labels: Optional. Labels as key value pairs.
-    name: Immutable. Identifier. Name of the SecurityProfileGroup resource. It
-      matches pattern `projects|organizations/*/locations/{location}/securityP
-      rofileGroups/{security_profile_group}`.
-    scmProfile: Optional. Reference to a SecurityProfile with the SCM
+    labels: Optional. Labels as key-value pairs.
+    name: Immutable. Identifier. Name of the `SecurityProfileGroup` resource.
+      Format: `organizations/{organization}/locations/{location}/securityProfi
+      leGroups/{security_profile_group}` or `projects/{project}/locations/{loc
+      ation}/securityProfileGroups/{security_profile_group}`.
+    scmProfile: Optional. Reference to a `SecurityProfile` with the SCM
       configuration.
-    threatPreventionProfile: Optional. Reference to a SecurityProfile with the
-      ThreatPrevention configuration.
+    threatPreventionProfile: Optional. Reference to a `SecurityProfile` with
+      the threat prevention configuration.
     updateTime: Output only. Last resource update timestamp.
-    urlFilteringProfile: Optional. Reference to a SecurityProfile with the
-      UrlFiltering configuration.
-    wildfireAnalysisProfile: Optional. Reference to a SecurityProfile with the
-      WildFire configuration.
+    urlFilteringProfile: Optional. Reference to a `SecurityProfile` with the
+      URL filtering configuration.
+    wildfireAnalysisProfile: Optional. Reference to a `SecurityProfile` with
+      the Advanced malware sandbox (WildFire) configuration.
   """
 
   @encoding.MapUnrecognizedFields('additionalProperties')
   class LabelsValue(_messages.Message):
-    r"""Optional. Labels as key value pairs.
+    r"""Optional. Labels as key-value pairs.
 
     Messages:
       AdditionalProperty: An additional property for a LabelsValue object.
@@ -13008,7 +13085,8 @@ class ThirdPartyEndpointSettings(_messages.Message):
   r"""A ThirdPartyEndpointSettings object.
 
   Fields:
-    targetFirewallAttachment: Optional. URL of the target firewall attachment.
+    targetFirewallAttachment: Optional. The URL of the target firewall
+      attachment.
   """
 
   targetFirewallAttachment = _messages.StringField(1)
@@ -13949,26 +14027,27 @@ class ValidationCA(_messages.Message):
 
 
 class WildfireAnalysisProfile(_messages.Message):
-  r"""WildfireAnalysisProfile defines Palo Alto Networks WildFire behavior.
+  r"""`WildfireAnalysisProfile` defines Palo Alto Networks WildFire behavior.
 
   Fields:
-    wildfireInlineCloudAnalysisRules: Optional. Configuration for WildFire
-      inline cloud analysis.
+    wildfireInlineCloudAnalysisRules: Optional. Configuration for Advanced
+      malware sandbox inline cloud analysis.
     wildfireInlineMlOverrides: Optional. Configuration for overriding inline
-      ML WildFire actions per protocol.
-    wildfireInlineMlSetting: Optional. Settings for WildFire Inline ML
-      analysis.
-    wildfireInlineMlSettings: Optional. Settings for WildFire Inline ML
-      analysis.
-    wildfireOverrides: Optional. Configuration for overriding WildFire actions
-      per protocol.
+      ML Advanced malware sandbox actions per protocol.
+    wildfireInlineMlSetting: Optional. Settings for Advanced malware sandbox
+      inline ML analysis.
+    wildfireInlineMlSettings: Optional. Deprecated: Use
+      `wildfire_inline_ml_setting` instead. Settings for Advanced malware
+      sandbox inline ML analysis.
+    wildfireOverrides: Optional. Configuration for overriding Advanced malware
+      sandbox actions per protocol.
     wildfireRealtimeLookup: Optional. Whether to hold the transfer of a file
-      while the WildFire real-time signature cloud performs a signature
-      lookup. Default value is false.
-    wildfireSubmissionRules: Optional. Configurations for WildFire file
-      submissions.
-    wildfireThreatOverrides: Optional. Configuration for overriding WildFire
-      threats action by threat_id match.
+      while the Advanced malware sandbox real-time signature cloud performs a
+      signature lookup. The default value is `false`.
+    wildfireSubmissionRules: Optional. Configurations for Advanced malware
+      sandbox (WildFire) file submissions.
+    wildfireThreatOverrides: Optional. Configuration for overriding the
+      Advanced malware sandbox threat action by `threat_id` match.
   """
 
   wildfireInlineCloudAnalysisRules = _messages.MessageField('WildfireInlineCloudAnalysisRule', 1, repeated=True)
@@ -13982,40 +14061,42 @@ class WildfireAnalysisProfile(_messages.Message):
 
 
 class WildfireInlineCloudAnalysisRule(_messages.Message):
-  r"""The list of file type configurations to be scanned by WildFire Inline
-  Cloud Analysis.
+  r"""The list of file type configurations to be scanned by Advanced malware
+  sandbox inline cloud analysis.
 
   Enums:
     ActionValueValuesEnum: Required. Action to take when a threat is detected
-      using WildFire Inline Cloud Analysis. The default Value is DENY.
-    DirectionValueValuesEnum: Required. Direction for the file to be analyzed
-      by WildFire Inline Cloud Analysis.
+      using Advanced malware sandbox inline cloud analysis. The default value
+      is `DENY`.
+    DirectionValueValuesEnum: Required. Direction for the files to be analyzed
+      by Advanced malware sandbox inline cloud analysis.
     FileSelectionModeValueValuesEnum: Required. File selection mode for
-      WildFire inline cloud analysis.
+      Advanced malware sandbox inline cloud analysis.
 
   Fields:
-    action: Required. Action to take when a threat is detected using WildFire
-      Inline Cloud Analysis. The default Value is DENY.
-    customFileTypes: Submit a custom list of file types for WildFire analysis.
-    direction: Required. Direction for the file to be analyzed by WildFire
-      Inline Cloud Analysis.
-    fileSelectionMode: Required. File selection mode for WildFire inline cloud
-      analysis.
+    action: Required. Action to take when a threat is detected using Advanced
+      malware sandbox inline cloud analysis. The default value is `DENY`.
+    customFileTypes: Submit a custom list of file types for Advanced malware
+      sandbox inline cloud analysis.
+    direction: Required. Direction for the files to be analyzed by Advanced
+      malware sandbox inline cloud analysis.
+    fileSelectionMode: Required. File selection mode for Advanced malware
+      sandbox inline cloud analysis.
   """
 
   class ActionValueValuesEnum(_messages.Enum):
-    r"""Required. Action to take when a threat is detected using WildFire
-    Inline Cloud Analysis. The default Value is DENY.
+    r"""Required. Action to take when a threat is detected using Advanced
+    malware sandbox inline cloud analysis. The default value is `DENY`.
 
     Values:
-      WILDFIRE_INLINE_CLOUD_ANALYSIS_ACTION_UNSPECIFIED: WildFire Inline Cloud
-        Analysis action not specified.
-      ALLOW: The files caught by WildFire Inline Cloud Analysis will be
-        allowed to transmit.
-      DENY: The files caught by WildFire Inline Cloud Analysis will be denied
-        to transmit.
-      ALERT: The files caught by WildFire Inline Cloud Analysis will be
-        allowed to transmit, but a wildfire_submission_log entry will be sent
+      WILDFIRE_INLINE_CLOUD_ANALYSIS_ACTION_UNSPECIFIED: Advanced malware
+        sandbox inline cloud analysis action not specified.
+      ALLOW: Files detected by Advanced malware sandbox inline cloud analysis
+        are allowed to transmit.
+      DENY: Files detected by Advanced malware sandbox inline cloud analysis
+        are not allowed to transmit.
+      ALERT: Files detected by Advanced malware sandbox inline cloud analysis
+        are allowed to transmit, and a `wildfire_submission_log` entry is sent
         to the consumer project.
     """
     WILDFIRE_INLINE_CLOUD_ANALYSIS_ACTION_UNSPECIFIED = 0
@@ -14024,8 +14105,8 @@ class WildfireInlineCloudAnalysisRule(_messages.Message):
     ALERT = 3
 
   class DirectionValueValuesEnum(_messages.Enum):
-    r"""Required. Direction for the file to be analyzed by WildFire Inline
-    Cloud Analysis.
+    r"""Required. Direction for the files to be analyzed by Advanced malware
+    sandbox inline cloud analysis.
 
     Values:
       DIRECTION_UNSPECIFIED: Direction not specified.
@@ -14039,12 +14120,13 @@ class WildfireInlineCloudAnalysisRule(_messages.Message):
     BOTH = 3
 
   class FileSelectionModeValueValuesEnum(_messages.Enum):
-    r"""Required. File selection mode for WildFire inline cloud analysis.
+    r"""Required. File selection mode for Advanced malware sandbox inline
+    cloud analysis.
 
     Values:
       FILE_SELECTION_MODE_UNSPECIFIED: File selection mode not specified.
-      ALL_FILE_TYPES: Submit all the file types for scan.
-      CUSTOM_FILE_TYPES: Submit a custom list of file types for scan.
+      ALL_FILE_TYPES: Submit all file types for scanning.
+      CUSTOM_FILE_TYPES: Submit a custom list of file types for scanning.
     """
     FILE_SELECTION_MODE_UNSPECIFIED = 0
     ALL_FILE_TYPES = 1
@@ -14057,14 +14139,14 @@ class WildfireInlineCloudAnalysisRule(_messages.Message):
 
 
 class WildfireInlineCloudAnalysisRuleCustomFileTypes(_messages.Message):
-  r"""The options to submit a custom list of file types for scan.
+  r"""The options to submit a custom list of file types for scanning.
 
   Enums:
     FileTypesValueListEntryValuesEnum:
 
   Fields:
-    fileTypes: Required. File types to be submitted for WildFire inline cloud
-      analysis.
+    fileTypes: Required. File types to be submitted for Advanced malware
+      sandbox inline cloud analysis.
   """
 
   class FileTypesValueListEntryValuesEnum(_messages.Enum):
@@ -14081,13 +14163,14 @@ class WildfireInlineCloudAnalysisRuleCustomFileTypes(_messages.Message):
 
 
 class WildfireInlineMlFileException(_messages.Message):
-  r"""Defines the file to exclude from WildFire Inline ML analysis.
+  r"""Defines the file to exclude from Advanced malware sandbox inline ML
+  analysis.
 
   Fields:
-    filename: Optional. Name of the file to exclude from WildFire Inline ML
-      analysis.
+    filename: Optional. Name of the file to exclude from Advanced malware
+      sandbox inline ML analysis.
     partialHash: Required. Machine learning partial hash of the file to
-      exclude from WildFire Inline ML analysis.
+      exclude from Advanced malware sandbox inline ML analysis.
   """
 
   filename = _messages.StringField(1)
@@ -14095,32 +14178,35 @@ class WildfireInlineMlFileException(_messages.Message):
 
 
 class WildfireInlineMlOverride(_messages.Message):
-  r"""Defines what action to take for WildFire Inline ML threats per protocol.
+  r"""Defines what action to take for Advanced malware sandbox inline ML
+  threats per protocol.
 
   Enums:
-    ActionValueValuesEnum: Required. The action to take for WildFire Inline ML
-      override.
-    ProtocolValueValuesEnum: Required. Protocol to match for WildFire Inline
-      ML override.
+    ActionValueValuesEnum: Required. The action to take for Advanced malware
+      sandbox inline ML override.
+    ProtocolValueValuesEnum: Required. Protocol to match for Advanced malware
+      sandbox inline ML override.
 
   Fields:
-    action: Required. The action to take for WildFire Inline ML override.
-    protocol: Required. Protocol to match for WildFire Inline ML override.
+    action: Required. The action to take for Advanced malware sandbox inline
+      ML override.
+    protocol: Required. Protocol to match for Advanced malware sandbox inline
+      ML override.
   """
 
   class ActionValueValuesEnum(_messages.Enum):
-    r"""Required. The action to take for WildFire Inline ML override.
+    r"""Required. The action to take for Advanced malware sandbox inline ML
+    override.
 
     Values:
       WILDFIRE_THREAT_ACTION_UNSPECIFIED: Threat action not specified.
       WILDFIRE_DEFAULT_ACTION: The default action (as specified by the vendor)
         is taken.
-      WILDFIRE_ALLOW: The packet matching this rule will be allowed to
-        transmit.
-      WILDFIRE_ALERT: The packet matching this rule will be allowed to
-        transmit, but a threat_log entry will be sent to the consumer project.
-      WILDFIRE_DENY: The packet matching this rule will be dropped, and a
-        threat_log entry will be sent to the consumer project.
+      WILDFIRE_ALLOW: Packets matching this rule are allowed to transmit.
+      WILDFIRE_ALERT: Packets matching this rule are allowed to transmit, and
+        a `threat_log` entry is sent to the consumer project.
+      WILDFIRE_DENY: Packets matching this rule are dropped, and a
+        `threat_log` entry is sent to the consumer project.
     """
     WILDFIRE_THREAT_ACTION_UNSPECIFIED = 0
     WILDFIRE_DEFAULT_ACTION = 1
@@ -14129,17 +14215,18 @@ class WildfireInlineMlOverride(_messages.Message):
     WILDFIRE_DENY = 4
 
   class ProtocolValueValuesEnum(_messages.Enum):
-    r"""Required. Protocol to match for WildFire Inline ML override.
+    r"""Required. Protocol to match for Advanced malware sandbox inline ML
+    override.
 
     Values:
       WILDFIRE_PROTOCOL_UNSPECIFIED: Protocol not specified.
-      WILDFIRE_SMTP: SMTP protocol
-      WILDFIRE_SMB: SMB protocol
-      WILDFIRE_POP3: POP3 protocol
-      WILDFIRE_IMAP: IMAP protocol
-      WILDFIRE_HTTP2: HTTP2 protocol
-      WILDFIRE_HTTP: HTTP protocol
-      WILDFIRE_FTP: FTP protocol
+      WILDFIRE_SMTP: SMTP protocol.
+      WILDFIRE_SMB: SMB protocol.
+      WILDFIRE_POP3: POP3 protocol.
+      WILDFIRE_IMAP: IMAP protocol.
+      WILDFIRE_HTTP2: HTTP2 protocol.
+      WILDFIRE_HTTP: HTTP protocol.
+      WILDFIRE_FTP: FTP protocol.
     """
     WILDFIRE_PROTOCOL_UNSPECIFIED = 0
     WILDFIRE_SMTP = 1
@@ -14155,13 +14242,13 @@ class WildfireInlineMlOverride(_messages.Message):
 
 
 class WildfireInlineMlSettings(_messages.Message):
-  r"""Defines the settings for WildFire Inline ML analysis.
+  r"""Defines the settings for Advanced malware sandbox inline ML analysis.
 
   Fields:
-    fileExceptions: Optional. List of files to exclude from WildFire Inline ML
-      analysis.
-    inlineMlConfigs: Optional. List of Inline ML configs to enable in WildFire
-      Inline ML analysis.
+    fileExceptions: Optional. List of files to exclude from Advanced malware
+      sandbox inline ML analysis.
+    inlineMlConfigs: Optional. List of inline ML configurations to enable in
+      Advanced malware sandbox inline ML analysis.
   """
 
   fileExceptions = _messages.MessageField('WildfireInlineMlFileException', 1, repeated=True)
@@ -14169,31 +14256,33 @@ class WildfireInlineMlSettings(_messages.Message):
 
 
 class WildfireInlineMlSettingsInlineMlConfig(_messages.Message):
-  r"""Configuration for WildFire Inline ML analysis per file type.
+  r"""Configuration for Advanced malware sandbox inline ML analysis per file
+  type.
 
   Enums:
     ActionValueValuesEnum: Required. Action to take when a threat is detected
-      using Inline ML.
-    FileTypeValueValuesEnum: Required. File type to configure Inline ML for.
+      using inline ML.
+    FileTypeValueValuesEnum: Required. File type to configure inline ML for.
 
   Fields:
-    action: Required. Action to take when a threat is detected using Inline
+    action: Required. Action to take when a threat is detected using inline
       ML.
-    fileType: Required. File type to configure Inline ML for.
+    fileType: Required. File type to configure inline ML for.
   """
 
   class ActionValueValuesEnum(_messages.Enum):
-    r"""Required. Action to take when a threat is detected using Inline ML.
+    r"""Required. Action to take when a threat is detected using inline ML.
 
     Values:
       INLINE_ML_ACTION_UNSPECIFIED: Inline ML threat action not specified.
-      DISABLE: Disable WildFire Inline ML for the associated file type.
-      ALERT: Enable WildFire Inline ML for the associated file type. Overrides
-        any protocol level settings with action stricter than ALERT to ALERT
-        so that the malicious files detected generate a threat log to the
-        consumer project but are not blocked.
-      ENABLE: Enable WildFire Inline ML for the associated file type,
-        malicious files detected will be blocked.
+      DISABLE: Disables Advanced malware sandbox inline ML for the associated
+        file type.
+      ALERT: Enables Advanced malware sandbox inline ML for the associated
+        file type. Overrides any protocol-level settings with an action
+        stricter than `ALERT` to `ALERT` so that detected malicious files
+        generate a threat log in the consumer project without being blocked.
+      ENABLE: Enables Advanced malware sandbox inline ML for the associated
+        file type. Detected malicious files are blocked.
     """
     INLINE_ML_ACTION_UNSPECIFIED = 0
     DISABLE = 1
@@ -14201,26 +14290,26 @@ class WildfireInlineMlSettingsInlineMlConfig(_messages.Message):
     ENABLE = 3
 
   class FileTypeValueValuesEnum(_messages.Enum):
-    r"""Required. File type to configure Inline ML for.
+    r"""Required. File type to configure inline ML for.
 
     Values:
-      INLINE_ML_CONFIG_UNSPECIFIED: Inline ML config not specified.
-      WINDOWS_EXECUTABLE: Enable machine learning engine to dynamically detect
-        malicious PE files.
-      POWERSHELL_SCRIPT1: Enable machine learning engine to dynamically
-        identify malicious PowerShell scripts with known length.
-      POWERSHELL_SCRIPT2: Enable machine learning engine to dynamically
-        identify malicious PowerShell script without known length.
-      ELF: Enable machine learning engine to dynamically detect malicious ELF
-        files.
-      MS_OFFICE: Enable machine learning engine to dynamically detect
-        malicious MSOffice (97-03) files.
-      SHELL: Enable machine learning engine to dynamically detect malicious
-        Shell files.
-      OOXML: Enable machine learning engine to dynamically detect malicious
-        Open Office XML files.
-      MACHO: Enable machine learning engine to dynamically detect malicious
-        Mach-O files.
+      INLINE_ML_CONFIG_UNSPECIFIED: Inline ML configuration not specified.
+      WINDOWS_EXECUTABLE: Enables the machine learning engine to dynamically
+        detect malicious PE files.
+      POWERSHELL_SCRIPT1: Enables the machine learning engine to dynamically
+        identify malicious PowerShell scripts with a known length.
+      POWERSHELL_SCRIPT2: Enables the machine learning engine to dynamically
+        identify malicious PowerShell scripts without a known length.
+      ELF: Enables the machine learning engine to dynamically detect malicious
+        ELF files.
+      MS_OFFICE: Enables the machine learning engine to dynamically detect
+        malicious Microsoft Office (97-2003) files.
+      SHELL: Enables the machine learning engine to dynamically detect
+        malicious shell files.
+      OOXML: Enables the machine learning engine to dynamically detect
+        malicious Office Open XML (OOXML) files.
+      MACHO: Enables the machine learning engine to dynamically detect
+        malicious Mach-O files.
     """
     INLINE_ML_CONFIG_UNSPECIFIED = 0
     WINDOWS_EXECUTABLE = 1
@@ -14237,7 +14326,8 @@ class WildfireInlineMlSettingsInlineMlConfig(_messages.Message):
 
 
 class WildfireOverride(_messages.Message):
-  r"""Defines what action to take for WildFire threats per protocol.
+  r"""Defines what action to take for Advanced malware sandbox threats per
+  protocol.
 
   Enums:
     ActionValueValuesEnum: Required. Threat action override. For some threat
@@ -14258,12 +14348,11 @@ class WildfireOverride(_messages.Message):
       WILDFIRE_THREAT_ACTION_UNSPECIFIED: Threat action not specified.
       WILDFIRE_DEFAULT_ACTION: The default action (as specified by the vendor)
         is taken.
-      WILDFIRE_ALLOW: The packet matching this rule will be allowed to
-        transmit.
-      WILDFIRE_ALERT: The packet matching this rule will be allowed to
-        transmit, but a threat_log entry will be sent to the consumer project.
-      WILDFIRE_DENY: The packet matching this rule will be dropped, and a
-        threat_log entry will be sent to the consumer project.
+      WILDFIRE_ALLOW: Packets matching this rule are allowed to transmit.
+      WILDFIRE_ALERT: Packets matching this rule are allowed to transmit, and
+        a `threat_log` entry is sent to the consumer project.
+      WILDFIRE_DENY: Packets matching this rule are dropped, and a
+        `threat_log` entry is sent to the consumer project.
     """
     WILDFIRE_THREAT_ACTION_UNSPECIFIED = 0
     WILDFIRE_DEFAULT_ACTION = 1
@@ -14276,13 +14365,13 @@ class WildfireOverride(_messages.Message):
 
     Values:
       WILDFIRE_PROTOCOL_UNSPECIFIED: Protocol not specified.
-      WILDFIRE_SMTP: SMTP protocol
-      WILDFIRE_SMB: SMB protocol
-      WILDFIRE_POP3: POP3 protocol
-      WILDFIRE_IMAP: IMAP protocol
-      WILDFIRE_HTTP2: HTTP2 protocol
-      WILDFIRE_HTTP: HTTP protocol
-      WILDFIRE_FTP: FTP protocol
+      WILDFIRE_SMTP: SMTP protocol.
+      WILDFIRE_SMB: SMB protocol.
+      WILDFIRE_POP3: POP3 protocol.
+      WILDFIRE_IMAP: IMAP protocol.
+      WILDFIRE_HTTP2: HTTP2 protocol.
+      WILDFIRE_HTTP: HTTP protocol.
+      WILDFIRE_FTP: FTP protocol.
     """
     WILDFIRE_PROTOCOL_UNSPECIFIED = 0
     WILDFIRE_SMTP = 1
@@ -14298,23 +14387,27 @@ class WildfireOverride(_messages.Message):
 
 
 class WildfireSubmissionRule(_messages.Message):
-  r"""Defines the file types to be submitted for WildFire analysis and the
-  direction of the traffic.
+  r"""Defines the file types to be submitted for Advanced malware sandbox
+  analysis and the direction of the traffic.
 
   Enums:
     DirectionValueValuesEnum: Required. Direction for the files to be analyzed
-      by WildFire.
+      by Advanced malware sandbox.
     FileSelectionModeValueValuesEnum: Required. File selection mode for
-      WildFire analysis.
+      Advanced malware sandbox analysis.
 
   Fields:
-    customFileTypes: Submit a custom list of file types for WildFire analysis.
-    direction: Required. Direction for the files to be analyzed by WildFire.
-    fileSelectionMode: Required. File selection mode for WildFire analysis.
+    customFileTypes: Submit a custom list of file types for Advanced malware
+      sandbox analysis.
+    direction: Required. Direction for the files to be analyzed by Advanced
+      malware sandbox.
+    fileSelectionMode: Required. File selection mode for Advanced malware
+      sandbox analysis.
   """
 
   class DirectionValueValuesEnum(_messages.Enum):
-    r"""Required. Direction for the files to be analyzed by WildFire.
+    r"""Required. Direction for the files to be analyzed by Advanced malware
+    sandbox.
 
     Values:
       DIRECTION_UNSPECIFIED: Direction not specified.
@@ -14328,12 +14421,12 @@ class WildfireSubmissionRule(_messages.Message):
     BOTH = 3
 
   class FileSelectionModeValueValuesEnum(_messages.Enum):
-    r"""Required. File selection mode for WildFire analysis.
+    r"""Required. File selection mode for Advanced malware sandbox analysis.
 
     Values:
       FILE_SELECTION_MODE_UNSPECIFIED: File selection mode not specified.
-      ALL_FILE_TYPES: Submit all the file types for scan.
-      CUSTOM_FILE_TYPES: Submit a custom list of file types for scan.
+      ALL_FILE_TYPES: Submit all file types for scanning.
+      CUSTOM_FILE_TYPES: Submit a custom list of file types for scanning.
     """
     FILE_SELECTION_MODE_UNSPECIFIED = 0
     ALL_FILE_TYPES = 1
@@ -14345,13 +14438,14 @@ class WildfireSubmissionRule(_messages.Message):
 
 
 class WildfireSubmissionRuleCustomFileTypes(_messages.Message):
-  r"""The options to submit a custom list of file types for scan.
+  r"""The options to submit a custom list of file types for scanning.
 
   Enums:
     FileTypesValueListEntryValuesEnum:
 
   Fields:
-    fileTypes: Required. File types to be submitted for WildFire analysis.
+    fileTypes: Required. File types to be submitted for Advanced malware
+      sandbox analysis.
   """
 
   class FileTypesValueListEntryValuesEnum(_messages.Enum):
@@ -14361,15 +14455,16 @@ class WildfireSubmissionRuleCustomFileTypes(_messages.Message):
       FILE_TYPE_UNSPECIFIED: File type not specified.
       APK: Android Application Package (APK) files.
       ARCHIVE: Roshal Archive (RAR) and 7-Zip (7z) archive files.
-      EMAIL_LINK: HTTP/HTTPS links contained in SMTP and POP3 email messages.
+      EMAIL_LINK: HTTP and HTTPS links contained in SMTP and POP3 email
+        messages.
       FLASH: Adobe Flash applets and Flash content embedded in web pages.
-      JAR: Java applets (JAR/class files types).
+      JAR: Java applets (JAR and class file types).
       LINUX: Executable and Linkable Format (ELF) files.
       MS_OFFICE: Files used by Microsoft Office.
       PDF: Portable Document Format (PDF) files.
       PE: Portable Executable (PE) files.
-      SCRIPT: Various script files. Jscript (JS), VBScript (VBS), PowerShell
-        Scripts (PS1), Batch (BAT), HTML Application (HTA).
+      SCRIPT: Script files, such as JScript (JS), VBScript (VBS), PowerShell
+        scripts (PS1), batch files (BAT), and HTML Application (HTA) files.
     """
     FILE_TYPE_UNSPECIFIED = 0
     APK = 1
@@ -14387,7 +14482,8 @@ class WildfireSubmissionRuleCustomFileTypes(_messages.Message):
 
 
 class WildfireThreatOverride(_messages.Message):
-  r"""Defines what action to take for a specific WildFire threat_id match.
+  r"""Defines what action to take for a specific Advanced malware sandbox
+  `threat_id` match.
 
   Enums:
     ActionValueValuesEnum: Required. Threat action override.
@@ -14404,12 +14500,11 @@ class WildfireThreatOverride(_messages.Message):
       WILDFIRE_THREAT_ACTION_UNSPECIFIED: Threat action not specified.
       WILDFIRE_DEFAULT_ACTION: The default action (as specified by the vendor)
         is taken.
-      WILDFIRE_ALLOW: The packet matching this rule will be allowed to
-        transmit.
-      WILDFIRE_ALERT: The packet matching this rule will be allowed to
-        transmit, but a threat_log entry will be sent to the consumer project.
-      WILDFIRE_DENY: The packet matching this rule will be dropped, and a
-        threat_log entry will be sent to the consumer project.
+      WILDFIRE_ALLOW: Packets matching this rule are allowed to transmit.
+      WILDFIRE_ALERT: Packets matching this rule are allowed to transmit, and
+        a `threat_log` entry is sent to the consumer project.
+      WILDFIRE_DENY: Packets matching this rule are dropped, and a
+        `threat_log` entry is sent to the consumer project.
     """
     WILDFIRE_THREAT_ACTION_UNSPECIFIED = 0
     WILDFIRE_DEFAULT_ACTION = 1
@@ -14422,58 +14517,62 @@ class WildfireThreatOverride(_messages.Message):
 
 
 class WildfireVerdictChangeRequest(_messages.Message):
-  r"""Message for a WildfireVerdictChangeRequest.
+  r"""Message for an Advanced malware sandbox verdict change request
+  (`WildfireVerdictChangeRequest`).
 
   Enums:
-    FinalVerdictValueValuesEnum: Output only. The final verdict of the Malware
-      Sample.
+    FinalVerdictValueValuesEnum: Output only. The final verdict of the malware
+      sample.
     NewVerdictValueValuesEnum: Required. The suggested verdict to apply to the
-      Malware Sample.
+      malware sample.
     OldVerdictValueValuesEnum: Output only. The original verdict of the
-      Malware Sample.
+      malware sample.
     StateValueValuesEnum: Output only. The review state of the
-      WildfireVerdictChangeRequest.
+      `WildfireVerdictChangeRequest`.
 
   Fields:
-    comment: Required. The justification for the verdict change request. Max
-      length 2048 characters.
+    comment: Required. The justification for the verdict change request. The
+      maximum length is 2048 characters.
     createTime: Output only. The timestamp when the
-      WildfireVerdictChangeRequest was created.
-    fileName: Output only. The file name of the Malware Sample.
-    fileType: Output only. The file type of the Malware Sample.
-    finalVerdict: Output only. The final verdict of the Malware Sample.
+      `WildfireVerdictChangeRequest` was created.
+    fileName: Output only. The file name of the malware sample.
+    fileType: Output only. The file type of the malware sample.
+    finalVerdict: Output only. The final verdict of the malware sample.
     name: Output only. Identifier. The relative name of the
-      WildfireVerdictChangeRequest. Output only. This is a unique identifier
-      generated by the third party API. Format: organizations|projects/{projec
-      t_or_organization}/locations/{location}/firewallEndpoints/{firewall_endp
-      oint}/wildfireVerdictChangeRequests/{wildfire_verdict_change_request_id}
-      Where {wildfire_verdict_change_request_id} is the ID in the format: ^[0-
-      9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-
-      F]{12}$
-    newVerdict: Required. The suggested verdict to apply to the Malware
-      Sample.
-    oldVerdict: Output only. The original verdict of the Malware Sample.
+      `WildfireVerdictChangeRequest`. This is a unique identifier generated by
+      the third-party API. Format: `organizations/{organization}/locations/{lo
+      cation}/firewallEndpoints/{firewall_endpoint}/wildfireVerdictChangeReque
+      sts/{wildfire_verdict_change_request_id}` or `projects/{project}/locatio
+      ns/{location}/firewallEndpoints/{firewall_endpoint}/wildfireVerdictChang
+      eRequests/{wildfire_verdict_change_request_id}`. Where
+      `{wildfire_verdict_change_request_id}` is an ID in the format `^[0-9a-
+      fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`.
+    newVerdict: Required. The suggested verdict to apply to the malware
+      sample.
+    oldVerdict: Output only. The original verdict of the malware sample.
     resolutionTime: Output only. The timestamp when the
-      WildfireVerdictChangeRequest was resolved.
-    sha256: Required. The SHA256 hash of the Malware Sample to change the
-      verdict of.
+      `WildfireVerdictChangeRequest` was resolved.
+    sha256: Required. The SHA256 hash ([FIPS
+      180-4](https://csrc.nist.gov/publications/detail/fips/180/4/final)) of
+      the malware sample that requires a verdict change.
     sourceRegion: Output only. The region of the file associated with the
-      Malware Sample.
-    state: Output only. The review state of the WildfireVerdictChangeRequest.
+      malware sample.
+    state: Output only. The review state of the
+      `WildfireVerdictChangeRequest`.
     updateTime: Output only. The timestamp when the
-      WildfireVerdictChangeRequest was last updated.
+      `WildfireVerdictChangeRequest` was last updated.
     wildfireVerdictChangeRequestId: Output only. The ID of the
-      WildfireVerdictChangeRequest. This is a unique identifier generated by
-      the third party API. Format: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-
-      F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+      `WildfireVerdictChangeRequest`. This is a unique identifier generated by
+      the third-party API. Format: `^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-
+      F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`.
   """
 
   class FinalVerdictValueValuesEnum(_messages.Enum):
-    r"""Output only. The final verdict of the Malware Sample.
+    r"""Output only. The final verdict of the malware sample.
 
     Values:
-      WILDFIRE_SAMPLE_VERDICT_UNKNOWN: Default value. Malware is not yet
-        classified.
+      WILDFIRE_SAMPLE_VERDICT_UNKNOWN: Default value. The malware sample is
+        not yet classified.
       BENIGN: Sample is safe and does not exhibit malicious behavior.
       MALWARE: Sample is malware and poses a security threat.
       GRAYWARE: Sample does not pose a direct security threat, but might
@@ -14488,11 +14587,11 @@ class WildfireVerdictChangeRequest(_messages.Message):
     PHISHING = 4
 
   class NewVerdictValueValuesEnum(_messages.Enum):
-    r"""Required. The suggested verdict to apply to the Malware Sample.
+    r"""Required. The suggested verdict to apply to the malware sample.
 
     Values:
-      WILDFIRE_SAMPLE_VERDICT_UNKNOWN: Default value. Malware is not yet
-        classified.
+      WILDFIRE_SAMPLE_VERDICT_UNKNOWN: Default value. The malware sample is
+        not yet classified.
       BENIGN: Sample is safe and does not exhibit malicious behavior.
       MALWARE: Sample is malware and poses a security threat.
       GRAYWARE: Sample does not pose a direct security threat, but might
@@ -14507,11 +14606,11 @@ class WildfireVerdictChangeRequest(_messages.Message):
     PHISHING = 4
 
   class OldVerdictValueValuesEnum(_messages.Enum):
-    r"""Output only. The original verdict of the Malware Sample.
+    r"""Output only. The original verdict of the malware sample.
 
     Values:
-      WILDFIRE_SAMPLE_VERDICT_UNKNOWN: Default value. Malware is not yet
-        classified.
+      WILDFIRE_SAMPLE_VERDICT_UNKNOWN: Default value. The malware sample is
+        not yet classified.
       BENIGN: Sample is safe and does not exhibit malicious behavior.
       MALWARE: Sample is malware and poses a security threat.
       GRAYWARE: Sample does not pose a direct security threat, but might
@@ -14526,15 +14625,15 @@ class WildfireVerdictChangeRequest(_messages.Message):
     PHISHING = 4
 
   class StateValueValuesEnum(_messages.Enum):
-    r"""Output only. The review state of the WildfireVerdictChangeRequest.
+    r"""Output only. The review state of the `WildfireVerdictChangeRequest`.
 
     Values:
-      VERDICT_CHANGE_REQUEST_STATE_UNSPECIFIED: Default value. Request does
-        not have a state. This value is unused.
-      OPEN: Request has been created and review has not started.
-      CLOSED: Malware Sample has been reviewed and the final verdict has been
-        updated.
-      PENDING: Malware Sample is currently being reviewed.
+      VERDICT_CHANGE_REQUEST_STATE_UNSPECIFIED: Default value. The request
+        does not have a state. This value is unused.
+      OPEN: The request has been created and review has not started.
+      CLOSED: The malware sample has been reviewed and the final verdict has
+        been updated.
+      PENDING: The malware sample is being reviewed.
     """
     VERDICT_CHANGE_REQUEST_STATE_UNSPECIFIED = 0
     OPEN = 1

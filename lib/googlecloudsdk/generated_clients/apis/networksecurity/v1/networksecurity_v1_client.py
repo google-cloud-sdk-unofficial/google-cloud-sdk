@@ -370,7 +370,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
           }
 
     def Create(self, request, global_params=None):
-      r"""Create WildfireVerdictChangeRequest in a given Firewall Endpoint in an organization and location.
+      r"""Creates an Advanced malware sandbox verdict change request in a given firewall endpoint in an organization and location.
 
       Args:
         request: (NetworksecurityOrganizationsLocationsFirewallEndpointsWildfireVerdictChangeRequestsCreateRequest) input message
@@ -397,7 +397,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
     )
 
     def Get(self, request, global_params=None):
-      r"""Get WildfireVerdictChangeRequest in a given Firewall Endpoint in an organization and location.
+      r"""Gets an Advanced malware sandbox verdict change request in a given firewall endpoint in an organization and location.
 
       Args:
         request: (NetworksecurityOrganizationsLocationsFirewallEndpointsWildfireVerdictChangeRequestsGetRequest) input message
@@ -424,7 +424,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
     )
 
     def List(self, request, global_params=None):
-      r"""Lists WildfireVerdictChangeRequests in a given Firewall Endpoint in an organization and location.
+      r"""Lists the Advanced malware sandbox (WildFire) verdict change requests in a given firewall endpoint in an organization and location.
 
       Args:
         request: (NetworksecurityOrganizationsLocationsFirewallEndpointsWildfireVerdictChangeRequestsListRequest) input message
@@ -461,7 +461,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
           }
 
     def Create(self, request, global_params=None):
-      r"""Creates a new FirewallEndpoint in a given organization and location.
+      r"""Creates a new firewall endpoint in a given organization and location.
 
       Args:
         request: (NetworksecurityOrganizationsLocationsFirewallEndpointsCreateRequest) input message
@@ -488,7 +488,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
     )
 
     def Delete(self, request, global_params=None):
-      r"""Deletes a single org Endpoint.
+      r"""Deletes a single organization endpoint.
 
       Args:
         request: (NetworksecurityOrganizationsLocationsFirewallEndpointsDeleteRequest) input message
@@ -515,7 +515,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
     )
 
     def Get(self, request, global_params=None):
-      r"""Gets details of a single org Endpoint.
+      r"""Gets details of a single organization endpoint.
 
       Args:
         request: (NetworksecurityOrganizationsLocationsFirewallEndpointsGetRequest) input message
@@ -542,7 +542,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
     )
 
     def List(self, request, global_params=None):
-      r"""Lists FirewallEndpoints in a given organization and location.
+      r"""Lists firewall endpoints in a given organization and location.
 
       Args:
         request: (NetworksecurityOrganizationsLocationsFirewallEndpointsListRequest) input message
@@ -569,7 +569,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
     )
 
     def Patch(self, request, global_params=None):
-      r"""Update a single org Endpoint.
+      r"""Updates a single organization endpoint.
 
       Args:
         request: (NetworksecurityOrganizationsLocationsFirewallEndpointsPatchRequest) input message
@@ -724,7 +724,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
           }
 
     def Create(self, request, global_params=None):
-      r"""Creates a new SecurityProfileGroup in a given organization and location.
+      r"""Creates a new security profile group in a given organization and location.
 
       Args:
         request: (NetworksecurityOrganizationsLocationsSecurityProfileGroupsCreateRequest) input message
@@ -751,7 +751,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
     )
 
     def Delete(self, request, global_params=None):
-      r"""Deletes a single SecurityProfileGroup.
+      r"""Deletes a single security profile group.
 
       Args:
         request: (NetworksecurityOrganizationsLocationsSecurityProfileGroupsDeleteRequest) input message
@@ -778,7 +778,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
     )
 
     def Get(self, request, global_params=None):
-      r"""Gets details of a single SecurityProfileGroup.
+      r"""Gets details of a single security profile group.
 
       Args:
         request: (NetworksecurityOrganizationsLocationsSecurityProfileGroupsGetRequest) input message
@@ -805,7 +805,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
     )
 
     def List(self, request, global_params=None):
-      r"""Lists SecurityProfileGroups in a given organization and location.
+      r"""Lists security profile group resources in a given organization and location.
 
       Args:
         request: (NetworksecurityOrganizationsLocationsSecurityProfileGroupsListRequest) input message
@@ -832,7 +832,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
     )
 
     def Patch(self, request, global_params=None):
-      r"""Updates the parameters of a single SecurityProfileGroup.
+      r"""Updates the parameters of a single security profile group.
 
       Args:
         request: (NetworksecurityOrganizationsLocationsSecurityProfileGroupsPatchRequest) input message
@@ -869,7 +869,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
           }
 
     def Create(self, request, global_params=None):
-      r"""Creates a new SecurityProfile in a given organization and location.
+      r"""Creates a new security profile in a given organization and location.
 
       Args:
         request: (NetworksecurityOrganizationsLocationsSecurityProfilesCreateRequest) input message
@@ -896,7 +896,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
     )
 
     def Delete(self, request, global_params=None):
-      r"""Deletes a single SecurityProfile.
+      r"""Deletes a single security profile.
 
       Args:
         request: (NetworksecurityOrganizationsLocationsSecurityProfilesDeleteRequest) input message
@@ -923,7 +923,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
     )
 
     def Get(self, request, global_params=None):
-      r"""Gets details of a single SecurityProfile.
+      r"""Gets details of a single security profile.
 
       Args:
         request: (NetworksecurityOrganizationsLocationsSecurityProfilesGetRequest) input message
@@ -950,7 +950,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
     )
 
     def List(self, request, global_params=None):
-      r"""Lists SecurityProfiles in a given organization and location.
+      r"""Lists security profile resources in a given organization and location.
 
       Args:
         request: (NetworksecurityOrganizationsLocationsSecurityProfilesListRequest) input message
@@ -977,7 +977,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
     )
 
     def Patch(self, request, global_params=None):
-      r"""Updates the parameters of a single SecurityProfile.
+      r"""Updates the parameters of a single security profile.
 
       Args:
         request: (NetworksecurityOrganizationsLocationsSecurityProfilesPatchRequest) input message
@@ -2390,7 +2390,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
           }
 
     def Create(self, request, global_params=None):
-      r"""Creates a new FirewallEndpointAssociation in a given project and location.
+      r"""Creates a new firewall endpoint association in a given project and location.
 
       Args:
         request: (NetworksecurityProjectsLocationsFirewallEndpointAssociationsCreateRequest) input message
@@ -2417,7 +2417,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
     )
 
     def Delete(self, request, global_params=None):
-      r"""Deletes a single FirewallEndpointAssociation.
+      r"""Deletes a single firewall endpoint association.
 
       Args:
         request: (NetworksecurityProjectsLocationsFirewallEndpointAssociationsDeleteRequest) input message
@@ -2444,7 +2444,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
     )
 
     def Get(self, request, global_params=None):
-      r"""Gets details of a single FirewallEndpointAssociation.
+      r"""Gets details of a single firewall endpoint association.
 
       Args:
         request: (NetworksecurityProjectsLocationsFirewallEndpointAssociationsGetRequest) input message
@@ -2471,7 +2471,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
     )
 
     def List(self, request, global_params=None):
-      r"""Lists Associations in a given project and location.
+      r"""Lists associations in a given project and location.
 
       Args:
         request: (NetworksecurityProjectsLocationsFirewallEndpointAssociationsListRequest) input message
@@ -2498,7 +2498,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
     )
 
     def Patch(self, request, global_params=None):
-      r"""Update a single FirewallEndpointAssociation.
+      r"""Updates a single firewall endpoint association.
 
       Args:
         request: (NetworksecurityProjectsLocationsFirewallEndpointAssociationsPatchRequest) input message
@@ -2535,7 +2535,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
           }
 
     def Create(self, request, global_params=None):
-      r"""Create WildfireVerdictChangeRequest in a given Firewall Endpoint in a project and location.
+      r"""Creates an Advanced malware sandbox verdict change request in a given firewall endpoint in a project and location.
 
       Args:
         request: (NetworksecurityProjectsLocationsFirewallEndpointsWildfireVerdictChangeRequestsCreateRequest) input message
@@ -2562,7 +2562,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
     )
 
     def Get(self, request, global_params=None):
-      r"""Get WildfireVerdictChangeRequest in a given Firewall Endpoint in a project and location.
+      r"""Gets an Advanced malware sandbox verdict change request in a given firewall endpoint in a project and location.
 
       Args:
         request: (NetworksecurityProjectsLocationsFirewallEndpointsWildfireVerdictChangeRequestsGetRequest) input message
@@ -2589,7 +2589,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
     )
 
     def List(self, request, global_params=None):
-      r"""Lists WildfireVerdictChangeRequests in a given Firewall Endpoint in a project and location.
+      r"""Lists the Advanced malware sandbox verdict change requests in a given firewall endpoint in a project and location.
 
       Args:
         request: (NetworksecurityProjectsLocationsFirewallEndpointsWildfireVerdictChangeRequestsListRequest) input message
@@ -2626,7 +2626,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
           }
 
     def Create(self, request, global_params=None):
-      r"""Creates a new FirewallEndpoint in a given project and location.
+      r"""Creates a new firewall endpoint in a given project and location.
 
       Args:
         request: (NetworksecurityProjectsLocationsFirewallEndpointsCreateRequest) input message
@@ -2653,7 +2653,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
     )
 
     def Delete(self, request, global_params=None):
-      r"""Deletes a single project Endpoint.
+      r"""Deletes a single project endpoint.
 
       Args:
         request: (NetworksecurityProjectsLocationsFirewallEndpointsDeleteRequest) input message
@@ -2680,7 +2680,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
     )
 
     def Get(self, request, global_params=None):
-      r"""Gets details of a single project Endpoint.
+      r"""Gets details of a single project endpoint.
 
       Args:
         request: (NetworksecurityProjectsLocationsFirewallEndpointsGetRequest) input message
@@ -2707,7 +2707,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
     )
 
     def List(self, request, global_params=None):
-      r"""Lists FirewallEndpoints in a given project and location.
+      r"""Lists firewall endpoints in a given project and location.
 
       Args:
         request: (NetworksecurityProjectsLocationsFirewallEndpointsListRequest) input message
@@ -2734,7 +2734,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
     )
 
     def Patch(self, request, global_params=None):
-      r"""Update a single project Endpoint.
+      r"""Updates a single project endpoint.
 
       Args:
         request: (NetworksecurityProjectsLocationsFirewallEndpointsPatchRequest) input message
@@ -4720,7 +4720,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
           }
 
     def Create(self, request, global_params=None):
-      r"""Creates a new SecurityProfileGroup in a given project and location.
+      r"""Creates a new security profile group in a given project and location.
 
       Args:
         request: (NetworksecurityProjectsLocationsSecurityProfileGroupsCreateRequest) input message
@@ -4747,7 +4747,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
     )
 
     def Delete(self, request, global_params=None):
-      r"""Deletes a single SecurityProfileGroup.
+      r"""Deletes a single security profile group.
 
       Args:
         request: (NetworksecurityProjectsLocationsSecurityProfileGroupsDeleteRequest) input message
@@ -4774,7 +4774,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
     )
 
     def Get(self, request, global_params=None):
-      r"""Gets details of a single SecurityProfileGroup.
+      r"""Gets details of a single security profile group.
 
       Args:
         request: (NetworksecurityProjectsLocationsSecurityProfileGroupsGetRequest) input message
@@ -4801,7 +4801,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
     )
 
     def List(self, request, global_params=None):
-      r"""Lists SecurityProfileGroups in a given project and location.
+      r"""Lists security profile group resources in a given project and location.
 
       Args:
         request: (NetworksecurityProjectsLocationsSecurityProfileGroupsListRequest) input message
@@ -4828,7 +4828,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
     )
 
     def Patch(self, request, global_params=None):
-      r"""Updates the parameters of a single SecurityProfileGroup.
+      r"""Updates the parameters of a single security profile group.
 
       Args:
         request: (NetworksecurityProjectsLocationsSecurityProfileGroupsPatchRequest) input message
@@ -4865,7 +4865,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
           }
 
     def Create(self, request, global_params=None):
-      r"""Creates a new SecurityProfile in a given project and location.
+      r"""Creates a new security profile in a given project and location.
 
       Args:
         request: (NetworksecurityProjectsLocationsSecurityProfilesCreateRequest) input message
@@ -4892,7 +4892,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
     )
 
     def Delete(self, request, global_params=None):
-      r"""Deletes a single SecurityProfile.
+      r"""Deletes a single security profile.
 
       Args:
         request: (NetworksecurityProjectsLocationsSecurityProfilesDeleteRequest) input message
@@ -4919,7 +4919,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
     )
 
     def Get(self, request, global_params=None):
-      r"""Gets details of a single SecurityProfile.
+      r"""Gets details of a single security profile.
 
       Args:
         request: (NetworksecurityProjectsLocationsSecurityProfilesGetRequest) input message
@@ -4946,7 +4946,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
     )
 
     def List(self, request, global_params=None):
-      r"""Lists SecurityProfiles in a given project and location.
+      r"""Lists security profiles in a given project and location.
 
       Args:
         request: (NetworksecurityProjectsLocationsSecurityProfilesListRequest) input message
@@ -4973,7 +4973,7 @@ class NetworksecurityV1(base_api.BaseApiClient):
     )
 
     def Patch(self, request, global_params=None):
-      r"""Updates the parameters of a single SecurityProfile.
+      r"""Updates the parameters of a single security profile.
 
       Args:
         request: (NetworksecurityProjectsLocationsSecurityProfilesPatchRequest) input message

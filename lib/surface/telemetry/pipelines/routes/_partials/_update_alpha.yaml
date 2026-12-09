@@ -18,6 +18,8 @@
 - release_tracks:
   - ALPHA
   auto_generated: true
+  hints:
+    read_only: false
   hidden: true
   help_text:
     brief: Update a Telemetry route.
@@ -55,6 +57,18 @@
       help_text: |-
         If set to true, this route is disabled and does not export any telemetry
         data.
+    - arg_name: request-id
+      api_field: requestId
+      required: false
+      repeated: false
+      help_text: |-
+        An optional request ID to identify requests. Specify a unique
+        request ID so that if you must retry your request, the server will know to
+        ignore the request if it has already been completed. The server will
+        guarantee that for at least 60 minutes after the first request.
+
+        The request ID must be a valid UUID with the exception that zero UUID is
+        not supported (00000000-0000-0000-0000-000000000000).
   request:
     api_version: v1alpha
     collection:

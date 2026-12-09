@@ -21,21 +21,35 @@ from googlecloudsdk.command_lib.util.concepts import concept_parsers
 from googlecloudsdk.command_lib.util.concepts import presentation_specs
 from googlecloudsdk.core import log
 
+_API_VERSION_MAP = {
+    base.ReleaseTrack.ALPHA: 'data_product_sharing_v1alpha',
+    base.ReleaseTrack.GA: 'data_product_sharing_v1',
+}
+
+_COLLECTION_MAP = {
+    base.ReleaseTrack.ALPHA: (
+        'biglake.dataproductsharing.v1alpha.projects.catalogs'
+    ),
+    base.ReleaseTrack.GA: 'biglake.dataproductsharing.v1.projects.catalogs',
+}
+
 
 @base.ReleaseTracks(base.ReleaseTrack.ALPHA, base.ReleaseTrack.GA)
 @base.DefaultUniverseOnly
 class PublishDataProduct(base.Command):
   """Publish a Knowledge Catalog Data Product or BigLake tables to external partners."""
 
-  @staticmethod
-  def Args(parser):
+  @classmethod
+  def Args(cls, parser):
+    release_track = cls.ReleaseTrack()
+
     def GetCatalogResourceSpec():
       return concepts.ResourceSpec(
-          'biglake.dataproductsharing.v1alpha.projects.catalogs',
+          _COLLECTION_MAP[release_track],
           resource_name='catalog',
           projectsId=concepts.DEFAULT_PROJECT_ATTRIBUTE_CONFIG,
           catalogsId=concepts.ResourceParameterAttributeConfig('catalog'),
-          api_version='data_product_sharing_v1alpha',
+          api_version=_API_VERSION_MAP[release_track],
       )
     source_group = parser.add_group('source', mutex=True, required=True)
     delta_sharing_catalog_resource = presentation_specs.ResourcePresentationSpec(
@@ -91,7 +105,8 @@ class PublishDataProduct(base.Command):
     )
 
   def Run(self, args):
-    client = apis.GetClientInstance('biglake', 'data_product_sharing_v1alpha')
+    release_track = self.ReleaseTrack()
+    client = apis.GetClientInstance('biglake', _API_VERSION_MAP[release_track])
     messages = client.MESSAGES_MODULE
     iceberg_catalog_ref = None
     if args.iceberg_catalog:
@@ -106,8 +121,18 @@ class PublishDataProduct(base.Command):
       data_product_ref = messages.DataProductReference(
           dataProduct=args.data_product
       )
-    response = client.dataproductsharing_v1alpha_projects_catalogs.PublishDataProduct(
-        messages.BiglakeDataproductsharingV1alphaProjectsCatalogsPublishDataProductRequest(
+    if release_track == base.ReleaseTrack.ALPHA:
+      service = client.dataproductsharing_v1alpha_projects_catalogs
+      request_cls = (
+          messages.BiglakeDataproductsharingV1alphaProjectsCatalogsPublishDataProductRequest
+      )
+    else:
+      service = client.dataproductsharing_v1_projects_catalogs
+      request_cls = (
+          messages.BiglakeDataproductsharingV1ProjectsCatalogsPublishDataProductRequest
+      )
+    response = service.PublishDataProduct(
+        request_cls(
             connectionCatalog=args.CONCEPTS.connection_catalog.Parse().RelativeName(),
             publishDataProductRequest=messages.PublishDataProductRequest(
                 share=args.share,

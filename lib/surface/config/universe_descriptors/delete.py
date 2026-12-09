@@ -30,7 +30,7 @@ class Delete(base.Command):
   def Args(parser):
     """Adds args for this command."""
     parser.add_argument(
-        'universe_domain',
+        'universe_domain_name',
         help='Universe domain of the descriptor to delete.',
     )
 
@@ -39,18 +39,20 @@ class Delete(base.Command):
     universe_descriptor_obj = universe_descriptor.UniverseDescriptor()
     log.warning(
         'The universe descriptor with universe domain [%s] will be deleted:',
-        args.universe_domain,
+        args.universe_domain_name,
     )
     console_io.PromptContinue(default=True, cancel_on_no=True)
     try:
       universe_descriptor_obj.DeleteDescriptorFromUniverseDomain(
-          args.universe_domain
+          args.universe_domain_name
       )
       log.DeletedResource(
-          'Universe descriptor with universe domain [%s]' % args.universe_domain
+          'Universe descriptor with universe domain [%s]'
+          % args.universe_domain_name
       )
     except universe_descriptor.UniverseDescriptorError:
       log.warning(
-          'No descriptor found for universe domain [%s].', args.universe_domain
+          'No descriptor found for universe domain [%s].',
+          args.universe_domain_name,
       )
       return

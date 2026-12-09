@@ -16,6 +16,7 @@
 
 from googlecloudsdk.api_lib.storage import api_factory
 from googlecloudsdk.calliope import base
+from googlecloudsdk.command_lib.storage import anywhere_caches_util
 from googlecloudsdk.command_lib.storage import errors_util
 from googlecloudsdk.command_lib.storage import flags
 from googlecloudsdk.command_lib.storage import storage_url
@@ -23,6 +24,7 @@ from googlecloudsdk.command_lib.storage.resources import resource_util
 from surface.storage.buckets.anywhere_caches import describe
 
 
+@base.ReleaseTracks(base.ReleaseTrack.GA)
 @base.DefaultUniverseOnly
 class List(base.ListCommand):
   """List all Anywhere Cache instances of a bucket."""
@@ -63,6 +65,31 @@ class List(base.ListCommand):
     cache_resources = api_factory.get_api(url.scheme).list_anywhere_caches(
         url.bucket_name
     )
+    for cache_resource in cache_resources:
+      yield resource_util.get_display_dict_for_resource(
+          cache_resource,
+          describe.AnywhereCacheDisplayTitlesAndDefaults,
+          args.raw,
+      )
+
+
+@base.ReleaseTracks(base.ReleaseTrack.ALPHA)
+@base.DefaultUniverseOnly
+class ListAlpha(List):
+  """List all Anywhere Cache instances of a bucket."""
+
+  def Run(self, args):
+    url = storage_url.storage_url_from_string(args.url)
+    errors_util.raise_error_if_not_gcs_bucket(args.command_path, url)
+
+    cache_resources = list(
+        api_factory.get_api(url.scheme).list_anywhere_caches(url.bucket_name)
+    )
+    if not args.raw:
+      anywhere_caches_util.populate_ingest_on_write_fields(
+          url.bucket_name, cache_resources
+      )
+
     for cache_resource in cache_resources:
       yield resource_util.get_display_dict_for_resource(
           cache_resource,

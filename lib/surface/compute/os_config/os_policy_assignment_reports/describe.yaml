@@ -27,5 +27,11 @@
 
   arguments:
     resource:
-      help_text: OS policy assignment report.
+      help_text: |
+        Short ID or fully qualified resource identifier of the OS policy
+        assignment whose report is described. A fully qualified identifier is
+        formatted as
+        `projects/my-project/locations/us-central1-a/instances/web-server-1/osPolicyAssignments/baseline-security/report`.
+        If only the short ID is provided, the target instance (`--instance`)
+        and location (`--location` or `compute/zone`) must be specified.
       spec: !REF googlecloudsdk.command_lib.compute.os_config.resources:os_policy_assignment_report

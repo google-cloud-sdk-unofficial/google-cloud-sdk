@@ -78,6 +78,49 @@
                   CloudSQLFailover causes a Cloud SQL primary instance to fail over to another
                   instance.
                 params:
+                - group:
+                    mutex: true
+                    hidden: true
+                    help_text: |-
+                      Arguments for the  operation type.
+                    params:
+                    - arg_name: cloud-sql-failover-operation-type
+                      api_field: experimentTemplate.action.cloudSqlFailover.operationType
+                      required: false
+                      hidden: true
+                      help_text: |-
+                        The type of operation to perform.
+                      choices:
+                      - arg_value: ha-failover
+                        enum_value: HA_FAILOVER
+                        help_text: |-
+                          High availability failover.
+                      - arg_value: dr-failover
+                        enum_value: DR_FAILOVER
+                        help_text: |-
+                          Disaster recovery failover.
+                      - arg_value: dr-switchover
+                        enum_value: DR_SWITCHOVER
+                        help_text: |-
+                          Disaster recovery switchover.
+                      - arg_value: promotion
+                        enum_value: PROMOTION
+                        help_text: |-
+                          Promotion of a replica to a primary instance.
+                - group:
+                    mutex: true
+                    hidden: true
+                    help_text: |-
+                      Arguments for the  target replica.
+                    params:
+                    - arg_name: cloud-sql-failover-target-replica
+                      api_field: experimentTemplate.action.cloudSqlFailover.targetReplica
+                      required: false
+                      repeated: false
+                      hidden: true
+                      help_text: |-
+                        The identifying name of the target replica instance.
+                        Format: `projects/{project}/instances/{replica}`
                 - arg_name: cloud-sql-failover-instance
                   api_field: experimentTemplate.action.cloudSqlFailover.instance
                   required: true
@@ -223,8 +266,8 @@
     - arg_name: tags
       api_field: experimentTemplate.tags
       required: false
-      hidden: true
       repeated: true
+      hidden: true
       help_text: |-
         Tag keys/values directly bound to this resource.
         For example:

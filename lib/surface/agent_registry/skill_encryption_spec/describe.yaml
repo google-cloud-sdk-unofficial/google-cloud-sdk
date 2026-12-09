@@ -12,7 +12,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-- release_tracks: [ALPHA]
+- release_tracks: [ALPHA, GA]
   hints:
     read_only: true
   help_text:
@@ -22,12 +22,15 @@
       encryption spec holds the Cloud KMS key that is used to encrypt Skills in
       the location.
     examples: |
-      To describe the Skill encryption spec in location `us-central1`, run:
+      To describe the Skill encryption spec in location `us`, run:
 
-        $ {command} --location=us-central1
+        $ {command} --location=us
 
   request:
-    api_version: v1alpha
+    ALPHA:
+      api_version: v1alpha
+    GA:
+      api_version: v1
     collection: agentregistry.projects.locations
     method: getSkillEncryptionSpec
     regional_endpoint_compatibility: SUPPORTED

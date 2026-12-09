@@ -1237,6 +1237,7 @@ class BareMetalNodePool(_messages.Message):
     updateTime: Output only. The time at which this bare metal node pool was
       last updated.
     upgradePolicy: The worker node pool upgrade policy.
+    validationCheck: Output only. The validation check for the node pool.
   """
 
   class StateValueValuesEnum(_messages.Enum):
@@ -1311,6 +1312,7 @@ class BareMetalNodePool(_messages.Message):
   uid = _messages.StringField(12)
   updateTime = _messages.StringField(13)
   upgradePolicy = _messages.MessageField('BareMetalNodePoolUpgradePolicy', 14)
+  validationCheck = _messages.MessageField('ValidationCheck', 15)
 
 
 class BareMetalNodePoolConfig(_messages.Message):

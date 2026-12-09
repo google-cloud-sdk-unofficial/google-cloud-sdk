@@ -412,3 +412,162 @@ def ArgList(
       min_length=int(min_length),
       max_length=int(max_length) if max_length is not None else None,
   )
+
+
+class _CustomSchemaAttributeArgObject(arg_parsers.ArgObject):
+  """ArgObject for the custom SCIM attribute flags.
+
+  Used by --custom-{user,group}-attribute (create) and
+  --add-custom-{user,group}-attribute (update). Each object is one custom SCIM
+  attribute (`name=NAME`); several attributes are given by repeating the flag, a
+  JSON list or the bracketed shorthand `[name=A,name=B]`.
+  """
+
+  def _ParseArgDict(self, arg_value):
+    # ArgObject._ParseArgDict splits a `[...]` list and calls this method again
+    # for each element, so every shorthand object is checked on its own, also
+    # inside lists. JSON values never reach this method. ArgDict keeps only the
+    # last value of a repeated key, so `name=a,name=b` would silently drop `a`.
+    stripped = arg_value.strip()
+    is_list = stripped.startswith('[') and stripped.endswith(']')
+    if not is_list and len(re.findall(r'\bname\s*=', stripped)) > 1:
+      raise arg_parsers.ArgumentTypeError(
+          'Give one attribute (name=NAME) per value. To add more, repeat the'
+          ' flag or use [name=A,name=B].'
+      )
+    return super(_CustomSchemaAttributeArgObject, self)._ParseArgDict(arg_value)
+
+  def __call__(self, arg_value):
+    value = super(_CustomSchemaAttributeArgObject, self).__call__(arg_value)
+    # An empty list (for example '[]') would otherwise look like the flag was
+    # not given.
+    if not value:
+      raise arg_parsers.ArgumentTypeError(
+          'At least one custom attribute must be given.'
+      )
+    return value
+
+
+def CustomSchemaAttributeArgType():
+  """Returns the type of the custom SCIM attribute flags.
+
+  The flags are --custom-*-attribute on create and --add-custom-*-attribute on
+  update.
+
+  Each value is one custom SCIM attribute given as `name=NAME`, or a JSON list
+  of such objects. Future attribute options can be added as new keys in `spec`.
+
+  Returns:
+    A repeated ArgObject that accepts the `name` key.
+  """
+  return _CustomSchemaAttributeArgObject(
+      spec={'name': str},
+      required_keys=['name'],
+      repeated=True,
+      # File input is reserved for a future --custom-attributes-from-file flag.
+      # Without this, a value like name=foo.json is read as a file path.
+      enable_file_upload=False,
+  )
+
+
+def _BuildCustomSchemaDefinitions(messages, user_attributes, group_attributes):
+  """Builds CustomSchemaDefinition messages for the given custom attributes.
+
+  Args:
+    messages: The IAM v1 apitools messages module.
+    user_attributes: list of parsed custom attributes (dicts with a `name` key)
+      for the User resource, or None.
+    group_attributes: list of parsed custom attributes (dicts with a `name` key)
+      for the Group resource, or None.
+
+  Returns:
+    A list of CustomSchemaDefinition messages, User attributes first.
+  """
+  resource_type = messages.CustomSchemaDefinition.ResourceTypeValueValuesEnum
+  return [
+      messages.CustomSchemaDefinition(
+          attribute=attribute['name'], resourceType=resource_type.USER
+      )
+      for attribute in user_attributes or []
+  ] + [
+      messages.CustomSchemaDefinition(
+          attribute=attribute['name'], resourceType=resource_type.GROUP
+      )
+      for attribute in group_attributes or []
+  ]
+
+
+def AddCustomSchemaDefinitionsToCreateRequest(unused_ref, args, request):
+  """Adds custom SCIM attributes to a SCIM tenant create request.
+
+  Values of --custom-user-attribute and --custom-group-attribute are set as
+  the customSchemaDefinitions of the new tenant. Identical values repeated on
+  the command line are merged by the flag action, and the flag type rejects bad
+  syntax; all other validation (for example of duplicate or invalid names) is
+  done by the server. When neither flag is given (or the release track doesn't
+  have them), the list is empty and is not sent, so the request is unchanged.
+
+  Args:
+    unused_ref: A resource ref to the parsed resource.
+    args: Parsed args namespace.
+    request: The apitools request message to be modified.
+
+  Returns:
+    The modified apitools request message.
+  """
+  messages = apis.GetMessagesModule('iam', 'v1')
+  # The flags only exist in some release tracks, so read them with getattr.
+  # create.yaml marks --claim-mapping required: true, so the tenant message is
+  # always set before this hook runs.
+  request.workforcePoolProviderScimTenant.customSchemaDefinitions = (
+      _BuildCustomSchemaDefinitions(
+          messages,
+          getattr(args, 'custom_user_attribute', None),
+          getattr(args, 'custom_group_attribute', None),
+      )
+  )
+  return request
+
+
+def AddCustomSchemaDefinitionsToUpdateRequest(unused_ref, args, request):
+  """Appends custom SCIM attributes to a SCIM tenant update request.
+
+  Custom attributes are append-only on the server, so the PATCH must carry the
+  full list: the existing definitions (read with a GET) followed by the values
+  of --add-custom-user-attribute and --add-custom-group-attribute. The GET is
+  only made when one of these flags is given, and customSchemaDefinitions is
+  added to the update mask once.
+
+  Args:
+    unused_ref: A resource ref to the parsed resource.
+    args: Parsed args namespace.
+    request: The apitools request message to be modified.
+
+  Returns:
+    The modified apitools request message.
+  """
+  # The flags only exist in some release tracks, so read them with getattr.
+  user_attributes = getattr(args, 'add_custom_user_attribute', None)
+  group_attributes = getattr(args, 'add_custom_group_attribute', None)
+  if not user_attributes and not group_attributes:
+    return request
+  client, messages = util.GetClientAndMessages()
+  existing_tenant = client.locations_workforcePools_providers_scimTenants.Get(
+      messages.IamLocationsWorkforcePoolsProvidersScimTenantsGetRequest(
+          name=request.name
+      )
+  )
+  if request.workforcePoolProviderScimTenant is None:
+    request.workforcePoolProviderScimTenant = (
+        messages.WorkforcePoolProviderScimTenant()
+    )
+  request.workforcePoolProviderScimTenant.customSchemaDefinitions = list(
+      existing_tenant.customSchemaDefinitions
+  ) + _BuildCustomSchemaDefinitions(messages, user_attributes, group_attributes)
+  # The auto-generated mask is empty when only the custom attribute flags are
+  # given (and None if the request was not built by the declarative update).
+  mask_fields = [f for f in (request.updateMask or '').split(',') if f]
+  if 'customSchemaDefinitions' not in mask_fields:
+    mask_fields.append('customSchemaDefinitions')
+  request.updateMask = ','.join(mask_fields)
+  return request

@@ -33,7 +33,10 @@ from googlecloudsdk.core.resource import resource_printer
 
 
 @base.UniverseCompatible
-@base.ReleaseTracks(base.ReleaseTrack.GA)
+@base.ReleaseTracks(
+    base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA, base.ReleaseTrack.GA
+)
+@base.RegionalEndpointsSupported
 class AdjustInstanceSplit(base.Command):
   """Adjust the instance assignments for a Cloud Run worker-pool."""
 
@@ -148,9 +151,3 @@ class AdjustInstanceSplit(base.Command):
         else:
           worker_pools_operations.WaitForOperation(response)
           return instance_split.GetInstanceSplitPairs(response.metadata)
-
-
-@base.RegionalEndpointsSupported
-@base.ReleaseTracks(base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA)
-class BetaAdjustInstanceSplit(AdjustInstanceSplit):
-  """Adjust the instance assignments for a Cloud Run worker-pool."""

@@ -330,6 +330,28 @@ class GoogleIamV3AccessPolicyRuleOperation(_messages.Message):
   permissions = _messages.StringField(2, repeated=True)
 
 
+class GoogleIamV3DisablePolicyBindingRequest(_messages.Message):
+  r"""Request message for DisablePolicyBinding method.
+
+  Fields:
+    etag: Optional. The etag of the policy binding. If this is provided, it
+      must match the server's etag.
+  """
+
+  etag = _messages.StringField(1)
+
+
+class GoogleIamV3EnablePolicyBindingRequest(_messages.Message):
+  r"""Request message for EnablePolicyBinding method.
+
+  Fields:
+    etag: Optional. The etag of the policy binding. If this is provided, it
+      must match the server's etag.
+  """
+
+  etag = _messages.StringField(1)
+
+
 class GoogleIamV3ListAccessPoliciesResponse(_messages.Message):
   r"""Response message for ListAccessPolicies method.
 
@@ -453,6 +475,8 @@ class GoogleIamV3PolicyBinding(_messages.Message):
       `iam.googleapis.com/ServiceAccount` -
       `iam.googleapis.com/AgentPoolIdentity`
     createTime: Output only. The time when the policy binding was created.
+    disabled: Output only. Whether evaluation of the policy binding is
+      disabled.
     displayName: Optional. The description of the policy binding. Must be less
       than or equal to 63 characters.
     etag: Optional. The etag for the policy binding. If this is provided on
@@ -526,15 +550,16 @@ class GoogleIamV3PolicyBinding(_messages.Message):
   annotations = _messages.MessageField('AnnotationsValue', 1)
   condition = _messages.MessageField('GoogleTypeExpr', 2)
   createTime = _messages.StringField(3)
-  displayName = _messages.StringField(4)
-  etag = _messages.StringField(5)
-  name = _messages.StringField(6)
-  policy = _messages.StringField(7)
-  policyKind = _messages.EnumField('PolicyKindValueValuesEnum', 8)
-  policyUid = _messages.StringField(9)
-  target = _messages.MessageField('GoogleIamV3PolicyBindingTarget', 10)
-  uid = _messages.StringField(11)
-  updateTime = _messages.StringField(12)
+  disabled = _messages.BooleanField(4)
+  displayName = _messages.StringField(5)
+  etag = _messages.StringField(6)
+  name = _messages.StringField(7)
+  policy = _messages.StringField(8)
+  policyKind = _messages.EnumField('PolicyKindValueValuesEnum', 9)
+  policyUid = _messages.StringField(10)
+  target = _messages.MessageField('GoogleIamV3PolicyBindingTarget', 11)
+  uid = _messages.StringField(12)
+  updateTime = _messages.StringField(13)
 
 
 class GoogleIamV3PolicyBindingTarget(_messages.Message):
@@ -731,6 +756,20 @@ class GoogleIamV3PrincipalAccessBoundaryPolicyRuleOperation(_messages.Message):
 
   excludedPermissions = _messages.StringField(1, repeated=True)
   permissions = _messages.StringField(2, repeated=True)
+
+
+class GoogleIamV3QueryPolicyBindingsResponse(_messages.Message):
+  r"""Response message for QueryPolicyBindings method.
+
+  Fields:
+    nextPageToken: Optional. A token, which can be sent as `page_token` to
+      retrieve the next page. If this field is omitted, there are no
+      subsequent pages.
+    policyBindings: The policy bindings from the specified parent.
+  """
+
+  nextPageToken = _messages.StringField(1)
+  policyBindings = _messages.MessageField('GoogleIamV3PolicyBinding', 2, repeated=True)
 
 
 class GoogleIamV3RegionalAccessBoundaryPolicy(_messages.Message):
@@ -1292,6 +1331,44 @@ class IamFoldersLocationsPolicyBindingsDeleteRequest(_messages.Message):
   validateOnly = _messages.BooleanField(3)
 
 
+class IamFoldersLocationsPolicyBindingsDisableRequest(_messages.Message):
+  r"""A IamFoldersLocationsPolicyBindingsDisableRequest object.
+
+  Fields:
+    googleIamV3DisablePolicyBindingRequest: A
+      GoogleIamV3DisablePolicyBindingRequest resource to be passed as the
+      request body.
+    name: Required. The name of the policy binding to disable. Format: * `proj
+      ects/{project_id}/locations/{location}/policyBindings/{policy_binding_id
+      }` * `projects/{project_number}/locations/{location}/policyBindings/{pol
+      icy_binding_id}` * `folders/{folder_id}/locations/{location}/policyBindi
+      ngs/{policy_binding_id}` * `organizations/{organization_id}/locations/{l
+      ocation}/policyBindings/{policy_binding_id}`
+  """
+
+  googleIamV3DisablePolicyBindingRequest = _messages.MessageField('GoogleIamV3DisablePolicyBindingRequest', 1)
+  name = _messages.StringField(2, required=True)
+
+
+class IamFoldersLocationsPolicyBindingsEnableRequest(_messages.Message):
+  r"""A IamFoldersLocationsPolicyBindingsEnableRequest object.
+
+  Fields:
+    googleIamV3EnablePolicyBindingRequest: A
+      GoogleIamV3EnablePolicyBindingRequest resource to be passed as the
+      request body.
+    name: Required. The name of the policy binding to enable. Format: * `proje
+      cts/{project_id}/locations/{location}/policyBindings/{policy_binding_id}
+      ` * `projects/{project_number}/locations/{location}/policyBindings/{poli
+      cy_binding_id}` * `folders/{folder_id}/locations/{location}/policyBindin
+      gs/{policy_binding_id}` * `organizations/{organization_id}/locations/{lo
+      cation}/policyBindings/{policy_binding_id}`
+  """
+
+  googleIamV3EnablePolicyBindingRequest = _messages.MessageField('GoogleIamV3EnablePolicyBindingRequest', 1)
+  name = _messages.StringField(2, required=True)
+
+
 class IamFoldersLocationsPolicyBindingsGetRequest(_messages.Message):
   r"""A IamFoldersLocationsPolicyBindingsGetRequest object.
 
@@ -1361,6 +1438,32 @@ class IamFoldersLocationsPolicyBindingsPatchRequest(_messages.Message):
   name = _messages.StringField(2, required=True)
   updateMask = _messages.StringField(3)
   validateOnly = _messages.BooleanField(4)
+
+
+class IamFoldersLocationsPolicyBindingsQueryRequest(_messages.Message):
+  r"""A IamFoldersLocationsPolicyBindingsQueryRequest object.
+
+  Fields:
+    filter: Optional. An expression for filtering the results of the request.
+      See ListPolicyBindingsRequest.filter for more details.
+    pageSize: Optional. The maximum number of policy bindings to return. The
+      service may return fewer than this value. The default value is 50. The
+      maximum value is 1000.
+    pageToken: Optional. A page token, received from a previous
+      `QueryPolicyBindings` call. Provide this to retrieve the subsequent
+      page. When paginating, all other parameters provided to
+      `QueryPolicyBindings` must match the call that provided the page token.
+    parent: Required. The parent resource, which owns the collection of policy
+      bindings. Format: * `projects/{project_id}/locations/{location}` *
+      `projects/{project_number}/locations/{location}` *
+      `folders/{folder_id}/locations/{location}` *
+      `organizations/{organization_id}/locations/{location}`
+  """
+
+  filter = _messages.StringField(1)
+  pageSize = _messages.IntegerField(2, variant=_messages.Variant.INT32)
+  pageToken = _messages.StringField(3)
+  parent = _messages.StringField(4, required=True)
 
 
 class IamFoldersLocationsPolicyBindingsSearchTargetPolicyBindingsRequest(_messages.Message):
@@ -1612,6 +1715,44 @@ class IamOrganizationsLocationsPolicyBindingsDeleteRequest(_messages.Message):
   validateOnly = _messages.BooleanField(3)
 
 
+class IamOrganizationsLocationsPolicyBindingsDisableRequest(_messages.Message):
+  r"""A IamOrganizationsLocationsPolicyBindingsDisableRequest object.
+
+  Fields:
+    googleIamV3DisablePolicyBindingRequest: A
+      GoogleIamV3DisablePolicyBindingRequest resource to be passed as the
+      request body.
+    name: Required. The name of the policy binding to disable. Format: * `proj
+      ects/{project_id}/locations/{location}/policyBindings/{policy_binding_id
+      }` * `projects/{project_number}/locations/{location}/policyBindings/{pol
+      icy_binding_id}` * `folders/{folder_id}/locations/{location}/policyBindi
+      ngs/{policy_binding_id}` * `organizations/{organization_id}/locations/{l
+      ocation}/policyBindings/{policy_binding_id}`
+  """
+
+  googleIamV3DisablePolicyBindingRequest = _messages.MessageField('GoogleIamV3DisablePolicyBindingRequest', 1)
+  name = _messages.StringField(2, required=True)
+
+
+class IamOrganizationsLocationsPolicyBindingsEnableRequest(_messages.Message):
+  r"""A IamOrganizationsLocationsPolicyBindingsEnableRequest object.
+
+  Fields:
+    googleIamV3EnablePolicyBindingRequest: A
+      GoogleIamV3EnablePolicyBindingRequest resource to be passed as the
+      request body.
+    name: Required. The name of the policy binding to enable. Format: * `proje
+      cts/{project_id}/locations/{location}/policyBindings/{policy_binding_id}
+      ` * `projects/{project_number}/locations/{location}/policyBindings/{poli
+      cy_binding_id}` * `folders/{folder_id}/locations/{location}/policyBindin
+      gs/{policy_binding_id}` * `organizations/{organization_id}/locations/{lo
+      cation}/policyBindings/{policy_binding_id}`
+  """
+
+  googleIamV3EnablePolicyBindingRequest = _messages.MessageField('GoogleIamV3EnablePolicyBindingRequest', 1)
+  name = _messages.StringField(2, required=True)
+
+
 class IamOrganizationsLocationsPolicyBindingsGetRequest(_messages.Message):
   r"""A IamOrganizationsLocationsPolicyBindingsGetRequest object.
 
@@ -1681,6 +1822,32 @@ class IamOrganizationsLocationsPolicyBindingsPatchRequest(_messages.Message):
   name = _messages.StringField(2, required=True)
   updateMask = _messages.StringField(3)
   validateOnly = _messages.BooleanField(4)
+
+
+class IamOrganizationsLocationsPolicyBindingsQueryRequest(_messages.Message):
+  r"""A IamOrganizationsLocationsPolicyBindingsQueryRequest object.
+
+  Fields:
+    filter: Optional. An expression for filtering the results of the request.
+      See ListPolicyBindingsRequest.filter for more details.
+    pageSize: Optional. The maximum number of policy bindings to return. The
+      service may return fewer than this value. The default value is 50. The
+      maximum value is 1000.
+    pageToken: Optional. A page token, received from a previous
+      `QueryPolicyBindings` call. Provide this to retrieve the subsequent
+      page. When paginating, all other parameters provided to
+      `QueryPolicyBindings` must match the call that provided the page token.
+    parent: Required. The parent resource, which owns the collection of policy
+      bindings. Format: * `projects/{project_id}/locations/{location}` *
+      `projects/{project_number}/locations/{location}` *
+      `folders/{folder_id}/locations/{location}` *
+      `organizations/{organization_id}/locations/{location}`
+  """
+
+  filter = _messages.StringField(1)
+  pageSize = _messages.IntegerField(2, variant=_messages.Variant.INT32)
+  pageToken = _messages.StringField(3)
+  parent = _messages.StringField(4, required=True)
 
 
 class IamOrganizationsLocationsPolicyBindingsSearchTargetPolicyBindingsRequest(_messages.Message):
@@ -2204,6 +2371,44 @@ class IamProjectsLocationsPolicyBindingsDeleteRequest(_messages.Message):
   validateOnly = _messages.BooleanField(3)
 
 
+class IamProjectsLocationsPolicyBindingsDisableRequest(_messages.Message):
+  r"""A IamProjectsLocationsPolicyBindingsDisableRequest object.
+
+  Fields:
+    googleIamV3DisablePolicyBindingRequest: A
+      GoogleIamV3DisablePolicyBindingRequest resource to be passed as the
+      request body.
+    name: Required. The name of the policy binding to disable. Format: * `proj
+      ects/{project_id}/locations/{location}/policyBindings/{policy_binding_id
+      }` * `projects/{project_number}/locations/{location}/policyBindings/{pol
+      icy_binding_id}` * `folders/{folder_id}/locations/{location}/policyBindi
+      ngs/{policy_binding_id}` * `organizations/{organization_id}/locations/{l
+      ocation}/policyBindings/{policy_binding_id}`
+  """
+
+  googleIamV3DisablePolicyBindingRequest = _messages.MessageField('GoogleIamV3DisablePolicyBindingRequest', 1)
+  name = _messages.StringField(2, required=True)
+
+
+class IamProjectsLocationsPolicyBindingsEnableRequest(_messages.Message):
+  r"""A IamProjectsLocationsPolicyBindingsEnableRequest object.
+
+  Fields:
+    googleIamV3EnablePolicyBindingRequest: A
+      GoogleIamV3EnablePolicyBindingRequest resource to be passed as the
+      request body.
+    name: Required. The name of the policy binding to enable. Format: * `proje
+      cts/{project_id}/locations/{location}/policyBindings/{policy_binding_id}
+      ` * `projects/{project_number}/locations/{location}/policyBindings/{poli
+      cy_binding_id}` * `folders/{folder_id}/locations/{location}/policyBindin
+      gs/{policy_binding_id}` * `organizations/{organization_id}/locations/{lo
+      cation}/policyBindings/{policy_binding_id}`
+  """
+
+  googleIamV3EnablePolicyBindingRequest = _messages.MessageField('GoogleIamV3EnablePolicyBindingRequest', 1)
+  name = _messages.StringField(2, required=True)
+
+
 class IamProjectsLocationsPolicyBindingsGetRequest(_messages.Message):
   r"""A IamProjectsLocationsPolicyBindingsGetRequest object.
 
@@ -2273,6 +2478,32 @@ class IamProjectsLocationsPolicyBindingsPatchRequest(_messages.Message):
   name = _messages.StringField(2, required=True)
   updateMask = _messages.StringField(3)
   validateOnly = _messages.BooleanField(4)
+
+
+class IamProjectsLocationsPolicyBindingsQueryRequest(_messages.Message):
+  r"""A IamProjectsLocationsPolicyBindingsQueryRequest object.
+
+  Fields:
+    filter: Optional. An expression for filtering the results of the request.
+      See ListPolicyBindingsRequest.filter for more details.
+    pageSize: Optional. The maximum number of policy bindings to return. The
+      service may return fewer than this value. The default value is 50. The
+      maximum value is 1000.
+    pageToken: Optional. A page token, received from a previous
+      `QueryPolicyBindings` call. Provide this to retrieve the subsequent
+      page. When paginating, all other parameters provided to
+      `QueryPolicyBindings` must match the call that provided the page token.
+    parent: Required. The parent resource, which owns the collection of policy
+      bindings. Format: * `projects/{project_id}/locations/{location}` *
+      `projects/{project_number}/locations/{location}` *
+      `folders/{folder_id}/locations/{location}` *
+      `organizations/{organization_id}/locations/{location}`
+  """
+
+  filter = _messages.StringField(1)
+  pageSize = _messages.IntegerField(2, variant=_messages.Variant.INT32)
+  pageToken = _messages.StringField(3)
+  parent = _messages.StringField(4, required=True)
 
 
 class IamProjectsLocationsPolicyBindingsSearchTargetPolicyBindingsRequest(_messages.Message):

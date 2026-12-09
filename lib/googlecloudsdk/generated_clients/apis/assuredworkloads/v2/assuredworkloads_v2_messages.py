@@ -32,8 +32,9 @@ class AssuredworkloadsOrganizationsLocationsWorkloadsCreateRequest(_messages.Mes
       GoogleCloudAssuredworkloadsV2Workload resource to be passed as the
       request body.
     parent: Required. The parent organization and location where the workload
-      is created.
-    workloadId: Optional. The user-assigned ID for the workload. If not
+      is created. Format: `organizations/{organization}/locations/{location}`
+    workloadId: Optional. The user-assigned identifier for the workload, which
+      must be unique within the parent organization and location. If not
       specified, a random UUID is generated.
   """
 
@@ -46,8 +47,10 @@ class AssuredworkloadsOrganizationsLocationsWorkloadsDeleteRequest(_messages.Mes
   r"""A AssuredworkloadsOrganizationsLocationsWorkloadsDeleteRequest object.
 
   Fields:
-    etag: Optional. Concurrency token for optimistic locking.
-    name: Required. The resource name of the workload to delete.
+    etag: Optional. The `etag` of the workload. If this is provided, it must
+      match the server's `etag` value.
+    name: Required. The resource name of the workload to delete. Format:
+      `organizations/{organization}/locations/{location}/workloads/{workload}`
   """
 
   etag = _messages.StringField(1)
@@ -58,7 +61,8 @@ class AssuredworkloadsOrganizationsLocationsWorkloadsGetRequest(_messages.Messag
   r"""A AssuredworkloadsOrganizationsLocationsWorkloadsGetRequest object.
 
   Fields:
-    name: Required. The resource name of the workload.
+    name: Required. The resource name of the workload to retrieve. Format:
+      `organizations/{organization}/locations/{location}/workloads/{workload}`
   """
 
   name = _messages.StringField(1, required=True)
@@ -68,22 +72,27 @@ class AssuredworkloadsOrganizationsLocationsWorkloadsListRequest(_messages.Messa
   r"""A AssuredworkloadsOrganizationsLocationsWorkloadsListRequest object.
 
   Fields:
-    filter: Optional. A filter expression to filter results.
-    orderBy: Optional. A comma-separated list of fields to order by.
+    filter: Optional. A filter expression that filters the listed workloads,
+      as defined in [AIP-160: Filtering](https://google.aip.dev/160).
+      Supported filter fields: * `workload_id` * `state` (supports `=`, `:`,
+      and `!=` operators; for example, `state="ACTIVE"`) *
+      `computed_target_resource` (for example,
+      `computed_target_resource="projects/123"`) *
+      `target_resource_display_name` * `framework.framework` * `create_time` *
+      `update_time`
     pageSize: Optional. The maximum number of workloads to return. If
       unspecified, at most 50 workloads will be returned. The maximum value is
       1000; values above 1000 will be coerced to 1000.
     pageToken: Optional. A page token received from a previous ListWorkloads
-      call.
-    parent: Required. The parent organization and location to list workloads
-      for.
+      call. Provide this to retrieve the subsequent page.
+    parent: Required. The parent organization and location for which to list
+      workloads. Format: `organizations/{organization}/locations/{location}`
   """
 
   filter = _messages.StringField(1)
-  orderBy = _messages.StringField(2)
-  pageSize = _messages.IntegerField(3, variant=_messages.Variant.INT32)
-  pageToken = _messages.StringField(4)
-  parent = _messages.StringField(5, required=True)
+  pageSize = _messages.IntegerField(2, variant=_messages.Variant.INT32)
+  pageToken = _messages.StringField(3)
+  parent = _messages.StringField(4, required=True)
 
 
 class AssuredworkloadsOrganizationsLocationsWorkloadsPatchRequest(_messages.Message):
@@ -93,8 +102,12 @@ class AssuredworkloadsOrganizationsLocationsWorkloadsPatchRequest(_messages.Mess
     googleCloudAssuredworkloadsV2Workload: A
       GoogleCloudAssuredworkloadsV2Workload resource to be passed as the
       request body.
-    name: Identifier. Resource name of the workload.
-    updateMask: Optional. The list of fields to update.
+    name: Identifier. The resource name of the workload. Format:
+      `organizations/{organization}/locations/{location}/workloads/{workload}`
+    updateMask: Optional. The list of fields to be updated, relative to
+      Workload. Supported field paths are `cloud_control_configs` and
+      `framework.major_revision_id`. If omitted or empty, all mutable fields
+      are updated. Full replacement (`*`) is not supported.
   """
 
   googleCloudAssuredworkloadsV2Workload = _messages.MessageField('GoogleCloudAssuredworkloadsV2Workload', 1)
@@ -113,7 +126,8 @@ class AssuredworkloadsOrganizationsUpdateAssuredWorkloadsSettingsRequest(_messag
     name: Identifier. The resource name of the AssuredWorkloadsSettings
       singleton. Format:
       `organizations/{organization}/assuredWorkloadsSettings`
-    updateMask: Optional. The list of fields to update (e.g., `olpc_mode`).
+    updateMask: Required. The list of fields to be updated, relative to
+      AssuredWorkloadsSettings. Currently, only `olpc_mode` is supported.
   """
 
   googleCloudAssuredworkloadsV2AssuredWorkloadsSettings = _messages.MessageField('GoogleCloudAssuredworkloadsV2AssuredWorkloadsSettings', 1)
@@ -122,25 +136,25 @@ class AssuredworkloadsOrganizationsUpdateAssuredWorkloadsSettingsRequest(_messag
 
 
 class GoogleCloudAssuredworkloadsV2AssuredWorkloadsSettings(_messages.Message):
-  r"""A passthrough singleton resource aggregating various product settings
-  for an organization.
+  r"""A singleton resource aggregating Assured Workloads settings for an
+  organization.
 
   Enums:
-    OlpcModeValueValuesEnum: Optional. The active OLPC mode for the
-      organization. Defaults to `OLPC_MODE_UNSPECIFIED`.
+    OlpcModeValueValuesEnum: Optional. The active Organization-Level Personnel
+      Control (OLPC) mode for the organization. Defaults to
+      `OLPC_MODE_UNSPECIFIED`.
 
   Fields:
-    etag: Optional. Concurrency token for optimistic locking.
     name: Identifier. The resource name of the AssuredWorkloadsSettings
       singleton. Format:
       `organizations/{organization}/assuredWorkloadsSettings`
-    olpcMode: Optional. The active OLPC mode for the organization. Defaults to
-      `OLPC_MODE_UNSPECIFIED`.
+    olpcMode: Optional. The active Organization-Level Personnel Control (OLPC)
+      mode for the organization. Defaults to `OLPC_MODE_UNSPECIFIED`.
   """
 
   class OlpcModeValueValuesEnum(_messages.Enum):
-    r"""Optional. The active OLPC mode for the organization. Defaults to
-    `OLPC_MODE_UNSPECIFIED`.
+    r"""Optional. The active Organization-Level Personnel Control (OLPC) mode
+    for the organization. Defaults to `OLPC_MODE_UNSPECIFIED`.
 
     Values:
       OLPC_MODE_UNSPECIFIED: Default mode: Newly created organization will
@@ -164,29 +178,28 @@ class GoogleCloudAssuredworkloadsV2AssuredWorkloadsSettings(_messages.Message):
     OLPC_MODE_ALLOW_MIXED_IL5 = 3
     OLPC_MODE_STRICT_IL5_FORWARD = 4
 
-  etag = _messages.StringField(1)
-  name = _messages.StringField(2)
-  olpcMode = _messages.EnumField('OlpcModeValueValuesEnum', 3)
+  name = _messages.StringField(1)
+  olpcMode = _messages.EnumField('OlpcModeValueValuesEnum', 2)
 
 
 class GoogleCloudAssuredworkloadsV2CloudControlConfig(_messages.Message):
-  r"""Control configuration applied to the workload.
+  r"""Cloud control configuration applied to the workload.
 
   Enums:
-    EnforcementModeValueValuesEnum: Required. Enforcement mode for the cloud
-      control.
+    EnforcementModeValueValuesEnum: Required. The enforcement mode for the
+      cloud control.
 
   Fields:
-    cloudControl: Required. The name of the cloud control, in the format: `org
-      anizations/{organization}/locations/{location}/cloudControls/{cloud_cont
-      rol}`.
+    cloudControl: Required. The name of the cloud control, in the format `orga
+      nizations/{organization}/locations/{location}/cloudControls/{cloud_contr
+      ol}`.
     cloudControlRevision: Required. The revision of the cloud control.
-    enforcementMode: Required. Enforcement mode for the cloud control.
+    enforcementMode: Required. The enforcement mode for the cloud control.
     parameters: Optional. Parameters for the cloud control configuration.
   """
 
   class EnforcementModeValueValuesEnum(_messages.Enum):
-    r"""Required. Enforcement mode for the cloud control.
+    r"""Required. The enforcement mode for the cloud control.
 
     Values:
       ENFORCEMENT_MODE_UNSPECIFIED: Default value. This value is unused.
@@ -205,35 +218,6 @@ class GoogleCloudAssuredworkloadsV2CloudControlConfig(_messages.Message):
   parameters = _messages.MessageField('GoogleCloudAssuredworkloadsV2Parameter', 4, repeated=True)
 
 
-class GoogleCloudAssuredworkloadsV2CmekConfig(_messages.Message):
-  r"""Customer Managed Encryption Keys (CMEK) configuration.
-
-  Fields:
-    dedicatedProjectConfig: Optional. Configuration for dedicated CMEK project
-      when target is a folder.
-    keyRingId: Required. The ID of the key ring to be created.
-  """
-
-  dedicatedProjectConfig = _messages.MessageField('GoogleCloudAssuredworkloadsV2CmekProjectCreationConfig', 1)
-  keyRingId = _messages.StringField(2)
-
-
-class GoogleCloudAssuredworkloadsV2CmekProjectCreationConfig(_messages.Message):
-  r"""Configuration for creating a dedicated CMEK project when target is a
-  folder.
-
-  Fields:
-    billingAccount: Required. Billing account to link to this dedicated
-      project.
-    displayName: Optional. User-friendly display name for the CMEK project.
-    projectId: Optional. Desired Project ID for the dedicated CMEK project.
-  """
-
-  billingAccount = _messages.StringField(1)
-  displayName = _messages.StringField(2)
-  projectId = _messages.StringField(3)
-
-
 class GoogleCloudAssuredworkloadsV2FrameworkReference(_messages.Message):
   r"""Reference to a compliance framework.
 
@@ -247,25 +231,25 @@ class GoogleCloudAssuredworkloadsV2FrameworkReference(_messages.Message):
 
 
 class GoogleCloudAssuredworkloadsV2ListWorkloadsResponse(_messages.Message):
-  r"""Response message for listing Workloads.
+  r"""Response message for ListWorkloads.
 
   Fields:
-    nextPageToken: A token to retrieve the next page of results.
-    unreachable: Locations that could not be reached.
-    workloads: The list of workloads.
+    nextPageToken: A token to retrieve the next page of results. If this field
+      is omitted, there are no subsequent pages.
+    workloads: The list of workloads in the given organization and location.
   """
 
   nextPageToken = _messages.StringField(1)
-  unreachable = _messages.StringField(2, repeated=True)
-  workloads = _messages.MessageField('GoogleCloudAssuredworkloadsV2Workload', 3, repeated=True)
+  workloads = _messages.MessageField('GoogleCloudAssuredworkloadsV2Workload', 2, repeated=True)
 
 
 class GoogleCloudAssuredworkloadsV2NewFolderConfig(_messages.Message):
-  r"""Configuration for provisioning a new GCP Folder on the fly.
+  r"""Configuration for provisioning a new Google Cloud folder.
 
   Fields:
-    displayName: Required. User-friendly display name for the new folder.
-    parent: Required. Parent resource where the folder will be created.
+    displayName: Required. The user-friendly display name for the new folder.
+    parent: Required. The parent resource where the folder is created. Format:
+      `organizations/{organization}` or `folders/{folder}`
   """
 
   displayName = _messages.StringField(1)
@@ -273,12 +257,14 @@ class GoogleCloudAssuredworkloadsV2NewFolderConfig(_messages.Message):
 
 
 class GoogleCloudAssuredworkloadsV2NewProjectConfig(_messages.Message):
-  r"""Configuration for provisioning a new GCP Project on the fly.
+  r"""Configuration for provisioning a new Google Cloud project.
 
   Fields:
-    billingAccount: Required. Billing account to link to the new project.
-    displayName: Required. User-friendly display name for the new project.
-    parent: Required. Parent resource where the project will be created.
+    billingAccount: Required. The billing account to link to the new project.
+      Format: `billingAccounts/{billing_account}`
+    displayName: Required. The user-friendly display name for the new project.
+    parent: Required. The parent resource where the project is created.
+      Format: `organizations/{organization}` or `folders/{folder}`
   """
 
   billingAccount = _messages.StringField(1)
@@ -320,10 +306,14 @@ class GoogleCloudAssuredworkloadsV2ResourceConfig(_messages.Message):
   r"""Target resource configuration for the workload.
 
   Fields:
-    existingFolder: Optional. Reference to an existing GCP Folder.
-    existingProject: Optional. Reference to an existing GCP Project.
-    newFolderConfig: Optional. Configuration to provision a new GCP Folder.
-    newProjectConfig: Optional. Configuration to provision a new GCP Project.
+    existingFolder: Optional. Reference to an existing Google Cloud folder.
+      Format: `folders/{folder}`
+    existingProject: Optional. Reference to an existing Google Cloud project.
+      Format: `projects/{project_id_or_number}`
+    newFolderConfig: Optional. Configuration to provision a new Google Cloud
+      folder.
+    newProjectConfig: Optional. Configuration to provision a new Google Cloud
+      project.
   """
 
   existingFolder = _messages.StringField(1)
@@ -343,45 +333,77 @@ class GoogleCloudAssuredworkloadsV2StringList(_messages.Message):
 
 
 class GoogleCloudAssuredworkloadsV2Workload(_messages.Message):
-  r"""A Workload resource managing Assured Workloads V2.
+  r"""A Workload resource for managing data boundary and compliance controls
+  on a Google Cloud resource.
 
   Enums:
-    StateValueValuesEnum: Output only. Status of the workload.
+    KajEnrollmentTypeValueValuesEnum: Optional. The customer's Key Access
+      Transparency (KAT) choice for this workload. When unspecified, the
+      service applies the default enablement rules: KAT is enabled for
+      eligible frameworks deployed in preventive mode.
+    StateValueValuesEnum: Output only. The current lifecycle state of the
+      workload.
 
   Fields:
-    cloudControlConfigs: Required. Control configurations enforced on this
-      workload.
-    cmekConfig: Optional. CMEK key ring and project configuration.
-    computedTargetResource: Output only. The resolved resource (e.g.
-      "projects/123" or "folders/456").
-    createTime: Output only. The timestamp when the workload was created in
-      RFC3339 format YYYY-MM-DDTHH:MM:SSZ.
-    description: Optional. User-friendly description for the workload.
-    etag: Optional. Concurrency control token.
+    cloudControlConfigs: Required. The cloud control configurations enforced
+      on this workload.
+    computedTargetResource: Output only. The resolved target resource name, in
+      the format `projects/{project_number}` or `folders/{folder_id}` (for
+      example, `projects/123` or `folders/456`).
+    createTime: Output only. The timestamp when the workload was created.
+    description: Optional. The user-provided description for the workload.
+    etag: Optional. An opaque concurrency control token calculated by the
+      server based on the current state of the workload. It may be sent on
+      update and delete requests to ensure the client has an up-to-date value
+      before proceeding.
     framework: Required. The compliance framework active on this workload.
-    name: Identifier. Resource name of the workload.
-    resourceConfig: Required. Target GCP Folder or Project where controls are
-      deployed.
-    state: Output only. Status of the workload.
-    targetResourceDisplayName: Output only. User-facing display name of the
-      target resource.
-    updateTime: Output only. The timestamp when the workload was last updated
-      in RFC3339 format YYYY-MM-DDTHH:MM:SSZ.
+    kajEnrollmentType: Optional. The customer's Key Access Transparency (KAT)
+      choice for this workload. When unspecified, the service applies the
+      default enablement rules: KAT is enabled for eligible frameworks
+      deployed in preventive mode.
+    name: Identifier. The resource name of the workload. Format:
+      `organizations/{organization}/locations/{location}/workloads/{workload}`
+    resourceConfig: Required. Target Google Cloud folder or project where
+      controls are deployed.
+    state: Output only. The current lifecycle state of the workload.
+    targetResourceDisplayName: Output only. The user-facing display name of
+      the target resource.
+    updateTime: Output only. The timestamp when the workload was last updated.
   """
 
-  class StateValueValuesEnum(_messages.Enum):
-    r"""Output only. Status of the workload.
+  class KajEnrollmentTypeValueValuesEnum(_messages.Enum):
+    r"""Optional. The customer's Key Access Transparency (KAT) choice for this
+    workload. When unspecified, the service applies the default enablement
+    rules: KAT is enabled for eligible frameworks deployed in preventive mode.
 
     Values:
-      STATE_UNSPECIFIED: Unspecified workload state.
-      CREATING: Workload is currently creating.
-      ACTIVE: Workload is active and compliance controls are enforced.
-      UPDATING: Workload is currently updating.
-      DELETING: Workload is currently deleting.
-      FAILED: Workload deployment failed.
-      PARTIALLY_ACTIVE: Workload is partially active.
-      PARTIALLY_DELETED: Workload is partially deleted.
-      PARTIALLY_UPDATED: Workload is partially updated.
+      KAJ_ENROLLMENT_TYPE_UNSPECIFIED: Default unspecified type. The service
+        applies the default enablement rules: KAT is enabled for eligible
+        frameworks deployed in preventive mode.
+      KEY_ACCESS_TRANSPARENCY_ENABLED: KAT is enabled for the workload.
+      KEY_ACCESS_TRANSPARENCY_DISABLED: KAT is disabled for the workload.
+    """
+    KAJ_ENROLLMENT_TYPE_UNSPECIFIED = 0
+    KEY_ACCESS_TRANSPARENCY_ENABLED = 1
+    KEY_ACCESS_TRANSPARENCY_DISABLED = 2
+
+  class StateValueValuesEnum(_messages.Enum):
+    r"""Output only. The current lifecycle state of the workload.
+
+    Values:
+      STATE_UNSPECIFIED: The default value. This value is used if the state is
+        omitted.
+      CREATING: The workload is being created.
+      ACTIVE: The workload is active and compliance controls are enforced.
+      UPDATING: The workload is being updated.
+      DELETING: The workload is being deleted.
+      FAILED: The workload deployment failed.
+      PARTIALLY_ACTIVE: The workload is partially active because some
+        resources or controls failed to provision.
+      PARTIALLY_DELETED: The workload is partially deleted because some
+        resources or controls failed to be removed.
+      PARTIALLY_UPDATED: The workload is partially updated because some
+        control updates failed to apply.
     """
     STATE_UNSPECIFIED = 0
     CREATING = 1
@@ -394,12 +416,12 @@ class GoogleCloudAssuredworkloadsV2Workload(_messages.Message):
     PARTIALLY_UPDATED = 8
 
   cloudControlConfigs = _messages.MessageField('GoogleCloudAssuredworkloadsV2CloudControlConfig', 1, repeated=True)
-  cmekConfig = _messages.MessageField('GoogleCloudAssuredworkloadsV2CmekConfig', 2)
-  computedTargetResource = _messages.StringField(3)
-  createTime = _messages.StringField(4)
-  description = _messages.StringField(5)
-  etag = _messages.StringField(6)
-  framework = _messages.MessageField('GoogleCloudAssuredworkloadsV2FrameworkReference', 7)
+  computedTargetResource = _messages.StringField(2)
+  createTime = _messages.StringField(3)
+  description = _messages.StringField(4)
+  etag = _messages.StringField(5)
+  framework = _messages.MessageField('GoogleCloudAssuredworkloadsV2FrameworkReference', 6)
+  kajEnrollmentType = _messages.EnumField('KajEnrollmentTypeValueValuesEnum', 7)
   name = _messages.StringField(8)
   resourceConfig = _messages.MessageField('GoogleCloudAssuredworkloadsV2ResourceConfig', 9)
   state = _messages.EnumField('StateValueValuesEnum', 10)

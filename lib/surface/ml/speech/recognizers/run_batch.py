@@ -20,9 +20,22 @@ from googlecloudsdk.command_lib.ml.speech import flags_v2
 
 
 @base.UniverseCompatible
-@base.ReleaseTracks(base.ReleaseTrack.ALPHA)
+@base.ReleaseTracks(base.ReleaseTrack.BETA, base.ReleaseTrack.ALPHA)
 class RunBatch(base.Command):
   """Get transcripts of long (more than 60 seconds) audio from a gcloud uri."""
+
+  detailed_help = {
+      'DESCRIPTION': """\
+          {description}
+      """,
+      'EXAMPLES': """\
+          To transcribe a long audio file `gs://my-bucket/audio.wav` using a
+          recognizer with the name `my-recognizer` in location `us-central1`,
+          run:
+
+            $ {command} my-recognizer --location=us-central1 --audio=gs://my-bucket/audio.wav
+      """,
+  }
 
   def ValidateRunBatchFlags(self, args):
     """Validates run batch flags."""

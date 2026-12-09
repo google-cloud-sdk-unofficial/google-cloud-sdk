@@ -184,6 +184,9 @@ def AddBaseArgs(parser):
   flags.AddEnablePscAutoDns(parser)
   flags.AddEnablePscWriteEndpointDns(parser)
   flags.AddEnableConfidentialStorage(parser)
+  flags.AddInitialUsers(parser)
+  flags.AddMsdtcEnabled(parser)
+  flags.AddMsdtcRpcAuthMode(parser)
 
   # When adding a new field for instance creation, determine if it should also
   # be included in the restore to new instance command. This command uses backup
@@ -201,8 +204,6 @@ def AddBetaArgs(parser):
   flags.AddEnableDbAlignedAtomicWrites(parser)
   flags.AddEnableAcceleratedReplication(parser)
   flags.AddUncMappings(parser)
-  flags.AddMsdtcEnabled(parser)
-  flags.AddMsdtcRpcAuthMode(parser)
 
 
 def AddAlphaArgs(parser):

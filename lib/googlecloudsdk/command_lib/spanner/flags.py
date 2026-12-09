@@ -323,6 +323,29 @@ def GetTagsFromArgs(args, tags_message, tags_arg_name='tags'):
   )
 
 
+def InstancePartitionMappings(hidden: bool = True) -> base.Argument:
+  """Initializes an instance partition mappings flag.
+
+  Args:
+    hidden: Whether the flag should be hidden from help text.
+
+  Returns:
+    An Argument instance for the --instance-partition-mappings flag.
+  """
+  return base.Argument(
+      '--instance-partition-mappings',
+      metavar='SOURCE_PARTITION=DESTINATION_PARTITION',
+      type=arg_parsers.ArgDict(),
+      hidden=hidden,
+      help=(
+          'Maps non-default source instance partition IDs to destination'
+          ' instance partition IDs for backups in geo-partitioned instances.'
+          ' All non-default instance partitions referenced by the source'
+          ' backup must be mapped.'
+      ),
+  )
+
+
 def ProcessingUnits(
     required=False, text='Number of processing units for the instance.'
 ):

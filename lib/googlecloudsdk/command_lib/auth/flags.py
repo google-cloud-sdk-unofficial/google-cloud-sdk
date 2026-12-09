@@ -20,7 +20,7 @@ from googlecloudsdk.command_lib.auth import auth_util
 
 def AddAccountArg(parser):
   parser.add_argument(
-      'account',
+      'account_name',
       nargs='?',
       help=('Account to print the identity token for. If not specified, '
             'the current active account will be used.'))

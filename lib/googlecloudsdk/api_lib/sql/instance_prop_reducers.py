@@ -16,6 +16,7 @@
 
 
 import argparse
+from collections.abc import Mapping, Sequence
 import datetime
 from typing import Any, Optional
 
@@ -28,6 +29,13 @@ from googlecloudsdk.calliope import exceptions
 from googlecloudsdk.core import properties
 from googlecloudsdk.core.util import files
 import six
+
+_SUPPORTED_INITIAL_USER_TYPES = (
+    'CLOUD_IAM_USER',
+    'CLOUD_IAM_SERVICE_ACCOUNT',
+    'CLOUD_IAM_GROUP',
+    'CLOUD_IAM_WORKFORCE_IDENTITY',
+)
 
 
 def ActiveDirectoryConfig(
@@ -113,7 +121,10 @@ def SqlServerEntraIdConfig(
     sql_messages,
     tenant_id=None,
     application_id=None,
+    manager_application_id=None,
+    auto_rotation=None,
     clear_entraid_config=False,
+    clear_manager_application_id=False,
 ):
   """Generates the Entra ID configuration for the SQL Server instance.
 
@@ -121,7 +132,10 @@ def SqlServerEntraIdConfig(
     sql_messages: module, The messages module that should be used.
     tenant_id: string, the Entra ID tenant ID.
     application_id: string, the Entra ID application ID.
+    manager_application_id: string, the Entra ID manager application ID.
+    auto_rotation: bool, whether automatic certificate rotation is enabled.
     clear_entraid_config: If true, clear the Entra ID config.
+    clear_manager_application_id: If true, clear the manager application ID.
 
   Returns:
     sql_messages.SqlServerEntraIdConfig object.
@@ -131,9 +145,17 @@ def SqlServerEntraIdConfig(
     return sql_messages.SqlServerEntraIdConfig(
         tenantId='',
         applicationId='',
+        managerApplicationId='',
+        autoRotation=False,
     )
 
-  if (tenant_id is None and application_id is None):
+  if (
+      tenant_id is None
+      and application_id is None
+      and manager_application_id is None
+      and auto_rotation is None
+      and not clear_manager_application_id
+  ):
     return None
 
   config = sql_messages.SqlServerEntraIdConfig()
@@ -141,6 +163,15 @@ def SqlServerEntraIdConfig(
     config.tenantId = tenant_id
   if application_id is not None:
     config.applicationId = application_id
+  if clear_manager_application_id:
+    config.managerApplicationId = ''
+    # Clearing the manager application automatically disables auto-rotation.
+    config.autoRotation = False
+  else:
+    if manager_application_id is not None:
+      config.managerApplicationId = manager_application_id
+    if auto_rotation is not None:
+      config.autoRotation = auto_rotation
   return config
 
 
@@ -1270,3 +1301,58 @@ def FinalBackupConfiguration(
     final_backup_config.retentionDays = None
 
   return final_backup_config
+
+
+def InitialUsersConfig(
+    sql_messages: Any,
+    initial_users: Optional[Sequence[Mapping[str, Any]]] = None,
+) -> Optional[Any]:
+  """Generates the InitialUsersConfig message for instance creation.
+
+  Args:
+    sql_messages: The generated SQL messages module.
+    initial_users: Sequence of user mappings (each containing required `'name'`
+      and `'type'` keys and an optional `'roles'` list of role names), or None
+      if no initial users were specified.
+
+  Returns:
+    A `sql_messages.InitialUsersConfig` message, or None if `initial_users` is
+    None or empty.
+
+  Raises:
+    exceptions.InvalidArgumentException: If a user entry is missing `name` or
+      `type`, or specifies an unsupported user type.
+  """
+  if not initial_users:
+    return None
+
+  parsed_users = []
+  type_enum = sql_messages.InitialUser.TypeValueValuesEnum
+  for user in initial_users:
+    name = (user.get('name') or '').strip()
+    raw_type = (user.get('type') or '').strip()
+    roles = user.get('roles') or []
+    if not name:
+      raise exceptions.InvalidArgumentException(
+          '--initial-users', 'Initial user must have [name] specified.'
+      )
+    if not raw_type:
+      raise exceptions.InvalidArgumentException(
+          '--initial-users', 'Initial user must have [type] specified.'
+      )
+    normalized_type = raw_type.replace('-', '_').upper()
+    if normalized_type not in _SUPPORTED_INITIAL_USER_TYPES:
+      valid_types = ', '.join(_SUPPORTED_INITIAL_USER_TYPES)
+      raise exceptions.InvalidArgumentException(
+          '--initial-users',
+          f'Invalid user type [{raw_type}]. Must be one of: {valid_types}.',
+      )
+    user_type = type_enum.lookup_by_name(normalized_type)
+    parsed_users.append(
+        sql_messages.InitialUser(
+            name=name,
+            type=user_type,
+            roles=roles,
+        )
+    )
+  return sql_messages.InitialUsersConfig(initialUsers=parsed_users)

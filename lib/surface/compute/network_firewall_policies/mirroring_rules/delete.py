@@ -41,12 +41,27 @@ class Delete(base.DeleteCommand):
   def Args(cls, parser):
     cls.NETWORK_FIREWALL_POLICY_ARG = (
         flags.NetworkFirewallPolicyPacketMirroringRuleArgument(
-            required=True, operation='delete'
+            required=True,
+            operation='delete',
+            short_help=(
+                'Name of the network firewall policy containing the mirroring'
+                ' rule to be deleted (for example, `my-policy`). This flag'
+                ' requires a single string value identifying the parent'
+                ' policy resource from which the target rule is removed.'
+            ),
         )
     )
     cls.NETWORK_FIREWALL_POLICY_ARG.AddArgument(parser, operation_type='delete')
     flags.AddRulePriority(parser, operation='deleted')
-    flags.AddGlobalFirewallPolicy(parser)
+    flags.AddGlobalFirewallPolicy(
+        parser,
+        help_text=(
+            'Indicate that the target network firewall policy operates at'
+            ' the global scope. When specified, this flag directs the'
+            ' command to delete the mirroring rule from the global network'
+            ' firewall policy specified by `--firewall-policy`.'
+        ),
+    )
 
     parser.display_info.AddCacheUpdater(flags.NetworkFirewallPoliciesCompleter)
 

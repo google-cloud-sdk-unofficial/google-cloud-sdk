@@ -41,6 +41,17 @@ class Collections(enum.Enum):
       ['name'],
       True
   )
+  PROJECTS_LOCATIONS_COLLECTORS = (
+      'projects.locations.collectors',
+      '{+name}',
+      {
+          '':
+              'projects/{projectsId}/locations/{locationsId}/collectors/'
+              '{collectorsId}',
+      },
+      ['name'],
+      True
+  )
   PROJECTS_LOCATIONS_FLEETS = (
       'projects.locations.fleets',
       '{+name}',

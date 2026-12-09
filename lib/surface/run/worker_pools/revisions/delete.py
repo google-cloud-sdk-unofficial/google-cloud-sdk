@@ -29,7 +29,10 @@ from googlecloudsdk.core.console import console_io
 
 
 @base.UniverseCompatible
-@base.ReleaseTracks(base.ReleaseTrack.GA)
+@base.ReleaseTracks(
+    base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA, base.ReleaseTrack.GA
+)
+@base.RegionalEndpointsSupported
 class Delete(base.Command):
   """Delete a worker pool revision."""
 
@@ -112,9 +115,3 @@ class Delete(base.Command):
       )
     else:
       log.DeletedResource(worker_pool_revision_ref.revisionsId, 'revision')
-
-
-@base.ReleaseTracks(base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA)
-@base.RegionalEndpointsSupported
-class BetaDelete(Delete):
-  """Delete a worker pool revision."""

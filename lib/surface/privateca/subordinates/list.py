@@ -75,9 +75,9 @@ class List(base.ListCommand):
           name.scope().segment(-3):label=POOL,
           state,
           state.regex("ENABLED","YES","NO"):label=INCLUDED_IN_POOL_ISSUANCE,
+          key_spec.protection_level:optional,
           ca_certificate_descriptions[0].subject_description.not_before_time():label=NOT_BEFORE,
-          ca_certificate_descriptions[0].subject_description.not_after_time():label=NOT_AFTER,
-          key_spec.protection_level:optional)
+          ca_certificate_descriptions[0].subject_description.not_after_time():label=NOT_AFTER)
         """)
     parser.display_info.AddTransforms({
         'not_before_time': text_utils.TransformNotBeforeTime,

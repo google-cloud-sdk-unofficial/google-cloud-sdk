@@ -5,8 +5,8 @@
     brief: Update the Google Chat app configuration of a project
     description: |
       Update the Google Chat app configuration of a Google Cloud project. If
-      the project doesn't have a Chat app yet, the first update creates it, so
-      it must set at least the display name and the description.
+      the project doesn't have a Chat app yet, the first update initializes it,
+      so it must set at least the display name and the description.
 
       Pass either `--config-file` or the per-field flags. Only the fields you
       specify are changed:
@@ -98,7 +98,7 @@
               api_field: googleCloudGsuiteaddonsV1ChatAppConfig.state
               help_text: |
                 State of the Chat app. If the state isn't set when the app is
-                created, the app is active.
+                initialized, the app is active.
               choices:
               - arg_value: active
                 enum_value: ACTIVE

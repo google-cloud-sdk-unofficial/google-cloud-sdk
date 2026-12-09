@@ -46,6 +46,7 @@ def _DetailedHelp():
   }
 
 
+@base.UniverseCompatible
 @base.ReleaseTracks(
     base.ReleaseTrack.ALPHA,
     base.ReleaseTrack.BETA,
@@ -68,7 +69,15 @@ class Update(base.UpdateCommand):
     cls.SUBNETWORK_ARG.AddArgument(parser)
 
     flags.AddDescription(parser)
-    flags.AddProducerRejectList(parser)
+    flags.AddProducerRejectList(
+        parser,
+        help_text=(
+            'Comma-separated list of Google Cloud project IDs or project'
+            ' numbers that are not allowed to connect to this network'
+            ' attachment. Specifying this flag overwrites any previously'
+            ' configured reject list for the attachment.'
+        ),
+    )
     flags.AddProducerAcceptList(parser)
 
   def _GetOldResource(self, client, network_attachment_ref):

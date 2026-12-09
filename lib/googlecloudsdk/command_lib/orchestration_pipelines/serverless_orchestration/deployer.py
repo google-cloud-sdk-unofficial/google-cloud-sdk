@@ -15,6 +15,7 @@
 """Deployer for Serverless Orchestration API pipelines."""
 
 import argparse
+import collections
 from collections.abc import Iterator, Mapping, Sequence
 import contextlib
 import dataclasses
@@ -32,14 +33,22 @@ from googlecloudsdk.command_lib.orchestration_pipelines.serverless_orchestration
 from googlecloudsdk.command_lib.orchestration_pipelines.serverless_orchestration.clients import orchestration_client
 from googlecloudsdk.command_lib.orchestration_pipelines.serverless_orchestration.packagers import dbt
 from googlecloudsdk.command_lib.orchestration_pipelines.serverless_orchestration.packagers import models
+from googlecloudsdk.command_lib.orchestration_pipelines.serverless_orchestration.packagers import sdp
 from googlecloudsdk.command_lib.orchestration_pipelines.tools import yaml_processor
 from googlecloudsdk.core import log
 from googlecloudsdk.core import properties
 from googlecloudsdk.core.util import files
 
-# `Pipeline` fields that `pipeline_compiler.CompilePipeline` owns; listing them
-# clears any the new body omits.
-_PIPELINE_UPDATE_MASK = "spec,executionIdentity,outputArtifactStorage"
+# `Pipeline` fields that `pipeline_compiler.CompilePipeline` always sets; the
+# update mask lists them, so that an update clears any the new body omits.
+_UPDATED_PIPELINE_FIELDS = (
+    "spec",
+    "executionIdentity",
+    "outputArtifactStorage",
+)
+# `Pipeline.triggers`, which the update mask only lists when the triggers of
+# the pipeline YAML differ from the deployed ones.
+_TRIGGERS_FIELD = "triggers"
 
 
 @dataclasses.dataclass(frozen=True)
@@ -97,15 +106,17 @@ def IsServerlessOrchestrationDeployment(args: argparse.Namespace) -> bool:
 def Deploy(
     args: argparse.Namespace,
     *,
-    packager: dbt.DbtPackager | None = None,
+    dbt_packager: dbt.DbtPackager | None = None,
+    sdp_packager: sdp.SdpPackager | None = None,
     storage_client: gcs_client.GcsClient | None = None,
     api_client: orchestration_client.OrchestrationClient | None = None,
 ) -> dict[str, Any]:
-  """Packages the dbt data models, uploads them, and deploys the pipeline.
+  """Packages the data models, uploads them, and deploys the pipeline.
 
   Args:
     args: The parsed command-line arguments.
-    packager: Optional dbt packager (injected in tests).
+    dbt_packager: Optional dbt data model packager (injected in tests).
+    sdp_packager: Optional SDP data model packager (injected in tests).
     storage_client: Optional Cloud Storage client (injected in tests).
     api_client: Optional Orchestration service client (injected in tests).
 
@@ -116,7 +127,8 @@ def Deploy(
     calliope_exceptions.InvalidArgumentException: If a Cloud Composer-only
       `deploy` flag is set.
     errors.PipelineLoadError: If the pipeline YAML cannot be loaded.
-    errors.PackagingError: If a dbt project cannot be packaged.
+    errors.PackagingError: If a dbt project or SDP data model cannot be
+      packaged.
     errors.UploadError: If an artifact upload fails.
     errors.OrchestrationApiError: If an Orchestration API call fails.
     errors.PipelineCompileError: If pipeline compilation fails.
@@ -127,7 +139,8 @@ def Deploy(
     return _DeployLoadedPipeline(
         args,
         loaded_pipeline,
-        packager or dbt.DbtPackager(),
+        dbt_packager or dbt.DbtPackager(),
+        sdp_packager or sdp.SdpPackager(),
         storage_client or gcs_client.GcsClient(),
         api_client or orchestration_client.OrchestrationClient(),
     )
@@ -208,7 +221,8 @@ def _UseProjectForApiCalls(project: str) -> Iterator[None]:
 def _DeployLoadedPipeline(
     args: argparse.Namespace,
     loaded_pipeline: pipeline_loader.LoadedPipeline,
-    packager: dbt.DbtPackager,
+    dbt_packager: dbt.DbtPackager,
+    sdp_packager: sdp.SdpPackager,
     storage_client: gcs_client.GcsClient,
     api_client: orchestration_client.OrchestrationClient,
 ) -> dict[str, Any]:
@@ -217,14 +231,14 @@ def _DeployLoadedPipeline(
   # Looked up first so auth and IAM errors surface before anything is uploaded.
   existing_pipeline = api_client.GetPipeline(pipeline_name)
   version_id = _GenerateVersionId()
-  uploaded_artifacts_by_model = _PackageAndUploadDbtModels(
-      loaded_pipeline, version_id, packager, storage_client
+  uploaded_artifacts_by_model = _PackageAndUploadDataModels(
+      loaded_pipeline, version_id, dbt_packager, sdp_packager, storage_client
   )
   compiled_pipeline = pipeline_compiler.CompilePipeline(
       loaded_pipeline, uploaded_artifacts_by_model, version_id
   )
   operation = _CreateOrUpdatePipeline(
-      api_client, compiled_pipeline, update=existing_pipeline is not None
+      api_client, compiled_pipeline, existing_pipeline
   )
   status = _WaitForDeployment(
       api_client, compiled_pipeline.pipeline_id, operation, args.async_
@@ -239,53 +253,84 @@ def _GenerateVersionId() -> str:
   return datetime.datetime.now(datetime.timezone.utc).strftime("v%Y%m%d-%H%M%S")
 
 
-def _PackageAndUploadDbtModels(
+def _PackageAndUploadDataModels(
     loaded_pipeline: pipeline_loader.LoadedPipeline,
     version_id: str,
-    packager: dbt.DbtPackager,
+    dbt_packager: dbt.DbtPackager,
+    sdp_packager: sdp.SdpPackager,
     storage_client: gcs_client.GcsClient,
 ) -> dict[str, tuple[gcs_client.UploadedArtifact, ...]]:
-  """Packages all dbt data models, then uploads their files to Cloud Storage."""
+  """Packages all data models, then uploads their files to Cloud Storage."""
   with files.TemporaryDirectory() as staging_directory:
-    packaged_artifacts = _PackageDbtModels(
-        loaded_pipeline, packager, pathlib.Path(staging_directory)
+    packaged_artifacts = _PackageDataModels(
+        loaded_pipeline,
+        dbt_packager,
+        sdp_packager,
+        pathlib.Path(staging_directory),
     )
     return _UploadPackagedArtifacts(
         loaded_pipeline, version_id, packaged_artifacts, storage_client
     )
 
 
-def _PackageDbtModels(
+def _PackageDataModels(
     loaded_pipeline: pipeline_loader.LoadedPipeline,
-    packager: dbt.DbtPackager,
+    dbt_packager: dbt.DbtPackager,
+    sdp_packager: sdp.SdpPackager,
     staging_directory: pathlib.Path,
 ) -> list[models.PackagedArtifact]:
-  """Packages each dbt data model into its own staging subdirectory.
+  """Packages each data model into its own staging subdirectory.
 
   The subdirectories of `staging_directory` are named after the position of
   the data model, not its ID: IDs that differ only in case would otherwise
   share staged files on case-insensitive file systems.
 
   Args:
-    loaded_pipeline: The pipeline whose dbt data models are packaged.
-    packager: Packages one dbt data model.
+    loaded_pipeline: The pipeline whose data models are packaged.
+    dbt_packager: Packages one dbt data model.
+    sdp_packager: Packages one SDP data model.
     staging_directory: Empty directory that receives the staged files.
 
   Returns:
-    The packaged artifact of each dbt data model, in `dbt_models` order.
+    The packaged artifact of each data model: the dbt data models in
+    `dbt_models` order, then the SDP data models in `sdp_models` order.
   """
   packaged_artifacts = []
   for index, dbt_model in enumerate(loaded_pipeline.dbt_models):
-    model_staging_directory = staging_directory / str(index)
-    model_staging_directory.mkdir()
-    packaging_context = models.PackagingContext(
-        pipeline_id=loaded_pipeline.pipeline_id,
-        target=loaded_pipeline.target,
-        staging_dir=model_staging_directory,
-    )
     log.status.Print(f"Packaging data model '{dbt_model.id}'...")
-    packaged_artifacts.append(packager.Package(dbt_model, packaging_context))
+    packaged_artifacts.append(
+        dbt_packager.Package(
+            dbt_model,
+            _CreatePackagingContext(loaded_pipeline, staging_directory, index),
+        )
+    )
+  for index, sdp_model in enumerate(
+      loaded_pipeline.sdp_models, start=len(loaded_pipeline.dbt_models)
+  ):
+    log.status.Print(f"Packaging data model '{sdp_model.id}'...")
+    packaged_artifacts.append(
+        sdp_packager.Package(
+            sdp_model,
+            _CreatePackagingContext(loaded_pipeline, staging_directory, index),
+        )
+    )
   return packaged_artifacts
+
+
+def _CreatePackagingContext(
+    loaded_pipeline: pipeline_loader.LoadedPipeline,
+    staging_directory: pathlib.Path,
+    index: int,
+) -> models.PackagingContext:
+  """Returns the context that packages the `index`-th data model."""
+  model_staging_directory = staging_directory / str(index)
+  model_staging_directory.mkdir()
+  return models.PackagingContext(
+      pipeline_id=loaded_pipeline.pipeline_id,
+      target=loaded_pipeline.target,
+      staging_dir=model_staging_directory,
+      template_variables=loaded_pipeline.template_variables,
+  )
 
 
 def _UploadPackagedArtifacts(
@@ -320,17 +365,29 @@ def _UploadPackagedArtifacts(
 def _CreateOrUpdatePipeline(
     api_client: orchestration_client.OrchestrationClient,
     compiled_pipeline: pipeline_compiler.CompiledPipeline,
-    update: bool,
+    existing_pipeline: Mapping[str, Any] | None,
 ) -> Mapping[str, Any]:
-  """Creates or updates `compiled_pipeline` and returns the LRO."""
+  """Creates `compiled_pipeline`, or updates `existing_pipeline` to it.
+
+  Args:
+    api_client: The Orchestration service client.
+    compiled_pipeline: The pipeline to deploy.
+    existing_pipeline: The deployed pipeline, or None if it does not exist.
+
+  Returns:
+    The create or update long-running operation.
+  """
   log.status.Print(f"Deploying pipeline '{compiled_pipeline.pipeline_id}'...")
   # Lets the API ignore a duplicate of this request if the first one timed out.
   request_id = str(uuid.uuid4())
-  if update:
+  if existing_pipeline is not None:
+    body, update_mask = _BuildPipelineUpdate(
+        compiled_pipeline.body, existing_pipeline
+    )
     return api_client.UpdatePipeline(
         name=compiled_pipeline.name,
-        body=compiled_pipeline.body,
-        update_mask=_PIPELINE_UPDATE_MASK,
+        body=body,
+        update_mask=update_mask,
         request_id=request_id,
     )
   return api_client.CreatePipeline(
@@ -339,6 +396,95 @@ def _CreateOrUpdatePipeline(
       body=compiled_pipeline.body,
       request_id=request_id,
   )
+
+
+def _BuildPipelineUpdate(
+    compiled_body: Mapping[str, Any], existing_pipeline: Mapping[str, Any]
+) -> tuple[dict[str, Any], str]:
+  """Returns the body and update mask that update `existing_pipeline`.
+
+  The mask lists `triggers` only when the compiled triggers differ from the
+  deployed ones, so that redeploying a pipeline with unchanged triggers works
+  while the Orchestration service rejects updates of `triggers`.
+
+  Args:
+    compiled_body: The `Pipeline` fields of the compiled pipeline.
+    existing_pipeline: The deployed pipeline.
+
+  Returns:
+    `(body, update_mask)`: the fields that the update mask lists, and the mask.
+  """
+  body = dict(compiled_body)
+  triggers = body.pop(_TRIGGERS_FIELD, [])
+  update_fields = list(_UPDATED_PIPELINE_FIELDS)
+  # TODO(b/567530656): Always list `triggers` once the Orchestration service
+  # updates them.
+  if _TriggersDiffer(triggers, existing_pipeline.get(_TRIGGERS_FIELD, [])):
+    # With `triggers` in the mask, an empty list, which the request omits,
+    # removes the deployed triggers.
+    body[_TRIGGERS_FIELD] = triggers
+    update_fields.append(_TRIGGERS_FIELD)
+  return body, ",".join(update_fields)
+
+
+def _TriggersDiffer(
+    triggers: Sequence[Mapping[str, Any]],
+    deployed_triggers: Sequence[Mapping[str, Any]],
+) -> bool:
+  """Returns True if a trigger was added, removed or changed.
+
+  Like the Orchestration service, which has no IDs for triggers, compares them
+  by their normalized contents, in any order.
+
+  Args:
+    triggers: The `PipelineTrigger`s of the compiled pipeline.
+    deployed_triggers: The `PipelineTrigger`s of the deployed pipeline.
+
+  Returns:
+    True if the triggers are not the same as the deployed ones.
+  """
+  normalized_triggers = collections.Counter(map(_NormalizeTrigger, triggers))
+  normalized_deployed_triggers = collections.Counter(
+      map(_NormalizeTrigger, deployed_triggers)
+  )
+  return normalized_triggers != normalized_deployed_triggers
+
+
+def _NormalizeTrigger(trigger: Mapping[str, Any]) -> tuple[Any, ...]:
+  """Returns the fields of a `PipelineTrigger` that `deploy` sets, normalized.
+
+  Applies the defaults that the Orchestration service applies when it compares
+  triggers: the `ACTIVE` activation mode, the `UTC` time zone, and single
+  spaces between the fields of a cron schedule. Other fields, such as any that
+  the service adds to deployed triggers, are not compared.
+
+  Args:
+    trigger: A `PipelineTrigger`, keyed by its JSON field names.
+
+  Returns:
+    A hashable tuple that is equal for triggers that the service considers the
+    same.
+  """
+  inline_trigger = trigger.get("inlineTrigger") or {}
+  activation_mode = trigger.get("activationMode")
+  if activation_mode in (None, "ACTIVATION_MODE_UNSPECIFIED"):
+    activation_mode = "ACTIVE"
+  cron_sources = tuple(
+      _NormalizeCronSource(event_source.get("cron") or {})
+      for event_source in inline_trigger.get("eventSources") or []
+  )
+  return (
+      cron_sources,
+      inline_trigger.get("startTime"),
+      inline_trigger.get("endTime"),
+      activation_mode,
+  )
+
+
+def _NormalizeCronSource(cron: Mapping[str, Any]) -> tuple[str, str]:
+  """Returns the `(schedule, timeZone)` of a `CronSource`, normalized."""
+  schedule = " ".join(cron.get("schedule", "").split())
+  return schedule, cron.get("timeZone") or "UTC"
 
 
 def _WaitForDeployment(

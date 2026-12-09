@@ -436,7 +436,7 @@ def AddCreateWorkloadV2Flags(
   """Adds flags to the assured workloads create command for V2 (ALPHA/BETA)."""
   id_group = parser.add_mutually_exclusive_group()
   id_group.add_argument(
-      'workload_id',
+      'workload',
       nargs='?',
       default=None,
       help=(
@@ -732,8 +732,8 @@ V2_ONLY_CREATE_FLAGS = {
         '--workload-id',
         'Explicit workload-id is only supported in V2 workloads.',
     ),
-    'workload_id': (
-        'workload_id',
+    'workload': (
+        'WORKLOAD',
         (
             'Positional workload ID is only supported in V2 workloads. Use'
             " '--external-identifier' for V1."
@@ -1021,7 +1021,7 @@ def AddUnifiedCreateWorkloadFlags(
 
   id_group = parser.add_mutually_exclusive_group()
   id_group.add_argument(
-      'workload_id',
+      'workload',
       nargs='?',
       default=None,
       help=(

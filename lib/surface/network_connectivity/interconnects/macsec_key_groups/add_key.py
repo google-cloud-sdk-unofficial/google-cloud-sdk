@@ -125,4 +125,5 @@ class AddKey(base.Command):
         poller,
         op_resource,
         f'Waiting for operation [{op_ref.name}] to complete',
+        max_wait_ms=32400000,  # 9 hours
     )

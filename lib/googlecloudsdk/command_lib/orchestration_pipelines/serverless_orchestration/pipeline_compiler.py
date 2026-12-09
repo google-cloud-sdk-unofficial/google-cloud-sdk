@@ -22,6 +22,7 @@ from googlecloudsdk.command_lib.orchestration_pipelines.serverless_orchestration
 from googlecloudsdk.command_lib.orchestration_pipelines.serverless_orchestration import pipeline_loader
 from googlecloudsdk.command_lib.orchestration_pipelines.serverless_orchestration.clients import gcs_client
 from googlecloudsdk.command_lib.orchestration_pipelines.serverless_orchestration.packagers import dbt
+from googlecloudsdk.command_lib.orchestration_pipelines.serverless_orchestration.packagers import sdp
 
 
 @dataclasses.dataclass(frozen=True)
@@ -32,7 +33,8 @@ class CompiledPipeline:
     parent: Parent location resource name (`projects/*/locations/*`).
     pipeline_id: Pipeline identifier under `parent`.
     body: `Pipeline` resource fields sent in the create or update request, keyed
-      by their JSON (camelCase) names.
+      by their JSON (camelCase) names. `triggers` is only set when the pipeline
+      YAML defines triggers.
     version_id: Deployment version identifier.
   """
 
@@ -73,11 +75,14 @@ def CompilePipeline(
 ) -> CompiledPipeline:
   """Builds the Orchestration API `Pipeline` payload for `loaded_pipeline`.
 
-  Every dbt data model becomes a `DataModel` of a `DataPipeline`, which runs the
-  uploaded archive of the model on the Google-managed dbt runtime as the
-  service account of the pipeline. Runs write their output artifacts to the
+  Every dbt data model and every SDP data model becomes a `DataModel` of one
+  `DataPipeline`. A dbt data model runs the uploaded archive of its project on
+  the Google-managed dbt runtime; an SDP data model runs the uploaded
+  `sdp_bundle.zip` on Serverless Spark with its `executionConfig`. Both run as
+  the service account of the pipeline and write their output artifacts to the
   pipeline's `outputArtifactStorage.gcs.uri`, or by default to the `outputs`
-  directory next to the uploaded versions of the pipeline.
+  directory next to the uploaded versions of the pipeline. The pipeline's
+  triggers, which start runs on cron schedules, become `Pipeline.triggers`.
 
   Args:
     loaded_pipeline: The validated pipeline and environment model.
@@ -89,9 +94,15 @@ def CompilePipeline(
     The compiled `Pipeline` resource and identity.
 
   Raises:
-    errors.PipelineCompileError: If a dbt data model does not have exactly one
+    errors.NotImplementedYetError: If the pipeline defines `spec.task`, which
+      can't be deployed yet.
+    errors.PipelineCompileError: If a data model does not have exactly one
       uploaded archive, or Cloud Storage reported no CRC32C checksum for it.
   """
+  if loaded_pipeline.task is not None:
+    raise errors.NotImplementedYetError(
+        "Deploying a pipeline with `spec.task` is not supported yet."
+    )
   return CompiledPipeline(
       parent=_BuildParentResourceName(loaded_pipeline),
       pipeline_id=loaded_pipeline.pipeline_id,
@@ -116,33 +127,44 @@ def _BuildPipelineBody(
     ],
 ) -> dict[str, Any]:
   """Returns the `Pipeline` fields that the pipeline YAML defines."""
-  return {
+  body = {
       "spec": {
           "dataPipeline": _BuildDataPipeline(
-              loaded_pipeline.dbt_models, uploaded_artifacts_by_model
+              loaded_pipeline, uploaded_artifacts_by_model
           ),
       },
       "executionIdentity": _BuildExecutionIdentity(loaded_pipeline),
       "outputArtifactStorage": _BuildOutputArtifactStorage(loaded_pipeline),
   }
+  if loaded_pipeline.triggers:
+    body["triggers"] = [
+        _BuildPipelineTrigger(trigger) for trigger in loaded_pipeline.triggers
+    ]
+  return body
 
 
 def _BuildDataPipeline(
-    dbt_models: Sequence[pipeline_loader.DbtModelSpec],
+    loaded_pipeline: pipeline_loader.LoadedPipeline,
     uploaded_artifacts_by_model: Mapping[
         str, Sequence[gcs_client.UploadedArtifact]
     ],
 ) -> dict[str, Any]:
-  """Returns a `DataPipeline` with one `DataModel` per dbt data model."""
-  return {
-      "dataModels": [
-          _BuildDbtDataModel(
-              dbt_model,
-              _GetExecutionArchive(dbt_model.id, uploaded_artifacts_by_model),
-          )
-          for dbt_model in dbt_models
-      ],
-  }
+  """Returns a `DataPipeline` with a `DataModel` per dbt and SDP data model."""
+  data_models = [
+      _BuildDbtDataModel(
+          dbt_model,
+          _GetExecutionArchive(dbt_model.id, uploaded_artifacts_by_model),
+      )
+      for dbt_model in loaded_pipeline.dbt_models
+  ]
+  data_models.extend(
+      _BuildSdpDataModel(
+          sdp_model,
+          _GetExecutionArchive(sdp_model.id, uploaded_artifacts_by_model),
+      )
+      for sdp_model in loaded_pipeline.sdp_models
+  )
+  return {"dataModels": data_models}
 
 
 def _BuildDbtDataModel(
@@ -156,15 +178,53 @@ def _BuildDbtDataModel(
           # The packager stores the dbt project under this top-level directory
           # of the archive.
           "sourcePath": dbt.ARCHIVE_ROOT_DIR,
-          "executionArchive": {
-              "gcs": {
-                  "uri": execution_archive.gcs_uri,
-                  "crc32c": execution_archive.crc32c,
-              },
-          },
+          "executionArchive": _BuildExecutionArchive(execution_archive),
           "managedRuntime": {"dbtVersion": dbt_model.dbt_version},
       },
   }
+
+
+def _BuildSdpDataModel(
+    sdp_model: pipeline_loader.SdpModelSpec,
+    execution_archive: gcs_client.UploadedArtifact,
+) -> dict[str, Any]:
+  """Returns the `DataModel` that runs `sdp_model` from `execution_archive`."""
+  sdp_data_model: dict[str, Any] = {
+      # The packager writes the effective spec under this name at the root of
+      # the bundle.
+      "specPath": sdp.EFFECTIVE_SPEC_FILE_NAME,
+      "executionArchive": _BuildExecutionArchive(execution_archive),
+  }
+  execution_config = _BuildSdpExecutionConfig(sdp_model.execution_config)
+  if execution_config:
+    sdp_data_model["executionConfig"] = execution_config
+  return {"id": sdp_model.id, "sdp": sdp_data_model}
+
+
+def _BuildExecutionArchive(
+    execution_archive: gcs_client.UploadedArtifact,
+) -> dict[str, Any]:
+  """Returns the `SourceArchive` that points at `execution_archive`."""
+  return {
+      "gcs": {
+          "uri": execution_archive.gcs_uri,
+          "crc32c": execution_archive.crc32c,
+      },
+  }
+
+
+def _BuildSdpExecutionConfig(
+    execution_config: pipeline_loader.SdpExecutionConfig,
+) -> dict[str, Any]:
+  """Returns the `SdpExecutionConfig` of a model; empty when nothing is set."""
+  config: dict[str, Any] = {}
+  if execution_config.properties:
+    config["properties"] = dict(execution_config.properties)
+  if execution_config.jar_uris:
+    config["jarUris"] = list(execution_config.jar_uris)
+  if execution_config.subnetwork:
+    config["subnetwork"] = execution_config.subnetwork
+  return config
 
 
 def _GetExecutionArchive(
@@ -173,10 +233,10 @@ def _GetExecutionArchive(
         str, Sequence[gcs_client.UploadedArtifact]
     ],
 ) -> gcs_client.UploadedArtifact:
-  """Returns the single archive uploaded for the dbt data model `model_id`.
+  """Returns the single archive uploaded for the data model `model_id`.
 
   Args:
-    model_id: ID of the dbt data model.
+    model_id: ID of the dbt or SDP data model.
     uploaded_artifacts_by_model: Uploaded GCS artifacts keyed by data model ID.
 
   Returns:
@@ -222,3 +282,31 @@ def _BuildOutputArtifactStorage(
   # to the URI.
   output_uri = f"gs://{loaded_pipeline.artifact_bucket}/{output_prefix}"
   return {"gcs": {"uri": output_uri}}
+
+
+def _BuildPipelineTrigger(
+    trigger: pipeline_loader.PipelineTrigger,
+) -> dict[str, Any]:
+  """Returns the `PipelineTrigger` for `trigger`, without its unset fields."""
+  inline_trigger: dict[str, Any] = {
+      "eventSources": [
+          {"cron": _BuildCronSource(cron_source)}
+          for cron_source in trigger.cron_sources
+      ],
+  }
+  if trigger.start_time is not None:
+    inline_trigger["startTime"] = trigger.start_time
+  if trigger.end_time is not None:
+    inline_trigger["endTime"] = trigger.end_time
+  pipeline_trigger: dict[str, Any] = {"inlineTrigger": inline_trigger}
+  if trigger.activation_mode is not None:
+    pipeline_trigger["activationMode"] = trigger.activation_mode
+  return pipeline_trigger
+
+
+def _BuildCronSource(cron_source: pipeline_loader.CronSource) -> dict[str, Any]:
+  """Returns the `CronSource` for `cron_source`, without an unset time zone."""
+  cron: dict[str, Any] = {"schedule": cron_source.schedule}
+  if cron_source.time_zone is not None:
+    cron["timeZone"] = cron_source.time_zone
+  return cron

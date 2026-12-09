@@ -62,16 +62,18 @@ def AddConnectionPreference(parser):
       """)
 
 
-def AddProducerRejectList(parser):
+def AddProducerRejectList(parser, help_text=None):
   """Add support for --producer-reject-list flag."""
   parser.add_argument(
       '--producer-reject-list',
       type=arg_parsers.ArgList(),
       metavar='REJECT_LIST',
       default=None,
-      help="""\
+      help=help_text
+      or """\
       Projects that are not allowed to connect to this network attachment.
-      """)
+      """,
+  )
 
 
 def AddProducerAcceptList(parser):

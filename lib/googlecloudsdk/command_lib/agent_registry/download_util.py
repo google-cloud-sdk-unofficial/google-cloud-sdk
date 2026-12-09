@@ -35,11 +35,12 @@ def Download(
     file_name: str,
     allow_overwrite: bool,
     chunk_size: int,
+    api_version: str,
     parallelism: int = 1,
 ) -> None:
   """Downloads a revision payload to a local path."""
-  client = apis.GetClientInstance('agentregistry', 'v1alpha')
-  messages = apis.GetMessagesModule('agentregistry', 'v1alpha')
+  client = apis.GetClientInstance('agentregistry', api_version)
+  messages = apis.GetMessagesModule('agentregistry', api_version)
 
   dest_path = files.ExpandHomeDir(dest_path)
   bwd = encoding.GetEncodedValue(os.environ, 'BUILD_WORKING_DIRECTORY')
@@ -80,7 +81,9 @@ def Download(
     )
     sys.exit(1)
 
-  download_url = f'{client.url}download/v1alpha/{revision_res_name}?alt=media'
+  download_url = (
+      f'{client.url}download/{api_version}/{revision_res_name}?alt=media'
+  )
 
   if file_res.sizeBytes < parallelism:
     parallelism = 1

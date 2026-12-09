@@ -31,8 +31,8 @@ properties:
       match the value specified in `full_path_match` after removing any query
       parameters and anchors that might be part of the original URL.
       `full_path_match` must begin with a `/`. The value must be between 1 and
-      1024 characters, (inclusive). One of prefix_match, `full_path_match`, or
-      path_template_match must be specified.
+      1024 characters, (inclusive). One of `prefix_match`, `full_path_match`,
+      `path_template_match`, or `regex_match` must be specified.
     type: string
   headerMatches:
     description: |-
@@ -43,9 +43,10 @@ properties:
       $ref: HeaderMatch.yaml
   ignoreCase:
     description: |-
-      Specifies that prefix_match and full_path_match matches are not case
-      sensitive. The default value is `false`, which means that matches are
-      case sensitive.
+      Specifies that `prefix_match` and `full_path_match` matches are not
+      case sensitive. The default value is `false`, which means that matches
+      are case sensitive. `ignore_case` cannot be set to `true` when
+      `regex_match` is specified.
     type: boolean
   pathTemplateMatch:
     description: |-
@@ -55,16 +56,16 @@ properties:
       original URL. `path_template_match` must be between 1 and 255
       characters (inclusive). The pattern specified by `path_template_match`
       can have at most 10 wildcard operators and 10 variable captures. One
-      of prefix_match, full_path_match, or `path_template_match` must be
-      specified.
+      of `prefix_match`, `full_path_match`, `path_template_match`, or
+      `regex_match` must be specified.
     type: string
   prefixMatch:
     description: |-
       To satisfy the `MatchRule` condition, the request's path must begin
       with the specified `prefix_match`. `prefix_match` must begin with a
       `/`. The value must be between 1 and 1024 characters (inclusive). One
-      of `prefix_match`, full_path_match, or path_template_match must be
-      specified.
+      of `prefix_match`, `full_path_match`, `path_template_match`, or
+      `regex_match` must be specified.
     type: string
   queryParameterMatches:
     description: |-
@@ -74,3 +75,18 @@ properties:
     type: array
     items:
       $ref: QueryParameterMatcher.yaml
+  regexMatch:
+    description: |-
+      To satisfy the `MatchRule` condition, the path of the request must
+      match the regular expression specified in `regex_match` after
+      removing any query parameters and anchors that might be part of
+      the original URL. `regex_match` must match the entire path. The
+      value must be between 1 and 1024 characters (inclusive), must
+      conform to RE2 specifications, and can have at most 8 capture
+      groups. Capture groups cannot be nested or repeated, contain `.*`,
+      `.+`, or `.?`, or be combined with `.*`, `.+`, or `.?` in the same
+      sequence. Repetitions cannot be nested. Character classes cannot
+      contain `/` or non-ASCII characters. One of `prefix_match`,
+      `full_path_match`, `path_template_match`, or `regex_match` must be
+      specified.
+    type: string

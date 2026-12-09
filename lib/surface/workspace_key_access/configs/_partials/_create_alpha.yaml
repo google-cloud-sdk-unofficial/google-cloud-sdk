@@ -25,11 +25,24 @@
     brief: Create a Workspace Key Access config.
     description: Create a Workspace Key Access config in a given project and location.
     examples: |-
-      To create config `my-config`, run:
+      To create config `my-config` with only a Primary IdP, run:
 
-      $ {command} my-config --location=us --customer-id=C0123abcd
-        --admin-emails=admin@example.com --kacls-owner-domains=example.com
-        --idp-configs=issuer=https://idp.example.com,audience=my-audience,jwksUri=https://idp.example.com/.well-known/jwks.json,idpType=PRIMARY_IDP
+      $ {command} my-config \
+          --location=us \
+          --customer-id=C0123abcd \
+          --admin-emails=admin@example.com \
+          --kacls-owner-domains=example.com \
+          --idp-configs=issuer=https://idp.example.com,audience=my-audience,jwksUri=https://idp.example.com/.well-known/jwks.json,idpType=PRIMARY_IDP
+
+      To create config `my-config` with both a Primary IdP and a Guest IdP, run:
+
+      $ {command} my-config \
+          --location=us \
+          --customer-id=C0123abcd \
+          --admin-emails=admin@example.com \
+          --kacls-owner-domains=example.com \
+          --idp-configs=issuer=https://idp.example.com,audience=my-audience,jwksUri=https://idp.example.com/.well-known/jwks.json,idpType=PRIMARY_IDP \
+          --idp-configs=issuer=https://guest-idp.example.com,audience=my-guest-audience,jwksUri=https://guest-idp.example.com/.well-known/jwks.json,idpType=GUEST_IDP
   arguments:
     params:
     - help_text: |-

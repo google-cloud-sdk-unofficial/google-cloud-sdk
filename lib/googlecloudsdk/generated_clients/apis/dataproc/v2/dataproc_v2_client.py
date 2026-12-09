@@ -39,6 +39,8 @@ class DataprocV2(base_api.BaseApiClient):
         response_encoding=response_encoding)
     self.projects_locations_environments_revisions = self.ProjectsLocationsEnvironmentsRevisionsService(self)
     self.projects_locations_environments = self.ProjectsLocationsEnvironmentsService(self)
+    self.projects_locations_kubernetesAttachments_executionTargets = self.ProjectsLocationsKubernetesAttachmentsExecutionTargetsService(self)
+    self.projects_locations_kubernetesAttachments = self.ProjectsLocationsKubernetesAttachmentsService(self)
     self.projects_locations_operations = self.ProjectsLocationsOperationsService(self)
     self.projects_locations_runs_sparkApplications = self.ProjectsLocationsRunsSparkApplicationsService(self)
     self.projects_locations_runs = self.ProjectsLocationsRunsService(self)
@@ -281,6 +283,296 @@ class DataprocV2(base_api.BaseApiClient):
         relative_path='v2/{+name}',
         request_field='environment',
         request_type_name='DataprocProjectsLocationsEnvironmentsPatchRequest',
+        response_type_name='Operation',
+        supports_download=False,
+    )
+
+  class ProjectsLocationsKubernetesAttachmentsExecutionTargetsService(base_api.BaseApiService):
+    """Service class for the projects_locations_kubernetesAttachments_executionTargets resource."""
+
+    _NAME = 'projects_locations_kubernetesAttachments_executionTargets'
+
+    def __init__(self, client):
+      super(DataprocV2.ProjectsLocationsKubernetesAttachmentsExecutionTargetsService, self).__init__(client)
+      self._upload_configs = {
+          }
+
+    def Create(self, request, global_params=None):
+      r"""Creates a new ExecutionTarget in a given KubernetesAttachment.
+
+      Args:
+        request: (DataprocProjectsLocationsKubernetesAttachmentsExecutionTargetsCreateRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (Operation) The response message.
+      """
+      config = self.GetMethodConfig('Create')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Create.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v2/projects/{projectsId}/locations/{locationsId}/kubernetesAttachments/{kubernetesAttachmentsId}/executionTargets',
+        http_method='POST',
+        method_id='dataproc.projects.locations.kubernetesAttachments.executionTargets.create',
+        ordered_params=['parent'],
+        path_params=['parent'],
+        query_params=['executionTargetId', 'requestId'],
+        relative_path='v2/{+parent}/executionTargets',
+        request_field='executionTarget',
+        request_type_name='DataprocProjectsLocationsKubernetesAttachmentsExecutionTargetsCreateRequest',
+        response_type_name='Operation',
+        supports_download=False,
+    )
+
+    def Delete(self, request, global_params=None):
+      r"""Deletes a single ExecutionTarget.
+
+      Args:
+        request: (DataprocProjectsLocationsKubernetesAttachmentsExecutionTargetsDeleteRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (Operation) The response message.
+      """
+      config = self.GetMethodConfig('Delete')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Delete.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v2/projects/{projectsId}/locations/{locationsId}/kubernetesAttachments/{kubernetesAttachmentsId}/executionTargets/{executionTargetsId}',
+        http_method='DELETE',
+        method_id='dataproc.projects.locations.kubernetesAttachments.executionTargets.delete',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=['requestId'],
+        relative_path='v2/{+name}',
+        request_field='',
+        request_type_name='DataprocProjectsLocationsKubernetesAttachmentsExecutionTargetsDeleteRequest',
+        response_type_name='Operation',
+        supports_download=False,
+    )
+
+    def Get(self, request, global_params=None):
+      r"""Gets details of a single ExecutionTarget.
+
+      Args:
+        request: (DataprocProjectsLocationsKubernetesAttachmentsExecutionTargetsGetRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (ExecutionTarget) The response message.
+      """
+      config = self.GetMethodConfig('Get')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Get.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v2/projects/{projectsId}/locations/{locationsId}/kubernetesAttachments/{kubernetesAttachmentsId}/executionTargets/{executionTargetsId}',
+        http_method='GET',
+        method_id='dataproc.projects.locations.kubernetesAttachments.executionTargets.get',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=[],
+        relative_path='v2/{+name}',
+        request_field='',
+        request_type_name='DataprocProjectsLocationsKubernetesAttachmentsExecutionTargetsGetRequest',
+        response_type_name='ExecutionTarget',
+        supports_download=False,
+    )
+
+    def List(self, request, global_params=None):
+      r"""Lists ExecutionTargets in a given KubernetesAttachment.
+
+      Args:
+        request: (DataprocProjectsLocationsKubernetesAttachmentsExecutionTargetsListRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (ListExecutionTargetsResponse) The response message.
+      """
+      config = self.GetMethodConfig('List')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    List.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v2/projects/{projectsId}/locations/{locationsId}/kubernetesAttachments/{kubernetesAttachmentsId}/executionTargets',
+        http_method='GET',
+        method_id='dataproc.projects.locations.kubernetesAttachments.executionTargets.list',
+        ordered_params=['parent'],
+        path_params=['parent'],
+        query_params=['filter', 'orderBy', 'pageSize', 'pageToken'],
+        relative_path='v2/{+parent}/executionTargets',
+        request_field='',
+        request_type_name='DataprocProjectsLocationsKubernetesAttachmentsExecutionTargetsListRequest',
+        response_type_name='ListExecutionTargetsResponse',
+        supports_download=False,
+    )
+
+    def Patch(self, request, global_params=None):
+      r"""Updates the parameters of a single ExecutionTarget.
+
+      Args:
+        request: (DataprocProjectsLocationsKubernetesAttachmentsExecutionTargetsPatchRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (Operation) The response message.
+      """
+      config = self.GetMethodConfig('Patch')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Patch.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v2/projects/{projectsId}/locations/{locationsId}/kubernetesAttachments/{kubernetesAttachmentsId}/executionTargets/{executionTargetsId}',
+        http_method='PATCH',
+        method_id='dataproc.projects.locations.kubernetesAttachments.executionTargets.patch',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=['requestId', 'updateMask'],
+        relative_path='v2/{+name}',
+        request_field='executionTarget',
+        request_type_name='DataprocProjectsLocationsKubernetesAttachmentsExecutionTargetsPatchRequest',
+        response_type_name='Operation',
+        supports_download=False,
+    )
+
+  class ProjectsLocationsKubernetesAttachmentsService(base_api.BaseApiService):
+    """Service class for the projects_locations_kubernetesAttachments resource."""
+
+    _NAME = 'projects_locations_kubernetesAttachments'
+
+    def __init__(self, client):
+      super(DataprocV2.ProjectsLocationsKubernetesAttachmentsService, self).__init__(client)
+      self._upload_configs = {
+          }
+
+    def Create(self, request, global_params=None):
+      r"""Creates a new KubernetesAttachment in a given project and location.
+
+      Args:
+        request: (DataprocProjectsLocationsKubernetesAttachmentsCreateRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (Operation) The response message.
+      """
+      config = self.GetMethodConfig('Create')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Create.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v2/projects/{projectsId}/locations/{locationsId}/kubernetesAttachments',
+        http_method='POST',
+        method_id='dataproc.projects.locations.kubernetesAttachments.create',
+        ordered_params=['parent'],
+        path_params=['parent'],
+        query_params=['kubernetesAttachmentId', 'requestId'],
+        relative_path='v2/{+parent}/kubernetesAttachments',
+        request_field='kubernetesAttachment',
+        request_type_name='DataprocProjectsLocationsKubernetesAttachmentsCreateRequest',
+        response_type_name='Operation',
+        supports_download=False,
+    )
+
+    def Delete(self, request, global_params=None):
+      r"""Deletes a single KubernetesAttachment.
+
+      Args:
+        request: (DataprocProjectsLocationsKubernetesAttachmentsDeleteRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (Operation) The response message.
+      """
+      config = self.GetMethodConfig('Delete')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Delete.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v2/projects/{projectsId}/locations/{locationsId}/kubernetesAttachments/{kubernetesAttachmentsId}',
+        http_method='DELETE',
+        method_id='dataproc.projects.locations.kubernetesAttachments.delete',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=['requestId'],
+        relative_path='v2/{+name}',
+        request_field='',
+        request_type_name='DataprocProjectsLocationsKubernetesAttachmentsDeleteRequest',
+        response_type_name='Operation',
+        supports_download=False,
+    )
+
+    def Get(self, request, global_params=None):
+      r"""Gets details of a single KubernetesAttachment.
+
+      Args:
+        request: (DataprocProjectsLocationsKubernetesAttachmentsGetRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (KubernetesAttachment) The response message.
+      """
+      config = self.GetMethodConfig('Get')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Get.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v2/projects/{projectsId}/locations/{locationsId}/kubernetesAttachments/{kubernetesAttachmentsId}',
+        http_method='GET',
+        method_id='dataproc.projects.locations.kubernetesAttachments.get',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=[],
+        relative_path='v2/{+name}',
+        request_field='',
+        request_type_name='DataprocProjectsLocationsKubernetesAttachmentsGetRequest',
+        response_type_name='KubernetesAttachment',
+        supports_download=False,
+    )
+
+    def List(self, request, global_params=None):
+      r"""Lists KubernetesAttachments in a given project and location.
+
+      Args:
+        request: (DataprocProjectsLocationsKubernetesAttachmentsListRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (ListKubernetesAttachmentsResponse) The response message.
+      """
+      config = self.GetMethodConfig('List')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    List.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v2/projects/{projectsId}/locations/{locationsId}/kubernetesAttachments',
+        http_method='GET',
+        method_id='dataproc.projects.locations.kubernetesAttachments.list',
+        ordered_params=['parent'],
+        path_params=['parent'],
+        query_params=['filter', 'orderBy', 'pageSize', 'pageToken'],
+        relative_path='v2/{+parent}/kubernetesAttachments',
+        request_field='',
+        request_type_name='DataprocProjectsLocationsKubernetesAttachmentsListRequest',
+        response_type_name='ListKubernetesAttachmentsResponse',
+        supports_download=False,
+    )
+
+    def Patch(self, request, global_params=None):
+      r"""Updates the parameters of a single KubernetesAttachment.
+
+      Args:
+        request: (DataprocProjectsLocationsKubernetesAttachmentsPatchRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (Operation) The response message.
+      """
+      config = self.GetMethodConfig('Patch')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Patch.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v2/projects/{projectsId}/locations/{locationsId}/kubernetesAttachments/{kubernetesAttachmentsId}',
+        http_method='PATCH',
+        method_id='dataproc.projects.locations.kubernetesAttachments.patch',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=['requestId', 'updateMask'],
+        relative_path='v2/{+name}',
+        request_field='kubernetesAttachment',
+        request_type_name='DataprocProjectsLocationsKubernetesAttachmentsPatchRequest',
         response_type_name='Operation',
         supports_download=False,
     )

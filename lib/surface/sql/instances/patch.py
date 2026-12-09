@@ -439,6 +439,8 @@ def AddBaseArgs(parser):
   flags.AddReconcilePsaNetworking(parser)
   flags.AddSqlServerEntraId(parser)
   flags.AddClearEntraIdConfig(parser)
+  flags.AddSqlServerEntraIdManager(parser, hidden=True)
+  flags.AddSqlServerEntraIdAutoRotation(parser, hidden=True)
   flags.AddPerformanceCaptureConfig(parser)
   flags.AddEnablePscAutoConnectionPolicy(parser)
   flags.AddInstanceResizeLimit(parser)
@@ -451,6 +453,8 @@ def AddBaseArgs(parser):
   flags.AddClearDatabaseCenterIntegration(database_center_integration_group)
   flags.AddEnablePscAutoDns(parser)
   flags.AddEnablePscWriteEndpointDns(parser)
+  flags.AddMsdtcEnabled(parser)
+  flags.AddMsdtcRpcAuthMode(parser)
 
 
 def AddBetaArgs(parser):
@@ -464,8 +468,6 @@ def AddBetaArgs(parser):
   unc_mappings_group = parser.add_mutually_exclusive_group(hidden=True)
   flags.AddUncMappings(unc_mappings_group)
   flags.AddClearUncMappings(unc_mappings_group)
-  flags.AddMsdtcEnabled(parser)
-  flags.AddMsdtcRpcAuthMode(parser)
 
 
 def AddAlphaArgs(parser):
@@ -534,6 +536,15 @@ def RunBasePatchCommand(args, release_track):
       raise exceptions.ArgumentError(
           '`--failover-dr-replica-name` cannot be specified when '
           '--clear-failover-dr-replica-name is specified')
+
+  if (
+      args.IsKnownAndSpecified('clear_entra_id_manager_application_id')
+      and getattr(args, 'entra_id_auto_rotation', False)
+  ):
+    raise exceptions.ArgumentError(
+        '`--entra-id-auto-rotation` cannot be specified when '
+        '--clear-entra-id-manager-application-id is specified'
+    )
 
   # If --authorized-networks is used, confirm that the user knows the networks
   # will get overwritten.

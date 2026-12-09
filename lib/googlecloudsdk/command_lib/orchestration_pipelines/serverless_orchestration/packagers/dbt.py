@@ -24,7 +24,6 @@ same bytes and SHA-256, which lets the uploader skip objects that already exist.
 
 from collections.abc import Mapping, Sequence
 import gzip
-import hashlib
 import os
 import pathlib
 import re
@@ -64,6 +63,9 @@ INCLUDED_DIRS = (
     "snapshots",
     "tests",
 )
+# `dbt_packages` is excluded from `source/` so vendored dependencies are not
+# uploaded alongside user-authored source files.
+SOURCE_INCLUDED_DIRS = tuple(d for d in INCLUDED_DIRS if d != "dbt_packages")
 # `dbt deps` vendors packages into `dbt_packages/` when one of these exists.
 _PACKAGE_FILES = ("packages.yml", "dependencies.yml")
 _EXCLUDED_DIR_NAMES = frozenset({"__pycache__"})
@@ -73,7 +75,6 @@ _EXCLUDED_SUFFIXES = frozenset({".pyc"})
 _TAR_MTIME = 1767225600  # 2026-01-01T00:00:00Z
 _TAR_FILE_MODE = 0o644
 _TAR_DIR_MODE = 0o755
-_HASH_CHUNK_SIZE = 1024 * 1024
 _DBT_DEPS_TIMEOUT_SECONDS = 300
 
 # `dbt_project.yml` files may contain Jinja expressions (`{{ ... }}`,
@@ -83,7 +84,7 @@ _JINJA_MASK = "__DBT_JINJA_TEMPLATE__"
 _JINJA_BLOCK_RE = re.compile(r"\{\{.*?\}\}|\{%.*?%\}|\{#.*?#\}")
 _JINJA_DELIMITERS = ("{{", "}}", "{%", "%}", "{#", "#}")
 
-# `profileConfig` keys copied into `profiles.yml`; dbt-bigquery rejects any
+# `targetConfig` keys copied into `profiles.yml`; dbt-bigquery rejects any
 # other key.
 _PROFILE_KEYS = (
     "project",
@@ -115,7 +116,7 @@ _NON_NEGATIVE_INT_PROFILE_KEYS = frozenset({"job_retries"})
 _INTEGER_PROFILE_KEYS = (
     _POSITIVE_INT_PROFILE_KEYS | _NON_NEGATIVE_INT_PROFILE_KEYS
 )
-# Strings of ASCII digits, which integer `profileConfig` keys also accept.
+# Strings of ASCII digits, which integer `targetConfig` keys also accept.
 # Matched with `fullmatch`.
 _DIGITS_RE = re.compile(r"[0-9]+")
 # DCS defaults (DBT design doc) applied when the key is not set.
@@ -377,7 +378,7 @@ def _ParseIntegerProfileStrings(profile_config: Any) -> Any:
   `--substitutions threads=8`.
 
   Args:
-    profile_config: The `profileConfig` of a dbt data model.
+    profile_config: The `targetConfig` of a dbt data model.
 
   Returns:
     A copy of `profile_config` in which the values of integer keys that are
@@ -399,7 +400,7 @@ def _ParseIntegerProfileStrings(profile_config: Any) -> Any:
 
 def _VerifyProfileConfig(model_id: str, profile_config: Any) -> None:
   """Verifies that `profile_config` is a valid mapping with required keys."""
-  owner = f"Data model '{model_id}': `profileConfig`"
+  owner = f"Data model '{model_id}': `targetConfig`"
   if not isinstance(profile_config, Mapping):
     raise errors.PackagingError(f"{owner} must be a mapping.")
   for key, value in profile_config.items():
@@ -412,8 +413,8 @@ def _VerifyProfileConfig(model_id: str, profile_config: Any) -> None:
 def _VerifyProfileConfigEntry(
     model_id: str, key: Any, value: Any
 ) -> None:
-  """Verifies a single key-value entry in `profileConfig`."""
-  owner = f"Data model '{model_id}': `profileConfig`"
+  """Verifies a single key-value entry in `targetConfig`."""
+  owner = f"Data model '{model_id}': `targetConfig`"
   if not isinstance(key, str):
     raise errors.PackagingError(
         f"{owner}: unsupported key `{key}`. Supported keys:"
@@ -441,20 +442,20 @@ def _VerifyProfileConfigEntry(
 
 
 def _ValidateProfileValue(model_id: str, key: str, value: Any) -> None:
-  """Validates a single `profileConfig` entry value.
+  """Validates a single `targetConfig` entry value.
 
   Args:
     model_id: ID of the dbt data model being validated.
-    key: Canonical key name in `profileConfig`.
+    key: Canonical key name in `targetConfig`.
     value: Value associated with `key`.
 
   Raises:
     errors.PackagingError: If `value` has an invalid type or value for `key`.
   """
-  owner = f"Data model '{model_id}': `profileConfig`"
+  owner = f"Data model '{model_id}': `targetConfig`"
   if key in _STRING_PROFILE_KEYS:
     _RequireNonEmptyUnpaddedLiteralStr(
-        value, label=f"`profileConfig`: `{key}`", model_id=model_id
+        value, label=f"`targetConfig`: `{key}`", model_id=model_id
     )
   elif key in _POSITIVE_INT_PROFILE_KEYS:
     if not isinstance(value, int) or isinstance(value, bool) or value <= 0:
@@ -595,7 +596,7 @@ def _CreateProjectArchive(
     _WriteDeterministicTarGzArchive(
         project_dir, project_paths, profiles_path, archive_path
     )
-    sha256 = _Sha256(archive_path)
+    sha256 = models.ComputeSha256(archive_path)
   except (OSError, tarfile.TarError) as e:
     raise errors.PackagingError(
         f"Failed to package '{project_dir}' into '{archive_path}': {e}"
@@ -610,13 +611,32 @@ def _CreateProjectArchive(
   return sha256
 
 
-def _CollectProjectPaths(project_dir: pathlib.Path) -> list[pathlib.Path]:
+def CollectSourceFiles(
+    dbt_model: pipeline_loader.DbtModelSpec,
+) -> list[pathlib.Path]:
+  """Validates `dbt_model` and returns its allow-listed source file paths."""
+  _ResolveDbtProjectFile(dbt_model)
+  project_dir = dbt_model.project_directory
+  return [
+      project_dir / rel
+      for rel in _CollectProjectPaths(
+          project_dir, included_dirs=SOURCE_INCLUDED_DIRS
+      )
+      if (project_dir / rel).is_file()
+  ]
+
+
+def _CollectProjectPaths(
+    project_dir: pathlib.Path,
+    included_dirs: Sequence[str] = INCLUDED_DIRS,
+) -> list[pathlib.Path]:
   """Returns the allow-listed project paths, relative to `project_dir`.
 
   Symbolic links are skipped: the runtime rejects them when extracting.
 
   Args:
     project_dir: The dbt project directory.
+    included_dirs: Top-level project subdirectories to traverse.
 
   Returns:
     Sorted relative paths of allow-listed files and directories under
@@ -627,7 +647,7 @@ def _CollectProjectPaths(project_dir: pathlib.Path) -> list[pathlib.Path]:
     candidate = project_dir / name
     if not candidate.is_symlink() and candidate.is_file():
       collected.add(pathlib.Path(name))
-  for name in INCLUDED_DIRS:
+  for name in included_dirs:
     root = project_dir / name
     if root.is_symlink() or not root.is_dir():
       continue
@@ -637,7 +657,7 @@ def _CollectProjectPaths(project_dir: pathlib.Path) -> list[pathlib.Path]:
       if (
           child.is_symlink()
           or _IsExcluded(relative)
-          or _HasSymlinkAncestor(project_dir, relative)
+          or models.HasSymlinkAncestor(project_dir, relative)
       ):
         continue
       if child.is_file() or child.is_dir():
@@ -650,17 +670,6 @@ def _IsExcluded(relative_path: pathlib.Path) -> bool:
   return (
       not _EXCLUDED_DIR_NAMES.isdisjoint(relative_path.parts)
       or relative_path.suffix in _EXCLUDED_SUFFIXES
-  )
-
-
-def _HasSymlinkAncestor(
-    project_dir: pathlib.Path, relative_path: pathlib.Path
-) -> bool:
-  """Returns True if any parent directory of `relative_path` is a symlink."""
-  return any(
-      (project_dir / parent).is_symlink()
-      for parent in relative_path.parents
-      if parent != pathlib.Path(".")
   )
 
 
@@ -707,12 +716,3 @@ def _NormalizeTarInfo(tarinfo: tarfile.TarInfo) -> tarfile.TarInfo:
   tarinfo.gname = ""
   tarinfo.mode = _TAR_DIR_MODE if tarinfo.isdir() else _TAR_FILE_MODE
   return tarinfo
-
-
-def _Sha256(path: pathlib.Path) -> str:
-  """Returns the hex SHA-256 digest of a file."""
-  digest = hashlib.sha256()
-  with path.open("rb") as stream:
-    for chunk in iter(lambda: stream.read(_HASH_CHUNK_SIZE), b""):
-      digest.update(chunk)
-  return digest.hexdigest()

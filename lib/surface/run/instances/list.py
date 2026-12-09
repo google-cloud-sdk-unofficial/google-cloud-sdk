@@ -26,7 +26,6 @@ from googlecloudsdk.command_lib.run import serverless_operations
 from googlecloudsdk.command_lib.run.printers import instance_printer
 from googlecloudsdk.command_lib.util.concepts import concept_parsers
 from googlecloudsdk.command_lib.util.concepts import presentation_specs
-from googlecloudsdk.core import properties
 from googlecloudsdk.core.resource import resource_printer
 from googlecloudsdk.core.util import regional
 
@@ -78,11 +77,7 @@ class List(commands.List):
   def Run(self, args):
     """List instances."""
     if not args.IsSpecified('region'):
-      endpoint_mode = properties.VALUES.regional.endpoint_mode.Get()
-      if (
-          regional.IsRegionalEndpointCompatible()
-          and endpoint_mode == properties.constants.regional.REGIONAL
-      ):
+      if regional.IsRegionalEndpointRequired():
         raise exceptions.ArgumentError(
             'You must specify a region using the `--region` flag when '
             'regional endpoints are enabled.'

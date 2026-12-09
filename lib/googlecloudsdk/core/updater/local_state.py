@@ -29,6 +29,7 @@ import posixpath
 import re
 import shutil
 import sys
+import uuid
 
 from googlecloudsdk.core import config
 from googlecloudsdk.core import exceptions
@@ -37,6 +38,7 @@ from googlecloudsdk.core.updater import installers
 from googlecloudsdk.core.updater import snapshots
 from googlecloudsdk.core.util import encoding
 from googlecloudsdk.core.util import files as file_utils
+from googlecloudsdk.core.util import platforms
 
 import six
 
@@ -117,6 +119,23 @@ def _RaisesPermissionsError(func):
                 path=encoding.Decode(os.path.abspath(e.filename))))
       raise
   return _TryFunc
+
+
+def ShouldTrashFilesInUse():
+  """Returns whether files in use should be moved to the trash on uninstall.
+
+  On Windows, files that are in use can't be deleted, but they can be renamed
+  (within the same volume). Under gocloud, which embeds the bundled Python
+  in-process, the running bin/gocloud.exe and the bundled Python DLLs and
+  extension modules it has loaded are all in use during component updates.
+  Rather than restarting from a copy of the bundled Python (as Python gcloud
+  does), gocloud updates in place, moving these files to the trash. The trash is
+  cleared at the start of the next update, once they're no longer in use.
+  """
+  return bool(
+      platforms.OperatingSystem.IsWindows()
+      and encoding.GetEncodedValue(os.environ, 'CLOUDSDK_FROM_GOCLOUD')
+  )
 
 
 class InstallationState(object):
@@ -204,6 +223,8 @@ class InstallationState(object):
                                            InstallationState.BACKUP_DIR_NAME)
     self.__trash_directory = os.path.join(self._state_directory,
                                           InstallationState.TRASH_DIR_NAME)
+    # The subdirectory of the trash for files in use moved there by Uninstall.
+    self.__trash_id = uuid.uuid4().hex
 
     self.__sdk_staging_root = (os.path.normpath(self.__sdk_root) +
                                InstallationState.STAGING_ROOT_SUFFIX)
@@ -423,15 +444,20 @@ class InstallationState(object):
       progress_callback(1)
 
   @_RaisesPermissionsError
-  def ClearTrash(self, progress_callback=None):
+  def ClearTrash(self, progress_callback=None, ignore_errors=False):
     """Deletes the current trash directory if it exists.
 
     Args:
       progress_callback: f(float), A function to call with the fraction of
         completeness.
+      ignore_errors: bool, Whether to leave behind any files that can't be
+        deleted (e.g. because they're still in use) instead of failing.
     """
     if os.path.isdir(self.__trash_directory):
-      file_utils.RmTree(self.__trash_directory)
+      if ignore_errors:
+        shutil.rmtree(self.__trash_directory, ignore_errors=True)
+      else:
+        file_utils.RmTree(self.__trash_directory)
     if progress_callback:
       progress_callback(1)
 
@@ -505,7 +531,7 @@ class InstallationState(object):
     for num, p in enumerate(paths, start=1):
       path = os.path.join(root, p)
       if os.path.isfile(path) or os.path.islink(path):
-        os.remove(path)
+        self._RemoveFile(path, p)
         dir_path = os.path.dirname(os.path.normpath(p))
         if p.endswith('.py'):
           # Python 2 processes leave behind .pyc files adjacent to the .py file;
@@ -539,6 +565,27 @@ class InstallationState(object):
         os.rmdir(d)
 
     manifest.MarkUninstalled()
+
+  def _RemoveFile(self, path, rel_path):
+    """Deletes a file, or moves it to the trash if it's in use.
+
+    Args:
+      path: str, The absolute path of the file.
+      rel_path: str, The path of the file relative to the SDK root.
+    """
+    try:
+      os.remove(path)
+    except PermissionError:
+      if not ShouldTrashFilesInUse():
+        raise
+      # Files are moved to a directory unique to this update, since files at the
+      # same paths from a previous update may still be in the trash (if they're
+      # still in use).
+      trash_path = os.path.join(
+          self.__trash_directory, self.__trash_id, os.path.normpath(rel_path))
+      file_utils.MakeDir(os.path.dirname(trash_path))
+      logging.debug('Moving in-use file [%s] to [%s]', path, trash_path)
+      os.rename(path, trash_path)
 
   @_RaisesPermissionsError
   def ClearDeprecatedDirs(self):

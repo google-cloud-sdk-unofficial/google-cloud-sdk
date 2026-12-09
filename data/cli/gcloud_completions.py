@@ -1528,6 +1528,35 @@ STATIC_COMPLETION_CLI_TREE = {
           },
           "flags": {}
         },
+        "skill-encryption-spec": {
+          "commands": {
+            "describe": {
+              "commands": {},
+              "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
+                "--location": "value"
+              }
+            },
+            "update": {
+              "commands": {},
+              "flags": {
+                "--async": "bool",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
+                "--kms-key": "value",
+                "--location": "value"
+              }
+            }
+          },
+          "flags": {}
+        },
         "skills": {
           "commands": {
             "add-iam-policy-binding": {
@@ -1685,6 +1714,15 @@ STATIC_COMPLETION_CLI_TREE = {
                     ],
                     "--location": "dynamic",
                     "--skill": "dynamic"
+                  }
+                },
+                "download": {
+                  "commands": {},
+                  "flags": {
+                    "--allow-overwrite": "bool",
+                    "--destination": "value",
+                    "--location": "value",
+                    "--skill": "value"
                   }
                 },
                 "list": {
@@ -3838,7 +3876,8 @@ STATIC_COMPLETION_CLI_TREE = {
                   "z3-highmem-44-highlssd",
                   "z3-highmem-44-standardlssd",
                   "z3-highmem-8-highlssd",
-                  "z3-highmem-88-standardlssd"
+                  "z3-highmem-88-standardlssd",
+                  "z4d-highmem-16-standardlssd"
                 ],
                 "--observability-config-enabled": "bool",
                 "--observability-config-max-query-string-length": "value",
@@ -4072,7 +4111,8 @@ STATIC_COMPLETION_CLI_TREE = {
                   "z3-highmem-44-highlssd",
                   "z3-highmem-44-standardlssd",
                   "z3-highmem-8-highlssd",
-                  "z3-highmem-88-standardlssd"
+                  "z3-highmem-88-standardlssd",
+                  "z4d-highmem-16-standardlssd"
                 ],
                 "--observability-config-enabled": "bool",
                 "--observability-config-max-query-string-length": "value",
@@ -5978,6 +6018,35 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--mcp-server-spec-content": "value",
                     "--remove-interfaces": "value",
                     "--request-id": "value"
+                  }
+                }
+              },
+              "flags": {}
+            },
+            "skill-encryption-spec": {
+              "commands": {
+                "describe": {
+                  "commands": {},
+                  "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
+                    "--location": "value"
+                  }
+                },
+                "update": {
+                  "commands": {},
+                  "flags": {
+                    "--async": "bool",
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
+                    "--kms-key": "value",
+                    "--location": "value"
                   }
                 }
               },
@@ -8551,7 +8620,8 @@ STATIC_COMPLETION_CLI_TREE = {
                       "z3-highmem-44-highlssd",
                       "z3-highmem-44-standardlssd",
                       "z3-highmem-8-highlssd",
-                      "z3-highmem-88-standardlssd"
+                      "z3-highmem-88-standardlssd",
+                      "z4d-highmem-16-standardlssd"
                     ],
                     "--observability-config-assistive-experiences-enabled": "bool",
                     "--observability-config-enabled": "bool",
@@ -8797,7 +8867,8 @@ STATIC_COMPLETION_CLI_TREE = {
                       "z3-highmem-44-highlssd",
                       "z3-highmem-44-standardlssd",
                       "z3-highmem-8-highlssd",
-                      "z3-highmem-88-standardlssd"
+                      "z3-highmem-88-standardlssd",
+                      "z4d-highmem-16-standardlssd"
                     ],
                     "--observability-config-assistive-experiences-enabled": "bool",
                     "--observability-config-enabled": "bool",
@@ -9301,24 +9372,6 @@ STATIC_COMPLETION_CLI_TREE = {
                   "flags": {
                     "--location": "value"
                   }
-                }
-              },
-              "flags": {}
-            }
-          },
-          "flags": {}
-        },
-        "api-registry": {
-          "commands": {
-            "mcp": {
-              "commands": {
-                "servers": {
-                  "commands": {},
-                  "flags": {}
-                },
-                "tools": {
-                  "commands": {},
-                  "flags": {}
                 }
               },
               "flags": {}
@@ -14587,6 +14640,108 @@ STATIC_COMPLETION_CLI_TREE = {
                     }
                   },
                   "flags": {}
+                },
+                "views": {
+                  "commands": {
+                    "create": {
+                      "commands": {},
+                      "flags": {
+                        "--catalog": "value",
+                        "--create-from-file": "value",
+                        "--endpoint-mode": [
+                          "global",
+                          "regional",
+                          "regional-preferred"
+                        ],
+                        "--namespace": "value"
+                      }
+                    },
+                    "delete": {
+                      "commands": {},
+                      "flags": {
+                        "--catalog": "value",
+                        "--endpoint-mode": [
+                          "global",
+                          "regional",
+                          "regional-preferred"
+                        ],
+                        "--namespace": "value"
+                      }
+                    },
+                    "describe": {
+                      "commands": {},
+                      "flags": {
+                        "--catalog": "value",
+                        "--endpoint-mode": [
+                          "global",
+                          "regional",
+                          "regional-preferred"
+                        ],
+                        "--namespace": "value"
+                      }
+                    },
+                    "get-iam-policy": {
+                      "commands": {},
+                      "flags": {
+                        "--catalog": "value",
+                        "--endpoint-mode": [
+                          "global",
+                          "regional",
+                          "regional-preferred"
+                        ],
+                        "--filter": "value",
+                        "--limit": "value",
+                        "--namespace": "value",
+                        "--page-size": "value",
+                        "--sort-by": "value"
+                      }
+                    },
+                    "list": {
+                      "commands": {},
+                      "flags": {
+                        "--catalog": "value",
+                        "--endpoint-mode": [
+                          "global",
+                          "regional",
+                          "regional-preferred"
+                        ],
+                        "--filter": "value",
+                        "--limit": "value",
+                        "--namespace": "value",
+                        "--page-size": "value",
+                        "--sort-by": "value",
+                        "--uri": "bool"
+                      }
+                    },
+                    "set-iam-policy": {
+                      "commands": {},
+                      "flags": {
+                        "--catalog": "value",
+                        "--endpoint-mode": [
+                          "global",
+                          "regional",
+                          "regional-preferred"
+                        ],
+                        "--namespace": "value"
+                      }
+                    },
+                    "update": {
+                      "commands": {},
+                      "flags": {
+                        "--catalog": "value",
+                        "--clear-properties": "bool",
+                        "--endpoint-mode": [
+                          "global",
+                          "regional",
+                          "regional-preferred"
+                        ],
+                        "--namespace": "value",
+                        "--remove-properties": "value",
+                        "--update-properties": "value"
+                      }
+                    }
+                  },
+                  "flags": {}
                 }
               },
               "flags": {}
@@ -18571,6 +18726,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--create-network": "value",
                     "--description": "value",
                     "--enable-slurm-health-check": "bool",
+                    "--existing-instances": "value",
                     "--filestores": "value",
                     "--flex-start-instances": "value",
                     "--labels": "value",
@@ -18686,6 +18842,7 @@ STATIC_COMPLETION_CLI_TREE = {
                 "update": {
                   "commands": {},
                   "flags": {
+                    "--add-existing-instances": "value",
                     "--add-filestore-instances": "value",
                     "--add-flex-start-instances": "value",
                     "--add-labels": "value",
@@ -18706,9 +18863,11 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--add-spot-instances": "value",
                     "--add-storage-buckets": "value",
                     "--async": "bool",
+                    "--controller-version": "value",
                     "--description": "value",
                     "--enable-slurm-health-check": "bool",
                     "--location": "value",
+                    "--remove-existing-instances": "value",
                     "--remove-filestore-instances": "value",
                     "--remove-flex-start-instances": "value",
                     "--remove-labels": "value",
@@ -19213,6 +19372,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--remove-env-variables": "value",
                     "--remove-labels": "value",
                     "--remove-pypi-packages": "value",
+                    "--rollback-image-version": "bool",
                     "--scheduler-count": "value",
                     "--scheduler-cpu": "value",
                     "--scheduler-memory": "value",
@@ -36962,9 +37122,11 @@ STATIC_COMPLETION_CLI_TREE = {
                       "vpc"
                     ],
                     "--cluster-ipv4-cidr": "value",
+                    "--cluster-scale-to-zero-delay": "value",
                     "--cluster-secondary-range-name": "value",
                     "--cluster-version": "value",
                     "--confidential-node-type": [
+                      "bmsai",
                       "sev",
                       "sev_snp",
                       "tdx"
@@ -37024,6 +37186,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--enable-cloud-logging": "bool",
                     "--enable-cloud-monitoring": "bool",
                     "--enable-cloud-run-alpha": "bool",
+                    "--enable-cluster-scale-to-zero": "bool",
                     "--enable-confidential-nodes": "bool",
                     "--enable-confidential-storage": "bool",
                     "--enable-cost-allocation": "bool",
@@ -37299,9 +37462,11 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--boot-disk-kms-key": "value",
                     "--cluster-ca": "value",
                     "--cluster-ipv4-cidr": "value",
+                    "--cluster-scale-to-zero-delay": "value",
                     "--cluster-secondary-range-name": "value",
                     "--cluster-version": "value",
                     "--confidential-node-type": [
+                      "bmsai",
                       "sev",
                       "sev_snp",
                       "tdx"
@@ -37330,6 +37495,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--enable-auto-ipam": "bool",
                     "--enable-backup-restore": "bool",
                     "--enable-cilium-clusterwide-network-policy": "bool",
+                    "--enable-cluster-scale-to-zero": "bool",
                     "--enable-confidential-nodes": "bool",
                     "--enable-dataplane-v2-flow-observability": "bool",
                     "--enable-default-compute-class": "bool",
@@ -37562,6 +37728,7 @@ STATIC_COMPLETION_CLI_TREE = {
                       "cluster",
                       "vpc"
                     ],
+                    "--cluster-scale-to-zero-delay": "value",
                     "--complete-credential-rotation": "bool",
                     "--complete-ip-rotation": "bool",
                     "--containerd-config-from-file": "value",
@@ -37602,6 +37769,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--enable-basic-auth": "bool",
                     "--enable-binauthz": "bool",
                     "--enable-cilium-clusterwide-network-policy": "bool",
+                    "--enable-cluster-scale-to-zero": "bool",
                     "--enable-cost-allocation": "bool",
                     "--enable-dataplane-v2": "bool",
                     "--enable-dataplane-v2-flow-observability": "bool",
@@ -40932,6 +41100,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--boot-disk-provisioned-throughput": "value",
                     "--cluster": "value",
                     "--confidential-node-type": [
+                      "bmsai",
                       "disabled",
                       "sev",
                       "sev_snp",
@@ -41137,6 +41306,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--boot-disk-provisioned-throughput": "value",
                     "--cluster": "value",
                     "--confidential-node-type": [
+                      "bmsai",
                       "disabled",
                       "sev",
                       "sev_snp",
@@ -51667,7 +51837,8 @@ STATIC_COMPLETION_CLI_TREE = {
                   "flags": {
                     "--description": "value",
                     "--duration": "value",
-                    "--location": "dynamic"
+                    "--location": "dynamic",
+                    "--tags": "value"
                   }
                 },
                 "delete": {
@@ -51820,7 +51991,8 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--display-name": "value",
                     "--experiment-template": "dynamic",
                     "--location": "value",
-                    "--start-on-create-enabled": "bool"
+                    "--start-on-create-enabled": "bool",
+                    "--tags": "value"
                   }
                 },
                 "delete": {
@@ -51887,7 +52059,8 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--l7-lb-http-fault-delay": "value",
                     "--l7-lb-http-fault-delay-percentage": "value",
                     "--l7-lb-http-fault-forwarding-rule": "value",
-                    "--location": "dynamic"
+                    "--location": "dynamic",
+                    "--tags": "value"
                   }
                 },
                 "delete": {
@@ -54688,6 +54861,7 @@ STATIC_COMPLETION_CLI_TREE = {
                         "--async": "bool",
                         "--attribute-condition": "value",
                         "--attribute-mapping": "value",
+                        "--attribute-sync-interval": "value",
                         "--client-id": "value",
                         "--client-secret-value": "value",
                         "--description": "value",
@@ -55062,6 +55236,8 @@ STATIC_COMPLETION_CLI_TREE = {
                         "--async": "bool",
                         "--attribute-condition": "value",
                         "--attribute-mapping": "value",
+                        "--attribute-sync-interval": "value",
+                        "--clear-attribute-sync-interval": "bool",
                         "--clear-client-secret": "bool",
                         "--clear-extended-attributes-config": "bool",
                         "--clear-extra-attributes-config": "bool",
@@ -55242,7 +55418,8 @@ STATIC_COMPLETION_CLI_TREE = {
                 "describe": {
                   "commands": {},
                   "flags": {
-                    "--location": "value"
+                    "--location": "value",
+                    "--organization": "value"
                   }
                 },
                 "list": {
@@ -55251,6 +55428,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--filter": "value",
                     "--limit": "value",
                     "--location": "value",
+                    "--organization": "value",
                     "--page-size": "value",
                     "--show-deleted": "bool",
                     "--sort-by": "value"
@@ -55387,7 +55565,9 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--description": "value",
                     "--disabled": "bool",
                     "--display-name": "value",
-                    "--location": "value"
+                    "--inline-trust-config-file": "value",
+                    "--location": "value",
+                    "--organization": "value"
                   }
                 }
               },
@@ -71428,6 +71608,7 @@ STATIC_COMPLETION_CLI_TREE = {
               "flags": {
                 "--add-cloudsql-instances": "value",
                 "--add-custom-audiences": "value",
+                "--add-iap-users": "value",
                 "--add-volume": "value",
                 "--add-volume-mount": "value",
                 "--allow-unauthenticated": "bool",
@@ -71538,6 +71719,7 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--remove-containers": "value",
                 "--remove-custom-audiences": "value",
                 "--remove-env-vars": "value",
+                "--remove-iap-users": "value",
                 "--remove-labels": "value",
                 "--remove-secrets": "value",
                 "--remove-volume": "value",
@@ -72656,6 +72838,7 @@ STATIC_COMPLETION_CLI_TREE = {
                   "flags": {
                     "--add-cloudsql-instances": "value",
                     "--add-custom-audiences": "value",
+                    "--add-iap-users": "value",
                     "--add-volume": "value",
                     "--add-volume-mount": "value",
                     "--ambient-networking": "bool",
@@ -72745,6 +72928,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--remove-containers": "value",
                     "--remove-custom-audiences": "value",
                     "--remove-env-vars": "value",
+                    "--remove-iap-users": "value",
                     "--remove-labels": "value",
                     "--remove-secrets": "value",
                     "--remove-volume": "value",
@@ -73065,6 +73249,7 @@ STATIC_COMPLETION_CLI_TREE = {
                   "flags": {
                     "--add-cloudsql-instances": "value",
                     "--add-custom-audiences": "value",
+                    "--add-iap-users": "value",
                     "--add-volume": "value",
                     "--add-volume-mount": "value",
                     "--ambient-networking": "bool",
@@ -73159,6 +73344,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--remove-containers": "value",
                     "--remove-custom-audiences": "value",
                     "--remove-env-vars": "value",
+                    "--remove-iap-users": "value",
                     "--remove-labels": "value",
                     "--remove-secrets": "value",
                     "--remove-volume": "value",
@@ -80584,6 +80770,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--log-bucket": "value",
                     "--log-object-prefix": "value",
                     "--pap": "bool",
+                    "--pause-hard-delete": "bool",
                     "--predefined-acl": "value",
                     "--predefined-default-object-acl": "value",
                     "--public-access-prevention": "bool",
@@ -81772,9 +81959,9 @@ STATIC_COMPLETION_CLI_TREE = {
               "commands": {},
               "flags": {
                 "--failed-tasks-file": "value",
-                "--from-file": "value",
                 "--location": "value",
-                "--queue": "value"
+                "--queue": "value",
+                "--tasks-from-file": "value"
               }
             },
             "describe": {
@@ -93474,7 +93661,8 @@ STATIC_COMPLETION_CLI_TREE = {
                       "z3-highmem-44-highlssd",
                       "z3-highmem-44-standardlssd",
                       "z3-highmem-8-highlssd",
-                      "z3-highmem-88-standardlssd"
+                      "z3-highmem-88-standardlssd",
+                      "z4d-highmem-16-standardlssd"
                     ],
                     "--observability-config-assistive-experiences-enabled": "bool",
                     "--observability-config-enabled": "bool",
@@ -93720,7 +93908,8 @@ STATIC_COMPLETION_CLI_TREE = {
                       "z3-highmem-44-highlssd",
                       "z3-highmem-44-standardlssd",
                       "z3-highmem-8-highlssd",
-                      "z3-highmem-88-standardlssd"
+                      "z3-highmem-88-standardlssd",
+                      "z4d-highmem-16-standardlssd"
                     ],
                     "--observability-config-assistive-experiences-enabled": "bool",
                     "--observability-config-enabled": "bool",
@@ -94129,24 +94318,6 @@ STATIC_COMPLETION_CLI_TREE = {
                   "flags": {
                     "--location": "value"
                   }
-                }
-              },
-              "flags": {}
-            }
-          },
-          "flags": {}
-        },
-        "api-registry": {
-          "commands": {
-            "mcp": {
-              "commands": {
-                "servers": {
-                  "commands": {},
-                  "flags": {}
-                },
-                "tools": {
-                  "commands": {},
-                  "flags": {}
                 }
               },
               "flags": {}
@@ -95067,7 +95238,8 @@ STATIC_COMPLETION_CLI_TREE = {
                       "sunsetting"
                     ],
                     "--unit-kind": "dynamic",
-                    "--variants": "value"
+                    "--variants": "value",
+                    "--with-default-evaluation": "bool"
                   }
                 },
                 "delete": {
@@ -98815,6 +98987,108 @@ STATIC_COMPLETION_CLI_TREE = {
                     }
                   },
                   "flags": {}
+                },
+                "views": {
+                  "commands": {
+                    "create": {
+                      "commands": {},
+                      "flags": {
+                        "--catalog": "value",
+                        "--create-from-file": "value",
+                        "--endpoint-mode": [
+                          "global",
+                          "regional",
+                          "regional-preferred"
+                        ],
+                        "--namespace": "value"
+                      }
+                    },
+                    "delete": {
+                      "commands": {},
+                      "flags": {
+                        "--catalog": "value",
+                        "--endpoint-mode": [
+                          "global",
+                          "regional",
+                          "regional-preferred"
+                        ],
+                        "--namespace": "value"
+                      }
+                    },
+                    "describe": {
+                      "commands": {},
+                      "flags": {
+                        "--catalog": "value",
+                        "--endpoint-mode": [
+                          "global",
+                          "regional",
+                          "regional-preferred"
+                        ],
+                        "--namespace": "value"
+                      }
+                    },
+                    "get-iam-policy": {
+                      "commands": {},
+                      "flags": {
+                        "--catalog": "value",
+                        "--endpoint-mode": [
+                          "global",
+                          "regional",
+                          "regional-preferred"
+                        ],
+                        "--filter": "value",
+                        "--limit": "value",
+                        "--namespace": "value",
+                        "--page-size": "value",
+                        "--sort-by": "value"
+                      }
+                    },
+                    "list": {
+                      "commands": {},
+                      "flags": {
+                        "--catalog": "value",
+                        "--endpoint-mode": [
+                          "global",
+                          "regional",
+                          "regional-preferred"
+                        ],
+                        "--filter": "value",
+                        "--limit": "value",
+                        "--namespace": "value",
+                        "--page-size": "value",
+                        "--sort-by": "value",
+                        "--uri": "bool"
+                      }
+                    },
+                    "set-iam-policy": {
+                      "commands": {},
+                      "flags": {
+                        "--catalog": "value",
+                        "--endpoint-mode": [
+                          "global",
+                          "regional",
+                          "regional-preferred"
+                        ],
+                        "--namespace": "value"
+                      }
+                    },
+                    "update": {
+                      "commands": {},
+                      "flags": {
+                        "--catalog": "value",
+                        "--clear-properties": "bool",
+                        "--endpoint-mode": [
+                          "global",
+                          "regional",
+                          "regional-preferred"
+                        ],
+                        "--namespace": "value",
+                        "--remove-properties": "value",
+                        "--update-properties": "value"
+                      }
+                    }
+                  },
+                  "flags": {}
                 }
               },
               "flags": {}
@@ -101479,6 +101753,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--create-lustres": "value",
                     "--create-network": "value",
                     "--description": "value",
+                    "--existing-instances": "value",
                     "--filestores": "value",
                     "--flex-start-instances": "value",
                     "--labels": "value",
@@ -101560,6 +101835,7 @@ STATIC_COMPLETION_CLI_TREE = {
                 "update": {
                   "commands": {},
                   "flags": {
+                    "--add-existing-instances": "value",
                     "--add-filestore-instances": "value",
                     "--add-flex-start-instances": "value",
                     "--add-labels": "value",
@@ -101580,6 +101856,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--async": "bool",
                     "--description": "value",
                     "--location": "value",
+                    "--remove-existing-instances": "value",
                     "--remove-filestore-instances": "value",
                     "--remove-flex-start-instances": "value",
                     "--remove-labels": "value",
@@ -102366,6 +102643,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--remove-env-variables": "value",
                     "--remove-labels": "value",
                     "--remove-pypi-packages": "value",
+                    "--rollback-image-version": "bool",
                     "--scheduler-count": "value",
                     "--scheduler-cpu": "value",
                     "--scheduler-memory": "value",
@@ -116906,9 +117184,11 @@ STATIC_COMPLETION_CLI_TREE = {
                       "vpc"
                     ],
                     "--cluster-ipv4-cidr": "value",
+                    "--cluster-scale-to-zero-delay": "value",
                     "--cluster-secondary-range-name": "value",
                     "--cluster-version": "value",
                     "--confidential-node-type": [
+                      "bmsai",
                       "sev",
                       "sev_snp",
                       "tdx"
@@ -116968,6 +117248,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--enable-cloud-logging": "bool",
                     "--enable-cloud-monitoring": "bool",
                     "--enable-cloud-run-alpha": "bool",
+                    "--enable-cluster-scale-to-zero": "bool",
                     "--enable-confidential-nodes": "bool",
                     "--enable-confidential-storage": "bool",
                     "--enable-cost-allocation": "bool",
@@ -117238,9 +117519,11 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--boot-disk-kms-key": "value",
                     "--cluster-ca": "value",
                     "--cluster-ipv4-cidr": "value",
+                    "--cluster-scale-to-zero-delay": "value",
                     "--cluster-secondary-range-name": "value",
                     "--cluster-version": "value",
                     "--confidential-node-type": [
+                      "bmsai",
                       "sev",
                       "sev_snp",
                       "tdx"
@@ -117269,6 +117552,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--enable-auto-ipam": "bool",
                     "--enable-backup-restore": "bool",
                     "--enable-cilium-clusterwide-network-policy": "bool",
+                    "--enable-cluster-scale-to-zero": "bool",
                     "--enable-confidential-nodes": "bool",
                     "--enable-dataplane-v2-flow-observability": "bool",
                     "--enable-default-compute-class": "bool",
@@ -117501,6 +117785,7 @@ STATIC_COMPLETION_CLI_TREE = {
                       "cluster",
                       "vpc"
                     ],
+                    "--cluster-scale-to-zero-delay": "value",
                     "--complete-credential-rotation": "bool",
                     "--complete-ip-rotation": "bool",
                     "--containerd-config-from-file": "value",
@@ -117541,6 +117826,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--enable-basic-auth": "bool",
                     "--enable-binauthz": "bool",
                     "--enable-cilium-clusterwide-network-policy": "bool",
+                    "--enable-cluster-scale-to-zero": "bool",
                     "--enable-cost-allocation": "bool",
                     "--enable-dataplane-v2": "bool",
                     "--enable-dataplane-v2-flow-observability": "bool",
@@ -120676,6 +120962,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--boot-disk-provisioned-throughput": "value",
                     "--cluster": "value",
                     "--confidential-node-type": [
+                      "bmsai",
                       "disabled",
                       "sev",
                       "sev_snp",
@@ -120879,6 +121166,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--boot-disk-provisioned-throughput": "value",
                     "--cluster": "value",
                     "--confidential-node-type": [
+                      "bmsai",
                       "disabled",
                       "sev",
                       "sev_snp",
@@ -130604,6 +130892,7 @@ STATIC_COMPLETION_CLI_TREE = {
                         "--async": "bool",
                         "--attribute-condition": "value",
                         "--attribute-mapping": "value",
+                        "--attribute-sync-interval": "value",
                         "--client-id": "value",
                         "--client-secret-value": "value",
                         "--description": "value",
@@ -130958,6 +131247,8 @@ STATIC_COMPLETION_CLI_TREE = {
                         "--async": "bool",
                         "--attribute-condition": "value",
                         "--attribute-mapping": "value",
+                        "--attribute-sync-interval": "value",
+                        "--clear-attribute-sync-interval": "bool",
                         "--clear-client-secret": "bool",
                         "--clear-extended-attributes-config": "bool",
                         "--clear-extra-attributes-config": "bool",
@@ -135650,6 +135941,132 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--sample-rate": "value",
                     "--separate-channel-recognition": "bool"
                   }
+                },
+                "recognizers": {
+                  "commands": {
+                    "create": {
+                      "commands": {},
+                      "flags": {
+                        "--async": "bool",
+                        "--audio-channel-count": "value",
+                        "--display-name": "value",
+                        "--enable-automatic-punctuation": "bool",
+                        "--enable-spoken-emojis": "bool",
+                        "--enable-spoken-punctuation": "bool",
+                        "--enable-word-confidence": "bool",
+                        "--enable-word-time-offsets": "bool",
+                        "--encoding": "value",
+                        "--language-codes": "value",
+                        "--location": "value",
+                        "--max-alternatives": "value",
+                        "--max-speaker-count": "value",
+                        "--min-speaker-count": "value",
+                        "--model": "value",
+                        "--profanity-filter": "bool",
+                        "--sample-rate": "value",
+                        "--separate-channel-recognition": "bool"
+                      }
+                    },
+                    "delete": {
+                      "commands": {},
+                      "flags": {
+                        "--async": "bool",
+                        "--location": "value"
+                      }
+                    },
+                    "describe": {
+                      "commands": {},
+                      "flags": {
+                        "--location": "value"
+                      }
+                    },
+                    "list": {
+                      "commands": {},
+                      "flags": {
+                        "--filter": "value",
+                        "--limit": "value",
+                        "--location": "value",
+                        "--page-size": "value",
+                        "--sort-by": "value",
+                        "--uri": "bool"
+                      }
+                    },
+                    "run-batch": {
+                      "commands": {},
+                      "flags": {
+                        "--async": "bool",
+                        "--audio": "value",
+                        "--audio-channel-count": "value",
+                        "--enable-automatic-punctuation": "bool",
+                        "--enable-spoken-emojis": "bool",
+                        "--enable-spoken-punctuation": "bool",
+                        "--enable-word-confidence": "bool",
+                        "--enable-word-time-offsets": "bool",
+                        "--encoding": "value",
+                        "--hint-boost": "value",
+                        "--hint-phrase-sets": "value",
+                        "--hint-phrases": "value",
+                        "--language-codes": "value",
+                        "--location": "value",
+                        "--max-alternatives": "value",
+                        "--max-speaker-count": "value",
+                        "--min-speaker-count": "value",
+                        "--model": "value",
+                        "--profanity-filter": "bool",
+                        "--sample-rate": "value",
+                        "--separate-channel-recognition": "bool"
+                      }
+                    },
+                    "run-short": {
+                      "commands": {},
+                      "flags": {
+                        "--audio": "value",
+                        "--audio-channel-count": "value",
+                        "--enable-automatic-punctuation": "bool",
+                        "--enable-spoken-emojis": "bool",
+                        "--enable-spoken-punctuation": "bool",
+                        "--enable-word-confidence": "bool",
+                        "--enable-word-time-offsets": "bool",
+                        "--encoding": "value",
+                        "--hint-boost": "value",
+                        "--hint-phrase-sets": "value",
+                        "--hint-phrases": "value",
+                        "--language-codes": "value",
+                        "--location": "value",
+                        "--max-alternatives": "value",
+                        "--max-speaker-count": "value",
+                        "--min-speaker-count": "value",
+                        "--model": "value",
+                        "--profanity-filter": "bool",
+                        "--sample-rate": "value",
+                        "--separate-channel-recognition": "bool"
+                      }
+                    },
+                    "update": {
+                      "commands": {},
+                      "flags": {
+                        "--async": "bool",
+                        "--audio-channel-count": "value",
+                        "--display-name": "value",
+                        "--enable-automatic-punctuation": "bool",
+                        "--enable-spoken-emojis": "bool",
+                        "--enable-spoken-punctuation": "bool",
+                        "--enable-word-confidence": "bool",
+                        "--enable-word-time-offsets": "bool",
+                        "--encoding": "value",
+                        "--language-codes": "value",
+                        "--location": "value",
+                        "--max-alternatives": "value",
+                        "--max-speaker-count": "value",
+                        "--min-speaker-count": "value",
+                        "--model": "value",
+                        "--profanity-filter": "bool",
+                        "--sample-rate": "value",
+                        "--separate-channel-recognition": "bool"
+                      }
+                    }
+                  },
+                  "flags": {}
                 }
               },
               "flags": {}
@@ -147642,6 +148059,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--clear-network": "bool",
                     "--clear-network-tags": "bool",
                     "--clear-post-key-revocation-action-type": "bool",
+                    "--clear-scaling-cpu-target": "bool",
                     "--clear-secrets": "bool",
                     "--clear-volume-mounts": "bool",
                     "--clear-volumes": "bool",
@@ -147666,7 +148084,9 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--instances": "value",
                     "--key": "value",
                     "--labels": "value",
+                    "--max": "value",
                     "--memory": "value",
+                    "--min": "value",
                     "--network": "value",
                     "--network-tags": "value",
                     "--no-promote": "bool",
@@ -147684,6 +148104,8 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--remove-volume-mount": "value",
                     "--revision-suffix": "value",
                     "--sandbox-launcher": "bool",
+                    "--scaling": "value",
+                    "--scaling-cpu-target": "value",
                     "--service-account": "value",
                     "--set-cloudsql-instances": "value",
                     "--set-env-vars": "value",
@@ -147875,6 +148297,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--clear-network": "bool",
                     "--clear-network-tags": "bool",
                     "--clear-post-key-revocation-action-type": "bool",
+                    "--clear-scaling-cpu-target": "bool",
                     "--clear-secrets": "bool",
                     "--clear-volume-mounts": "bool",
                     "--clear-volumes": "bool",
@@ -147899,7 +148322,9 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--instances": "value",
                     "--key": "value",
                     "--labels": "value",
+                    "--max": "value",
                     "--memory": "value",
+                    "--min": "value",
                     "--network": "value",
                     "--network-tags": "value",
                     "--no-promote": "bool",
@@ -147917,6 +148342,8 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--remove-volume-mount": "value",
                     "--revision-suffix": "value",
                     "--sandbox-launcher": "bool",
+                    "--scaling": "value",
+                    "--scaling-cpu-target": "value",
                     "--service-account": "value",
                     "--set-cloudsql-instances": "value",
                     "--set-env-vars": "value",
@@ -153400,9 +153827,9 @@ STATIC_COMPLETION_CLI_TREE = {
               "commands": {},
               "flags": {
                 "--failed-tasks-file": "value",
-                "--from-file": "value",
                 "--location": "value",
-                "--queue": "value"
+                "--queue": "value",
+                "--tasks-from-file": "value"
               }
             },
             "describe": {
@@ -154655,6 +155082,112 @@ STATIC_COMPLETION_CLI_TREE = {
           },
           "flags": {}
         },
+        "workspace-add-ons": {
+          "commands": {
+            "chat-app-config": {
+              "commands": {
+                "describe": {
+                  "commands": {},
+                  "flags": {
+                    "--view": [
+                      "basic",
+                      "full"
+                    ]
+                  }
+                },
+                "update": {
+                  "commands": {},
+                  "flags": {
+                    "--add-allowlisted-testing-principals": "value",
+                    "--apps-script-deployment-id": "value",
+                    "--avatar-uri": "value",
+                    "--clear-allowlisted-testing-principals": "bool",
+                    "--clear-avatar-uri": "bool",
+                    "--config-file": "value",
+                    "--description": "value",
+                    "--dialogflow-agent": "value",
+                    "--dialogflow-edition": [
+                      "cx",
+                      "es"
+                    ],
+                    "--display-name": "value",
+                    "--error-logging-enabled": "bool",
+                    "--http-endpoint-url": "value",
+                    "--markup-syntax": [
+                      "chat",
+                      "markdown"
+                    ],
+                    "--pubsub-topic": "value",
+                    "--remove-allowlisted-testing-principals": "value",
+                    "--state": [
+                      "active",
+                      "disabled"
+                    ],
+                    "--supports-multiuser-spaces": "bool"
+                  }
+                }
+              },
+              "flags": {}
+            },
+            "deployments": {
+              "commands": {
+                "create": {
+                  "commands": {},
+                  "flags": {
+                    "--deployment-file": "value",
+                    "--deployment-object": "value"
+                  }
+                },
+                "delete": {
+                  "commands": {},
+                  "flags": {
+                    "--etag": "value"
+                  }
+                },
+                "describe": {
+                  "commands": {},
+                  "flags": {}
+                },
+                "install": {
+                  "commands": {},
+                  "flags": {}
+                },
+                "install-status": {
+                  "commands": {},
+                  "flags": {}
+                },
+                "list": {
+                  "commands": {},
+                  "flags": {
+                    "--filter": "value",
+                    "--limit": "value",
+                    "--page-size": "value",
+                    "--sort-by": "value",
+                    "--uri": "bool"
+                  }
+                },
+                "replace": {
+                  "commands": {},
+                  "flags": {
+                    "--deployment-file": "value",
+                    "--deployment-object": "value",
+                    "--etag": "value"
+                  }
+                },
+                "uninstall": {
+                  "commands": {},
+                  "flags": {}
+                }
+              },
+              "flags": {}
+            },
+            "get-authorization": {
+              "commands": {},
+              "flags": {}
+            }
+          },
+          "flags": {}
+        },
         "workspace-key-access": {
           "commands": {
             "configs": {
@@ -155746,6 +156279,13 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--share": "value",
                 "--short-description": "value",
                 "--title": "value"
+              }
+            },
+            "unpublish": {
+              "commands": {},
+              "flags": {
+                "--connection-catalog": "value",
+                "--share": "value"
               }
             }
           },
@@ -160367,6 +160907,7 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--remove-env-variables": "value",
                 "--remove-labels": "value",
                 "--remove-pypi-packages": "value",
+                "--rollback-image-version": "bool",
                 "--scheduler-count": "value",
                 "--scheduler-cpu": "value",
                 "--scheduler-memory": "value",
@@ -160562,16 +161103,20 @@ STATIC_COMPLETION_CLI_TREE = {
                   "IPV6"
                 ],
                 "--network": "value",
+                "--network-attachment": "value",
                 "--network-tier": "value",
                 "--prefix-length": "value",
                 "--purpose": [
                   "GCE_ENDPOINT",
                   "IPSEC_INTERCONNECT",
+                  "PASSTHROUGH_LOAD_BALANCER_AVAILABILITY_GROUP0",
+                  "PASSTHROUGH_LOAD_BALANCER_AVAILABILITY_GROUP1",
                   "PRIVATE_SERVICE_CONNECT",
                   "SHARED_LOADBALANCER_VIP",
                   "VPC_PEERING"
                 ],
                 "--region": "dynamic",
+                "--service-class-id": "value",
                 "--subnet": "value"
               }
             },
@@ -160992,6 +161537,7 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--load-balancing-scheme": [
                   "EXTERNAL",
                   "EXTERNAL_MANAGED",
+                  "EXTERNAL_PASSTHROUGH",
                   "INTERNAL",
                   "INTERNAL_MANAGED",
                   "INTERNAL_SELF_MANAGED"
@@ -162408,9 +162954,11 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--global": "bool",
                 "--global-address": "bool",
                 "--global-backend-service": "bool",
+                "--global-ip-collection": "bool",
                 "--global-target-http-proxy": "bool",
                 "--global-target-https-proxy": "bool",
                 "--global-target-tcp-proxy": "bool",
+                "--ip-addresses": "dynamic",
                 "--ip-collection": "value",
                 "--ip-collection-region": "dynamic",
                 "--ip-protocol": [
@@ -162430,6 +162978,7 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--load-balancing-scheme": [
                   "EXTERNAL",
                   "EXTERNAL_MANAGED",
+                  "EXTERNAL_PASSTHROUGH",
                   "INTERNAL",
                   "INTERNAL_MANAGED",
                   "INTERNAL_SELF_MANAGED"
@@ -162524,6 +163073,7 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--load-balancing-scheme": [
                   "EXTERNAL",
                   "EXTERNAL_MANAGED",
+                  "EXTERNAL_PASSTHROUGH",
                   "INTERNAL",
                   "INTERNAL_MANAGED",
                   "INTERNAL_SELF_MANAGED"
@@ -169346,6 +169896,11 @@ STATIC_COMPLETION_CLI_TREE = {
                 ],
                 "--public-advertised-prefix": "value",
                 "--public-delegated-prefix": "value",
+                "--purpose": [
+                  "APPLICATION_AND_PROXY_LOAD_BALANCERS",
+                  "PASSTHROUGH_LOAD_BALANCER_AVAILABILITY_GROUP0",
+                  "PASSTHROUGH_LOAD_BALANCER_AVAILABILITY_GROUP1"
+                ],
                 "--range": "value",
                 "--region": "dynamic"
               }
@@ -174906,9 +175461,11 @@ STATIC_COMPLETION_CLI_TREE = {
                   "vpc"
                 ],
                 "--cluster-ipv4-cidr": "value",
+                "--cluster-scale-to-zero-delay": "value",
                 "--cluster-secondary-range-name": "value",
                 "--cluster-version": "value",
                 "--confidential-node-type": [
+                  "bmsai",
                   "sev",
                   "sev_snp",
                   "tdx"
@@ -174967,6 +175524,7 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--enable-cloud-logging": "bool",
                 "--enable-cloud-monitoring": "bool",
                 "--enable-cloud-run-alpha": "bool",
+                "--enable-cluster-scale-to-zero": "bool",
                 "--enable-confidential-nodes": "bool",
                 "--enable-confidential-storage": "bool",
                 "--enable-cost-allocation": "bool",
@@ -175216,9 +175774,11 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--boot-disk-kms-key": "value",
                 "--cluster-ca": "value",
                 "--cluster-ipv4-cidr": "value",
+                "--cluster-scale-to-zero-delay": "value",
                 "--cluster-secondary-range-name": "value",
                 "--cluster-version": "value",
                 "--confidential-node-type": [
+                  "bmsai",
                   "sev",
                   "sev_snp",
                   "tdx"
@@ -175247,6 +175807,7 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--enable-auto-ipam": "bool",
                 "--enable-backup-restore": "bool",
                 "--enable-cilium-clusterwide-network-policy": "bool",
+                "--enable-cluster-scale-to-zero": "bool",
                 "--enable-confidential-nodes": "bool",
                 "--enable-dataplane-v2-flow-observability": "bool",
                 "--enable-default-compute-class": "bool",
@@ -175471,6 +176032,7 @@ STATIC_COMPLETION_CLI_TREE = {
                   "cluster",
                   "vpc"
                 ],
+                "--cluster-scale-to-zero-delay": "value",
                 "--complete-credential-rotation": "bool",
                 "--complete-ip-rotation": "bool",
                 "--containerd-config-from-file": "value",
@@ -175510,6 +176072,7 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--enable-basic-auth": "bool",
                 "--enable-binauthz": "bool",
                 "--enable-cilium-clusterwide-network-policy": "bool",
+                "--enable-cluster-scale-to-zero": "bool",
                 "--enable-cost-allocation": "bool",
                 "--enable-dataplane-v2": "bool",
                 "--enable-dataplane-v2-flow-observability": "bool",
@@ -178384,6 +178947,7 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--boot-disk-provisioned-throughput": "value",
                 "--cluster": "value",
                 "--confidential-node-type": [
+                  "bmsai",
                   "disabled",
                   "sev",
                   "sev_snp",
@@ -178578,6 +179142,7 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--boot-disk-provisioned-throughput": "value",
                 "--cluster": "value",
                 "--confidential-node-type": [
+                  "bmsai",
                   "disabled",
                   "sev",
                   "sev_snp",
@@ -186236,6 +186801,25 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--space": "value"
                   }
                 },
+                "export": {
+                  "commands": {},
+                  "flags": {
+                    "--artifact-location-gcs-uri": "value",
+                    "--async": "bool",
+                    "--connection": "value",
+                    "--developer-connect-export-config-branch": "value",
+                    "--developer-connect-export-config-dir": "value",
+                    "--developer-connect-export-config-repo-uri": "value",
+                    "--export-iac-config-format": [
+                      "helm",
+                      "terraform"
+                    ],
+                    "--location": "value",
+                    "--space": "value",
+                    "--tf-config-module-git-proxy-enabled": "bool",
+                    "--tf-config-module-local-references-enabled": "bool"
+                  }
+                },
                 "generate": {
                   "commands": {},
                   "flags": {
@@ -186303,6 +186887,26 @@ STATIC_COMPLETION_CLI_TREE = {
                         "--application-template": "dynamic",
                         "--location": "dynamic",
                         "--space": "dynamic"
+                      }
+                    },
+                    "export": {
+                      "commands": {},
+                      "flags": {
+                        "--application-template": "dynamic",
+                        "--artifact-location-gcs-uri": "value",
+                        "--async": "bool",
+                        "--connection": "value",
+                        "--developer-connect-export-config-branch": "value",
+                        "--developer-connect-export-config-dir": "value",
+                        "--developer-connect-export-config-repo-uri": "value",
+                        "--export-iac-config-format": [
+                          "helm",
+                          "terraform"
+                        ],
+                        "--location": "value",
+                        "--space": "dynamic",
+                        "--tf-config-module-git-proxy-enabled": "bool",
+                        "--tf-config-module-local-references-enabled": "bool"
                       }
                     },
                     "generate": {
@@ -193963,6 +194567,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--async": "bool",
                     "--attribute-condition": "value",
                     "--attribute-mapping": "value",
+                    "--attribute-sync-interval": "value",
                     "--client-id": "value",
                     "--client-secret-value": "value",
                     "--description": "value",
@@ -194317,6 +194922,8 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--async": "bool",
                     "--attribute-condition": "value",
                     "--attribute-mapping": "value",
+                    "--attribute-sync-interval": "value",
+                    "--clear-attribute-sync-interval": "bool",
                     "--clear-client-secret": "bool",
                     "--clear-extended-attributes-config": "bool",
                     "--clear-extra-attributes-config": "bool",
@@ -207720,7 +208327,7 @@ STATIC_COMPLETION_CLI_TREE = {
               "commands": {},
               "flags": {
                 "--async": "bool",
-                "--location": "value",
+                "--location": "dynamic",
                 "--request-id": "value",
                 "--total-storage-size-gb": "value",
                 "--total-vm-storage-size-gb": "value"
@@ -207733,7 +208340,7 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--display-name": "value",
                 "--gcp-oracle-zone": "value",
                 "--labels": "value",
-                "--location": "value",
+                "--location": "dynamic",
                 "--maintenance-window-custom-action-timeout-mins": "value",
                 "--maintenance-window-days-of-week": "value",
                 "--maintenance-window-hours-of-day": "value",
@@ -207764,10 +208371,10 @@ STATIC_COMPLETION_CLI_TREE = {
                 "list": {
                   "commands": {},
                   "flags": {
-                    "--cloud-exadata-infrastructure": "value",
+                    "--cloud-exadata-infrastructure": "dynamic",
                     "--filter": "value",
                     "--limit": "value",
-                    "--location": "value",
+                    "--location": "dynamic",
                     "--page-size": "value",
                     "--sort-by": "value",
                     "--uri": "bool"
@@ -207781,14 +208388,14 @@ STATIC_COMPLETION_CLI_TREE = {
               "flags": {
                 "--async": "bool",
                 "--force": "bool",
-                "--location": "value",
+                "--location": "dynamic",
                 "--request-id": "value"
               }
             },
             "describe": {
               "commands": {},
               "flags": {
-                "--location": "value"
+                "--location": "dynamic"
               }
             },
             "list": {
@@ -207808,7 +208415,7 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--async": "bool",
                 "--clear-labels": "bool",
                 "--labels": "value",
-                "--location": "value",
+                "--location": "dynamic",
                 "--remove-labels": "value",
                 "--request-id": "value",
                 "--update-labels": "value"
@@ -207830,7 +208437,7 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--diagnostics-data-collection-options-health-monitoring-enabled": "bool",
                 "--diagnostics-data-collection-options-incident-logs-enabled": "bool",
                 "--display-name": "value",
-                "--exadata-infrastructure": "value",
+                "--exadata-infrastructure": "dynamic",
                 "--exascale-db-storage-vault": "dynamic",
                 "--identity-connector-disabled": "bool",
                 "--labels": "value",
@@ -208027,6 +208634,7 @@ STATIC_COMPLETION_CLI_TREE = {
               "flags": {
                 "--async": "bool",
                 "--clear-labels": "bool",
+                "--clear-password-secret-version": "bool",
                 "--clear-wallet-secret-version": "bool",
                 "--labels": "value",
                 "--location": "dynamic",
@@ -208049,6 +208657,22 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--location": "dynamic"
               }
             },
+            "list": {
+              "commands": {},
+              "flags": {
+                "--filter": "value",
+                "--limit": "value",
+                "--location": "value",
+                "--page-size": "value",
+                "--sort-by": "value",
+                "--uri": "bool"
+              }
+            }
+          },
+          "flags": {}
+        },
+        "db-system-compute-performances": {
+          "commands": {
             "list": {
               "commands": {},
               "flags": {
@@ -208387,7 +209011,7 @@ STATIC_COMPLETION_CLI_TREE = {
               "flags": {
                 "--async": "bool",
                 "--display-name": "value",
-                "--exadata-infrastructure": "value",
+                "--exadata-infrastructure": "dynamic",
                 "--exascale-db-storage-details-total-size-gbs": "value",
                 "--gcp-oracle-zone": "value",
                 "--labels": "value",
@@ -208432,6 +209056,22 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--remove-labels": "value",
                 "--request-id": "value",
                 "--update-labels": "value"
+              }
+            }
+          },
+          "flags": {}
+        },
+        "flex-components": {
+          "commands": {
+            "list": {
+              "commands": {},
+              "flags": {
+                "--filter": "value",
+                "--limit": "value",
+                "--location": "value",
+                "--page-size": "value",
+                "--sort-by": "value",
+                "--uri": "bool"
               }
             }
           },
@@ -210070,6 +210710,7 @@ STATIC_COMPLETION_CLI_TREE = {
                       "IPV6"
                     ],
                     "--network": "value",
+                    "--network-attachment": "value",
                     "--network-tier": "value",
                     "--prefix-length": "value",
                     "--purpose": [
@@ -210080,6 +210721,7 @@ STATIC_COMPLETION_CLI_TREE = {
                       "VPC_PEERING"
                     ],
                     "--region": "dynamic",
+                    "--service-class-id": "value",
                     "--subnet": "value"
                   }
                 },
@@ -210456,6 +211098,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--load-balancing-scheme": [
                       "EXTERNAL",
                       "EXTERNAL_MANAGED",
+                      "EXTERNAL_PASSTHROUGH",
                       "INTERNAL",
                       "INTERNAL_MANAGED",
                       "INTERNAL_SELF_MANAGED"
@@ -211884,9 +212527,11 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--global": "bool",
                     "--global-address": "bool",
                     "--global-backend-service": "bool",
+                    "--global-ip-collection": "bool",
                     "--global-target-http-proxy": "bool",
                     "--global-target-https-proxy": "bool",
                     "--global-target-tcp-proxy": "bool",
+                    "--ip-addresses": "dynamic",
                     "--ip-collection": "value",
                     "--ip-collection-region": "dynamic",
                     "--ip-protocol": [
@@ -211906,6 +212551,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--load-balancing-scheme": [
                       "EXTERNAL",
                       "EXTERNAL_MANAGED",
+                      "EXTERNAL_PASSTHROUGH",
                       "INTERNAL",
                       "INTERNAL_MANAGED",
                       "INTERNAL_SELF_MANAGED"
@@ -212000,6 +212646,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--load-balancing-scheme": [
                       "EXTERNAL",
                       "EXTERNAL_MANAGED",
+                      "EXTERNAL_PASSTHROUGH",
                       "INTERNAL",
                       "INTERNAL_MANAGED",
                       "INTERNAL_SELF_MANAGED"
@@ -224725,6 +225372,11 @@ STATIC_COMPLETION_CLI_TREE = {
             "--deploy-health-check": "bool",
             "--description": "value",
             "--encryption-key-shutdown-hours": "value",
+            "--endpoint-mode": [
+              "global",
+              "regional",
+              "regional-preferred"
+            ],
             "--env-vars-file": "value",
             "--execution-environment": [
               "gen1",
@@ -224845,6 +225497,11 @@ STATIC_COMPLETION_CLI_TREE = {
             "add-iam-policy-binding": {
               "commands": {},
               "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--member": "value",
                 "--region": "value",
                 "--role": "dynamic"
@@ -224867,6 +225524,11 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--container": "value",
                 "--cpu": "value",
                 "--depends-on": "value",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--env-vars-file": "value",
                 "--execute-now": "bool",
                 "--gpu": "value",
@@ -224909,6 +225571,11 @@ STATIC_COMPLETION_CLI_TREE = {
               "commands": {},
               "flags": {
                 "--async": "bool",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--region": "value"
               }
             },
@@ -224931,6 +225598,11 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--container": "value",
                 "--cpu": "value",
                 "--depends-on": "value",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--env-vars-file": "value",
                 "--execute-now": "bool",
                 "--gpu": "value",
@@ -224974,6 +225646,11 @@ STATIC_COMPLETION_CLI_TREE = {
             "describe": {
               "commands": {},
               "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--region": "value"
               }
             },
@@ -224983,6 +225660,11 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--args": "value",
                 "--async": "bool",
                 "--container": "value",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--region": "value",
                 "--task-timeout": "value",
                 "--tasks": "value",
@@ -224996,6 +225678,11 @@ STATIC_COMPLETION_CLI_TREE = {
                   "commands": {},
                   "flags": {
                     "--async": "bool",
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--region": "value"
                   }
                 },
@@ -225003,18 +225690,33 @@ STATIC_COMPLETION_CLI_TREE = {
                   "commands": {},
                   "flags": {
                     "--async": "bool",
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--region": "value"
                   }
                 },
                 "describe": {
                   "commands": {},
                   "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--region": "value"
                   }
                 },
                 "describe-latest": {
                   "commands": {},
                   "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--job": "value",
                     "--region": "value"
                   }
@@ -225022,6 +225724,11 @@ STATIC_COMPLETION_CLI_TREE = {
                 "list": {
                   "commands": {},
                   "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--filter": "value",
                     "--job": "value",
                     "--limit": "value",
@@ -225036,6 +225743,11 @@ STATIC_COMPLETION_CLI_TREE = {
                     "describe": {
                       "commands": {},
                       "flags": {
+                        "--endpoint-mode": [
+                          "global",
+                          "regional",
+                          "regional-preferred"
+                        ],
                         "--region": "value"
                       }
                     },
@@ -225045,6 +225757,11 @@ STATIC_COMPLETION_CLI_TREE = {
                         "--abandoned": "bool",
                         "--cancelled": "bool",
                         "--completed": "bool",
+                        "--endpoint-mode": [
+                          "global",
+                          "regional",
+                          "regional-preferred"
+                        ],
                         "--execution": "value",
                         "--failed": "bool",
                         "--filter": "value",
@@ -225074,6 +225791,11 @@ STATIC_COMPLETION_CLI_TREE = {
             "get-iam-policy": {
               "commands": {},
               "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--filter": "value",
                 "--limit": "value",
                 "--page-size": "value",
@@ -225084,6 +225806,11 @@ STATIC_COMPLETION_CLI_TREE = {
             "list": {
               "commands": {},
               "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--filter": "value",
                 "--limit": "value",
                 "--page-size": "value",
@@ -225115,6 +225842,11 @@ STATIC_COMPLETION_CLI_TREE = {
             "remove-iam-policy-binding": {
               "commands": {},
               "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--member": "value",
                 "--region": "value",
                 "--role": "dynamic"
@@ -225124,12 +225856,22 @@ STATIC_COMPLETION_CLI_TREE = {
               "commands": {},
               "flags": {
                 "--async": "bool",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--region": "value"
               }
             },
             "set-iam-policy": {
               "commands": {},
               "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--region": "value"
               }
             },
@@ -225157,6 +225899,11 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--container": "value",
                 "--cpu": "value",
                 "--depends-on": "value",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--env-vars-file": "value",
                 "--execute-now": "bool",
                 "--gpu": "value",
@@ -225372,6 +226119,11 @@ STATIC_COMPLETION_CLI_TREE = {
               "commands": {},
               "flags": {
                 "--async": "bool",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--namespace": "value",
                 "--region": "value"
               }
@@ -225379,6 +226131,11 @@ STATIC_COMPLETION_CLI_TREE = {
             "describe": {
               "commands": {},
               "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--namespace": "value",
                 "--region": "value"
               }
@@ -225386,6 +226143,11 @@ STATIC_COMPLETION_CLI_TREE = {
             "list": {
               "commands": {},
               "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--filter": "value",
                 "--limit": "value",
                 "--page-size": "value",
@@ -225407,6 +226169,11 @@ STATIC_COMPLETION_CLI_TREE = {
               "flags": {
                 "--condition": "value",
                 "--condition-from-file": "value",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--member": "value",
                 "--region": "value",
                 "--role": "dynamic"
@@ -225416,6 +226183,11 @@ STATIC_COMPLETION_CLI_TREE = {
               "commands": {},
               "flags": {
                 "--async": "bool",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--namespace": "value",
                 "--region": "value"
               }
@@ -225423,6 +226195,11 @@ STATIC_COMPLETION_CLI_TREE = {
             "describe": {
               "commands": {},
               "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--namespace": "value",
                 "--region": "value"
               }
@@ -225430,6 +226207,11 @@ STATIC_COMPLETION_CLI_TREE = {
             "get-iam-policy": {
               "commands": {},
               "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--filter": "value",
                 "--limit": "value",
                 "--page-size": "value",
@@ -225440,6 +226222,11 @@ STATIC_COMPLETION_CLI_TREE = {
             "list": {
               "commands": {},
               "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--filter": "value",
                 "--limit": "value",
                 "--page-size": "value",
@@ -225471,6 +226258,11 @@ STATIC_COMPLETION_CLI_TREE = {
             "proxy": {
               "commands": {},
               "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--namespace": "value",
                 "--port": "value",
                 "--region": "value",
@@ -225484,6 +226276,11 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--all": "bool",
                 "--condition": "value",
                 "--condition-from-file": "value",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--member": "value",
                 "--region": "value",
                 "--role": "dynamic"
@@ -225494,12 +226291,22 @@ STATIC_COMPLETION_CLI_TREE = {
               "flags": {
                 "--async": "bool",
                 "--dry-run": "bool",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--region": "value"
               }
             },
             "set-iam-policy": {
               "commands": {},
               "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--region": "value"
               }
             },
@@ -225538,6 +226345,11 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--depends-on": "value",
                 "--deploy-health-check": "bool",
                 "--encryption-key-shutdown-hours": "value",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--env-vars-file": "value",
                 "--execution-environment": [
                   "gen1",
@@ -225613,6 +226425,11 @@ STATIC_COMPLETION_CLI_TREE = {
               "flags": {
                 "--async": "bool",
                 "--clear-tags": "bool",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--namespace": "value",
                 "--region": "value",
                 "--remove-tags": "value",
@@ -225635,6 +226452,11 @@ STATIC_COMPLETION_CLI_TREE = {
               "flags": {
                 "--condition": "value",
                 "--condition-from-file": "value",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--member": "value",
                 "--region": "value",
                 "--role": "dynamic"
@@ -225644,6 +226466,11 @@ STATIC_COMPLETION_CLI_TREE = {
               "commands": {},
               "flags": {
                 "--async": "bool",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--region": "value"
               }
             },
@@ -225676,6 +226503,11 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--depends-on": "value",
                 "--description": "value",
                 "--encryption-key-shutdown-hours": "value",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--env-vars-file": "value",
                 "--gpu": "value",
                 "--gpu-type": "value",
@@ -225722,12 +226554,22 @@ STATIC_COMPLETION_CLI_TREE = {
             "describe": {
               "commands": {},
               "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--region": "value"
               }
             },
             "get-iam-policy": {
               "commands": {},
               "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--filter": "value",
                 "--limit": "value",
                 "--page-size": "value",
@@ -225738,6 +226580,11 @@ STATIC_COMPLETION_CLI_TREE = {
             "list": {
               "commands": {},
               "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--filter": "value",
                 "--limit": "value",
                 "--page-size": "value",
@@ -225779,6 +226626,11 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--all": "bool",
                 "--condition": "value",
                 "--condition-from-file": "value",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--member": "value",
                 "--region": "value",
                 "--role": "dynamic"
@@ -225788,7 +226640,12 @@ STATIC_COMPLETION_CLI_TREE = {
               "commands": {},
               "flags": {
                 "--async": "bool",
-                "--dry-run": "bool"
+                "--dry-run": "bool",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ]
               }
             },
             "revisions": {
@@ -225797,6 +226654,11 @@ STATIC_COMPLETION_CLI_TREE = {
                   "commands": {},
                   "flags": {
                     "--async": "bool",
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--region": "value",
                     "--worker-pool": "value"
                   }
@@ -225804,12 +226666,22 @@ STATIC_COMPLETION_CLI_TREE = {
                 "describe": {
                   "commands": {},
                   "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--region": "value"
                   }
                 },
                 "list": {
                   "commands": {},
                   "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--filter": "value",
                     "--limit": "value",
                     "--page-size": "value",
@@ -225825,6 +226697,11 @@ STATIC_COMPLETION_CLI_TREE = {
             "set-iam-policy": {
               "commands": {},
               "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--region": "value"
               }
             },
@@ -225857,6 +226734,11 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--depends-on": "value",
                 "--description": "value",
                 "--encryption-key-shutdown-hours": "value",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--env-vars-file": "value",
                 "--gpu": "value",
                 "--gpu-type": "value",
@@ -225904,6 +226786,11 @@ STATIC_COMPLETION_CLI_TREE = {
               "flags": {
                 "--async": "bool",
                 "--breakglass": "value",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--region": "value",
                 "--to-latest": "bool",
                 "--to-revisions": "value"
@@ -229665,6 +230552,54 @@ STATIC_COMPLETION_CLI_TREE = {
           },
           "flags": {}
         },
+        "blue-green-deployments": {
+          "commands": {
+            "create": {
+              "commands": {},
+              "flags": {
+                "--async": "bool",
+                "--description": "value",
+                "--region": "value",
+                "--source-instance": "dynamic",
+                "--target-database-version": "value"
+              }
+            },
+            "delete": {
+              "commands": {},
+              "flags": {
+                "--async": "bool",
+                "--delete-old-source": "bool",
+                "--region": "value"
+              }
+            },
+            "describe": {
+              "commands": {},
+              "flags": {
+                "--region": "value",
+                "--show-config-diff": "bool"
+              }
+            },
+            "list": {
+              "commands": {},
+              "flags": {
+                "--filter": "value",
+                "--limit": "value",
+                "--page-size": "value",
+                "--region": "value",
+                "--sort-by": "value",
+                "--uri": "bool"
+              }
+            },
+            "switchover": {
+              "commands": {},
+              "flags": {
+                "--async": "bool",
+                "--region": "value"
+              }
+            }
+          },
+          "flags": {}
+        },
         "connect": {
           "commands": {},
           "flags": {
@@ -230074,6 +231009,12 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--maintenance-window-hour": "value",
                 "--master-instance-name": "value",
                 "--memory": "value",
+                "--msdtc-enabled": "bool",
+                "--msdtc-rpc-auth-mode": [
+                  "allow-only-secure-rpc-calls",
+                  "fallback-to-unsecure-rpc-if-necessary",
+                  "turn-off-rpc-security"
+                ],
                 "--network": "value",
                 "--node-count": "value",
                 "--password-policy-complexity": [
@@ -230365,6 +231306,12 @@ STATIC_COMPLETION_CLI_TREE = {
                 ],
                 "--maintenance-window-hour": "value",
                 "--memory": "value",
+                "--msdtc-enabled": "bool",
+                "--msdtc-rpc-auth-mode": [
+                  "allow-only-secure-rpc-calls",
+                  "fallback-to-unsecure-rpc-if-necessary",
+                  "turn-off-rpc-security"
+                ],
                 "--network": "value",
                 "--no-backup": "bool",
                 "--node-count": "value",
@@ -232239,6 +233186,16 @@ STATIC_COMPLETION_CLI_TREE = {
     },
     "tasks": {
       "commands": {
+        "batch-create": {
+          "commands": {},
+          "flags": {
+            "--dry-run": "bool",
+            "--failed-tasks-file": "value",
+            "--location": "value",
+            "--queue": "value",
+            "--tasks-from-file": "value"
+          }
+        },
         "buffer": {
           "commands": {},
           "flags": {
@@ -232275,7 +233232,12 @@ STATIC_COMPLETION_CLI_TREE = {
             "--body-file": "value",
             "--header": "value",
             "--location": "value",
+            "--max-attempts": "value",
+            "--max-backoff": "value",
+            "--max-doublings": "value",
+            "--max-retry-duration": "value",
             "--method": "value",
+            "--min-backoff": "value",
             "--queue": "value",
             "--relative-uri": "value",
             "--routing": "value",
@@ -232289,7 +233251,12 @@ STATIC_COMPLETION_CLI_TREE = {
             "--body-file": "value",
             "--header": "value",
             "--location": "value",
+            "--max-attempts": "value",
+            "--max-backoff": "value",
+            "--max-doublings": "value",
+            "--max-retry-duration": "value",
             "--method": "value",
+            "--min-backoff": "value",
             "--oauth-service-account-email": "value",
             "--oauth-token-scope": "value",
             "--oidc-service-account-email": "value",
@@ -232302,8 +233269,10 @@ STATIC_COMPLETION_CLI_TREE = {
         "delete": {
           "commands": {},
           "flags": {
+            "--failed-tasks-file": "value",
             "--location": "value",
-            "--queue": "value"
+            "--queue": "value",
+            "--tasks-from-file": "value"
           }
         },
         "describe": {

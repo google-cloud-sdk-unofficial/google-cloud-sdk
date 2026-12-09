@@ -62,3 +62,24 @@ def SetIamPolicy(instance_ref, policy):
       resource=instance_ref.RelativeName(),
       setIamPolicyRequest=msgs.SetIamPolicyRequest(policy=policy))
   return client.projects_instances.SetIamPolicy(req)
+
+
+def ApplyDdl(instance_ref, statements):
+  """Apply DDL statements to a Bigtable instance.
+
+  Args:
+    instance_ref: A resource reference to the instance.
+    statements: list[str], DDL statements to apply.
+
+  Returns:
+    Operation: the long running operation response.
+  """
+  client = util.GetAdminClient()
+  msgs = util.GetAdminMessages()
+  return client.projects_instances.ApplyDdl(
+      msgs.ApplyDdlRequest(
+          name=instance_ref.RelativeName(),
+          statements=statements,
+      )
+  )
+

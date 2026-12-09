@@ -14,8 +14,6 @@
 # limitations under the License.
 """Update a Cloud Run Job."""
 
-import copy
-
 from googlecloudsdk.calliope import base
 from googlecloudsdk.command_lib.run import config_changes
 from googlecloudsdk.command_lib.run import connection_context
@@ -72,6 +70,7 @@ Container Flags
 
 @base.UniverseCompatible
 @base.ReleaseTracks(base.ReleaseTrack.GA)
+@base.RegionalEndpointsSupported
 class Update(base.Command):
   """Update a Cloud Run Job."""
 
@@ -241,11 +240,8 @@ class Update(base.Command):
 
 
 @base.ReleaseTracks(base.ReleaseTrack.BETA)
-@base.RegionalEndpointsSupported
 class BetaUpdate(Update):
   """Update a Cloud Run Job."""
-
-  detailed_help = copy.deepcopy(Update.detailed_help)
 
   @classmethod
   def Args(cls, parser):

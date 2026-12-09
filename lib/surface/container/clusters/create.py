@@ -746,6 +746,10 @@ def ParseCreateOptionsBase(
           'wiz_sensor_api_key_secret_uri'
       ),
       wiz_sensor_proxy_secret_uri=get_default('wiz_sensor_proxy_secret_uri'),
+      wiz_sensor_image_tag=get_default('wiz_sensor_image_tag'),
+      wiz_sensor_system_critical_priority=get_default(
+          'wiz_sensor_system_critical_priority'
+      ),
   )
 
 
@@ -1024,7 +1028,7 @@ flags_to_add = {
         ),
         'enableDefaultComputeClass': flags.AddEnableDefaultComputeClassFlag,
         'defaultComputeClass': flags.AddDefaultComputeClassFlag,
-        'scaleToZeroFlags': lambda p: flags.AddScaleToZeroFlags(p, hidden=True),
+        'scaleToZeroFlags': flags.AddScaleToZeroFlags,
         'enableK8sCertsViaDns': flags.AddEnableK8sCertsViaDnsFlag,
         'networkTier': flags.AddNetworkTierFlag,
         'adaptivePodAllocationMode': (
@@ -1277,7 +1281,7 @@ flags_to_add = {
         'disableMultiNicLustre': flags.AddDisableMultiNicLustreFlag,
         'enableDefaultComputeClass': flags.AddEnableDefaultComputeClassFlag,
         'defaultComputeClass': flags.AddDefaultComputeClassFlag,
-        'scaleToZeroFlags': lambda p: flags.AddScaleToZeroFlags(p, hidden=True),
+        'scaleToZeroFlags': flags.AddScaleToZeroFlags,
         'enableK8sCertsViaDns': flags.AddEnableK8sCertsViaDnsFlag,
         'networkTier': flags.AddNetworkTierFlag,
         'adaptivePodAllocationMode': (
@@ -1546,7 +1550,7 @@ flags_to_add = {
         'disableMultiNicLustre': flags.AddDisableMultiNicLustreFlag,
         'enableDefaultComputeClass': flags.AddEnableDefaultComputeClassFlag,
         'defaultComputeClass': flags.AddDefaultComputeClassFlag,
-        'scaleToZeroFlags': lambda p: flags.AddScaleToZeroFlags(p, hidden=True),
+        'scaleToZeroFlags': flags.AddScaleToZeroFlags,
         'enableK8sCertsViaDns': flags.AddEnableK8sCertsViaDnsFlag,
         'networkTier': flags.AddNetworkTierFlag,
         'adaptivePodAllocationMode': (

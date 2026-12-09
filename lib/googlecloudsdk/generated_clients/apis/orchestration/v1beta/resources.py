@@ -18,7 +18,7 @@ import enum
 
 
 BASE_URL = 'https://orchestration.googleapis.com/v1beta/'
-DOCS_URL = ''
+DOCS_URL = 'https://docs.cloud.google.com/docs/data'
 
 
 class Collections(enum.Enum):

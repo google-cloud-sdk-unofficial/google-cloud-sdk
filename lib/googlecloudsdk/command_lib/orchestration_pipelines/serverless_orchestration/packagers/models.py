@@ -14,8 +14,17 @@
 # limitations under the License.
 """Data models for locally packaged pipeline artifacts."""
 
+from collections.abc import Mapping
 import dataclasses
+import hashlib
 import pathlib
+from typing import TypeAlias
+
+HASH_CHUNK_SIZE = 1024 * 1024
+
+# Deploy-time template variables of the pipeline (`deployment.yaml` built-ins,
+# `variables` and substitutions), keyed by name; the values are YAML scalars.
+TemplateVariables: TypeAlias = Mapping[str, str | int | float | bool]
 
 
 @dataclasses.dataclass(frozen=True)
@@ -26,6 +35,11 @@ class PackagingContext:
   # The deployment environment; also the dbt target name.
   target: str
   staging_dir: pathlib.Path
+  # Resolves the `{{ }}` tags of a data model's own files, such as
+  # `spark-pipeline.yml`, the way they were resolved in `pipeline.yaml`.
+  template_variables: TemplateVariables = dataclasses.field(
+      default_factory=dict
+  )
 
 
 @dataclasses.dataclass(frozen=True)
@@ -45,3 +59,24 @@ class PackagedArtifact:
 
   model_id: str
   files: tuple[StagedFile, ...]
+
+
+def ComputeSha256(path: pathlib.Path) -> str:
+  """Returns the hex SHA-256 digest of `path`."""
+  digest = hashlib.sha256()
+  with path.open("rb") as stream:
+    while chunk := stream.read(HASH_CHUNK_SIZE):
+      digest.update(chunk)
+  return digest.hexdigest()
+
+
+def HasSymlinkAncestor(
+    root_dir: pathlib.Path, relative_path: pathlib.Path
+) -> bool:
+  """Returns True if any parent directory of `relative_path` is a symlink."""
+  return any(
+      (root_dir / parent).is_symlink()
+      for parent in relative_path.parents
+      if parent != pathlib.Path(".")
+  )
+

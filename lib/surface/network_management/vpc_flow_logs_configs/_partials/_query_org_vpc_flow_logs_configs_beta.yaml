@@ -18,6 +18,8 @@
 - release_tracks:
   - BETA
   auto_generated: true
+  hints:
+    read_only: true
   help_text:
     brief: Fetch all organization-level VPC Flow Logs configurations associated with the project.
     description: |-

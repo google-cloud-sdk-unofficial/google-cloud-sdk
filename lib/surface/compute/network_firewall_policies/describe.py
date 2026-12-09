@@ -22,6 +22,7 @@ from googlecloudsdk.calliope import base
 from googlecloudsdk.command_lib.compute.network_firewall_policies import flags
 
 
+@base.UniverseCompatible
 class Describe(base.DescribeCommand):
   """Describe a Compute Engine network firewall policy.
 
@@ -35,7 +36,16 @@ class Describe(base.DescribeCommand):
   @classmethod
   def Args(cls, parser):
     cls.NETWORK_FIREWALL_POLICY_ARG = flags.NetworkFirewallPolicyArgument(
-        required=True, operation='get')
+        required=True,
+        operation='get',
+        short_help=(
+            'Name or fully qualified URI of the network firewall policy to'
+            ' retrieve. This value must be a single string identifier'
+            ' referencing an existing policy (for example,'
+            ' `prod-firewall-policy`), rather than a complex configuration'
+            ' string, list, or file format.'
+        ),
+    )
     cls.NETWORK_FIREWALL_POLICY_ARG.AddArgument(parser, operation_type='get')
 
   def Run(self, args):

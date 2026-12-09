@@ -86,6 +86,40 @@ To search the help text of gcloud commands, run:
   gcloud help -- SEARCH_TERMS"""
 
 
+def UnwrapAction(action):
+  """Unwraps Calliope action wrappers to the underlying base action."""
+  unwrapped = action
+  while hasattr(unwrapped, '_wrapped_action'):
+    unwrapped = getattr(unwrapped, '_wrapped_action')
+  return unwrapped
+
+
+def ActionClassName(action) -> str:
+  """Returns the Calliope action class or explicit factory action name."""
+  unwrapped = UnwrapAction(action)
+  return getattr(
+      unwrapped, 'cli_tree_action_name', unwrapped.__class__.__name__
+  )
+
+
+def IsValueStoreConstAction(action) -> bool:
+  """Returns True for non-boolean _StoreConstAction subclasses."""
+  unwrapped = UnwrapAction(action)
+  return (
+      isinstance(unwrapped, argparse._StoreConstAction)  # pylint: disable=protected-access
+      and not isinstance(
+          unwrapped,
+          (argparse._StoreTrueAction, argparse._StoreFalseAction),  # pylint: disable=protected-access
+      )
+      and ActionClassName(unwrapped)
+      not in (
+          'StoreTrueFalseAction',
+          'StoreBooleanProperty',
+          'StoreConstProperty',
+      )
+  )
+
+
 class Namespace(argparse.Namespace):
   """A custom subclass for parsed args.
 

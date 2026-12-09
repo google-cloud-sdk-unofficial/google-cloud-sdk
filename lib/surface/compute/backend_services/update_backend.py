@@ -44,19 +44,12 @@ class UpdateBackend(base.UpdateCommand):
   remove-backend` and `gcloud compute backend-services add-backend` commands.
   """
 
-  # If true, EXTERNAL_PASSTHROUGH load balancing scheme and associated
-  # validations are enabled.
-  # TODO(b/502655802) - Remove all references on promotion to GA.
-  support_external_passthrough = False
-
   @classmethod
   def Args(cls, parser):
     flags.GLOBAL_REGIONAL_BACKEND_SERVICE_ARG.AddArgument(parser)
     backend_flags.AddDescription(parser)
     flags.AddInstanceGroupAndNetworkEndpointGroupArgs(parser, 'update in')
-    backend_flags.AddBalancingMode(
-        parser, support_external_passthrough=cls.support_external_passthrough
-    )
+    backend_flags.AddBalancingMode(parser)
     backend_flags.AddCapacityLimits(parser)
     backend_flags.AddCapacityScalar(parser)
     backend_flags.AddFailover(parser, default=None)
@@ -278,9 +271,6 @@ class UpdateBackendBeta(UpdateBackend):
   https://cloud.google.com/load-balancing/docs/backend-service.
   """
 
-  # TODO(b/502655802) - Remove all references on promotion to GA.
-  support_external_passthrough = True
-
   @classmethod
   def Args(cls, parser):
     flags.GLOBAL_REGIONAL_BACKEND_SERVICE_ARG.AddArgument(parser)
@@ -288,9 +278,7 @@ class UpdateBackendBeta(UpdateBackend):
         parser, 'update in', support_inline_service=True
     )
     backend_flags.AddDescription(parser)
-    backend_flags.AddBalancingMode(
-        parser, support_external_passthrough=cls.support_external_passthrough
-    )
+    backend_flags.AddBalancingMode(parser)
     backend_flags.AddCapacityLimits(parser)
     backend_flags.AddCapacityScalar(parser)
     backend_flags.AddFailover(parser, default=None)
@@ -347,8 +335,6 @@ class UpdateBackendAlpha(UpdateBackendBeta):
   For more information about the available settings, see
   https://cloud.google.com/load-balancing/docs/backend-service.
   """
-
-  support_external_passthrough = True
 
   def _ValidateArgs(self, args):
     """Overrides."""

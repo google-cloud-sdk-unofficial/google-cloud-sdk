@@ -19,6 +19,7 @@ from googlecloudsdk.core.console import progress_tracker
 READY = 'Ready'
 SERVICE_IAM_POLICY_SET = 'IamPolicySet'
 SERVICE_IAP_ENABLE = 'IapEnable'
+SERVICE_IAP_USERS_SET = 'IapUsersSet'
 SERVICE_ROUTES_READY = 'RoutesReady'
 SERVICE_CONFIGURATIONS_READY = 'ConfigurationsReady'
 MULTI_REGION_READY_PREFIX = 'MultiRegionReady/'
@@ -102,6 +103,7 @@ def ServiceStages(
     include_iap=False,
     include_domain_mapping=False,
     regions_list=None,
+    include_iap_users=False,
 ):
   """Return the progress tracker Stages for conditions of a Service."""
   stages = []
@@ -140,6 +142,12 @@ def ServiceStages(
     stages.append(
         progress_tracker.Stage(
             'Setting IAP service agent...', key=SERVICE_IAP_ENABLE
+        )
+    )
+  if include_iap_users:
+    stages.append(
+        progress_tracker.Stage(
+            'Updating IAP users...', key=SERVICE_IAP_USERS_SET
         )
     )
   if include_domain_mapping:

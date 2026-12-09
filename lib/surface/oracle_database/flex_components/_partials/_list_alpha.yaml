@@ -22,12 +22,12 @@
     read_only: true
   hidden: true
   help_text:
-    brief: List flexComponents
-    description: List flexComponents
+    brief: List all FlexComponents.
+    description: List all FlexComponents.
     examples: |-
-      To list all flexComponents, run:
+      To list all FlexComponents in the location `us-east4`, run:
 
-          $ {command}
+        $ {command} --location=us-east4
   arguments:
     params:
     - help_text: |-

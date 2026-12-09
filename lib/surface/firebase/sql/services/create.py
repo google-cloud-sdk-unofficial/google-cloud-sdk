@@ -15,6 +15,7 @@
 """Command to create a Firebase SQL Connect service."""
 
 from googlecloudsdk.api_lib.firebase import sql as sql_util
+from googlecloudsdk.calliope import actions
 from googlecloudsdk.calliope import base
 from googlecloudsdk.command_lib.firebase.sql import flags
 from googlecloudsdk.core import log
@@ -32,12 +33,12 @@ class Create(base.CreateCommand):
           """\
           Create a new Firebase SQL Connect service.
 
-          By default, when `--cloud-sql-instance-id` and
-          `--cloud-sql-database-id` are omitted, a new underlying Cloud SQL
-          instance and database with the same ID as `SERVICE` will be created.
-          Passing `--cloud-sql-instance-id` and `--cloud-sql-database-id` links
-          the new service to an existing Cloud SQL instance and database (or
-          creates them if they do not exist).
+          By default, when `--cloud-sql-instance-id` and `--database-id` are
+          omitted, a new underlying Cloud SQL instance and database with the
+          same ID as `SERVICE` will be created. Passing
+          `--cloud-sql-instance-id` and `--database-id` links the new service
+          to an existing Cloud SQL instance and database (or creates them if
+          they do not exist).
       """
       ),
       'EXAMPLES': (
@@ -48,7 +49,7 @@ class Create(base.CreateCommand):
 
           To create a service linked to an existing Cloud SQL instance and database:
 
-            $ {command} my-service --location=us-central1 --cloud-sql-instance-id=my-sql-instance --cloud-sql-database-id=my-db
+            $ {command} my-service --location=us-central1 --cloud-sql-instance-id=my-sql-instance --database-id=my-db
 
           To create a service with initial SQL migrations:
 
@@ -76,13 +77,22 @@ class Create(base.CreateCommand):
             ' to create if it does not exist.'
         ),
     )
-    cloud_sql_group.add_argument(
-        '--cloud-sql-database-id',
-        required=True,
+    database_group = cloud_sql_group.add_mutually_exclusive_group(required=True)
+    database_group.add_argument(
+        '--database-id',
         help=(
-            'Cloud SQL database ID to link to the service, or to create if it'
-            ' does not exist.'
+            'Database ID to link to the service, or to create if it does not'
+            ' exist.'
         ),
+    )
+    database_group.add_argument(
+        '--cloud-sql-database-id',
+        hidden=True,
+        action=actions.DeprecationAction(
+            '--cloud-sql-database-id',
+            warn='Flag {flag_name} is deprecated. Use --database-id instead.',
+        ),
+        help='Database ID to link to the service.',
     )
     flags.AddSqlSourceDirFlag(parser)
 
@@ -96,7 +106,7 @@ class Create(base.CreateCommand):
         location=args.location,
         project_id=project_id,
         cloud_sql_instance=args.cloud_sql_instance_id,
-        cloud_sql_database=args.cloud_sql_database_id,
+        cloud_sql_database=args.database_id or args.cloud_sql_database_id,
         sql_source_dir=args.sql_source_dir,
     )
     log.CreatedResource(service_id, kind='service')

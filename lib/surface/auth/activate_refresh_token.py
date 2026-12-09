@@ -39,7 +39,7 @@ class ActivateRefreshToken(base.SilentCommand):
   def Args(parser):
     """Set args for gcloud auth activate-refresh-token."""
     parser.add_argument(
-        'account',
+        'account_name',
         help='The account to associate with the refresh token.')
     parser.add_argument(
         'token', nargs='?',
@@ -52,12 +52,12 @@ class ActivateRefreshToken(base.SilentCommand):
     if not token:
       raise c_exc.InvalidArgumentException('token', 'No value provided.')
 
-    refresh_token.ActivateCredentials(args.account, token)
+    refresh_token.ActivateCredentials(args.account_name, token)
 
     project = args.project
     if project:
       properties.PersistProperty(properties.VALUES.core.project, project)
 
     log.status.Print('Activated refresh token credentials: [{0}]'
-                     .format(args.account))
+                     .format(args.account_name))
 

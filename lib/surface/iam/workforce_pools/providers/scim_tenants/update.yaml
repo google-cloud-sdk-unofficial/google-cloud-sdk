@@ -36,6 +36,8 @@
 
   request:
     collection: iam.locations.workforcePools.providers.scimTenants
+    modify_request_hooks:
+    - googlecloudsdk.command_lib.iam.hooks:AddCustomSchemaDefinitionsToUpdateRequest
 
   arguments:
     resource:
@@ -54,6 +56,12 @@
       required: false
 
     - _REF_: googlecloudsdk.command_lib.iam.flags:workforce_pool_provider_scim_tenant.update_wlid_group
+      release_tracks: [ALPHA]
+
+    - _REF_: googlecloudsdk.command_lib.iam.flags:workforce_pool_provider_scim_tenant.add_custom_user_attribute
+      release_tracks: [ALPHA]
+
+    - _REF_: googlecloudsdk.command_lib.iam.flags:workforce_pool_provider_scim_tenant.add_custom_group_attribute
       release_tracks: [ALPHA]
 
   output:

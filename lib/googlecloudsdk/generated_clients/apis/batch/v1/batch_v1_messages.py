@@ -64,6 +64,9 @@ class AllocationPolicy(_messages.Message):
       labels).
 
   Fields:
+    instanceFlexibilityPolicy: Optional. The instance flexibility policy for
+      the job. This configuration overrides the `instances` configuration.
+      Only allowed in job level. Not allowed in task group level.
     instances: Describe instances that can be created by this
       AllocationPolicy. Only instances[0] is supported now.
     labels: Custom labels to apply to the job and all the Compute Engine
@@ -130,13 +133,14 @@ class AllocationPolicy(_messages.Message):
 
     additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
 
-  instances = _messages.MessageField('InstancePolicyOrTemplate', 1, repeated=True)
-  labels = _messages.MessageField('LabelsValue', 2)
-  location = _messages.MessageField('LocationPolicy', 3)
-  network = _messages.MessageField('NetworkPolicy', 4)
-  placement = _messages.MessageField('PlacementPolicy', 5)
-  serviceAccount = _messages.MessageField('ServiceAccount', 6)
-  tags = _messages.StringField(7, repeated=True)
+  instanceFlexibilityPolicy = _messages.MessageField('InstanceFlexibilityPolicy', 1)
+  instances = _messages.MessageField('InstancePolicyOrTemplate', 2, repeated=True)
+  labels = _messages.MessageField('LabelsValue', 3)
+  location = _messages.MessageField('LocationPolicy', 4)
+  network = _messages.MessageField('NetworkPolicy', 5)
+  placement = _messages.MessageField('PlacementPolicy', 6)
+  serviceAccount = _messages.MessageField('ServiceAccount', 7)
+  tags = _messages.StringField(8, repeated=True)
 
 
 class AttachedDisk(_messages.Message):
@@ -696,6 +700,72 @@ class GCS(_messages.Message):
   remotePath = _messages.StringField(1)
 
 
+class InstanceFlexibilityPolicy(_messages.Message):
+  r"""Allows creating VMs from multiple types of machines. Instance
+  flexibility configuration overrides instances configuration.
+
+  Messages:
+    InstanceSelectionsValue: Required. Named instance selections configuring
+      properties that the group will use when creating new VMs. The map key is
+      a user-specified name for the instance selection. The key must be 1-63
+      characters long, and comply with
+      [RFC1035](https://www.ietf.org/rfc/rfc1035.txt). Specifically, the key
+      must consist of lowercase letters, numbers, and hyphens. The first
+      character must be a lowercase letter, and the last character must be a
+      lowercase letter or number. The maximum number of instance selections is
+      50. Exceeding this limit results in a validation error with code
+      `INVALID_ARGUMENT`.
+
+  Fields:
+    instanceSelections: Required. Named instance selections configuring
+      properties that the group will use when creating new VMs. The map key is
+      a user-specified name for the instance selection. The key must be 1-63
+      characters long, and comply with
+      [RFC1035](https://www.ietf.org/rfc/rfc1035.txt). Specifically, the key
+      must consist of lowercase letters, numbers, and hyphens. The first
+      character must be a lowercase letter, and the last character must be a
+      lowercase letter or number. The maximum number of instance selections is
+      50. Exceeding this limit results in a validation error with code
+      `INVALID_ARGUMENT`.
+  """
+
+  @encoding.MapUnrecognizedFields('additionalProperties')
+  class InstanceSelectionsValue(_messages.Message):
+    r"""Required. Named instance selections configuring properties that the
+    group will use when creating new VMs. The map key is a user-specified name
+    for the instance selection. The key must be 1-63 characters long, and
+    comply with [RFC1035](https://www.ietf.org/rfc/rfc1035.txt). Specifically,
+    the key must consist of lowercase letters, numbers, and hyphens. The first
+    character must be a lowercase letter, and the last character must be a
+    lowercase letter or number. The maximum number of instance selections is
+    50. Exceeding this limit results in a validation error with code
+    `INVALID_ARGUMENT`.
+
+    Messages:
+      AdditionalProperty: An additional property for a InstanceSelectionsValue
+        object.
+
+    Fields:
+      additionalProperties: Additional properties of type
+        InstanceSelectionsValue
+    """
+
+    class AdditionalProperty(_messages.Message):
+      r"""An additional property for a InstanceSelectionsValue object.
+
+      Fields:
+        key: Name of the additional property.
+        value: A InstanceSelection attribute.
+      """
+
+      key = _messages.StringField(1)
+      value = _messages.MessageField('InstanceSelection', 2)
+
+    additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
+
+  instanceSelections = _messages.MessageField('InstanceSelectionsValue', 1)
+
+
 class InstancePolicy(_messages.Message):
   r"""InstancePolicy describes an instance type and resources attached to each
   VM created by this InstancePolicy.
@@ -790,13 +860,27 @@ class InstancePolicyOrTemplate(_messages.Message):
     instanceTemplate: An instance template used to create VMs. Batch supports
       global and regional instance templates from the same project as the job.
       In case of a regional instance template, the job and the instance
-      template must be in the same region. You can specify the instance
-      template as only its name (not unique), only its ID, or a partial or
-      full URL. Acceptable formats: *
-      "projects/{project}/global/instanceTemplates/{instance_template}" * "pro
-      jects/{project}/regions/{region}/instanceTemplates/{instance_template}"
-      * "{instance_template}" If you specify only its name, Batch checks for a
-      global instance template first.
+      template must be in the same region. As shown in the following examples,
+      you can specify the instance template as either only its ID, only its
+      name (not unique), or a partial or full URL. If you specify only its
+      name, then Batch checks for a global instance template first. The
+      following formats are valid for global instance templates: *
+      `{instance_template_id_number}` * `{instance_template_name}` (not
+      unique) * `projects/{project}/global/instanceTemplates/{instance_templat
+      e_id_number}` *
+      `projects/{project}/global/instanceTemplates/{instance_template_name}` *
+      `https://www.googleapis.com/compute/v1/projects/{project}/global/instanc
+      eTemplates/{instance_template_id_number}` * `https://www.googleapis.com/
+      compute/v1/projects/{project}/global/instanceTemplates/{instance_templat
+      e_name}` The following formats are valid for regional instance
+      templates: * `{instance_template_id_number}` *
+      `{instance_template_name}` (not unique) * `projects/{project}/regions/{r
+      egion}/instanceTemplates/{instance_template_id_number}` * `projects/{pro
+      ject}/regions/{region}/instanceTemplates/{instance_template_name}` * `ht
+      tps://www.googleapis.com/compute/v1/projects/{project}/regions/{region}/
+      instanceTemplates/{instance_template_id_number}` * `https://www.googleap
+      is.com/compute/v1/projects/{project}/regions/{region}/instanceTemplates/
+      {instance_template_name}`
     policy: InstancePolicy.
   """
 
@@ -805,6 +889,26 @@ class InstancePolicyOrTemplate(_messages.Message):
   installOpsAgent = _messages.BooleanField(3)
   instanceTemplate = _messages.StringField(4)
   policy = _messages.MessageField('InstancePolicy', 5)
+
+
+class InstanceSelection(_messages.Message):
+  r"""Defines an instance selection for a given instance flexibility policy.
+
+  Fields:
+    machineTypes: Required. The Compute Engine machine type IDs. Only the
+      machine type ID is supported, such as `n1-standard-16`. Full or partial
+      URLs are not accepted. The total maximum number of machine types across
+      all instance selections is 200. Exceeding this limit results in a
+      validation error with code `INVALID_ARGUMENT`.
+    rank: Optional. Indicates the preference of this instance selection. Lower
+      number means higher preference. First try is to create a VM based on the
+      machine-type with lowest rank and fallback to next rank based on
+      availability. Machine types and instance selections with the same rank
+      have the same preference.
+  """
+
+  machineTypes = _messages.StringField(1, repeated=True)
+  rank = _messages.IntegerField(2, variant=_messages.Variant.INT32)
 
 
 class InstanceStatus(_messages.Message):

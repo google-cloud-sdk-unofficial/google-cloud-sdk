@@ -328,6 +328,60 @@ class IamV3(base_api.BaseApiClient):
         supports_download=False,
     )
 
+    def Disable(self, request, global_params=None):
+      r"""Disables a policy binding and returns a long-running operation.
+
+      Args:
+        request: (IamFoldersLocationsPolicyBindingsDisableRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (GoogleLongrunningOperation) The response message.
+      """
+      config = self.GetMethodConfig('Disable')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Disable.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v3/folders/{foldersId}/locations/{locationsId}/policyBindings/{policyBindingsId}:disable',
+        http_method='POST',
+        method_id='iam.folders.locations.policyBindings.disable',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=[],
+        relative_path='v3/{+name}:disable',
+        request_field='googleIamV3DisablePolicyBindingRequest',
+        request_type_name='IamFoldersLocationsPolicyBindingsDisableRequest',
+        response_type_name='GoogleLongrunningOperation',
+        supports_download=False,
+    )
+
+    def Enable(self, request, global_params=None):
+      r"""Enables a policy binding that was previously disabled and returns a long-running operation.
+
+      Args:
+        request: (IamFoldersLocationsPolicyBindingsEnableRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (GoogleLongrunningOperation) The response message.
+      """
+      config = self.GetMethodConfig('Enable')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Enable.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v3/folders/{foldersId}/locations/{locationsId}/policyBindings/{policyBindingsId}:enable',
+        http_method='POST',
+        method_id='iam.folders.locations.policyBindings.enable',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=[],
+        relative_path='v3/{+name}:enable',
+        request_field='googleIamV3EnablePolicyBindingRequest',
+        request_type_name='IamFoldersLocationsPolicyBindingsEnableRequest',
+        response_type_name='GoogleLongrunningOperation',
+        supports_download=False,
+    )
+
     def Get(self, request, global_params=None):
       r"""Gets a policy binding.
 
@@ -406,6 +460,33 @@ class IamV3(base_api.BaseApiClient):
         request_field='googleIamV3PolicyBinding',
         request_type_name='IamFoldersLocationsPolicyBindingsPatchRequest',
         response_type_name='GoogleLongrunningOperation',
+        supports_download=False,
+    )
+
+    def Query(self, request, global_params=None):
+      r"""Queries policy bindings as an admin.
+
+      Args:
+        request: (IamFoldersLocationsPolicyBindingsQueryRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (GoogleIamV3QueryPolicyBindingsResponse) The response message.
+      """
+      config = self.GetMethodConfig('Query')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Query.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v3/folders/{foldersId}/locations/{locationsId}/policyBindings:query',
+        http_method='GET',
+        method_id='iam.folders.locations.policyBindings.query',
+        ordered_params=['parent'],
+        path_params=['parent'],
+        query_params=['filter', 'pageSize', 'pageToken'],
+        relative_path='v3/{+parent}/policyBindings:query',
+        request_field='',
+        request_type_name='IamFoldersLocationsPolicyBindingsQueryRequest',
+        response_type_name='GoogleIamV3QueryPolicyBindingsResponse',
         supports_download=False,
     )
 
@@ -729,6 +810,60 @@ class IamV3(base_api.BaseApiClient):
         supports_download=False,
     )
 
+    def Disable(self, request, global_params=None):
+      r"""Disables a policy binding and returns a long-running operation.
+
+      Args:
+        request: (IamOrganizationsLocationsPolicyBindingsDisableRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (GoogleLongrunningOperation) The response message.
+      """
+      config = self.GetMethodConfig('Disable')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Disable.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v3/organizations/{organizationsId}/locations/{locationsId}/policyBindings/{policyBindingsId}:disable',
+        http_method='POST',
+        method_id='iam.organizations.locations.policyBindings.disable',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=[],
+        relative_path='v3/{+name}:disable',
+        request_field='googleIamV3DisablePolicyBindingRequest',
+        request_type_name='IamOrganizationsLocationsPolicyBindingsDisableRequest',
+        response_type_name='GoogleLongrunningOperation',
+        supports_download=False,
+    )
+
+    def Enable(self, request, global_params=None):
+      r"""Enables a policy binding that was previously disabled and returns a long-running operation.
+
+      Args:
+        request: (IamOrganizationsLocationsPolicyBindingsEnableRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (GoogleLongrunningOperation) The response message.
+      """
+      config = self.GetMethodConfig('Enable')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Enable.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v3/organizations/{organizationsId}/locations/{locationsId}/policyBindings/{policyBindingsId}:enable',
+        http_method='POST',
+        method_id='iam.organizations.locations.policyBindings.enable',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=[],
+        relative_path='v3/{+name}:enable',
+        request_field='googleIamV3EnablePolicyBindingRequest',
+        request_type_name='IamOrganizationsLocationsPolicyBindingsEnableRequest',
+        response_type_name='GoogleLongrunningOperation',
+        supports_download=False,
+    )
+
     def Get(self, request, global_params=None):
       r"""Gets a policy binding.
 
@@ -807,6 +942,33 @@ class IamV3(base_api.BaseApiClient):
         request_field='googleIamV3PolicyBinding',
         request_type_name='IamOrganizationsLocationsPolicyBindingsPatchRequest',
         response_type_name='GoogleLongrunningOperation',
+        supports_download=False,
+    )
+
+    def Query(self, request, global_params=None):
+      r"""Queries policy bindings as an admin.
+
+      Args:
+        request: (IamOrganizationsLocationsPolicyBindingsQueryRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (GoogleIamV3QueryPolicyBindingsResponse) The response message.
+      """
+      config = self.GetMethodConfig('Query')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Query.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v3/organizations/{organizationsId}/locations/{locationsId}/policyBindings:query',
+        http_method='GET',
+        method_id='iam.organizations.locations.policyBindings.query',
+        ordered_params=['parent'],
+        path_params=['parent'],
+        query_params=['filter', 'pageSize', 'pageToken'],
+        relative_path='v3/{+parent}/policyBindings:query',
+        request_field='',
+        request_type_name='IamOrganizationsLocationsPolicyBindingsQueryRequest',
+        response_type_name='GoogleIamV3QueryPolicyBindingsResponse',
         supports_download=False,
     )
 
@@ -1474,6 +1636,60 @@ class IamV3(base_api.BaseApiClient):
         supports_download=False,
     )
 
+    def Disable(self, request, global_params=None):
+      r"""Disables a policy binding and returns a long-running operation.
+
+      Args:
+        request: (IamProjectsLocationsPolicyBindingsDisableRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (GoogleLongrunningOperation) The response message.
+      """
+      config = self.GetMethodConfig('Disable')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Disable.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v3/projects/{projectsId}/locations/{locationsId}/policyBindings/{policyBindingsId}:disable',
+        http_method='POST',
+        method_id='iam.projects.locations.policyBindings.disable',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=[],
+        relative_path='v3/{+name}:disable',
+        request_field='googleIamV3DisablePolicyBindingRequest',
+        request_type_name='IamProjectsLocationsPolicyBindingsDisableRequest',
+        response_type_name='GoogleLongrunningOperation',
+        supports_download=False,
+    )
+
+    def Enable(self, request, global_params=None):
+      r"""Enables a policy binding that was previously disabled and returns a long-running operation.
+
+      Args:
+        request: (IamProjectsLocationsPolicyBindingsEnableRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (GoogleLongrunningOperation) The response message.
+      """
+      config = self.GetMethodConfig('Enable')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Enable.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v3/projects/{projectsId}/locations/{locationsId}/policyBindings/{policyBindingsId}:enable',
+        http_method='POST',
+        method_id='iam.projects.locations.policyBindings.enable',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=[],
+        relative_path='v3/{+name}:enable',
+        request_field='googleIamV3EnablePolicyBindingRequest',
+        request_type_name='IamProjectsLocationsPolicyBindingsEnableRequest',
+        response_type_name='GoogleLongrunningOperation',
+        supports_download=False,
+    )
+
     def Get(self, request, global_params=None):
       r"""Gets a policy binding.
 
@@ -1552,6 +1768,33 @@ class IamV3(base_api.BaseApiClient):
         request_field='googleIamV3PolicyBinding',
         request_type_name='IamProjectsLocationsPolicyBindingsPatchRequest',
         response_type_name='GoogleLongrunningOperation',
+        supports_download=False,
+    )
+
+    def Query(self, request, global_params=None):
+      r"""Queries policy bindings as an admin.
+
+      Args:
+        request: (IamProjectsLocationsPolicyBindingsQueryRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (GoogleIamV3QueryPolicyBindingsResponse) The response message.
+      """
+      config = self.GetMethodConfig('Query')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Query.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v3/projects/{projectsId}/locations/{locationsId}/policyBindings:query',
+        http_method='GET',
+        method_id='iam.projects.locations.policyBindings.query',
+        ordered_params=['parent'],
+        path_params=['parent'],
+        query_params=['filter', 'pageSize', 'pageToken'],
+        relative_path='v3/{+parent}/policyBindings:query',
+        request_field='',
+        request_type_name='IamProjectsLocationsPolicyBindingsQueryRequest',
+        response_type_name='GoogleIamV3QueryPolicyBindingsResponse',
         supports_download=False,
     )
 

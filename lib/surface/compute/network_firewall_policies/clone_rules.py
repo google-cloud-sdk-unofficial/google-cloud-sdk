@@ -23,6 +23,7 @@ from googlecloudsdk.command_lib.compute import scope as compute_scope
 from googlecloudsdk.command_lib.compute.network_firewall_policies import flags
 
 
+@base.UniverseCompatible
 class CloneRules(base.UpdateCommand):
   """Replace the rules of a Compute Engine network firewall policy with rules from another policy.
 
@@ -36,7 +37,18 @@ class CloneRules(base.UpdateCommand):
   @classmethod
   def Args(cls, parser):
     cls.NETWORK_FIREWALL_POLICY_ARG = flags.NetworkFirewallPolicyArgument(
-        required=True, operation='clone the rules to')
+        required=True,
+        operation='clone the rules to',
+        short_help=(
+            'Name or fully qualified URI of the destination network'
+            ' firewall policy receiving the cloned rules. This value is a'
+            ' standard string identifier (not a file path or complex'
+            ' configuration object) that specifies the target policy where'
+            ' rules from the source policy are copied. The format can be a'
+            ' simple short name (for example, `target-policy`) or a complete'
+            ' resource URI.'
+        ),
+    )
     cls.NETWORK_FIREWALL_POLICY_ARG.AddArgument(
         parser, operation_type='clone-rules')
     flags.AddArgsCloneRules(parser)

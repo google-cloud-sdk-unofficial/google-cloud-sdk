@@ -729,6 +729,232 @@ class DataprocProjectsLocationsEnvironmentsRevisionsListRequest(_messages.Messag
   parent = _messages.StringField(4, required=True)
 
 
+class DataprocProjectsLocationsKubernetesAttachmentsCreateRequest(_messages.Message):
+  r"""A DataprocProjectsLocationsKubernetesAttachmentsCreateRequest object.
+
+  Fields:
+    kubernetesAttachment: A KubernetesAttachment resource to be passed as the
+      request body.
+    kubernetesAttachmentId: Required. The ID to use for the
+      KubernetesAttachment, which becomes the final component of the
+      KubernetesAttachment's resource name.This value must be 3 to 63
+      characters long, start with a lowercase letter, contain only lowercase
+      letters, digits and hyphens, and not end with a hyphen. It must match
+      the regular expression ^[a-z][-a-z0-9]{1,61}[a-z0-9]$.
+    parent: Required. The parent location, in the format
+      projects/{project}/locations/{location}.
+    requestId: Optional. An optional request ID to identify requests. Specify
+      a unique request ID so that if you must retry your request, the server
+      will know to ignore the request if it has already been completed. The
+      server will guarantee that for at least 60 minutes since the first
+      request.The request ID must be a valid UUID with the exception that zero
+      UUID is not supported (00000000-0000-0000-0000-000000000000).
+  """
+
+  kubernetesAttachment = _messages.MessageField('KubernetesAttachment', 1)
+  kubernetesAttachmentId = _messages.StringField(2)
+  parent = _messages.StringField(3, required=True)
+  requestId = _messages.StringField(4)
+
+
+class DataprocProjectsLocationsKubernetesAttachmentsDeleteRequest(_messages.Message):
+  r"""A DataprocProjectsLocationsKubernetesAttachmentsDeleteRequest object.
+
+  Fields:
+    name: Required. The name of the KubernetesAttachment to delete.
+    requestId: Optional. An optional request ID to identify requests. Specify
+      a unique request ID so that if you must retry your request, the server
+      will know to ignore the request if it has already been completed. The
+      server will guarantee that for at least 60 minutes since the first
+      request.The request ID must be a valid UUID with the exception that zero
+      UUID is not supported (00000000-0000-0000-0000-000000000000).
+  """
+
+  name = _messages.StringField(1, required=True)
+  requestId = _messages.StringField(2)
+
+
+class DataprocProjectsLocationsKubernetesAttachmentsExecutionTargetsCreateRequest(_messages.Message):
+  r"""A
+  DataprocProjectsLocationsKubernetesAttachmentsExecutionTargetsCreateRequest
+  object.
+
+  Fields:
+    executionTarget: A ExecutionTarget resource to be passed as the request
+      body.
+    executionTargetId: Required. The ID to use for the ExecutionTarget, which
+      becomes the final component of the ExecutionTarget's resource name.This
+      value must be 1 to 59 characters long, start with a lowercase letter,
+      contain only lowercase letters, digits and hyphens, and not end with a
+      hyphen. It must match the regular expression
+      ^[a-z]([a-z0-9-]{0,57}[a-z0-9])?$.
+    parent: Required. The parent KubernetesAttachment, in the format projects/
+      {project}/locations/{location}/kubernetesAttachments/{kubernetes_attachm
+      ent}.
+    requestId: Optional. An optional request ID to identify requests. Specify
+      a unique request ID so that if you must retry your request, the server
+      will know to ignore the request if it has already been completed. The
+      server will guarantee that for at least 60 minutes since the first
+      request.The request ID must be a valid UUID with the exception that zero
+      UUID is not supported (00000000-0000-0000-0000-000000000000).
+  """
+
+  executionTarget = _messages.MessageField('ExecutionTarget', 1)
+  executionTargetId = _messages.StringField(2)
+  parent = _messages.StringField(3, required=True)
+  requestId = _messages.StringField(4)
+
+
+class DataprocProjectsLocationsKubernetesAttachmentsExecutionTargetsDeleteRequest(_messages.Message):
+  r"""A
+  DataprocProjectsLocationsKubernetesAttachmentsExecutionTargetsDeleteRequest
+  object.
+
+  Fields:
+    name: Required. The name of the ExecutionTarget to delete.
+    requestId: Optional. An optional request ID to identify requests. Specify
+      a unique request ID so that if you must retry your request, the server
+      will know to ignore the request if it has already been completed. The
+      server will guarantee that for at least 60 minutes since the first
+      request.The request ID must be a valid UUID with the exception that zero
+      UUID is not supported (00000000-0000-0000-0000-000000000000).
+  """
+
+  name = _messages.StringField(1, required=True)
+  requestId = _messages.StringField(2)
+
+
+class DataprocProjectsLocationsKubernetesAttachmentsExecutionTargetsGetRequest(_messages.Message):
+  r"""A
+  DataprocProjectsLocationsKubernetesAttachmentsExecutionTargetsGetRequest
+  object.
+
+  Fields:
+    name: Required. The name of the ExecutionTarget to retrieve.
+  """
+
+  name = _messages.StringField(1, required=True)
+
+
+class DataprocProjectsLocationsKubernetesAttachmentsExecutionTargetsListRequest(_messages.Message):
+  r"""A
+  DataprocProjectsLocationsKubernetesAttachmentsExecutionTargetsListRequest
+  object.
+
+  Fields:
+    filter: Optional. Filtering results.
+    orderBy: Optional. Hint for how to order the results.
+    pageSize: Optional. The maximum number of ExecutionTargets to return in
+      each response. The service may return fewer than this value.The default
+      page size is 20; the maximum page size is 1000. Values above 1000 are
+      coerced to 1000.
+    pageToken: Optional. A token identifying a page of results the server
+      should return.
+    parent: Required. The parent KubernetesAttachment, in the format projects/
+      {project}/locations/{location}/kubernetesAttachments/{kubernetes_attachm
+      ent}.
+  """
+
+  filter = _messages.StringField(1)
+  orderBy = _messages.StringField(2)
+  pageSize = _messages.IntegerField(3, variant=_messages.Variant.INT32)
+  pageToken = _messages.StringField(4)
+  parent = _messages.StringField(5, required=True)
+
+
+class DataprocProjectsLocationsKubernetesAttachmentsExecutionTargetsPatchRequest(_messages.Message):
+  r"""A
+  DataprocProjectsLocationsKubernetesAttachmentsExecutionTargetsPatchRequest
+  object.
+
+  Fields:
+    executionTarget: A ExecutionTarget resource to be passed as the request
+      body.
+    name: Identifier. The resource name of the ExecutionTarget. Format: projec
+      ts/{project}/locations/{location}/kubernetesAttachments/{kubernetes_atta
+      chment}/executionTargets/{execution_target}
+    requestId: Optional. An optional request ID to identify requests. Specify
+      a unique request ID so that if you must retry your request, the server
+      will know to ignore the request if it has already been completed. The
+      server will guarantee that for at least 60 minutes since the first
+      request.The request ID must be a valid UUID with the exception that zero
+      UUID is not supported (00000000-0000-0000-0000-000000000000).
+    updateMask: Optional. Field mask is used to specify the fields to be
+      overwritten in the ExecutionTarget resource by the update. The fields
+      specified in the update_mask are relative to the resource, not the full
+      request. A field will be overwritten if it is in the mask. If the user
+      does not provide a mask then all fields present in the request will be
+      overwritten.
+  """
+
+  executionTarget = _messages.MessageField('ExecutionTarget', 1)
+  name = _messages.StringField(2, required=True)
+  requestId = _messages.StringField(3)
+  updateMask = _messages.StringField(4)
+
+
+class DataprocProjectsLocationsKubernetesAttachmentsGetRequest(_messages.Message):
+  r"""A DataprocProjectsLocationsKubernetesAttachmentsGetRequest object.
+
+  Fields:
+    name: Required. The name of the KubernetesAttachment to retrieve.
+  """
+
+  name = _messages.StringField(1, required=True)
+
+
+class DataprocProjectsLocationsKubernetesAttachmentsListRequest(_messages.Message):
+  r"""A DataprocProjectsLocationsKubernetesAttachmentsListRequest object.
+
+  Fields:
+    filter: Optional. Filtering results.
+    orderBy: Optional. Hint for how to order the results.
+    pageSize: Optional. The maximum number of KubernetesAttachments to return
+      in each response. The service may return fewer than this value.The
+      default page size is 20; the maximum page size is 1000. Values above
+      1000 are coerced to 1000.
+    pageToken: Optional. A token identifying a page of results the server
+      should return.
+    parent: Required. The parent location, in the format
+      projects/{project}/locations/{location}.
+  """
+
+  filter = _messages.StringField(1)
+  orderBy = _messages.StringField(2)
+  pageSize = _messages.IntegerField(3, variant=_messages.Variant.INT32)
+  pageToken = _messages.StringField(4)
+  parent = _messages.StringField(5, required=True)
+
+
+class DataprocProjectsLocationsKubernetesAttachmentsPatchRequest(_messages.Message):
+  r"""A DataprocProjectsLocationsKubernetesAttachmentsPatchRequest object.
+
+  Fields:
+    kubernetesAttachment: A KubernetesAttachment resource to be passed as the
+      request body.
+    name: Identifier. The resource name of the KubernetesAttachment. Format: p
+      rojects/{project}/locations/{location}/kubernetesAttachments/{kubernetes
+      _attachment}
+    requestId: Optional. An optional request ID to identify requests. Specify
+      a unique request ID so that if you must retry your request, the server
+      will know to ignore the request if it has already been completed. The
+      server will guarantee that for at least 60 minutes since the first
+      request.The request ID must be a valid UUID with the exception that zero
+      UUID is not supported (00000000-0000-0000-0000-000000000000).
+    updateMask: Optional. Field mask is used to specify the fields to be
+      overwritten in the KubernetesAttachment resource by the update. The
+      fields specified in the update_mask are relative to the resource, not
+      the full request. A field will be overwritten if it is in the mask. If
+      the user does not provide a mask then all fields present in the request
+      will be overwritten.
+  """
+
+  kubernetesAttachment = _messages.MessageField('KubernetesAttachment', 1)
+  name = _messages.StringField(2, required=True)
+  requestId = _messages.StringField(3)
+  updateMask = _messages.StringField(4)
+
+
 class DataprocProjectsLocationsOperationsCancelRequest(_messages.Message):
   r"""A DataprocProjectsLocationsOperationsCancelRequest object.
 
@@ -2829,6 +3055,52 @@ class EnvironmentStatus(_messages.Message):
   baseVersion = _messages.StringField(1)
 
 
+class ExecutionTarget(_messages.Message):
+  r"""A Dataproc ExecutionTarget.
+
+  Messages:
+    LabelsValue: Optional. Labels as key value pairs.
+
+  Fields:
+    createTime: Output only. The time when the ExecutionTarget was created.
+    labels: Optional. Labels as key value pairs.
+    name: Identifier. The resource name of the ExecutionTarget. Format: projec
+      ts/{project}/locations/{location}/kubernetesAttachments/{kubernetes_atta
+      chment}/executionTargets/{execution_target}
+    updateTime: Output only. The time when the ExecutionTarget was last
+      updated.
+  """
+
+  @encoding.MapUnrecognizedFields('additionalProperties')
+  class LabelsValue(_messages.Message):
+    r"""Optional. Labels as key value pairs.
+
+    Messages:
+      AdditionalProperty: An additional property for a LabelsValue object.
+
+    Fields:
+      additionalProperties: Additional properties of type LabelsValue
+    """
+
+    class AdditionalProperty(_messages.Message):
+      r"""An additional property for a LabelsValue object.
+
+      Fields:
+        key: Name of the additional property.
+        value: A string attribute.
+      """
+
+      key = _messages.StringField(1)
+      value = _messages.StringField(2)
+
+    additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
+
+  createTime = _messages.StringField(1)
+  labels = _messages.MessageField('LabelsValue', 2)
+  name = _messages.StringField(3)
+  updateTime = _messages.StringField(4)
+
+
 class ExecutorMetrics(_messages.Message):
   r"""Metrics recorded for an executor.
 
@@ -3305,6 +3577,53 @@ class JobsSummary(_messages.Message):
   schedulingMode = _messages.StringField(6)
 
 
+class KubernetesAttachment(_messages.Message):
+  r"""A Dataproc KubernetesAttachment.
+
+  Messages:
+    LabelsValue: Optional. Labels as key value pairs.
+
+  Fields:
+    createTime: Output only. The time when the KubernetesAttachment was
+      created.
+    labels: Optional. Labels as key value pairs.
+    name: Identifier. The resource name of the KubernetesAttachment. Format: p
+      rojects/{project}/locations/{location}/kubernetesAttachments/{kubernetes
+      _attachment}
+    updateTime: Output only. The time when the KubernetesAttachment was last
+      updated.
+  """
+
+  @encoding.MapUnrecognizedFields('additionalProperties')
+  class LabelsValue(_messages.Message):
+    r"""Optional. Labels as key value pairs.
+
+    Messages:
+      AdditionalProperty: An additional property for a LabelsValue object.
+
+    Fields:
+      additionalProperties: Additional properties of type LabelsValue
+    """
+
+    class AdditionalProperty(_messages.Message):
+      r"""An additional property for a LabelsValue object.
+
+      Fields:
+        key: Name of the additional property.
+        value: A string attribute.
+      """
+
+      key = _messages.StringField(1)
+      value = _messages.StringField(2)
+
+    additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
+
+  createTime = _messages.StringField(1)
+  labels = _messages.MessageField('LabelsValue', 2)
+  name = _messages.StringField(3)
+  updateTime = _messages.StringField(4)
+
+
 class KubernetesPlacement(_messages.Message):
   r"""Configuration for executing a workload on a Kubernetes cluster.
 
@@ -3432,6 +3751,36 @@ class ListEnvironmentsResponse(_messages.Message):
 
   environments = _messages.MessageField('Environment', 1, repeated=True)
   nextPageToken = _messages.StringField(2)
+
+
+class ListExecutionTargetsResponse(_messages.Message):
+  r"""Response message for listing ExecutionTargets.
+
+  Fields:
+    executionTargets: The list of ExecutionTargets.
+    nextPageToken: A token identifying a page of results the server should
+      return.
+    unreachable: Unordered list. Locations that could not be reached.
+  """
+
+  executionTargets = _messages.MessageField('ExecutionTarget', 1, repeated=True)
+  nextPageToken = _messages.StringField(2)
+  unreachable = _messages.StringField(3, repeated=True)
+
+
+class ListKubernetesAttachmentsResponse(_messages.Message):
+  r"""Response message for listing KubernetesAttachments.
+
+  Fields:
+    kubernetesAttachments: The list of KubernetesAttachments.
+    nextPageToken: A token identifying a page of results the server should
+      return.
+    unreachable: Unordered list. Locations that could not be reached.
+  """
+
+  kubernetesAttachments = _messages.MessageField('KubernetesAttachment', 1, repeated=True)
+  nextPageToken = _messages.StringField(2)
+  unreachable = _messages.StringField(3, repeated=True)
 
 
 class ListOperationsResponse(_messages.Message):
@@ -4255,6 +4604,11 @@ class Run(_messages.Message):
       information.
     endTime: Output only. The time when the run entered a terminal state
       (SUCCEEDED, FAILED, or CANCELLED).
+    expireTime: Output only. The time after which the service can delete this
+      ad-hoc run: end_time plus the retention period that applied when the run
+      ended. The service deletes the run, and its execution resource, some
+      time after this time. Set only for an ad-hoc run in a terminal state
+      while run retention is on.
     labels: Optional. Immutable. The labels to associate with this run. For an
       ad-hoc run, the caller sets them in CreateRun. For a workload run, the
       service copies the parent workload's labels when it creates the run.
@@ -4335,14 +4689,15 @@ class Run(_messages.Message):
   createTime = _messages.StringField(2)
   deleteTime = _messages.StringField(3)
   endTime = _messages.StringField(4)
-  labels = _messages.MessageField('LabelsValue', 5)
-  name = _messages.StringField(6)
-  purgeTime = _messages.StringField(7)
-  startTime = _messages.StringField(8)
-  state = _messages.EnumField('StateValueValuesEnum', 9)
-  status = _messages.MessageField('RunStatus', 10)
-  uid = _messages.StringField(11)
-  updateTime = _messages.StringField(12)
+  expireTime = _messages.StringField(5)
+  labels = _messages.MessageField('LabelsValue', 6)
+  name = _messages.StringField(7)
+  purgeTime = _messages.StringField(8)
+  startTime = _messages.StringField(9)
+  state = _messages.EnumField('StateValueValuesEnum', 10)
+  status = _messages.MessageField('RunStatus', 11)
+  uid = _messages.StringField(12)
+  updateTime = _messages.StringField(13)
 
 
 class RunStatus(_messages.Message):

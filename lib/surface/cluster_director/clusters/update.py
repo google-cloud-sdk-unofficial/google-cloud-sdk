@@ -173,6 +173,7 @@ class Update(base.UpdateCommand):
         parser=slurm_group, api_version=api_version, include_update_flags=True
     )
     if api_version == "v1alpha":
+      flags.AddControllerVersion(parser=slurm_group, api_version=api_version)
       flags.AddSlurmTaskPrologBashScripts(
           parser=slurm_group, api_version=api_version, include_update_flags=True
       )
@@ -189,13 +190,18 @@ class Update(base.UpdateCommand):
       )
     if api_version in ("v1alpha", "v1beta"):
       compute_engine_group = orchestrator_group.add_group(
-          help=(
-              "Configuration of orchestration type for Managed Compute"
-              " Clusters."
-          ),
+          help="Configuration of Compute Engine Orchestrator.",
       )
       flags.AddManagedInstanceGroups(
           parser=compute_engine_group,
+          api_version=api_version,
+          include_update_flags=True,
+      )
+      existing_instances_group = orchestrator_group.add_group(
+          help="Configuration of orchestration type for Imported Clusters.",
+      )
+      flags.AddExistingInstances(
+          parser=existing_instances_group,
           api_version=api_version,
           include_update_flags=True,
       )

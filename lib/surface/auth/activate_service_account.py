@@ -77,7 +77,7 @@ class ActivateServiceAccount(base.SilentCommand):
   @staticmethod
   def Args(parser):
     """Set args for serviceauth."""
-    parser.add_argument('account', nargs='?',
+    parser.add_argument('account_name', nargs='?',
                         help='E-mail address of the service account.')
     parser.add_argument('--key-file',
                         help=('Path to the private key file.'),
@@ -93,6 +93,9 @@ class ActivateServiceAccount(base.SilentCommand):
 
   def Run(self, args):
     """Create service account credentials."""
+    # The global --account flag also names the account when ACCOUNT_NAME is
+    # omitted.
+    requested_account = args.account_name or args.account
 
     file_content, is_json = _IsJsonFile(args.key_file)
     if is_json:
@@ -103,16 +106,16 @@ class ActivateServiceAccount(base.SilentCommand):
             '--password-file',
             'A .json service account key does not require a password.')
       account = cred.service_account_email
-      if args.account and args.account != account:
+      if requested_account and requested_account != account:
         raise c_exc.InvalidArgumentException(
-            'ACCOUNT',
+            'ACCOUNT_NAME',
             'The given account name does not match the account name in the key '
             'file.  This argument can be omitted when using .json keys.')
     else:
-      account = args.account
+      account = requested_account
       if not account:
         raise c_exc.RequiredArgumentException(
-            'ACCOUNT', 'An account is required when using .p12 keys')
+            'ACCOUNT_NAME', 'An account is required when using .p12 keys')
       password = None
       if args.password_file:
         try:

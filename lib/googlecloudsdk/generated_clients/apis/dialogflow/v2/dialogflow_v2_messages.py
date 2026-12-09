@@ -15818,6 +15818,11 @@ class GoogleCloudDialogflowV2InputAudioConfig(_messages.Message):
       the [`phrase_hints`]() as a single additional [`SpeechContext`]().
     phraseSets: A collection of phrase set resources to use for speech
       adaptation.
+    profanityFilter: Optional. If `true`, filters out profanities in
+      transcripts, replacing all but the initial character in each filtered
+      word with asterisks, for instance, "f***". Supported for Cloud Speech-
+      to-Text and for Gemini ASR (`use_gemini_asr` is `true`). For Gemini ASR
+      the built-in profanity list covers English only.
     sampleRateHertz: Required. Sample rate (in Hertz) of the audio content
       sent in the query. Refer to [Cloud Speech API
       documentation](https://cloud.google.com/speech-to-text/docs/basics) for
@@ -15933,10 +15938,11 @@ class GoogleCloudDialogflowV2InputAudioConfig(_messages.Message):
   optOutConformerModelMigration = _messages.BooleanField(12)
   phraseHints = _messages.StringField(13, repeated=True)
   phraseSets = _messages.StringField(14, repeated=True)
-  sampleRateHertz = _messages.IntegerField(15, variant=_messages.Variant.INT32)
-  singleUtterance = _messages.BooleanField(16)
-  speechContexts = _messages.MessageField('GoogleCloudDialogflowV2SpeechContext', 17, repeated=True)
-  useGeminiAsr = _messages.BooleanField(18)
+  profanityFilter = _messages.BooleanField(15)
+  sampleRateHertz = _messages.IntegerField(16, variant=_messages.Variant.INT32)
+  singleUtterance = _messages.BooleanField(17)
+  speechContexts = _messages.MessageField('GoogleCloudDialogflowV2SpeechContext', 18, repeated=True)
+  useGeminiAsr = _messages.BooleanField(19)
 
 
 class GoogleCloudDialogflowV2InputConfig(_messages.Message):
@@ -19725,6 +19731,13 @@ class GoogleCloudDialogflowV2SpeechToTextConfig(_messages.Message):
       transcription. For phrase set limitations, please refer to [Cloud Speech
       API quotas and limits](https://cloud.google.com/speech-to-
       text/quotas#content).
+    profanityFilter: Optional. If `true`, filters out profanities in
+      transcripts, replacing all but the initial character in each filtered
+      word with asterisks, for instance, "f***". If `true`, profanity
+      filtering is applied to all requests using this profile, regardless of
+      the request-level `InputAudioConfig.profanity_filter`. Supported for
+      Cloud Speech-to-Text and for Gemini ASR (`use_gemini_asr` is `true`).
+      For Gemini ASR the built-in profanity list covers English only.
     sampleRateHertz: Sample rate (in Hertz) of the audio content sent in the
       query. Refer to [Cloud Speech API
       documentation](https://cloud.google.com/speech-to-text/docs/basics) for
@@ -19834,10 +19847,11 @@ class GoogleCloudDialogflowV2SpeechToTextConfig(_messages.Message):
   languageCode = _messages.StringField(6)
   model = _messages.StringField(7)
   phraseSets = _messages.StringField(8, repeated=True)
-  sampleRateHertz = _messages.IntegerField(9, variant=_messages.Variant.INT32)
-  speechModelVariant = _messages.EnumField('SpeechModelVariantValueValuesEnum', 10)
-  useGeminiAsr = _messages.BooleanField(11)
-  useTimeoutBasedEndpointing = _messages.BooleanField(12)
+  profanityFilter = _messages.BooleanField(9)
+  sampleRateHertz = _messages.IntegerField(10, variant=_messages.Variant.INT32)
+  speechModelVariant = _messages.EnumField('SpeechModelVariantValueValuesEnum', 11)
+  useGeminiAsr = _messages.BooleanField(12)
+  useTimeoutBasedEndpointing = _messages.BooleanField(13)
 
 
 class GoogleCloudDialogflowV2SpeechToTextConfigGeminiAsrConfig(_messages.Message):

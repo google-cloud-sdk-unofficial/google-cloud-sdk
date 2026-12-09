@@ -568,10 +568,9 @@ def ParseCreateTaskArgs(args, task_type, messages,
         appEngineHttpRequest=_ParseAppEngineHttpRequestArgs(args, task_type,
                                                             messages),
         httpRequest=_ParseHttpRequestArgs(args, task_type, messages))
-  if release_track in (base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA):
-    retry_config = ParseRetryConfigArgs(args, messages)
-    if retry_config and hasattr(task, 'retryConfig'):
-      task.retryConfig = retry_config
+  retry_config = ParseRetryConfigArgs(args, messages)
+  if retry_config and hasattr(task, 'retryConfig'):
+    task.retryConfig = retry_config
   return task
 
 
@@ -1063,13 +1062,22 @@ def ParseBatchCreateTasksArgs(args, messages):
 
 
 def ParseTasksFromDeleteArgs(args, queue_ref=None):
-  """Parses task references for deletion from positional args or --from-file."""
-  from_file = getattr(args, 'from_file', None)
+  """Parses task references for deletion from positional args or --tasks-from-file."""
+  tasks_from_file = getattr(args, 'tasks_from_file', None)
+  deprecated_from_file = getattr(args, 'from_file', None)
   tasks_arg = getattr(args, 'task', None)
+
+  if tasks_from_file and deprecated_from_file:
+    raise calliope_exceptions.ConflictingArgumentsException(
+        '--tasks-from-file', '--from-file'
+    )
+
+  from_file = tasks_from_file or deprecated_from_file
+  from_file_flag = '--tasks-from-file' if tasks_from_file else '--from-file'
 
   if from_file and tasks_arg:
     raise calliope_exceptions.ConflictingArgumentsException(
-        'TASK', '--from-file'
+        'TASK', from_file_flag
     )
 
   skipped_tasks = []
@@ -1080,7 +1088,7 @@ def ParseTasksFromDeleteArgs(args, queue_ref=None):
         raise exceptions.Error(
             'Cannot read tasks from standard input because standard input is'
             ' connected to a terminal. Pipe tasks into the command instead'
-            ' (e.g. cat tasks.txt | gcloud tasks delete --from-file=-).'
+            ' (e.g. cat tasks.txt | gcloud tasks delete --tasks-from-file=-).'
         )
       content = sys.stdin.read()
     else:
@@ -1100,10 +1108,10 @@ def ParseTasksFromDeleteArgs(args, queue_ref=None):
     task_refs = []
     for item in task_ids:
       if isinstance(item, dict):
-        task_id = item.get('name') or item.get('id')
+        task_id = item.get('name') or item.get('id') or item.get('task')
         if not task_id:
           skipped_tasks.append(
-              (item, "Missing 'name' or 'id' key in "
+              (item, "Missing 'name', 'id' or 'task' key in "
                "task object: {}".format(item))
           )
           continue
@@ -1115,7 +1123,7 @@ def ParseTasksFromDeleteArgs(args, queue_ref=None):
       task_ref = ParseTask(str(task_id), queue_ref)
       task_refs.append(task_ref)
 
-    if not task_refs:
+    if not task_refs and not skipped_tasks:
       target = 'standard input' if file_path == '-' else file_path
       raise exceptions.Error('No valid tasks found in {}.'.format(target))
 
@@ -1127,7 +1135,7 @@ def ParseTasksFromDeleteArgs(args, queue_ref=None):
 
   else:
     raise exceptions.Error(
-        'Must specify task ID or --from-file to delete tasks.'
+        'Must specify task ID or --tasks-from-file to delete tasks.'
     )
 
   unique_refs = []

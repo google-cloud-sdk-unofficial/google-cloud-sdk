@@ -140,8 +140,11 @@ class GoogleCloudRunV2BuildConfiguration(_messages.Message):
   Fields:
     buildpacksBuild: Optional. Builds the source using Buildpacks.
     dockerBuild: Optional. Builds the source using Docker.
-    imageRepositoryUri: Required. Artifact Registry URI to store the built
-      image.
+    environmentVariables: Optional. Environment variables for the build.
+    imageRepositoryUri: Optional. Stores the built image in the given Artifact
+      Registry repository. When not specified, Cloud Run will generate an
+      Artifact Registry repository. The user is responsible for managing the
+      repository, cleaning up images, and setting deletion policy.
     serviceAccount: Optional. The service account to use for the build. Its
       resource name in the format
       `projects/{project}/serviceAccounts/{email}`.
@@ -151,27 +154,31 @@ class GoogleCloudRunV2BuildConfiguration(_messages.Message):
 
   buildpacksBuild = _messages.MessageField('GoogleCloudRunV2BuildConfigurationBuildpacksBuild', 1)
   dockerBuild = _messages.MessageField('GoogleCloudRunV2BuildConfigurationDockerBuild', 2)
-  imageRepositoryUri = _messages.StringField(3)
-  serviceAccount = _messages.StringField(4)
-  tags = _messages.StringField(5, repeated=True)
-  workerConfiguration = _messages.MessageField('GoogleCloudRunV2WorkerConfiguration', 6)
+  environmentVariables = _messages.MessageField('GoogleCloudRunV2EnvVar', 3, repeated=True)
+  imageRepositoryUri = _messages.StringField(4)
+  serviceAccount = _messages.StringField(5)
+  tags = _messages.StringField(6, repeated=True)
+  workerConfiguration = _messages.MessageField('GoogleCloudRunV2WorkerConfiguration', 7)
 
 
 class GoogleCloudRunV2BuildConfigurationBuildpacksBuild(_messages.Message):
   r"""Buildpacks build configuration.
 
   Messages:
-    EnvironmentVariablesValue: Optional. Environment variables for the build.
+    EnvironmentVariablesValue: Optional. Deprecated: Use environment_variables
+      in BuildConfiguration instead.
 
   Fields:
     buildBaseImageUri: Optional. Specify base image other than the default.
     cacheImageUri: Optional. Cache image URI.
-    environmentVariables: Optional. Environment variables for the build.
+    environmentVariables: Optional. Deprecated: Use environment_variables in
+      BuildConfiguration instead.
   """
 
   @encoding.MapUnrecognizedFields('additionalProperties')
   class EnvironmentVariablesValue(_messages.Message):
-    r"""Optional. Environment variables for the build.
+    r"""Optional. Deprecated: Use environment_variables in BuildConfiguration
+    instead.
 
     Messages:
       AdditionalProperty: An additional property for a
@@ -373,25 +380,25 @@ class GoogleCloudRunV2Condition(_messages.Message):
       this condition.
     RevisionReasonValueValuesEnum: Output only. A reason for the revision
       condition.
-    SeverityValueValuesEnum: How to interpret failures of this condition, one
-      of Error, Warning, Info
-    StateValueValuesEnum: State of the condition.
+    SeverityValueValuesEnum: Output only. How to interpret failures of this
+      condition, one of Error, Warning, Info
+    StateValueValuesEnum: Output only. State of the condition.
 
   Fields:
     buildReason: Output only. A reason for the build condition.
     executionReason: Output only. A reason for the execution condition.
     instanceReason: Output only. A reason for the instance condition.
-    lastTransitionTime: Last time the condition transitioned from one status
-      to another.
-    message: Human readable message indicating details about the current
-      status.
+    lastTransitionTime: Output only. Last time the condition transitioned from
+      one status to another.
+    message: Output only. Human readable message indicating details about the
+      current status.
     reason: Output only. A common (service-level) reason for this condition.
     revisionReason: Output only. A reason for the revision condition.
-    severity: How to interpret failures of this condition, one of Error,
-      Warning, Info
-    state: State of the condition.
-    type: type is used to communicate the status of the reconciliation
-      process. See also:
+    severity: Output only. How to interpret failures of this condition, one of
+      Error, Warning, Info
+    state: Output only. State of the condition.
+    type: Output only. type is used to communicate the status of the
+      reconciliation process. See also:
       https://github.com/knative/serving/blob/main/docs/spec/errors.md#error-
       conditions-and-reporting Types common to all resources include: *
       "Ready": True when the Resource is ready.
@@ -539,8 +546,8 @@ class GoogleCloudRunV2Condition(_messages.Message):
     MIN_INSTANCES_WARMING = 12
 
   class SeverityValueValuesEnum(_messages.Enum):
-    r"""How to interpret failures of this condition, one of Error, Warning,
-    Info
+    r"""Output only. How to interpret failures of this condition, one of
+    Error, Warning, Info
 
     Values:
       SEVERITY_UNSPECIFIED: Unspecified severity
@@ -554,7 +561,7 @@ class GoogleCloudRunV2Condition(_messages.Message):
     INFO = 3
 
   class StateValueValuesEnum(_messages.Enum):
-    r"""State of the condition.
+    r"""Output only. State of the condition.
 
     Values:
       STATE_UNSPECIFIED: The default value. This value is used if the state is
@@ -989,33 +996,35 @@ class GoogleCloudRunV2DomainMapping(_messages.Message):
 
 
 class GoogleCloudRunV2EmptyDirVolumeSource(_messages.Message):
-  r"""In memory (tmpfs) ephemeral storage. It is ephemeral in the sense that
-  when the sandbox is taken down, the data is destroyed with it (it does not
-  persist across sandbox runs).
+  r"""Represents in-memory (tmpfs) or disk-backed ephemeral storage. It is
+  ephemeral in the sense that when the sandbox is taken down, the data is
+  destroyed with it (it does not persist across sandbox runs).
 
   Enums:
     MediumValueValuesEnum: The medium on which the data is stored. Acceptable
-      values today is only MEMORY or none. When none, the default will
-      currently be backed by memory but could change over time. +optional
+      values are `MEMORY`, `DISK`, or unset (`MEDIUM_UNSPECIFIED`). When
+      unset, the default is currently memory-backed but could change over
+      time.
 
   Fields:
-    medium: The medium on which the data is stored. Acceptable values today is
-      only MEMORY or none. When none, the default will currently be backed by
-      memory but could change over time. +optional
+    medium: The medium on which the data is stored. Acceptable values are
+      `MEMORY`, `DISK`, or unset (`MEDIUM_UNSPECIFIED`). When unset, the
+      default is currently memory-backed but could change over time.
     sizeLimit: Limit on the storage usable by this EmptyDir volume. The size
       limit is also applicable for memory medium. The maximum usage on memory
       medium EmptyDir would be the minimum value between the SizeLimit
       specified here and the sum of memory limits of all containers. The
-      default is nil which means that the limit is undefined. More info:
-      https://cloud.google.com/run/docs/configuring/in-memory-
-      volumes#configure-volume. Info in Kubernetes:
-      https://kubernetes.io/docs/concepts/storage/volumes/#emptydir
+      default is nil which means that the limit is undefined. For more
+      information, see [Configure in-memory volume
+      mounts](https://cloud.google.com/run/docs/configuring/in-memory-
+      volumes#configure-volume) and the [Kubernetes `emptyDir` volume document
+      ation](https://kubernetes.io/docs/concepts/storage/volumes/#emptydir).
   """
 
   class MediumValueValuesEnum(_messages.Enum):
-    r"""The medium on which the data is stored. Acceptable values today is
-    only MEMORY or none. When none, the default will currently be backed by
-    memory but could change over time. +optional
+    r"""The medium on which the data is stored. Acceptable values are
+    `MEMORY`, `DISK`, or unset (`MEDIUM_UNSPECIFIED`). When unset, the default
+    is currently memory-backed but could change over time.
 
     Values:
       MEDIUM_UNSPECIFIED: When not specified, falls back to the default
@@ -2654,18 +2663,18 @@ class GoogleCloudRunV2ResourceRecord(_messages.Message):
   r"""A DNS resource record.
 
   Enums:
-    TypeValueValuesEnum: Resource record type. Example: `AAAA`.
+    TypeValueValuesEnum: Output only. Resource record type. Example: `AAAA`.
 
   Fields:
-    data: Data for this record. Values vary by record type, as defined in RFC
-      1035 (section 5) and RFC 1034 (section 3.6.1).
-    name: Name of the resource record relative to its apex domain, e.g. `www`
-      for `www.example.com`. Omitted for apex records.
-    type: Resource record type. Example: `AAAA`.
+    data: Output only. Data for this record. Values vary by record type, as
+      defined in RFC 1035 (section 5) and RFC 1034 (section 3.6.1).
+    name: Output only. Name of the resource record relative to its apex
+      domain, e.g. `www` for `www.example.com`. Omitted for apex records.
+    type: Output only. Resource record type. Example: `AAAA`.
   """
 
   class TypeValueValuesEnum(_messages.Enum):
-    r"""Resource record type. Example: `AAAA`.
+    r"""Output only. Resource record type. Example: `AAAA`.
 
     Values:
       RECORD_TYPE_UNSPECIFIED: An unknown resource record.
@@ -4492,7 +4501,7 @@ class GoogleCloudRunV2Volume(_messages.Message):
       https://cloud.google.com/sql/docs/mysql/connect-run for more information
       on how to connect Cloud SQL and Cloud Run.
     emptyDir: Ephemeral storage used as a shared volume.
-    filestore: Optional. Represents a volume backed by a Filestore instance.
+    filestore: Represents a volume backed by a Filestore instance.
     gcs: Persistent storage backed by a Google Cloud Storage bucket.
     name: Required. Volume's name.
     nfs: For NFS Voumes, contains the path to the nfs Volume
@@ -5585,6 +5594,7 @@ class GoogleDevtoolsCloudbuildV1BuildOptions(_messages.Message):
       is an error in the substitution checks. NOTE: this is always set to
       ALLOW_LOOSE for triggered builds and cannot be overridden in the build
       configuration file.
+    SupportedArchitecturesValueListEntryValuesEnum:
 
   Fields:
     automapSubstitutions: Option to include built-in and custom substitutions
@@ -5618,17 +5628,30 @@ class GoogleDevtoolsCloudbuildV1BuildOptions(_messages.Message):
     logging: Option to specify the logging mode, which determines if and where
       build logs are stored.
     machineType: Compute Engine machine type on which to run the build.
+    minCpuCount: Optional. The minimum amount of vCPUs required for this
+      build. The build's requirements will be matched to a [pre-sized machine
+      type](/compute/docs/general-purpose-machines) which is available in the
+      build's region. If left blank, Cloud Build will use a sensible default.
+      This field is mutually exclusive with `machine_type`.
+    minMemoryGb: Optional. The minimum amount of RAM in gigabytes required for
+      this build. The build's requirements will be matched to a [pre-sized
+      machine type](/compute/docs/general-purpose-machines) which is available
+      in the build's region. If left blank, Cloud Build will use a sensible
+      default. This field is mutually exclusive with `machine_type`.
     pool: Optional. Specification for execution on a `WorkerPool`. See
       [running builds in a private
       pool](https://cloud.google.com/build/docs/private-pools/run-builds-in-
       private-pool) for more information.
+    provisionedMachineType: Output only. The machine type which was used to
+      run the build. The build's requirements such as `min_cpu_count` are
+      matched to a [pre-sized machine type](/compute/docs/general-purpose-
+      machines) which is available in the pool's region. This field is
+      populated for builds running in the default pool.
     pubsubTopic: Optional. Option to specify the Pub/Sub topic to receive
       build status updates.
-    rankedMachineSeries: Optional. Ranked list (earlier items have higher
-      priority) of Machine Series to consider when provisioning Worker VMs. A
-      concrete machine type will be selected based on machine availability in
-      the given region. This field must be empty for the Build to be eligible
-      to be paired with a pre-provisioned worker VM.
+    rankedMachineSeries: Optional. Deprecated: Use
+      PrivatePoolV1Config.WorkerConfig.ranked_machine_series instead. This
+      field has no effect.
     requestedVerifyOption: Requested verifiability options.
     resolvedWorkerRelease: Output only. Worker release resolved from the
       release channel.
@@ -5641,6 +5664,14 @@ class GoogleDevtoolsCloudbuildV1BuildOptions(_messages.Message):
       the substitution checks. NOTE: this is always set to ALLOW_LOOSE for
       triggered builds and cannot be overridden in the build configuration
       file.
+    supportedArchitectures: Optional. The list of CPU architectures supported
+      by this build. Specifying multiple supported architectures requires that
+      every container image used in this build is a multi-platform image which
+      supports all given architectures. The build's requirements will be
+      matched to a [pre-sized machine type](/compute/docs/general-purpose-
+      machines) which is available in the pool's region. If left blank,
+      defaults to `[MACHINE_ARCHITECTURE_X86_64]`. This field is mutually
+      exclusive with `machine_type`.
     volumes: Global list of volumes to mount for ALL build steps Each volume
       is created as an empty volume prior to starting the build process. Upon
       completion of the build, volumes and their contents are discarded.
@@ -5785,6 +5816,19 @@ class GoogleDevtoolsCloudbuildV1BuildOptions(_messages.Message):
     MUST_MATCH = 0
     ALLOW_LOOSE = 1
 
+  class SupportedArchitecturesValueListEntryValuesEnum(_messages.Enum):
+    r"""SupportedArchitecturesValueListEntryValuesEnum enum type.
+
+    Values:
+      MACHINE_ARCHITECTURE_UNSPECIFIED: Should not be used.
+      MACHINE_ARCHITECTURE_X86_64: x86 architecture such as Intel or AMD
+        processors.
+      MACHINE_ARCHITECTURE_ARM64: ARM architecture such as Axion processors.
+    """
+    MACHINE_ARCHITECTURE_UNSPECIFIED = 0
+    MACHINE_ARCHITECTURE_X86_64 = 1
+    MACHINE_ARCHITECTURE_ARM64 = 2
+
   automapSubstitutions = _messages.BooleanField(1)
   defaultLogsBucketBehavior = _messages.EnumField('DefaultLogsBucketBehaviorValueValuesEnum', 2)
   diskSizeGb = _messages.IntegerField(3)
@@ -5795,17 +5839,21 @@ class GoogleDevtoolsCloudbuildV1BuildOptions(_messages.Message):
   logStreamingOption = _messages.EnumField('LogStreamingOptionValueValuesEnum', 8)
   logging = _messages.EnumField('LoggingValueValuesEnum', 9)
   machineType = _messages.EnumField('MachineTypeValueValuesEnum', 10)
-  pool = _messages.MessageField('GoogleDevtoolsCloudbuildV1PoolOption', 11)
-  pubsubTopic = _messages.StringField(12)
-  rankedMachineSeries = _messages.EnumField('RankedMachineSeriesValueListEntryValuesEnum', 13, repeated=True)
-  requestedVerifyOption = _messages.EnumField('RequestedVerifyOptionValueValuesEnum', 14)
-  resolvedWorkerRelease = _messages.StringField(15)
-  secretEnv = _messages.StringField(16, repeated=True)
-  sourceProvenanceHash = _messages.EnumField('SourceProvenanceHashValueListEntryValuesEnum', 17, repeated=True)
-  substitutionOption = _messages.EnumField('SubstitutionOptionValueValuesEnum', 18)
-  volumes = _messages.MessageField('GoogleDevtoolsCloudbuildV1Volume', 19, repeated=True)
-  workerPool = _messages.StringField(20)
-  workerRelease = _messages.StringField(21)
+  minCpuCount = _messages.IntegerField(11)
+  minMemoryGb = _messages.IntegerField(12)
+  pool = _messages.MessageField('GoogleDevtoolsCloudbuildV1PoolOption', 13)
+  provisionedMachineType = _messages.StringField(14)
+  pubsubTopic = _messages.StringField(15)
+  rankedMachineSeries = _messages.EnumField('RankedMachineSeriesValueListEntryValuesEnum', 16, repeated=True)
+  requestedVerifyOption = _messages.EnumField('RequestedVerifyOptionValueValuesEnum', 17)
+  resolvedWorkerRelease = _messages.StringField(18)
+  secretEnv = _messages.StringField(19, repeated=True)
+  sourceProvenanceHash = _messages.EnumField('SourceProvenanceHashValueListEntryValuesEnum', 20, repeated=True)
+  substitutionOption = _messages.EnumField('SubstitutionOptionValueValuesEnum', 21)
+  supportedArchitectures = _messages.EnumField('SupportedArchitecturesValueListEntryValuesEnum', 22, repeated=True)
+  volumes = _messages.MessageField('GoogleDevtoolsCloudbuildV1Volume', 23, repeated=True)
+  workerPool = _messages.StringField(24)
+  workerRelease = _messages.StringField(25)
 
 
 class GoogleDevtoolsCloudbuildV1BuildResourceUsage(_messages.Message):
@@ -6468,22 +6516,74 @@ class GoogleDevtoolsCloudbuildV1PoolOption(_messages.Message):
   pool](https://cloud.google.com/build/docs/private-pools/run-builds-in-
   private-pool) for more information.
 
+  Enums:
+    RankedMachineSeriesValueListEntryValuesEnum:
+    SupportedArchitecturesValueListEntryValuesEnum:
+
   Fields:
+    machineType: Output only. The pool's `machine_type` value when this build
+      was run.
+    minCpuCount: Output only. The pool's `min_cpu_count` value when this build
+      was run.
+    minMemoryGb: Output only. The pool's `min_memory_gb` value when this build
+      was run.
     name: The `WorkerPool` resource to execute the build on. You must have
       `cloudbuild.workerpools.use` on the project hosting the WorkerPool.
       Format
       projects/{project}/locations/{location}/workerPools/{workerPoolId}
+    provisionedMachineType: Output only. The machine type which was used to
+      run the build. The build's requirements such as `min_cpu_count` are
+      matched to a [pre-sized machine type](/compute/docs/general-purpose-
+      machines) which is available in the pool's region. This field is
+      populated for builds running in a private pool.
+    rankedMachineSeries: Output only. The pool's `ranked_machine_series` value
+      when this build was run.
     resolvedWorkerRelease: Output only. OUTPUT_ONLY. Worker release resolved
       from the release channel.
+    supportedArchitectures: Output only. The pool's `supported_architectures`
+      value when this build was run.
     workerRelease: Output only. OUTPUT_ONLY. The release or release channel
       used to run the Build. This is set to the same value as
       `PrivatePoolV1Config.WorkerConfig.worker_release` for the UI to easily
       access.
   """
 
-  name = _messages.StringField(1)
-  resolvedWorkerRelease = _messages.StringField(2)
-  workerRelease = _messages.StringField(3)
+  class RankedMachineSeriesValueListEntryValuesEnum(_messages.Enum):
+    r"""RankedMachineSeriesValueListEntryValuesEnum enum type.
+
+    Values:
+      MACHINE_SERIES_UNSPECIFIED: Should not be used.
+      MACHINE_SERIES_E: Cost-optimized machines such as E2.
+      MACHINE_SERIES_N: General-purpose machines such as N4.
+      MACHINE_SERIES_C: Performance-optimized machines such as C4.
+    """
+    MACHINE_SERIES_UNSPECIFIED = 0
+    MACHINE_SERIES_E = 1
+    MACHINE_SERIES_N = 2
+    MACHINE_SERIES_C = 3
+
+  class SupportedArchitecturesValueListEntryValuesEnum(_messages.Enum):
+    r"""SupportedArchitecturesValueListEntryValuesEnum enum type.
+
+    Values:
+      MACHINE_ARCHITECTURE_UNSPECIFIED: Should not be used.
+      MACHINE_ARCHITECTURE_X86_64: x86 architecture such as Intel or AMD
+        processors.
+      MACHINE_ARCHITECTURE_ARM64: ARM architecture such as Axion processors.
+    """
+    MACHINE_ARCHITECTURE_UNSPECIFIED = 0
+    MACHINE_ARCHITECTURE_X86_64 = 1
+    MACHINE_ARCHITECTURE_ARM64 = 2
+
+  machineType = _messages.StringField(1)
+  minCpuCount = _messages.IntegerField(2)
+  minMemoryGb = _messages.IntegerField(3)
+  name = _messages.StringField(4)
+  provisionedMachineType = _messages.StringField(5)
+  rankedMachineSeries = _messages.EnumField('RankedMachineSeriesValueListEntryValuesEnum', 6, repeated=True)
+  resolvedWorkerRelease = _messages.StringField(7)
+  supportedArchitectures = _messages.EnumField('SupportedArchitecturesValueListEntryValuesEnum', 8, repeated=True)
+  workerRelease = _messages.StringField(9)
 
 
 class GoogleDevtoolsCloudbuildV1PythonPackage(_messages.Message):

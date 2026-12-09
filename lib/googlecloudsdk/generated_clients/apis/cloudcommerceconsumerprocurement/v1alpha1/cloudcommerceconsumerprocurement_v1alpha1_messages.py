@@ -476,6 +476,26 @@ class CloudcommerceconsumerprocurementProjectsConsentsRevokeRequest(_messages.Me
   name = _messages.StringField(2, required=True)
 
 
+class CloudcommerceconsumerprocurementProjectsEntitlementsGetPropertiesRequest(_messages.Message):
+  r"""A
+  CloudcommerceconsumerprocurementProjectsEntitlementsGetPropertiesRequest
+  object.
+
+  Fields:
+    name: Required. The resource name of the entitlement. Format:
+      `projects/{project_number}/entitlements/{entitlement_id}` or
+      `projects/{project_id}/entitlements/{entitlement_id}`.
+    properties: Required. The property keys to get. Currently recognizes only
+      `"ai_plugin"`. An unrecognized key fails the request with
+      `INVALID_ARGUMENT`. A recognized key that is not configured for this
+      entitlement is absent from the response. Results are not guaranteed to
+      match the requested keys in count or order; match on `key`.
+  """
+
+  name = _messages.StringField(1, required=True)
+  properties = _messages.StringField(2, repeated=True)
+
+
 class CloudcommerceconsumerprocurementProjectsEntitlementsGetRequest(_messages.Message):
   r"""A CloudcommerceconsumerprocurementProjectsEntitlementsGetRequest object.
 
@@ -1187,6 +1207,47 @@ class GoogleCloudCommerceConsumerProcurementV1alpha1EntitlementInfo(_messages.Me
   services = _messages.StringField(2, repeated=True)
 
 
+class GoogleCloudCommerceConsumerProcurementV1alpha1EntitlementProperty(_messages.Message):
+  r"""Represents a property asset associated with an Entitlement.
+
+  Fields:
+    key: The property key (for example, `"ai_plugin"`). Matches one of the
+      keys supplied in the request's `properties` field. Unique within a
+      response.
+    updateTime: Timestamp when this property was most recently created or
+      updated (for example, when the provider published a new plugin version).
+    value: The property value payload, for single-valued keys.
+  """
+
+  key = _messages.StringField(1)
+  updateTime = _messages.StringField(2)
+  value = _messages.MessageField('GoogleCloudCommerceConsumerProcurementV1alpha1EntitlementPropertyPropertyValue', 3)
+
+
+class GoogleCloudCommerceConsumerProcurementV1alpha1EntitlementPropertyDownloadLink(_messages.Message):
+  r"""A short-lived download link for a file-backed property.
+
+  Fields:
+    expireTime: The time at which `uri` expires.
+    uri: Opaque HTTPS link that downloads the file until `expire_time`. Never
+      `gs://`. Clients must not parse it or rely on its host or path. Treat it
+      as a secret: do not log or persist it.
+  """
+
+  expireTime = _messages.StringField(1)
+  uri = _messages.StringField(2)
+
+
+class GoogleCloudCommerceConsumerProcurementV1alpha1EntitlementPropertyPropertyValue(_messages.Message):
+  r"""The payload of a property. Exactly one representation is set.
+
+  Fields:
+    downloadLink: Short-lived download link for file-backed content.
+  """
+
+  downloadLink = _messages.MessageField('GoogleCloudCommerceConsumerProcurementV1alpha1EntitlementPropertyDownloadLink', 1)
+
+
 class GoogleCloudCommerceConsumerProcurementV1alpha1EnumerateLicensedUsersResponse(_messages.Message):
   r"""Response message for LicenseManagementService.EnumerateLicensedUsers.
 
@@ -1289,6 +1350,21 @@ class GoogleCloudCommerceConsumerProcurementV1alpha1FreeTrialCredit(_messages.Me
   remainingAmount = _messages.MessageField('GoogleTypeMoney', 3)
   startTime = _messages.StringField(4)
   value = _messages.MessageField('GoogleTypeMoney', 5)
+
+
+class GoogleCloudCommerceConsumerProcurementV1alpha1GetEntitlementPropertiesResponse(_messages.Message):
+  r"""Response message for
+  ConsumerProcurementService.GetEntitlementProperties.
+
+  Fields:
+    name: The entitlement the properties belong to. Format:
+      `projects/{project_number}/entitlements/{entitlement_id}` or
+      `projects/{project_id}/entitlements/{entitlement_id}`.
+    properties: The requested properties for the entitlement.
+  """
+
+  name = _messages.StringField(1)
+  properties = _messages.MessageField('GoogleCloudCommerceConsumerProcurementV1alpha1EntitlementProperty', 2, repeated=True)
 
 
 class GoogleCloudCommerceConsumerProcurementV1alpha1GrantConsentRequest(_messages.Message):

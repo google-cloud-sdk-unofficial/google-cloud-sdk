@@ -290,6 +290,8 @@ apis:
         organizations.locations.dbFrameworkComplianceReports:
           path:
             organizations/{organizationsId}/locations/{locationsId}/dbFrameworkComplianceReports/{dbFrameworkComplianceReportsId}
+      skip:
+        bug: b/582699083
     v1:
       discovery_doc: assuredworkloads_v1.json
       default: true
@@ -299,8 +301,6 @@ apis:
             organizations/{organizationsId}/locations/{locationsId}/dbFrameworkComplianceReports/{dbFrameworkComplianceReportsId}
     v2:
       discovery_doc: assuredworkloads_v2.json
-      skip:
-        bug: b/564545811
   authztoolkit:
     v1alpha:
       discovery_doc: authztoolkit_v1alpha.json
@@ -397,6 +397,14 @@ apis:
         deltasharing.v1alpha.projects.catalogs.shares.schemas.tables:
           path:
             projects/{projectsId}/catalogs/{catalogsId}/shares/{sharesId}/schemas/{schemasId}/tables/{tablesId}
+    data_product_sharing_v1:
+      discovery_doc: biglake_data_product_sharing_v1.json
+      default: false
+      resources:
+        dataproductsharing.v1.projects:
+          path: projects/{projectsId}
+        dataproductsharing.v1.projects.catalogs:
+          path: projects/{projectsId}/catalogs/{catalogsId}
     data_product_sharing_v1alpha:
       discovery_doc: biglake_data_product_sharing_v1alpha.json
       default: false
@@ -490,14 +498,6 @@ apis:
       default: true
     v2alpha:
       discovery_doc: certificatemanager_v2alpha.json
-  cloudapiregistry:
-    v1alpha:
-      discovery_doc: cloudapiregistry_v1alpha.json
-    v1beta:
-      discovery_doc: cloudapiregistry_v1beta.json
-      default: true
-    v1:
-      discovery_doc: cloudapiregistry_v1.json
   cloudasset:
     v1:
       default: true
@@ -857,6 +857,8 @@ apis:
           path: organizations/{organization}/zones/{zone}/operations/{operation}
         zones:
           path: projects/{project}/zones/{zone}
+      skip:
+        bug: b/582700434
   configdelivery:
     v1alpha:
       discovery_doc: configdelivery_v1alpha.json
@@ -945,6 +947,8 @@ apis:
         projects.locations.entryGroups.entries.tags:
           path:
             projects/{projectsId}/locations/{locationsId}/entryGroups/{entryGroupsId}/entries/{entriesId}/tags/{tagsId}
+      skip:
+        bug: b/582700002
     v1:
       discovery_doc: datacatalog_v1.json
       resources:
@@ -961,6 +965,8 @@ apis:
         projects.locations.entryGroups.entries.tags:
           path:
             projects/{projectsId}/locations/{locationsId}/entryGroups/{entryGroupsId}/entries/{entriesId}/tags/{tagsId}
+      skip:
+        bug: b/582699781
   dataflow:
     v1b3:
       discovery_doc: dataflow_v1b3.json
@@ -2519,6 +2525,12 @@ apis:
         projects.locations.exadbVmClusters.dbNodes:
           path:
             projects/{projectsId}/locations/{locationsId}/exadbVmClusters/{exadbVmClustersId}/dbNodes/{dbNodesId}
+        projects.locations.dbSystemComputePerformances:
+          path:
+            projects/{projectsId}/locations/{locationsId}/dbSystemComputePerformances/{dbSystemComputePerformancesId}
+        projects.locations.flexComponents:
+          path:
+            projects/{projectsId}/locations/{locationsId}/flexComponents/{flexComponentsId}
         projects.locations.dbSystemShapes:
           path:
             projects/{projectsId}/locations/{locationsId}/dbSystemShapes/{dbSystemShapesId}
@@ -2562,6 +2574,9 @@ apis:
             projects/{projectsId}/locations/{locationsId}/keyRings/{keyRingsId}/cryptoKeys/{cryptoKeysId}
         projects.secrets.versions:
           path: projects/{projectsId}/secrets/{secretsId}/versions/{versionsId}
+        projects.regions.networkAttachments:
+          path:
+            projects/{projectsId}/regions/{regionsId}/networkAttachments/{networkAttachmentsId}
     v1alpha:
       discovery_doc: oracledatabase_v1alpha.json
       resources:
@@ -2575,6 +2590,9 @@ apis:
             projects/{projectsId}/locations/{locationsId}/keyRings/{keyRingsId}/cryptoKeys/{cryptoKeysId}
         projects.secrets.versions:
           path: projects/{projectsId}/secrets/{secretsId}/versions/{versionsId}
+        projects.regions.networkAttachments:
+          path:
+            projects/{projectsId}/regions/{regionsId}/networkAttachments/{networkAttachmentsId}
   geminicloudassist:
     v1alpha:
       discovery_doc: geminicloudassist_v1alpha.json
@@ -2649,6 +2667,7 @@ canonical_surfaces:
   alloydb:
     name: alloydb
     command: alloydb
+    hidden: true
   anthosevents:
     name: anthosevents
     command: anthos
@@ -2668,6 +2687,10 @@ canonical_surfaces:
   apihub:
     name: apihub
     command: apigeeregistry
+    hidden: true
+  apikeys:
+    name: apikeys
+    command: services api-keys
     hidden: true
   appengine:
     name: appengine
@@ -2730,21 +2753,20 @@ canonical_surfaces:
   binaryauthorization:
     name: binaryauthorization
     command: container binauthz
+    hidden: true
   categorymanager:
     name: categorymanager
     hidden: true
   certificatemanager:
     name: certificatemanager
     command: certificate-manager
-  cloudapiregistry:
-    name: cloudapiregistry
-    command: api-registry
   cloudasset:
     name: cloudasset
     command: asset
   cloudaicompanion:
     name: cloudaicompanion
     command: gemini
+    hidden: true
   cloudbilling:
     name: cloudbilling
     command: billing
@@ -2778,6 +2800,7 @@ canonical_surfaces:
   cloudnumberregistry:
     name: cloudnumberregistry
     command: number-registry
+    hidden: true
   cloudresourcemanager:
     name: cloudresourcemanager
     command: projects
@@ -2806,16 +2829,17 @@ canonical_surfaces:
   compute:
     name: compute
     command: compute
-    help_text: |-
-      'Overrides API endpoint for `gcloud compute` command group. '
-      'For Private Service Connect usage, see '
-      'https://cloud.google.com/vpc/docs/configure-private-service-connect-apis#using-endpoints'
+    help_text: >-
+      Overrides API endpoint for `gcloud compute` command group. For Private
+      Service Connect usage, see
+      https://cloud.google.com/vpc/docs/configure-private-service-connect-apis#using-endpoints
   inframanager:
     name: config
     command: infra-manager
   configdelivery:
     name: configdelivery
     command: container fleet packages
+    hidden: true
   connectgateway:
     name: connectgateway
     # This API endpoint is automatically overridden based on the 'gkehub' override.
@@ -2868,8 +2892,7 @@ canonical_surfaces:
     command: deployment-manager
   developerconnect:
     name: developerconnect
-    command: developerconnect
-    hidden: true
+    command: developer-connect
   developerknowledge:
     name: developerknowledge
     command: developerknowledge
@@ -2896,6 +2919,7 @@ canonical_surfaces:
   edgenetwork:
     name: edgenetwork
     command: edge-cloud networking
+    hidden: true
   eventarc:
     name: eventarc
     command: eventarc
@@ -2906,13 +2930,12 @@ canonical_surfaces:
   eventarcpublishing:
     name: eventarcpublishing
     command: eventarc publish
-  events:
-    name: events
-    command: events
+  faultinjectiontesting:
+    name: faultinjectiontesting
+    command: fault-injection
   faulttesting:
     name: faulttesting
     command: fault-testing
-    hidden: true
   file:
     name: file
     command: filestore
@@ -2946,10 +2969,9 @@ canonical_surfaces:
     hidden: true
   gkemulticloud:
     name: gkemulticloud
-    help_text: |-
-      'Overrides API endpoint for `gcloud container aws`, '
-      '`gcloud container azure` and `gcloud container attached` '
-      'command groups.'
+    help_text: >-
+      Overrides API endpoint for `gcloud container aws`, `gcloud container
+      azure` and `gcloud container attached` command groups.
   gkeonprem:
     name: gkeonprem
     hidden: true
@@ -2982,6 +3004,9 @@ canonical_surfaces:
   ids:
     name: ids
     command: ids
+  kmsinventory:
+    name: kmsinventory
+    command: kms inventory
   krmapihosting:
     name: krmapihosting
     command: anthos config controller
@@ -3000,6 +3025,7 @@ canonical_surfaces:
   lustre:
     name: lustre
     command: lustre
+    hidden: true
   managedidentities:
     name: managedidentities
     command: active-directory
@@ -3022,6 +3048,7 @@ canonical_surfaces:
   memorystore:
     name: memorystore
     command: memorystore
+    hidden: true
   meridian:
     name: meridian
     command: meridian
@@ -3066,6 +3093,7 @@ canonical_surfaces:
   oracledatabase:
     name: oracledatabase
     command: oracle-database
+    hidden: true
   orchestration:
     name: orchestration
     command: orchestration-pipelines
@@ -3098,9 +3126,6 @@ canonical_surfaces:
   privilegedaccessmanager:
     name: privilegedaccessmanager
     command: pam
-  connectors:
-    name: connectors
-    command: connectors
   publicca:
     name: publicca
     command: publicca
@@ -3129,9 +3154,6 @@ canonical_surfaces:
   replicapoolupdater:
     name: replicapoolupdater
     hidden: true
-  resourcesettings:
-    name: resourcesettings
-    command: resource-settings
   run:
     name: run
     command: run
@@ -3147,6 +3169,10 @@ canonical_surfaces:
   scc:
     name: securitycenter
     command: scc
+  seclm:
+    name: seclm
+    command: seclm
+    hidden: true
   securitycentermanagement:
     name: securitycentermanagement
     command: scc manage
@@ -3169,7 +3195,6 @@ canonical_surfaces:
   servicehealth:
     name: servicehealth
     command: service-health
-    hidden: true
   servicemanagement:
     name: servicemanagement
     command: endpoints
@@ -3189,15 +3214,16 @@ canonical_surfaces:
   softwaredeliverytrust:
     name: softwaredeliverytrust
     command: software-delivery-trust
+    hidden: true
   sourcerepo:
     name: sourcerepo
     command: source
   spanner:
     name: spanner
-    help_text: |-
-      'Overrides API endpoint for `gcloud spanner` command group. '
-      'For spanner emulator usage, see '
-      'https://cloud.google.com/spanner/docs/emulator#using_the_gcloud_cli_with_the_emulator'
+    help_text: >-
+      Overrides API endpoint for `gcloud spanner` command group. For spanner
+      emulator usage, see
+      https://cloud.google.com/spanner/docs/emulator#using_the_gcloud_cli_with_the_emulator
   speech:
     name: speech
     command: ml speech
@@ -3207,6 +3233,13 @@ canonical_surfaces:
   storage:
     name: storage
     command: storage
+  storage_grpc:
+    name: storage_grpc
+    help_text: >-
+      Overrides gRPC API endpoint for `gcloud storage` command group.
+      Note: This is an internal property and should not be used by
+      external callers.
+    hidden: true
   storagebatchoperations:
     name: storagebatchoperations
     command: storage batch-actions
@@ -3218,9 +3251,6 @@ canonical_surfaces:
   stream:
     name: stream
     hidden: true
-  telecomdatafabric:
-    name: telecomdatafabric
-    hidden: true
   testing:
     name: testing
     command: firebase test
@@ -3229,6 +3259,10 @@ canonical_surfaces:
     hidden: true
   tpu:
     name: tpu
+    hidden: true
+  transcoder:
+    name: transcoder
+    command: transcoder
     hidden: true
   transfer:
     name: transfer
@@ -3270,7 +3304,7 @@ canonical_surfaces:
     hidden: true
   workstations:
     name: workstations
-    hidden: true
+    command: workstations
   vectorsearch:
     name: vectorsearch
     command: vector-search

@@ -30,6 +30,30 @@ projects_locations:
     attribute_name: location
     help: The location id of the {resource} resource.
   disable_auto_completers: true
+projects_locations_collectors:
+  name: collector
+  plural_name: collectors
+  collection: telemetrymanagement.projects.locations.collectors
+  attributes:
+  - *project
+  - *location
+  - &collector
+    parameter_name: collectorsId
+    attribute_name: collector
+    help: The collector id of the {resource} resource.
+  disable_auto_completers: false
+projects_locations_fleets:
+  name: fleet
+  plural_name: fleets
+  collection: telemetrymanagement.projects.locations.fleets
+  attributes:
+  - *project
+  - *location
+  - &fleet
+    parameter_name: fleetsId
+    attribute_name: fleet
+    help: The fleet id of the {resource} resource.
+  disable_auto_completers: true
 projects_locations_pipelines:
   name: pipeline
   plural_name: pipelines
@@ -42,6 +66,31 @@ projects_locations_pipelines:
     attribute_name: pipeline
     help: The pipeline id of the {resource} resource.
   disable_auto_completers: true
+projects_locations_policy_sets:
+  name: policySet
+  plural_name: policySets
+  collection: telemetrymanagement.projects.locations.policySets
+  attributes:
+  - *project
+  - *location
+  - &policySet
+    parameter_name: policySetsId
+    attribute_name: policy_set
+    help: The policySet id of the {resource} resource.
+  disable_auto_completers: true
+projects_locations_fleets_rollouts:
+  name: rollout
+  plural_name: rollouts
+  collection: telemetrymanagement.projects.locations.fleets.rollouts
+  attributes:
+  - *project
+  - *location
+  - *fleet
+  - &rollout
+    parameter_name: rolloutsId
+    attribute_name: rollout
+    help: The rollout id of the {resource} resource.
+  disable_auto_completers: false
 projects_locations_pipelines_routes:
   name: route
   plural_name: routes
@@ -54,4 +103,17 @@ projects_locations_pipelines_routes:
     parameter_name: routesId
     attribute_name: route
     help: The route id of the {resource} resource.
+  disable_auto_completers: false
+projects_locations_policy_sets_revisions:
+  name: revision
+  plural_name: revisions
+  collection: telemetrymanagement.projects.locations.policySets.revisions
+  attributes:
+  - *project
+  - *location
+  - *policySet
+  - &revision
+    parameter_name: revisionsId
+    attribute_name: revision
+    help: The revision id of the {resource} resource.
   disable_auto_completers: false

@@ -30,13 +30,14 @@ from googlecloudsdk.core.resource import resource_printer
 def _GetFormatter(
     release_track: base.ReleaseTrack,
 ) -> type[worker_pool_printer.WorkerPoolPrinter]:
-  if release_track == base.ReleaseTrack.ALPHA:
+  if release_track in (base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA):
     return worker_pool_printer.WorkerPoolPrinterAlpha
   return worker_pool_printer.WorkerPoolPrinter
 
 
 @base.UniverseCompatible
 @base.ReleaseTracks(base.ReleaseTrack.GA)
+@base.RegionalEndpointsSupported
 class Describe(base.Command):
   """Obtain details about a given worker-pool."""
 
@@ -115,7 +116,6 @@ class Describe(base.Command):
 
 
 @base.ReleaseTracks(base.ReleaseTrack.BETA)
-@base.RegionalEndpointsSupported
 class BetaDescribe(Describe):
   """Obtain details about a given worker-pool."""
 

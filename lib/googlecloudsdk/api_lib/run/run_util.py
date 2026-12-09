@@ -16,7 +16,6 @@
 
 from googlecloudsdk.api_lib.util import apis
 from googlecloudsdk.calliope import base
-from googlecloudsdk.core import properties
 from googlecloudsdk.core.util import regional
 
 _API_NAME = 'run'
@@ -66,11 +65,7 @@ def GetClientInstance(
 def GetGapicClientInstance(region):
   """Returns the gapic client instance for Run."""
 
-  endpoint_mode = properties.VALUES.regional.endpoint_mode.Get()
-  if regional.IsRegionalEndpointCompatible() and (
-      endpoint_mode == properties.constants.regional.REGIONAL
-      or endpoint_mode == properties.constants.regional.REGIONAL_PREFERRED
-  ):
+  if regional.ShouldUseRegionalEndpoint():
     return apis.GetGapicClientInstance('run', 'v2', location=region)
 
   def DeriveRegionalEndpoint(endpoint):

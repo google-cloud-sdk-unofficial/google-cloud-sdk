@@ -865,81 +865,9 @@ def BuildCloudControlConfigs(
   return cloud_control_configs
 
 
-def BuildCmekConfig(
-    key_ring_id: str,
-    dedicated_project_dict: Optional[Dict[str, Any]] = None,
-    is_folder_target: bool = True,
-    release_track: ReleaseTrack = ReleaseTrack.ALPHA,
-) -> Any:
-  """Builds a CmekConfig message for Assured Workloads V2.
-
-  Args:
-    key_ring_id: Identifier of the KMS key ring.
-    dedicated_project_dict: Optional configuration dictionary for dedicated CMEK
-      project creation.
-    is_folder_target: Whether the workload target is a folder.
-    release_track: gcloud release track being used.
-
-  Returns:
-    CmekConfig message for Assured Workloads V2.
-
-  Raises:
-    calliope_exceptions.InvalidArgumentException: If key_ring_id is empty or
-      dedicated project configuration is used for a non-folder target.
-  """
-  if not key_ring_id:
-    raise calliope_exceptions.InvalidArgumentException(
-        'key_ring_id', 'Key ring ID is required for CMEK configuration.'
-    )
-
-  messages = GetMessagesV2(release_track)
-  dedicated_config = None
-
-  if dedicated_project_dict:
-    if not is_folder_target:
-      raise calliope_exceptions.InvalidArgumentException(
-          'dedicated_project_config',
-          'Dedicated CMEK project configuration is only valid when the target'
-          ' resource is a folder.',
-      )
-    billing_account = (
-        dedicated_project_dict.get('billing_account')
-        or dedicated_project_dict.get('billingAccount')
-        or dedicated_project_dict.get('billing-account')
-    )
-    if not billing_account:
-      raise calliope_exceptions.InvalidArgumentException(
-          'billing_account',
-          'Billing account is required for dedicated CMEK project'
-          ' configuration.',
-      )
-    display_name = (
-        dedicated_project_dict.get('display_name')
-        or dedicated_project_dict.get('displayName')
-        or dedicated_project_dict.get('display-name')
-    )
-    project_id = (
-        dedicated_project_dict.get('project_id')
-        or dedicated_project_dict.get('projectId')
-        or dedicated_project_dict.get('project-id')
-    )
-    dedicated_config = (
-        messages.GoogleCloudAssuredworkloadsV2CmekProjectCreationConfig(
-            billingAccount=billing_account,
-            displayName=display_name,
-            projectId=project_id,
-        )
-    )
-
-  return messages.GoogleCloudAssuredworkloadsV2CmekConfig(
-      keyRingId=key_ring_id, dedicatedProjectConfig=dedicated_config
-  )
-
-
 def BuildAssuredWorkloadsSettings(
     name: Optional[str] = None,
     olpc_mode: Optional[Union[str, Any]] = None,
-    etag: Optional[str] = None,
     release_track: ReleaseTrack = ReleaseTrack.ALPHA,
 ) -> Any:
   """Builds an AssuredWorkloadsSettings message for Assured Workloads V2.
@@ -947,7 +875,6 @@ def BuildAssuredWorkloadsSettings(
   Args:
     name: Optional resource name of settings singleton.
     olpc_mode: Optional OLPC mode string or enum value.
-    etag: Optional optimistic concurrency control etag.
     release_track: gcloud release track being used.
 
   Returns:
@@ -979,7 +906,7 @@ def BuildAssuredWorkloadsSettings(
       olpc_mode_enum = olpc_mode
 
   return messages.GoogleCloudAssuredworkloadsV2AssuredWorkloadsSettings(
-      name=name, olpcMode=olpc_mode_enum, etag=etag
+      name=name, olpcMode=olpc_mode_enum
   )
 
 
@@ -988,7 +915,6 @@ def CreateAssuredWorkloadV2(
     framework: Any,
     cloud_control_configs: List[Any],
     description: Optional[str] = None,
-    cmek_config: Optional[Any] = None,
     target_resource_display_name: Optional[str] = None,
     etag: Optional[str] = None,
     release_track: ReleaseTrack = ReleaseTrack.ALPHA,
@@ -1000,7 +926,6 @@ def CreateAssuredWorkloadV2(
     framework: FrameworkReference message for the workload.
     cloud_control_configs: List of CloudControlConfig messages.
     description: Optional description for the workload environment.
-    cmek_config: Optional CMEK configuration message.
     target_resource_display_name: Optional display name for the target resource.
     etag: Optional optimistic concurrency control etag.
     release_track: gcloud release track being used.
@@ -1018,8 +943,6 @@ def CreateAssuredWorkloadV2(
     workload.targetResourceDisplayName = target_resource_display_name
   if description:
     workload.description = description
-  if cmek_config:
-    workload.cmekConfig = cmek_config
   if etag:
     workload.etag = etag
   return workload

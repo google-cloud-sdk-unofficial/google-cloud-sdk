@@ -14,7 +14,6 @@
 # limitations under the License.
 """Command for running jobs."""
 
-import copy
 import subprocess
 import time
 
@@ -54,6 +53,7 @@ Container Flags
 
 @base.UniverseCompatible
 @base.ReleaseTracks(base.ReleaseTrack.GA)
+@base.RegionalEndpointsSupported
 class Execute(base.Command):
   """Execute a job."""
 
@@ -292,11 +292,8 @@ class Execute(base.Command):
 
 
 @base.ReleaseTracks(base.ReleaseTrack.BETA)
-@base.RegionalEndpointsSupported
 class BetaExecute(Execute):
   """Execute a job."""
-
-  detailed_help = copy.deepcopy(Execute.detailed_help)
 
   @classmethod
   def Args(cls, parser):

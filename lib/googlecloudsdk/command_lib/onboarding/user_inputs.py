@@ -20,12 +20,11 @@ from collections.abc import Sequence
 import dataclasses
 from typing import TYPE_CHECKING
 import urllib.parse
-import webbrowser
 
 from googlecloudsdk.calliope import exceptions as calliope_exceptions
+from googlecloudsdk.command_lib.onboarding import browser
 from googlecloudsdk.command_lib.onboarding import exceptions as onboarding_exceptions
 from googlecloudsdk.command_lib.onboarding import telemetry
-from googlecloudsdk.command_lib.util import check_browser
 from googlecloudsdk.core import log
 from googlecloudsdk.core.console import console_io
 
@@ -39,6 +38,7 @@ PANTHEON_TOS_ID = 'pantheon'
 FREE_TRIAL_TOS_ID = 'cloud-free-trial'
 GMP_DEMO_API_KEY_TOS_ID = 'gmp-demo-api-key'
 FIREBASE_TOS_ID = 'firebase'
+UNIVERSAL_TOS_ID = 'universal'
 
 _TOS_HEADER = (
     'To provision resources on the starter tier, review and accept the terms of'
@@ -63,6 +63,10 @@ _STARTER_TIER_TOS = _ToSInfo(
     title='Google Cloud Starter Tier Additional Terms of Service',
     url='https://cloud.google.com/terms/starter-tier-additional-terms-of-service',
 )
+_GOOGLE_APIS_TOS = _ToSInfo(
+    title='Google APIs Terms of Service',
+    url='https://developers.google.com/terms/',
+)
 
 _TOS_REGISTRY: dict[str, _ToSInfo] = {
     CLOUD_TOS_ID: _ToSInfo(
@@ -70,10 +74,7 @@ _TOS_REGISTRY: dict[str, _ToSInfo] = {
         url='https://cloud.google.com/terms',
     ),
     STARTER_TIER_TOS_ID: _STARTER_TIER_TOS,
-    PANTHEON_TOS_ID: _ToSInfo(
-        title='Google APIs Terms of Service',
-        url='https://developers.google.com/terms/',
-    ),
+    PANTHEON_TOS_ID: _GOOGLE_APIS_TOS,
     FREE_TRIAL_TOS_ID: _ToSInfo(
         title='Google Cloud Free Trial Terms of Service',
         url='https://cloud.google.com/terms/free-trial',
@@ -86,6 +87,7 @@ _TOS_REGISTRY: dict[str, _ToSInfo] = {
         title='Firebase Terms of Service',
         url='https://firebase.google.com/terms',
     ),
+    UNIVERSAL_TOS_ID: _GOOGLE_APIS_TOS,
 }
 
 VALID_TOS_IDS = tuple(_TOS_REGISTRY)
@@ -178,15 +180,17 @@ def FormatDeclinedToSError(tos_ids: Sequence[str]) -> str:
   if not recognized_ids:
     return _DECLINED_TOS_ERROR_HEADER
 
-  if len(recognized_ids) == 1:
-    tos_id = recognized_ids[0]
-    tos = _TOS_REGISTRY[tos_id]
-    items = [f'• {tos.title} ({tos.url}) [id: {tos_id}]']
+  ids_by_tos: dict[_ToSInfo, list[str]] = {}
+  for tos_id in recognized_ids:
+    ids_by_tos.setdefault(_TOS_REGISTRY[tos_id], []).append(tos_id)
+
+  if len(ids_by_tos) == 1:
+    tos, grouped_ids = next(iter(ids_by_tos.items()))
+    items = [f'• {tos.title} ({tos.url}) [id: {", ".join(grouped_ids)}]']
   else:
     items = [
-        f'{i}. {_TOS_REGISTRY[tos_id].title} ({_TOS_REGISTRY[tos_id].url})'
-        f' [id: {tos_id}]'
-        for i, tos_id in enumerate(recognized_ids, 1)
+        f'{i}. {tos.title} ({tos.url}) [id: {", ".join(grouped_ids)}]'
+        for i, (tos, grouped_ids) in enumerate(ids_by_tos.items(), 1)
     ]
 
   flag_value = ','.join(recognized_ids)
@@ -605,13 +609,9 @@ def HandleUserInputInBrowser(
         _BROWSER_REQUIRED_UNATTENDED_MESSAGE.format(url=url)
     )
 
-  launched = False
-  if check_browser.ShouldLaunchBrowser(attempt_launch_browser=True):
-    try:
-      # `open_new_tab` returns False if no browser could be launched.
-      launched = bool(webbrowser.open_new_tab(url))
-    except (webbrowser.Error, OSError) as e:
-      log.debug('Failed to open web browser: %s', e)
-  message = _BROWSER_OPENED_MESSAGE if launched else _BROWSER_NOT_OPENED_MESSAGE
-  log.status.Print(message.format(url=url))
+  browser.OpenUrl(
+      url,
+      opened_msg=_BROWSER_OPENED_MESSAGE,
+      not_opened_msg=_BROWSER_NOT_OPENED_MESSAGE,
+  )
   return url

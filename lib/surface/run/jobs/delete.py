@@ -14,8 +14,6 @@
 # limitations under the License.
 """Command for deleting jobs."""
 
-import copy
-
 from googlecloudsdk.api_lib.run import execution
 from googlecloudsdk.calliope import base
 from googlecloudsdk.command_lib.run import connection_context
@@ -31,7 +29,10 @@ from googlecloudsdk.core.console import console_io
 
 
 @base.UniverseCompatible
-@base.ReleaseTracks(base.ReleaseTrack.GA)
+@base.ReleaseTracks(
+    base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA, base.ReleaseTrack.GA
+)
+@base.RegionalEndpointsSupported
 class Delete(base.Command):
   """Delete a job."""
 
@@ -102,11 +103,3 @@ class Delete(base.Command):
     ):
       return True
     return False
-
-
-@base.ReleaseTracks(base.ReleaseTrack.BETA, base.ReleaseTrack.ALPHA)
-@base.RegionalEndpointsSupported
-class BetaDelete(Delete):
-  """Delete a job."""
-
-  detailed_help = copy.deepcopy(Delete.detailed_help)

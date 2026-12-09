@@ -20,8 +20,7 @@ from googlecloudsdk.command_lib.biglake import flags
 from googlecloudsdk.command_lib.iam import iam_util
 
 
-@base.Hidden
-@base.ReleaseTracks(base.ReleaseTrack.ALPHA)
+@base.ReleaseTracks(base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA)
 @base.DefaultUniverseOnly
 @base.RegionalEndpointsSupported
 class SetIamPolicy(base.Command):

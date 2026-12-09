@@ -39,7 +39,10 @@ from googlecloudsdk.core.util import regional
 
 
 @base.UniverseCompatible
-@base.ReleaseTracks(base.ReleaseTrack.GA)
+@base.ReleaseTracks(
+    base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA, base.ReleaseTrack.GA
+)
+@base.RegionalEndpointsSupported
 class Replace(base.Command):
   """Create or replace a worker-pool from a YAML worker-pool specification."""
 
@@ -193,11 +196,7 @@ class Replace(base.Command):
     if new_worker_pool.metadata.namespace is not None:
       project = namespace
       namespace = new_worker_pool.metadata.namespace
-      endpoint_mode = properties.VALUES.regional.endpoint_mode.Get()
-      if regional.IsRegionalEndpointCompatible() and (
-          endpoint_mode == properties.constants.regional.REGIONAL
-          or endpoint_mode == properties.constants.regional.REGIONAL_PREFERRED
-      ):
+      if regional.IsRegionalEndpointRequired():
         if namespace != project:
           raise exceptions.ConfigurationError(
               'Namespace must be project ID [{}] for Cloud Run with regional'
@@ -267,12 +266,3 @@ class Replace(base.Command):
         )
       self._PrintSuccessMessage(worker_pool_obj, dry_run, args)
       return worker_pool_obj
-
-
-@base.ReleaseTracks(base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA)
-@base.RegionalEndpointsSupported
-class BetaReplace(Replace):
-  """Create or replace a worker-pool from a YAML worker-pool specification."""
-
-
-BetaReplace.__doc__ = Replace.__doc__

@@ -25,6 +25,7 @@ from surface.run.services import describe
 @base.ReleaseTracks(
     base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA, base.ReleaseTrack.GA
 )
+@base.RegionalEndpointsNotSupported
 class MultiRegionDescribe(describe.Describe):
   """Command to describe a multi-region service."""
 

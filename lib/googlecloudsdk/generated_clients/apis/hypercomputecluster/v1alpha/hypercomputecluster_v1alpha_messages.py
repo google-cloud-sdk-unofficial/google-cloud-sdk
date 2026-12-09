@@ -305,6 +305,18 @@ class AutoCaptureSettings(_messages.Message):
   pythonTracerLevel = _messages.EnumField('PythonTracerLevelValueValuesEnum', 8)
 
 
+class BaseRecipe(_messages.Message):
+  r"""The recipe to start the optimization from.
+
+  Fields:
+    performanceRecipe: Optional. Immutable. Resource name of a performance
+      recipe. Format: projects/{project}/locations/{location}/publishers/{publ
+      isher}/performanceRecipes/{performance_recipe}
+  """
+
+  performanceRecipe = _messages.StringField(1)
+
+
 class BootDisk(_messages.Message):
   r"""A [Persistent disk](https://cloud.google.com/compute/docs/disks) used as
   the boot disk for a Compute Engine VM instance.
@@ -2435,6 +2447,154 @@ class HypercomputeclusterProjectsLocationsOperationsListRequest(_messages.Messag
   returnPartialSuccess = _messages.BooleanField(5)
 
 
+class HypercomputeclusterProjectsLocationsPerformanceStudiesCreateRequest(_messages.Message):
+  r"""A HypercomputeclusterProjectsLocationsPerformanceStudiesCreateRequest
+  object.
+
+  Fields:
+    parent: Required. The parent Location to create the performance study in.
+      Format: projects/{project}/locations/{location}
+    performanceStudy: A PerformanceStudy resource to be passed as the request
+      body.
+    performanceStudyId: Optional. The ID to use for the performance study. If
+      unspecified, an ID will be generated automatically.
+  """
+
+  parent = _messages.StringField(1, required=True)
+  performanceStudy = _messages.MessageField('PerformanceStudy', 2)
+  performanceStudyId = _messages.StringField(3)
+
+
+class HypercomputeclusterProjectsLocationsPerformanceStudiesDeleteRequest(_messages.Message):
+  r"""A HypercomputeclusterProjectsLocationsPerformanceStudiesDeleteRequest
+  object.
+
+  Fields:
+    force: Optional. If set to true, any performance study tasks from this
+      performance study will also be deleted. Otherwise, the request will only
+      work if the performance study has no tasks.
+    name: Required. The name of the performance study to delete. Format: proje
+      cts/{project}/locations/{location}/performanceStudies/{performance_study
+      }
+  """
+
+  force = _messages.BooleanField(1)
+  name = _messages.StringField(2, required=True)
+
+
+class HypercomputeclusterProjectsLocationsPerformanceStudiesGetRequest(_messages.Message):
+  r"""A HypercomputeclusterProjectsLocationsPerformanceStudiesGetRequest
+  object.
+
+  Fields:
+    name: Required. The name of the performance study to retrieve. Format: pro
+      jects/{project}/locations/{location}/performanceStudies/{performance_stu
+      dy}
+  """
+
+  name = _messages.StringField(1, required=True)
+
+
+class HypercomputeclusterProjectsLocationsPerformanceStudiesListRequest(_messages.Message):
+  r"""A HypercomputeclusterProjectsLocationsPerformanceStudiesListRequest
+  object.
+
+  Fields:
+    filter: Optional. Filtering results.
+    orderBy: Optional. Hint for how to order the results.
+    pageSize: Optional. The maximum number of performance studies to return.
+      The service may return fewer than this value. If unspecified, at most 50
+      studies will be returned. The maximum value is 1000; values above 1000
+      will be coerced to 1000.
+    pageToken: Optional. A page token, received from a previous
+      `ListPerformanceStudies` call. Provide this to retrieve the subsequent
+      page. When paginating, all other parameters provided to
+      `ListPerformanceStudies` must match the call that provided the page
+      token.
+    parent: Required. The parent Location to list performance studies for.
+      Format: projects/{project}/locations/{location}
+  """
+
+  filter = _messages.StringField(1)
+  orderBy = _messages.StringField(2)
+  pageSize = _messages.IntegerField(3, variant=_messages.Variant.INT32)
+  pageToken = _messages.StringField(4)
+  parent = _messages.StringField(5, required=True)
+
+
+class HypercomputeclusterProjectsLocationsPerformanceStudiesPerformanceStudyTasksCreateRequest(_messages.Message):
+  r"""A HypercomputeclusterProjectsLocationsPerformanceStudiesPerformanceStudy
+  TasksCreateRequest object.
+
+  Fields:
+    parent: Required. The parent PerformanceStudy to create the task in.
+      Format: projects/{project}/locations/{location}/performanceStudies/{perf
+      ormance_study}
+    performanceStudyTask: A PerformanceStudyTask resource to be passed as the
+      request body.
+    performanceStudyTaskId: Optional. The ID to use for the performance study
+      task. If unspecified, an ID will be generated automatically.
+  """
+
+  parent = _messages.StringField(1, required=True)
+  performanceStudyTask = _messages.MessageField('PerformanceStudyTask', 2)
+  performanceStudyTaskId = _messages.StringField(3)
+
+
+class HypercomputeclusterProjectsLocationsPerformanceStudiesPerformanceStudyTasksDeleteRequest(_messages.Message):
+  r"""A HypercomputeclusterProjectsLocationsPerformanceStudiesPerformanceStudy
+  TasksDeleteRequest object.
+
+  Fields:
+    name: Required. The name of the performance study task to delete. Format:
+      projects/{project}/locations/{location}/performanceStudies/{performance_
+      study}/performanceStudyTasks/{performance_study_task}
+  """
+
+  name = _messages.StringField(1, required=True)
+
+
+class HypercomputeclusterProjectsLocationsPerformanceStudiesPerformanceStudyTasksGetRequest(_messages.Message):
+  r"""A HypercomputeclusterProjectsLocationsPerformanceStudiesPerformanceStudy
+  TasksGetRequest object.
+
+  Fields:
+    name: Required. The name of the performance study task to retrieve.
+      Format: projects/{project}/locations/{location}/performanceStudies/{perf
+      ormance_study}/performanceStudyTasks/{performance_study_task}
+  """
+
+  name = _messages.StringField(1, required=True)
+
+
+class HypercomputeclusterProjectsLocationsPerformanceStudiesPerformanceStudyTasksListRequest(_messages.Message):
+  r"""A HypercomputeclusterProjectsLocationsPerformanceStudiesPerformanceStudy
+  TasksListRequest object.
+
+  Fields:
+    filter: Optional. Filtering results.
+    orderBy: Optional. Hint for how to order the results.
+    pageSize: Optional. The maximum number of performance study tasks to
+      return. The service may return fewer than this value. If unspecified, at
+      most 50 tasks will be returned. The maximum value is 1000; values above
+      1000 will be coerced to 1000.
+    pageToken: Optional. A page token, received from a previous
+      `ListPerformanceStudyTasks` call. Provide this to retrieve the
+      subsequent page. When paginating, all other parameters provided to
+      `ListPerformanceStudyTasks` must match the call that provided the page
+      token.
+    parent: Required. The parent PerformanceStudy to list tasks for. Format: p
+      rojects/{project}/locations/{location}/performanceStudies/{performance_s
+      tudy}
+  """
+
+  filter = _messages.StringField(1)
+  orderBy = _messages.StringField(2)
+  pageSize = _messages.IntegerField(3, variant=_messages.Variant.INT32)
+  pageToken = _messages.StringField(4)
+  parent = _messages.StringField(5, required=True)
+
+
 class HypercomputeclusterProjectsLocationsPerformanceTrialsGetRequest(_messages.Message):
   r"""A HypercomputeclusterProjectsLocationsPerformanceTrialsGetRequest
   object.
@@ -2473,6 +2633,36 @@ class HypercomputeclusterProjectsLocationsPerformanceTrialsListRequest(_messages
   pageSize = _messages.IntegerField(3, variant=_messages.Variant.INT32)
   pageToken = _messages.StringField(4)
   parent = _messages.StringField(5, required=True)
+
+
+class InferenceOptimizationTask(_messages.Message):
+  r"""A long-running hill-climbing optimization of an inference workload. The
+  agent starts from a base recipe and proposes an optimized recipe.
+
+  Enums:
+    OptimizationFunctionValueValuesEnum: Optional. Immutable. The function to
+      optimize.
+
+  Fields:
+    baseRecipe: Optional. Immutable. The recipe to start the optimization
+      from.
+    optimizationFunction: Optional. Immutable. The function to optimize.
+  """
+
+  class OptimizationFunctionValueValuesEnum(_messages.Enum):
+    r"""Optional. Immutable. The function to optimize.
+
+    Values:
+      OPTIMIZATION_FUNCTION_UNSPECIFIED: Unspecified optimization function.
+      TTFT: Time to first token (TTFT).
+      TPOT: Time per output token (TPOT).
+    """
+    OPTIMIZATION_FUNCTION_UNSPECIFIED = 0
+    TTFT = 1
+    TPOT = 2
+
+  baseRecipe = _messages.MessageField('BaseRecipe', 1)
+  optimizationFunction = _messages.EnumField('OptimizationFunctionValueValuesEnum', 2)
 
 
 class ListClustersResponse(_messages.Message):
@@ -2557,6 +2747,32 @@ class ListOperationsResponse(_messages.Message):
   nextPageToken = _messages.StringField(1)
   operations = _messages.MessageField('Operation', 2, repeated=True)
   unreachable = _messages.StringField(3, repeated=True)
+
+
+class ListPerformanceStudiesResponse(_messages.Message):
+  r"""Response message for Benchmarking.ListPerformanceStudies.
+
+  Fields:
+    nextPageToken: A token, which can be sent as `page_token` to retrieve the
+      next page. If this field is omitted, there are no subsequent pages.
+    performanceStudies: The list of performance studies.
+  """
+
+  nextPageToken = _messages.StringField(1)
+  performanceStudies = _messages.MessageField('PerformanceStudy', 2, repeated=True)
+
+
+class ListPerformanceStudyTasksResponse(_messages.Message):
+  r"""Response message for Benchmarking.ListPerformanceStudyTasks.
+
+  Fields:
+    nextPageToken: A token, which can be sent as `page_token` to retrieve the
+      next page. If this field is omitted, there are no subsequent pages.
+    performanceStudyTasks: The list of performance study tasks.
+  """
+
+  nextPageToken = _messages.StringField(1)
+  performanceStudyTasks = _messages.MessageField('PerformanceStudyTask', 2, repeated=True)
 
 
 class ListPerformanceTrialsResponse(_messages.Message):
@@ -3085,6 +3301,25 @@ class Metrics(_messages.Message):
   avgStep = _messages.StringField(4)
   avgThroughput = _messages.FloatField(5, variant=_messages.Variant.FLOAT)
   avgTpuTensorcoreUtilization = _messages.FloatField(6, variant=_messages.Variant.FLOAT)
+
+
+class ModelRecipe(_messages.Message):
+  r"""Generates a starting recipe for a candidate, framework, and machine type
+  combination.
+
+  Fields:
+    candidate: Optional. Immutable. Resource name of the performance
+      candidate, for example a model, to generate the recipe for. Format: proj
+      ects/{project}/locations/{location}/publishers/{publisher}/performanceCa
+      ndidates/{performance_candidate}
+    framework: Optional. Immutable. The framework name, for example "vllm".
+    machineType: Optional. Immutable. The Compute Engine machine type, for
+      example "a4-highgpu-8g".
+  """
+
+  candidate = _messages.StringField(1)
+  framework = _messages.StringField(2)
+  machineType = _messages.StringField(3)
 
 
 class MonitoredEvent(_messages.Message):
@@ -3975,6 +4210,118 @@ class Orchestrator(_messages.Message):
   slurm = _messages.MessageField('SlurmOrchestrator', 3)
 
 
+class PerformanceStudy(_messages.Message):
+  r"""A performance study is one end-to-end exercise to achieve a target goal,
+  for example iteratively optimizing a model or converting a PyTorch model to
+  TorchTPU. A study contains one or more performance study tasks and persists
+  their context, so that the agent can remember what has been tried.
+
+  Messages:
+    LabelsValue: Optional. Labels for the performance study.
+
+  Fields:
+    createTime: Output only. The time the performance study was created.
+    description: Optional. The description of the performance study.
+    displayName: Optional. The display name of the performance study.
+    labels: Optional. Labels for the performance study.
+    name: Identifier. The resource name of the performance study. Format: proj
+      ects/{project}/locations/{location}/performanceStudies/{performance_stud
+      y}
+    updateTime: Output only. The time the performance study was last updated.
+  """
+
+  @encoding.MapUnrecognizedFields('additionalProperties')
+  class LabelsValue(_messages.Message):
+    r"""Optional. Labels for the performance study.
+
+    Messages:
+      AdditionalProperty: An additional property for a LabelsValue object.
+
+    Fields:
+      additionalProperties: Additional properties of type LabelsValue
+    """
+
+    class AdditionalProperty(_messages.Message):
+      r"""An additional property for a LabelsValue object.
+
+      Fields:
+        key: Name of the additional property.
+        value: A string attribute.
+      """
+
+      key = _messages.StringField(1)
+      value = _messages.StringField(2)
+
+    additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
+
+  createTime = _messages.StringField(1)
+  description = _messages.StringField(2)
+  displayName = _messages.StringField(3)
+  labels = _messages.MessageField('LabelsValue', 4)
+  name = _messages.StringField(5)
+  updateTime = _messages.StringField(6)
+
+
+class PerformanceStudyTask(_messages.Message):
+  r"""A performance study task is one deterministic unit of work within a
+  performance study, for example a query, a hill-climbing optimization, or a
+  model code conversion. A task has a typed input (`task_detail`) and a typed
+  output (`task_result`) that is populated when its long-running operation
+  finishes.
+
+  Messages:
+    LabelsValue: Optional. Labels for the performance study task.
+
+  Fields:
+    createTime: Output only. The time the performance study task was created.
+    description: Optional. The description of the performance study task.
+    displayName: Optional. The display name of the performance study task.
+    error: Output only. Error during the task execution.
+    labels: Optional. Labels for the performance study task.
+    name: Identifier. The resource name of the performance study task. Format:
+      projects/{project}/locations/{location}/performanceStudies/{performance_
+      study}/performanceStudyTasks/{performance_study_task}
+    taskDetail: Required. Immutable. Details of the task to execute.
+    taskResult: Output only. Result of the task execution.
+    updateTime: Output only. The time the performance study task was last
+      updated.
+  """
+
+  @encoding.MapUnrecognizedFields('additionalProperties')
+  class LabelsValue(_messages.Message):
+    r"""Optional. Labels for the performance study task.
+
+    Messages:
+      AdditionalProperty: An additional property for a LabelsValue object.
+
+    Fields:
+      additionalProperties: Additional properties of type LabelsValue
+    """
+
+    class AdditionalProperty(_messages.Message):
+      r"""An additional property for a LabelsValue object.
+
+      Fields:
+        key: Name of the additional property.
+        value: A string attribute.
+      """
+
+      key = _messages.StringField(1)
+      value = _messages.StringField(2)
+
+    additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
+
+  createTime = _messages.StringField(1)
+  description = _messages.StringField(2)
+  displayName = _messages.StringField(3)
+  error = _messages.MessageField('Status', 4)
+  labels = _messages.MessageField('LabelsValue', 5)
+  name = _messages.StringField(6)
+  taskDetail = _messages.MessageField('TaskDetail', 7)
+  taskResult = _messages.MessageField('TaskResult', 8)
+  updateTime = _messages.StringField(9)
+
+
 class PerformanceTrial(_messages.Message):
   r"""A performance trial represents an execution of a benchmark.
 
@@ -4294,6 +4641,44 @@ class ProfilerTarget(_messages.Message):
   isMaster = _messages.BooleanField(3)
   name = _messages.StringField(4)
   nodeIndex = _messages.IntegerField(5, variant=_messages.Variant.INT32)
+
+
+class QueryTask(_messages.Message):
+  r"""A quick request-response query, for example to generate a starting
+  recipe.
+
+  Fields:
+    modelRecipe: Optional. Immutable. Query for a starting model recipe.
+  """
+
+  modelRecipe = _messages.MessageField('ModelRecipe', 1)
+
+
+class QueryTaskResult(_messages.Message):
+  r"""Result of a query task.
+
+  Fields:
+    gcsUri: Output only. Cloud Storage URI of the generated code in the
+      customer project.
+    summary: Output only. Agent's summary or response.
+  """
+
+  gcsUri = _messages.StringField(1)
+  summary = _messages.StringField(2)
+
+
+class RecipeTaskResult(_messages.Message):
+  r"""Result of a task that produces a recipe, for example an optimization
+  task.
+
+  Fields:
+    gcsUri: Output only. Cloud Storage URI of the generated code in the
+      customer project.
+    summary: Output only. Agent's summary or response.
+  """
+
+  gcsUri = _messages.StringField(1)
+  summary = _messages.StringField(2)
 
 
 class RecommendedAction(_messages.Message):
@@ -5451,6 +5836,31 @@ class TargetSession(_messages.Message):
   sessionPhase = _messages.EnumField('SessionPhaseValueValuesEnum', 2)
   startTime = _messages.StringField(3)
   status = _messages.MessageField('Status', 4)
+
+
+class TaskDetail(_messages.Message):
+  r"""Details of a performance study task.
+
+  Fields:
+    inferenceOptimizationTask: Optional. Immutable. An inference optimization
+      task.
+    queryTask: Optional. Immutable. A query task.
+  """
+
+  inferenceOptimizationTask = _messages.MessageField('InferenceOptimizationTask', 1)
+  queryTask = _messages.MessageField('QueryTask', 2)
+
+
+class TaskResult(_messages.Message):
+  r"""Result of a performance study task execution.
+
+  Fields:
+    queryTaskResult: Output only. Result of a query task.
+    recipeTaskResult: Output only. Result of a task that produces a recipe.
+  """
+
+  queryTaskResult = _messages.MessageField('QueryTaskResult', 1)
+  recipeTaskResult = _messages.MessageField('RecipeTaskResult', 2)
 
 
 class TimeOfDay(_messages.Message):

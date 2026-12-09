@@ -8,6 +8,16 @@ project:
     help: The project name.
     property: core/project
 
+organization:
+  name: organization
+  plural_name: organizations
+  collection: iam.organizations
+  attributes:
+  - &organization
+    parameter_name: organizationsId
+    attribute_name: organization
+    help: The organization id.
+
 location:
   name: location
   collection: iam.projects.locations
@@ -18,6 +28,23 @@ location:
     attribute_name: location
     help: The location name.
   disable_auto_completers: false
+
+organization_or_project_location:
+  name: location
+  plural_name: locations
+  resources:
+  - name: location
+    plural_name: locations
+    collection: iam.organizations.locations
+    attributes:
+    - *organization
+    - *location
+  - name: location
+    plural_name: locations
+    collection: iam.projects.locations
+    attributes:
+    - *project
+    - *location
 
 wf_location:
   name: location
@@ -81,6 +108,27 @@ workload_identity_pool:
       should be 4-32 characters, and may contain the characters [a-z0-9-]. The prefix `gcp-` is
       reserved for use by Google, and may not be specified.
   disable_auto_completers: false
+
+organization_or_project_workload_identity_pool:
+  name: workload identity pool
+  plural_name: workload identity pools
+  resources:
+  - name: workload identity pool
+    plural_name: workload identity pools
+    collection: iam.organizations.locations.workloadIdentityPools
+    request_id_field: workloadIdentityPoolId
+    attributes:
+    - *organization
+    - *location
+    - *workload_identity_pool
+  - name: workload identity pool
+    plural_name: workload identity pools
+    collection: iam.projects.locations.workloadIdentityPools
+    request_id_field: workloadIdentityPoolId
+    attributes:
+    - *project
+    - *location
+    - *workload_identity_pool
 
 workload_identity_pool_operation:
   name: workload identity pool operation

@@ -467,8 +467,7 @@ class Execution(_messages.Message):
         the reason for the cancellation.
       CANCELLED: The job has been cancelled. `error_message` should describe
         the reason for the cancellation.
-      EXPIRED: The job has become expired (relevant to Vertex AI jobs)
-        https://cloud.google.com/vertex-ai/docs/reference/rest/v1/JobState
+      EXPIRED: The job has become expired (relevant to Vertex AI jobs).
       INITIALIZING: The Execution is being created.
     """
     STATE_UNSPECIFIED = 0

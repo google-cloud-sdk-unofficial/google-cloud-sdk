@@ -21,9 +21,21 @@ from googlecloudsdk.command_lib.ml.speech import flags_v2
 
 
 @base.UniverseCompatible
-@base.ReleaseTracks(base.ReleaseTrack.ALPHA)
-class Create(base.Command):
+@base.ReleaseTracks(base.ReleaseTrack.BETA, base.ReleaseTrack.ALPHA)
+class Describe(base.Command):
   """Obtain details about Speech-to-text recognizer."""
+
+  detailed_help = {
+      'DESCRIPTION': """\
+          {description}
+      """,
+      'EXAMPLES': """\
+          To describe a recognizer with the name `my-recognizer` in location
+          `us-central1`, run:
+
+            $ {command} my-recognizer --location=us-central1
+      """,
+  }
 
   @staticmethod
   def Args(parser):

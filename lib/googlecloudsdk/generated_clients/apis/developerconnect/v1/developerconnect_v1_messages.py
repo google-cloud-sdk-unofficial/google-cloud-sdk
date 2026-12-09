@@ -123,9 +123,11 @@ class AddGitRepositoryLinkPullRequestReviewCommentRequest(_messages.Message):
   r"""Request message for AddGitRepositoryLinkPullRequestReviewComment.
 
   Fields:
-    comment: Required. The review comment to add.
-    commitId: Optional. The commit SHA to comment on. If not specified,
-      defaults to the HEAD commit of the Pull Request.
+    comment: Required. The review comment to add. Input fields used: `body`,
+      `path`, `first_line`, `last_line`, `side`.
+    commitId: Optional. The SHA of a commit in the pull request to comment on.
+      If not specified, defaults to the HEAD commit of the pull request. Set
+      this only to comment on a specific, known commit in the pull request.
     pullRequestId: Required. The ID of the Pull Request.
   """
 
@@ -1068,7 +1070,8 @@ class DeveloperconnectProjectsLocationsConnectionsGitRepositoryLinksDiffCommitRe
   Fields:
     baseSha: Required. The base commit SHA or ref.
     headSha: Required. The head commit SHA or ref.
-    name: Required. The resource name of the GitRepositoryLink.
+    name: Required. The resource name of the GitRepositoryLink in the format
+      `projects/*/locations/*/connections/*/gitRepositoryLinks/*`.
     pathFilters: Optional. Path patterns or exact paths to filter returned
       files. When `path_filters` is specified, `FileDiff.patch` is populated
       for all matching files (use `["**"]` to include patches for all changed
@@ -3185,7 +3188,8 @@ class PullRequest(_messages.Message):
 
   Fields:
     author: Output only. The username of the author.
-    baseRef: Required. The target commit SHA of the base branch.
+    baseRef: Required. The name of the target (base) branch that the changes
+      are merged into.
     body: Optional. The body description of the PR.
     closeTime: Output only. When the PR was closed.
     createTime: Output only. When the PR was created.
@@ -3193,10 +3197,12 @@ class PullRequest(_messages.Message):
       providers that support declining pull requests. Never set for GitHub,
       GitHub Enterprise, GitLab, or GitLab Enterprise, where a pull request
       closed without being merged is `CLOSED`.
-    headRef: Required. The source commit SHA of the head branch.
+    headRef: Required. The name of the source (head) branch that contains the
+      changes.
     htmlUrl: Output only. The HTML URL of the pull request on the SCM
       provider.
-    id: Required. The ID of the PR.
+    id: Optional. The ID of the PR, assigned by the SCM provider (for example,
+      "45"). Ignored by `OpenGitRepositoryLinkPullRequest`.
     mergeTime: Output only. When the PR was merged.
     mergeability: Output only. The mergeability state of the pull request.
     state: Output only. The current state of the PR.
@@ -3284,6 +3290,8 @@ class PullRequestReviewComment(_messages.Message):
     author: Output only. The username of the author.
     body: Required. The body of the comment.
     commitId: Output only. The commit SHA the comment was actually applied to.
+      Ignored in requests; to choose the commit to comment on, set
+      `AddGitRepositoryLinkPullRequestReviewCommentRequest.commit_id`.
     createTime: Output only. When the comment was created.
     firstLine: Optional. The first line of the comment range (inclusive). If
       not specified, the comment applies only to the `last_line`.

@@ -14,8 +14,6 @@
 # limitations under the License.
 """Command for proxying to a given service."""
 
-import copy
-
 from googlecloudsdk.api_lib.run import container_resource
 from googlecloudsdk.calliope import base
 from googlecloudsdk.command_lib.config import config_helper
@@ -34,7 +32,10 @@ from googlecloudsdk.core.credentials import store
 
 
 @base.UniverseCompatible
-@base.ReleaseTracks(base.ReleaseTrack.GA)
+@base.ReleaseTracks(
+    base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA, base.ReleaseTrack.GA
+)
+@base.RegionalEndpointsSupported
 class Proxy(base.BinaryBackedCommand):
   """Proxy a service to localhost authenticating as the active account or with the specified token.
 
@@ -181,14 +182,6 @@ class Proxy(base.BinaryBackedCommand):
           'URL for service [{}] is not ready'.format(serv_id)
       )
     return serv.status.url
-
-
-@base.ReleaseTracks(base.ReleaseTrack.BETA, base.ReleaseTrack.ALPHA)
-@base.RegionalEndpointsSupported
-class BetaProxy(Proxy):
-  """Proxy a service to localhost authenticating as the active account or with the specified token."""
-
-  detailed_help = copy.deepcopy(Proxy.detailed_help)
 
 
 def _GetFreshIdToken():

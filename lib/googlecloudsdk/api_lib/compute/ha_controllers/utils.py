@@ -475,11 +475,6 @@ def _BuildCreateRegionalDiskRequest(
       ],
       sizeGb=disk_size,
       type=destination_disk_type,
-      guestOsFeatures=[
-          holder.client.messages.GuestOsFeature(
-              type=holder.client.messages.GuestOsFeature.TypeValueValuesEnum.UEFI_COMPATIBLE,
-          )
-      ],
   )
   _UpdateDiskResourceMetadata(
       disk_resource, disk_metadata, destination_disk_type
@@ -533,7 +528,7 @@ def _UpdateDiskResourceMetadata(
     disk_resource, disk_metadata, destination_disk_type
 ):
   """Updates the disk resource metadata."""
-  if destination_disk_type.startswith('hyperdisk'):
+  if destination_disk_type.split('/')[-1].startswith('hyperdisk'):
     disk_resource.provisionedIops = _NormalizeMetadataValues(
         disk_metadata.provisionedIops
     )
@@ -548,12 +543,7 @@ def _UpdateDiskResourceMetadata(
       disk_metadata.resourcePolicies
   )
   disk_resource.accessMode = _NormalizeMetadataValues(disk_metadata.accessMode)
-  disk_resource.guestOsFeatures.extend(
-      _NormalizeMetadataValues(disk_metadata.guestOsFeatures)
-  )
-  disk_resource.guestOsFeatures = _NormalizeMetadataValues(
-      disk_metadata.guestOsFeatures
-  )
+  disk_resource.guestOsFeatures = disk_metadata.guestOsFeatures or []
 
 
 def _NormalizeMetadataValues(metadata_value):

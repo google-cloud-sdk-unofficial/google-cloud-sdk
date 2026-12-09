@@ -130,7 +130,7 @@ def AddBillingAccountResourceArg(parser, description):
 
 def AddAccountResourceArg(parser, description):
   concept_parsers.ConceptParser.ForResource(
-      'account', GetAccountResourceSpec(), description,
+      'account_id', GetAccountResourceSpec(), description,
       required=True).AddToParser(parser)
 
 

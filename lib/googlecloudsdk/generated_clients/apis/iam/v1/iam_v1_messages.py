@@ -1175,15 +1175,15 @@ class IamLocationsWorkforcePoolsProvidersScimTenantsCreateRequest(_messages.Mess
   r"""A IamLocationsWorkforcePoolsProvidersScimTenantsCreateRequest object.
 
   Fields:
-    parent: Required. Gemini Enterprise only. The parent to create SCIM
-      tenant. Format: 'locations/{location}/workforcePools/{workforce_pool}/pr
-      oviders/{provider}'
+    parent: Required. Gemini Enterprise and Looker only. The parent to create
+      SCIM tenant. Format: 'locations/{location}/workforcePools/{workforce_poo
+      l}/providers/{provider}'
     workforcePoolProviderScimTenant: A WorkforcePoolProviderScimTenant
       resource to be passed as the request body.
-    workforcePoolProviderScimTenantId: Required. Gemini Enterprise only. The
-      ID to use for the SCIM tenant, which becomes the final component of the
-      resource name. This value should be 4-32 characters, containing the
-      characters `[a-z0-9-]`.
+    workforcePoolProviderScimTenantId: Required. Gemini Enterprise and Looker
+      only. The ID to use for the SCIM tenant, which becomes the final
+      component of the resource name. This value should be 4-32 characters,
+      containing the characters `[a-z0-9-]`.
   """
 
   parent = _messages.StringField(1, required=True)
@@ -1197,9 +1197,9 @@ class IamLocationsWorkforcePoolsProvidersScimTenantsDeleteRequest(_messages.Mess
   Fields:
     hardDelete: Optional. Deletes the SCIM tenant immediately. This operation
       cannot be undone.
-    name: Required. Gemini Enterprise only. The name of the SCIM tenant to
-      delete. Format: `locations/{location}/workforcePools/{workforce_pool}/pr
-      oviders/{provider}/scimTenants/{scim_tenant}`
+    name: Required. Gemini Enterprise and Looker only. The name of the SCIM
+      tenant to delete. Format: `locations/{location}/workforcePools/{workforc
+      e_pool}/providers/{provider}/scimTenants/{scim_tenant}`
   """
 
   hardDelete = _messages.BooleanField(1)
@@ -1227,9 +1227,9 @@ class IamLocationsWorkforcePoolsProvidersScimTenantsGetRequest(_messages.Message
   r"""A IamLocationsWorkforcePoolsProvidersScimTenantsGetRequest object.
 
   Fields:
-    name: Required. Gemini Enterprise only. The name of the SCIM tenant to
-      retrieve. Format: `locations/{location}/workforcePools/{workforce_pool}/
-      providers/{provider}/scimTenants/{scim_tenant}`
+    name: Required. Gemini Enterprise and Looker only. The name of the SCIM
+      tenant to retrieve. Format: `locations/{location}/workforcePools/{workfo
+      rce_pool}/providers/{provider}/scimTenants/{scim_tenant}`
   """
 
   name = _messages.StringField(1, required=True)
@@ -1239,18 +1239,18 @@ class IamLocationsWorkforcePoolsProvidersScimTenantsListRequest(_messages.Messag
   r"""A IamLocationsWorkforcePoolsProvidersScimTenantsListRequest object.
 
   Fields:
-    pageSize: Optional. Gemini Enterprise only. The maximum number of SCIM
-      tenants to return. If unspecified, at most 50 SCIM tenants will be
-      returned. The maximum value is 100; values above 100 are truncated to
+    pageSize: Optional. Gemini Enterprise and Looker only. The maximum number
+      of SCIM tenants to return. If unspecified, at most 50 SCIM tenants will
+      be returned. The maximum value is 100; values above 100 are truncated to
       100.
-    pageToken: Optional. Gemini Enterprise only. A page token, received from a
-      previous `ListScimTenants` call. Provide this to retrieve the subsequent
-      page.
-    parent: Required. Gemini Enterprise only. The parent to list SCIM tenants.
-      Format: 'locations/{location}/workforcePools/{workforce_pool}/providers/
-      {provider}'
-    showDeleted: Optional. Gemini Enterprise only. Whether to return soft-
-      deleted SCIM tenants.
+    pageToken: Optional. Gemini Enterprise and Looker only. A page token,
+      received from a previous `ListScimTenants` call. Provide this to
+      retrieve the subsequent page.
+    parent: Required. Gemini Enterprise and Looker only. The parent to list
+      SCIM tenants. Format: 'locations/{location}/workforcePools/{workforce_po
+      ol}/providers/{provider}'
+    showDeleted: Optional. Gemini Enterprise and Looker only. Whether to
+      return soft-deleted SCIM tenants.
   """
 
   pageSize = _messages.IntegerField(1, variant=_messages.Variant.INT32)
@@ -1263,12 +1263,12 @@ class IamLocationsWorkforcePoolsProvidersScimTenantsPatchRequest(_messages.Messa
   r"""A IamLocationsWorkforcePoolsProvidersScimTenantsPatchRequest object.
 
   Fields:
-    name: Identifier. Gemini Enterprise only. The resource name of the SCIM
-      Tenant. Format:
+    name: Identifier. Gemini Enterprise and Looker only. The resource name of
+      the SCIM Tenant. Format:
       `locations/{location}/workforcePools/{workforce_pool}/providers/
       {workforce_pool_provider}/scimTenants/{scim_tenant}`
-    updateMask: Optional. Gemini Enterprise only. The list of fields to
-      update.
+    updateMask: Optional. Gemini Enterprise and Looker only. The list of
+      fields to update.
     workforcePoolProviderScimTenant: A WorkforcePoolProviderScimTenant
       resource to be passed as the request body.
   """
@@ -1353,15 +1353,15 @@ class IamLocationsWorkforcePoolsProvidersScimTenantsTokensCreateRequest(_message
   object.
 
   Fields:
-    parent: Required. Gemini Enterprise only. The parent tenant to create SCIM
-      token. Format: 'locations/{location}/workforcePools/{workforce_pool}/pro
-      viders/{provider}/scimTenants/{scim_tenant}'
+    parent: Required. Gemini Enterprise and Looker only. The parent tenant to
+      create SCIM token. Format: 'locations/{location}/workforcePools/{workfor
+      ce_pool}/providers/{provider}/scimTenants/{scim_tenant}'
     workforcePoolProviderScimToken: A WorkforcePoolProviderScimToken resource
       to be passed as the request body.
-    workforcePoolProviderScimTokenId: Required. Gemini Enterprise only. The ID
-      to use for the SCIM token, which becomes the final component of the
-      resource name. This value should be 4-32 characters and follow the
-      pattern: `([a-z]([a-z0-9\\-]{2,30}[a-z0-9]))`
+    workforcePoolProviderScimTokenId: Required. Gemini Enterprise and Looker
+      only. The ID to use for the SCIM token, which becomes the final
+      component of the resource name. This value should be 4-32 characters and
+      follow the pattern: `([a-z]([a-z0-9\\-]{2,30}[a-z0-9]))`
   """
 
   parent = _messages.StringField(1, required=True)
@@ -1374,9 +1374,9 @@ class IamLocationsWorkforcePoolsProvidersScimTenantsTokensDeleteRequest(_message
   object.
 
   Fields:
-    name: Required. Gemini Enterprise only. The name of the SCIM token to
-      delete. Format: `locations/{location}/workforcePools/{workforce_pool}/pr
-      oviders/{provider}/scimTenants/{scim_tenant}/tokens/{token}`
+    name: Required. Gemini Enterprise and Looker only. The name of the SCIM
+      token to delete. Format: `locations/{location}/workforcePools/{workforce
+      _pool}/providers/{provider}/scimTenants/{scim_tenant}/tokens/{token}`
   """
 
   name = _messages.StringField(1, required=True)
@@ -1386,9 +1386,9 @@ class IamLocationsWorkforcePoolsProvidersScimTenantsTokensGetRequest(_messages.M
   r"""A IamLocationsWorkforcePoolsProvidersScimTenantsTokensGetRequest object.
 
   Fields:
-    name: Required. Gemini Enterprise only. The name of the SCIM token to
-      retrieve. Format: `locations/{location}/workforcePools/{workforce_pool}/
-      providers/{provider}/scimTenants/{scim_tenant}/tokens/{token}`
+    name: Required. Gemini Enterprise and Looker only. The name of the SCIM
+      token to retrieve. Format: `locations/{location}/workforcePools/{workfor
+      ce_pool}/providers/{provider}/scimTenants/{scim_tenant}/tokens/{token}`
   """
 
   name = _messages.StringField(1, required=True)
@@ -1399,17 +1399,17 @@ class IamLocationsWorkforcePoolsProvidersScimTenantsTokensListRequest(_messages.
   object.
 
   Fields:
-    pageSize: Optional. Gemini Enterprise only. The maximum number of SCIM
-      tokens to return. If unspecified, at most 2 SCIM tokens will be
+    pageSize: Optional. Gemini Enterprise and Looker only. The maximum number
+      of SCIM tokens to return. If unspecified, at most 2 SCIM tokens will be
       returned.
-    pageToken: Optional. Gemini Enterprise only. A page token, received from a
-      previous `ListWorkforcePoolProviderScimTokens` call. Provide this to
-      retrieve the subsequent page.
-    parent: Required. Gemini Enterprise only. The parent to list SCIM tokens.
-      Format: 'locations/{location}/workforcePools/{workforce_pool}/providers/
-      {provider}/scimTenants/{scim_tenant}'
-    showDeleted: Optional. Gemini Enterprise only. Whether to return soft-
-      deleted SCIM tokens.
+    pageToken: Optional. Gemini Enterprise and Looker only. A page token,
+      received from a previous `ListWorkforcePoolProviderScimTokens` call.
+      Provide this to retrieve the subsequent page.
+    parent: Required. Gemini Enterprise and Looker only. The parent to list
+      SCIM tokens. Format: 'locations/{location}/workforcePools/{workforce_poo
+      l}/providers/{provider}/scimTenants/{scim_tenant}'
+    showDeleted: Optional. Gemini Enterprise and Looker only. Whether to
+      return soft-deleted SCIM tokens.
   """
 
   pageSize = _messages.IntegerField(1, variant=_messages.Variant.INT32)
@@ -1423,12 +1423,12 @@ class IamLocationsWorkforcePoolsProvidersScimTenantsTokensPatchRequest(_messages
   object.
 
   Fields:
-    name: Identifier. Gemini Enterprise only. The resource name of the SCIM
-      Token. Format:
+    name: Identifier. Gemini Enterprise and Looker only. The resource name of
+      the SCIM Token. Format:
       `locations/{location}/workforcePools/{workforce_pool}/providers/
       {workforce_pool_provider}/scimTenants/{scim_tenant}/tokens/{token}`
-    updateMask: Optional. Gemini Enterprise only. The list of fields to
-      update.
+    updateMask: Optional. Gemini Enterprise and Looker only. The list of
+      fields to update.
     workforcePoolProviderScimToken: A WorkforcePoolProviderScimToken resource
       to be passed as the request body.
   """
@@ -1443,9 +1443,9 @@ class IamLocationsWorkforcePoolsProvidersScimTenantsTokensUndeleteRequest(_messa
   object.
 
   Fields:
-    name: Required. Gemini Enterprise only. The name of the SCIM token to
-      undelete. Format: `locations/{location}/workforcePools/{workforce_pool}/
-      providers/{provider}/scimTenants/{scim_tenant}/tokens/{token}`
+    name: Required. Gemini Enterprise and Looker only. The name of the SCIM
+      token to undelete. Format: `locations/{location}/workforcePools/{workfor
+      ce_pool}/providers/{provider}/scimTenants/{scim_tenant}/tokens/{token}`
     undeleteWorkforcePoolProviderScimTokenRequest: A
       UndeleteWorkforcePoolProviderScimTokenRequest resource to be passed as
       the request body.
@@ -1459,9 +1459,9 @@ class IamLocationsWorkforcePoolsProvidersScimTenantsUndeleteRequest(_messages.Me
   r"""A IamLocationsWorkforcePoolsProvidersScimTenantsUndeleteRequest object.
 
   Fields:
-    name: Required. Gemini Enterprise only. The name of the SCIM tenant to
-      undelete. Format: `locations/{location}/workforcePools/{workforce_pool}/
-      providers/{provider}/scimTenants/{scim_tenant}`
+    name: Required. Gemini Enterprise and Looker only. The name of the SCIM
+      tenant to undelete. Format: `locations/{location}/workforcePools/{workfo
+      rce_pool}/providers/{provider}/scimTenants/{scim_tenant}`
     undeleteWorkforcePoolProviderScimTenantRequest: A
       UndeleteWorkforcePoolProviderScimTenantRequest resource to be passed as
       the request body.
@@ -1642,6 +1642,21 @@ class IamOrganizationsLocationsWorkloadIdentityPoolsOperationsGetRequest(_messag
   """
 
   name = _messages.StringField(1, required=True)
+
+
+class IamOrganizationsLocationsWorkloadIdentityPoolsPatchRequest(_messages.Message):
+  r"""A IamOrganizationsLocationsWorkloadIdentityPoolsPatchRequest object.
+
+  Fields:
+    name: Identifier. The resource name of the pool.
+    updateMask: Required. The list of fields to update.
+    workloadIdentityPool: A WorkloadIdentityPool resource to be passed as the
+      request body.
+  """
+
+  name = _messages.StringField(1, required=True)
+  updateMask = _messages.StringField(2)
+  workloadIdentityPool = _messages.MessageField('WorkloadIdentityPool', 3)
 
 
 class IamOrganizationsRolesCreateRequest(_messages.Message):
@@ -4368,15 +4383,15 @@ class ListWorkforcePoolProviderKeysResponse(_messages.Message):
 
 
 class ListWorkforcePoolProviderScimTenantsResponse(_messages.Message):
-  r"""Gemini Enterprise only. Response message for
+  r"""Gemini Enterprise and Looker only. Response message for
   ListWorkforcePoolProviderScimTenants.
 
   Fields:
-    nextPageToken: Optional. Gemini Enterprise only. A token, which can be
-      sent as `page_token` to retrieve the next page. If this field is
+    nextPageToken: Optional. Gemini Enterprise and Looker only. A token, which
+      can be sent as `page_token` to retrieve the next page. If this field is
       omitted, there are no subsequent pages.
-    workforcePoolProviderScimTenants: Output only. Gemini Enterprise only. A
-      list of SCIM tenants.
+    workforcePoolProviderScimTenants: Output only. Gemini Enterprise and
+      Looker only. A list of SCIM tenants.
   """
 
   nextPageToken = _messages.StringField(1)
@@ -4384,15 +4399,15 @@ class ListWorkforcePoolProviderScimTenantsResponse(_messages.Message):
 
 
 class ListWorkforcePoolProviderScimTokensResponse(_messages.Message):
-  r"""Gemini Enterprise only. Response message for
+  r"""Gemini Enterprise and Looker only. Response message for
   ListWorkforcePoolProviderScimTokens.
 
   Fields:
-    nextPageToken: Optional. Gemini Enterprise only. A token, which can be
-      sent as `page_token` to retrieve the next page. If this field is
+    nextPageToken: Optional. Gemini Enterprise and Looker only. A token, which
+      can be sent as `page_token` to retrieve the next page. If this field is
       omitted, there are no subsequent pages.
-    workforcePoolProviderScimTokens: Output only. Gemini Enterprise only. A
-      list of SCIM tokens.
+    workforcePoolProviderScimTokens: Output only. Gemini Enterprise and Looker
+      only. A list of SCIM tokens.
   """
 
   nextPageToken = _messages.StringField(1)
@@ -5909,14 +5924,14 @@ class UndeleteWorkforcePoolProviderRequest(_messages.Message):
 
 
 class UndeleteWorkforcePoolProviderScimTenantRequest(_messages.Message):
-  r"""Gemini Enterprise only. Request message for
+  r"""Gemini Enterprise and Looker only. Request message for
   UndeleteWorkforcePoolProviderScimTenant.
   """
 
 
 
 class UndeleteWorkforcePoolProviderScimTokenRequest(_messages.Message):
-  r"""Gemini Enterprise only. Request message for
+  r"""Gemini Enterprise and Looker only. Request message for
   UndeleteWorkforcePoolProviderScimToken.
   """
 
@@ -6093,12 +6108,12 @@ class WorkforcePoolProvider(_messages.Message):
   r"""A configuration for an external identity provider.
 
   Enums:
-    ScimUsageValueValuesEnum: Optional. Gemini Enterprise only. Specifies
-      whether the workforce identity pool provider uses SCIM-managed groups
-      instead of the `google.groups` attribute mapping for authorization
-      checks. The `scim_usage` and `extended_attributes_oauth2_client` fields
-      are mutually exclusive. A request that enables both fields on the same
-      workforce identity pool provider will produce an error.
+    ScimUsageValueValuesEnum: Optional. Gemini Enterprise and Looker only.
+      Specifies whether the workforce identity pool provider uses SCIM-managed
+      groups, or users and groups. The `scim_usage` and
+      `extended_attributes_oauth2_client` fields are mutually exclusive. A
+      request that enables both fields on the same workforce identity pool
+      provider will produce an error.
     StateValueValuesEnum: Output only. The state of the provider.
     VendorTypeValueValuesEnum: Optional. The vendor type of the third-party
       identity provider.
@@ -6254,31 +6269,30 @@ class WorkforcePoolProvider(_messages.Message):
       ocation}/workforcePools/{workforce_pool_id}/providers/{provider_id}`
     oidc: An OpenID Connect 1.0 identity provider configuration.
     saml: A SAML identity provider configuration.
-    scimUsage: Optional. Gemini Enterprise only. Specifies whether the
-      workforce identity pool provider uses SCIM-managed groups instead of the
-      `google.groups` attribute mapping for authorization checks. The
-      `scim_usage` and `extended_attributes_oauth2_client` fields are mutually
-      exclusive. A request that enables both fields on the same workforce
-      identity pool provider will produce an error.
+    scimUsage: Optional. Gemini Enterprise and Looker only. Specifies whether
+      the workforce identity pool provider uses SCIM-managed groups, or users
+      and groups. The `scim_usage` and `extended_attributes_oauth2_client`
+      fields are mutually exclusive. A request that enables both fields on the
+      same workforce identity pool provider will produce an error.
     state: Output only. The state of the provider.
     vendorType: Optional. The vendor type of the third-party identity
       provider.
   """
 
   class ScimUsageValueValuesEnum(_messages.Enum):
-    r"""Optional. Gemini Enterprise only. Specifies whether the workforce
-    identity pool provider uses SCIM-managed groups instead of the
-    `google.groups` attribute mapping for authorization checks. The
-    `scim_usage` and `extended_attributes_oauth2_client` fields are mutually
-    exclusive. A request that enables both fields on the same workforce
-    identity pool provider will produce an error.
+    r"""Optional. Gemini Enterprise and Looker only. Specifies whether the
+    workforce identity pool provider uses SCIM-managed groups, or users and
+    groups. The `scim_usage` and `extended_attributes_oauth2_client` fields
+    are mutually exclusive. A request that enables both fields on the same
+    workforce identity pool provider will produce an error.
 
     Values:
       SCIM_USAGE_UNSPECIFIED: Indicates that SCIM data is not used.
       ENABLED_FOR_GROUPS: Gemini Enterprise only. SCIM sync is enabled and
         SCIM-managed groups are used for authorization checks.
-      ENABLED_FOR_USERS_GROUPS: Looker only. SCIM sync is enabled, and SCIM-
-        managed user claims and groups are used for authorization checks.
+      ENABLED_FOR_USERS_GROUPS: Gemini Enterprise and Looker only. SCIM sync
+        is enabled, and SCIM-managed user claims and groups are used for
+        authorization checks.
     """
     SCIM_USAGE_UNSPECIFIED = 0
     ENABLED_FOR_GROUPS = 1
@@ -6488,29 +6502,29 @@ class WorkforcePoolProviderKey(_messages.Message):
 
 
 class WorkforcePoolProviderScimTenant(_messages.Message):
-  r"""Gemini Enterprise only. Represents a SCIM tenant. Used for provisioning
-  and managing identity data (such as Users and Groups) in cross-domain
-  environments.
+  r"""Gemini Enterprise and Looker only. Represents a SCIM tenant. Used for
+  provisioning and managing identity data (such as Users and Groups) in cross-
+  domain environments.
 
   Enums:
-    StateValueValuesEnum: Output only. Gemini Enterprise only. The state of
-      the tenant.
+    StateValueValuesEnum: Output only. Gemini Enterprise and Looker only. The
+      state of the tenant.
 
   Messages:
-    ClaimMappingValue: Required. Immutable. Gemini Enterprise only. Maps SCIM
-      attributes to Google attributes. This mapping is used to associate the
-      attributes synced via SCIM with the Google Cloud attributes used in IAM
-      policies for Workforce Identity Federation. SCIM-managed user and group
-      attributes are mapped to `google.subject` and `google.group`
-      respectively. Each key must be a string specifying the Google Cloud IAM
-      attribute to map to. The supported keys are as follows: *
-      `google.subject`: The principal IAM is authenticating. You can reference
-      this value in IAM bindings. This is also the subject that appears in
-      Cloud Logging logs. This is a required field and the mapped subject
-      cannot exceed 127 bytes. * `google.group`: Group the authenticating user
-      belongs to. You can grant group access to resources using an IAM
-      `principalSet` binding; access applies to all members of the group. Each
-      value must be a [Common Expression Language]
+    ClaimMappingValue: Required. Immutable. Gemini Enterprise and Looker only.
+      Maps SCIM attributes to Google attributes. This mapping is used to
+      associate the attributes synced via SCIM with the Google Cloud
+      attributes used in IAM policies for Workforce Identity Federation. SCIM-
+      managed user and group attributes are mapped to `google.subject` and
+      `google.group` respectively. Each key must be a string specifying the
+      Google Cloud IAM attribute to map to. The supported keys are as follows:
+      * `google.subject`: The principal IAM is authenticating. You can
+      reference this value in IAM bindings. This is also the subject that
+      appears in Cloud Logging logs. This is a required field and the mapped
+      subject cannot exceed 127 bytes. * `google.group`: Group the
+      authenticating user belongs to. You can grant group access to resources
+      using an IAM `principalSet` binding; access applies to all members of
+      the group. Each value must be a [Common Expression Language]
       (https://opensource.google/projects/cel) expression that maps SCIM user
       or group attribute to the normalized attribute specified by the
       corresponding map key. Example: To map the SCIM user's `externalId` to
@@ -6519,16 +6533,16 @@ class WorkforcePoolProviderScimTenant(_messages.Message):
       "group.externalId" } ```
 
   Fields:
-    baseUri: Output only. Gemini Enterprise only. Represents the base URI as
-      defined in [RFC 7644, Section
+    baseUri: Output only. Gemini Enterprise and Looker only. Represents the
+      base URI as defined in [RFC 7644, Section
       1.3](https://datatracker.ietf.org/doc/html/rfc7644#section-1.3). Clients
       must use this as the root address for managing resources under the
       tenant. Format: https://iamscim.googleapis.com/{version}/{tenant_id}/
-    claimMapping: Required. Immutable. Gemini Enterprise only. Maps SCIM
-      attributes to Google attributes. This mapping is used to associate the
-      attributes synced via SCIM with the Google Cloud attributes used in IAM
-      policies for Workforce Identity Federation. SCIM-managed user and group
-      attributes are mapped to `google.subject` and `google.group`
+    claimMapping: Required. Immutable. Gemini Enterprise and Looker only. Maps
+      SCIM attributes to Google attributes. This mapping is used to associate
+      the attributes synced via SCIM with the Google Cloud attributes used in
+      IAM policies for Workforce Identity Federation. SCIM-managed user and
+      group attributes are mapped to `google.subject` and `google.group`
       respectively. Each key must be a string specifying the Google Cloud IAM
       attribute to map to. The supported keys are as follows: *
       `google.subject`: The principal IAM is authenticating. You can reference
@@ -6546,32 +6560,35 @@ class WorkforcePoolProviderScimTenant(_messages.Message):
       "group.externalId" } ```
     customSchemaDefinitions: Optional. Custom attribute schema definitions for
       the SCIM tenant. A maximum of 50 custom attributes may be defined.
-    description: Optional. Gemini Enterprise only. The description of the SCIM
-      tenant. Cannot exceed 256 characters.
-    displayName: Optional. Gemini Enterprise only. The display name of the
-      SCIM tenant. Cannot exceed 32 characters.
-    name: Identifier. Gemini Enterprise only. The resource name of the SCIM
-      Tenant. Format:
+    description: Optional. Gemini Enterprise and Looker only. The description
+      of the SCIM tenant. Cannot exceed 256 characters.
+    displayName: Optional. Gemini Enterprise and Looker only. The display name
+      of the SCIM tenant. Cannot exceed 32 characters.
+    name: Identifier. Gemini Enterprise and Looker only. The resource name of
+      the SCIM Tenant. Format:
       `locations/{location}/workforcePools/{workforce_pool}/providers/
       {workforce_pool_provider}/scimTenants/{scim_tenant}`
-    purgeTime: Output only. Gemini Enterprise only. The timestamp that
-      represents the time when the SCIM tenant is purged.
+    purgeTime: Output only. Gemini Enterprise and Looker only. The timestamp
+      that represents the time when the SCIM tenant is purged.
     serviceAgent: Output only. Service Agent created by SCIM Tenant API. SCIM
       tokens created under this tenant will be attached to this service agent.
-    state: Output only. Gemini Enterprise only. The state of the tenant.
+    state: Output only. Gemini Enterprise and Looker only. The state of the
+      tenant.
     workloadIdentityFederationConfig: Optional. Workload Identity Federation
       configuration.
   """
 
   class StateValueValuesEnum(_messages.Enum):
-    r"""Output only. Gemini Enterprise only. The state of the tenant.
+    r"""Output only. Gemini Enterprise and Looker only. The state of the
+    tenant.
 
     Values:
-      STATE_UNSPECIFIED: Gemini Enterprise only. State unspecified.
-      ACTIVE: Gemini Enterprise only. The tenant is active and may be used to
-        provision users and groups.
-      DELETED: Gemini Enterprise only. The tenant is soft-deleted. Soft-
-        deleted tenants are permanently deleted after approximately 30 days.
+      STATE_UNSPECIFIED: Gemini Enterprise and Looker only. State unspecified.
+      ACTIVE: Gemini Enterprise and Looker only. The tenant is active and may
+        be used to provision users and groups.
+      DELETED: Gemini Enterprise and Looker only. The tenant is soft-deleted.
+        Soft-deleted tenants are permanently deleted after approximately 30
+        days.
     """
     STATE_UNSPECIFIED = 0
     ACTIVE = 1
@@ -6579,17 +6596,17 @@ class WorkforcePoolProviderScimTenant(_messages.Message):
 
   @encoding.MapUnrecognizedFields('additionalProperties')
   class ClaimMappingValue(_messages.Message):
-    r"""Required. Immutable. Gemini Enterprise only. Maps SCIM attributes to
-    Google attributes. This mapping is used to associate the attributes synced
-    via SCIM with the Google Cloud attributes used in IAM policies for
-    Workforce Identity Federation. SCIM-managed user and group attributes are
-    mapped to `google.subject` and `google.group` respectively. Each key must
-    be a string specifying the Google Cloud IAM attribute to map to. The
-    supported keys are as follows: * `google.subject`: The principal IAM is
-    authenticating. You can reference this value in IAM bindings. This is also
-    the subject that appears in Cloud Logging logs. This is a required field
-    and the mapped subject cannot exceed 127 bytes. * `google.group`: Group
-    the authenticating user belongs to. You can grant group access to
+    r"""Required. Immutable. Gemini Enterprise and Looker only. Maps SCIM
+    attributes to Google attributes. This mapping is used to associate the
+    attributes synced via SCIM with the Google Cloud attributes used in IAM
+    policies for Workforce Identity Federation. SCIM-managed user and group
+    attributes are mapped to `google.subject` and `google.group` respectively.
+    Each key must be a string specifying the Google Cloud IAM attribute to map
+    to. The supported keys are as follows: * `google.subject`: The principal
+    IAM is authenticating. You can reference this value in IAM bindings. This
+    is also the subject that appears in Cloud Logging logs. This is a required
+    field and the mapped subject cannot exceed 127 bytes. * `google.group`:
+    Group the authenticating user belongs to. You can grant group access to
     resources using an IAM `principalSet` binding; access applies to all
     members of the group. Each value must be a [Common Expression Language]
     (https://opensource.google/projects/cel) expression that maps SCIM user or
@@ -6633,36 +6650,39 @@ class WorkforcePoolProviderScimTenant(_messages.Message):
 
 
 class WorkforcePoolProviderScimToken(_messages.Message):
-  r"""Gemini Enterprise only. Represents a token for the
+  r"""Gemini Enterprise and Looker only. Represents a token for the
   WorkforcePoolProviderScimTenant. Used for authenticating SCIM provisioning
   requests.
 
   Enums:
-    StateValueValuesEnum: Output only. Gemini Enterprise only. The state of
-      the token.
+    StateValueValuesEnum: Output only. Gemini Enterprise and Looker only. The
+      state of the token.
 
   Fields:
-    displayName: Optional. Gemini Enterprise only. The display name of the
-      SCIM token. Cannot exceed 32 characters.
-    name: Identifier. Gemini Enterprise only. The resource name of the SCIM
-      Token. Format:
+    displayName: Optional. Gemini Enterprise and Looker only. The display name
+      of the SCIM token. Cannot exceed 32 characters.
+    name: Identifier. Gemini Enterprise and Looker only. The resource name of
+      the SCIM Token. Format:
       `locations/{location}/workforcePools/{workforce_pool}/providers/
       {workforce_pool_provider}/scimTenants/{scim_tenant}/tokens/{token}`
-    securityToken: Output only. Gemini Enterprise only. The token string.
-      Provide this to the IdP for authentication. Will be set only during
-      creation.
-    state: Output only. Gemini Enterprise only. The state of the token.
+    securityToken: Output only. Gemini Enterprise and Looker only. The token
+      string. Provide this to the IdP for authentication. Will be set only
+      during creation.
+    state: Output only. Gemini Enterprise and Looker only. The state of the
+      token.
   """
 
   class StateValueValuesEnum(_messages.Enum):
-    r"""Output only. Gemini Enterprise only. The state of the token.
+    r"""Output only. Gemini Enterprise and Looker only. The state of the
+    token.
 
     Values:
-      STATE_UNSPECIFIED: Gemini Enterprise only. State unspecified.
-      ACTIVE: Gemini Enterprise only. The token is active and may be used to
-        provision users and groups.
-      DELETED: Gemini Enterprise only. The token is soft-deleted. Soft-deleted
-        tokens are permanently deleted after approximately 30 days.
+      STATE_UNSPECIFIED: Gemini Enterprise and Looker only. State unspecified.
+      ACTIVE: Gemini Enterprise and Looker only. The token is active and may
+        be used to provision users and groups.
+      DELETED: Gemini Enterprise and Looker only. The token is soft-deleted.
+        Soft-deleted tokens are permanently deleted after approximately 30
+        days.
     """
     STATE_UNSPECIFIED = 0
     ACTIVE = 1

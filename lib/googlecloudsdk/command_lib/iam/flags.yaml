@@ -735,6 +735,60 @@ workforce_pool_provider_scim_tenant:
       - *scim_tenant_wlid_issuer_uri
       - *scim_tenant_wlid_client_id
 
+  custom_user_attribute:
+    arg_name: custom-user-attribute
+    metavar: name=NAME
+    type: "googlecloudsdk.command_lib.iam.hooks:CustomSchemaAttributeArgType:"
+    action: "googlecloudsdk.calliope.arg_parsers:FlattenAction:"
+    hidden: true
+    help_text: |-
+      Custom SCIM attribute to define for the User resource, as `name=NAME` (for example
+      `name=costCenter`). Repeat the flag, or pass a JSON list or `[name=A,name=B]`, to define
+      more than one attribute. Custom attributes can't be removed or renamed once added; to add
+      more later, use `update --add-custom-user-attribute`.
+
+  custom_group_attribute:
+    arg_name: custom-group-attribute
+    metavar: name=NAME
+    type: "googlecloudsdk.command_lib.iam.hooks:CustomSchemaAttributeArgType:"
+    action: "googlecloudsdk.calliope.arg_parsers:FlattenAction:"
+    hidden: true
+    help_text: |-
+      Custom SCIM attribute to define for the Group resource, as `name=NAME` (for example
+      `name=region`). Repeat the flag, or pass a JSON list or `[name=A,name=B]`, to define
+      more than one attribute. Custom attributes can't be removed or renamed once added; to add
+      more later, use `update --add-custom-group-attribute`.
+
+  # TODO(b/584252730): Keep hidden until concurrent updates return ABORTED
+  # (ISS STALE_TRANSACTION_TOKEN) instead of INTERNAL.
+  add_custom_user_attribute:
+    arg_name: add-custom-user-attribute
+    metavar: name=NAME
+    type: "googlecloudsdk.command_lib.iam.hooks:CustomSchemaAttributeArgType:"
+    action: "googlecloudsdk.calliope.arg_parsers:FlattenAction:"
+    hidden: true
+    help_text: |-
+      Custom SCIM attribute to add to the User resource, as `name=NAME` (for example
+      `name=department`). Repeat the flag, or pass a JSON list or `[name=A,name=B]`, to add
+      more than one attribute. The attributes are added to the existing ones; custom attributes
+      can't be removed or renamed once added. If the SCIM tenant was changed at the same time by
+      another request, the command can fail; re-run the command.
+
+  # TODO(b/584252730): Keep hidden until concurrent updates return ABORTED
+  # (ISS STALE_TRANSACTION_TOKEN) instead of INTERNAL.
+  add_custom_group_attribute:
+    arg_name: add-custom-group-attribute
+    metavar: name=NAME
+    type: "googlecloudsdk.command_lib.iam.hooks:CustomSchemaAttributeArgType:"
+    action: "googlecloudsdk.calliope.arg_parsers:FlattenAction:"
+    hidden: true
+    help_text: |-
+      Custom SCIM attribute to add to the Group resource, as `name=NAME` (for example
+      `name=businessUnit`). Repeat the flag, or pass a JSON list or `[name=A,name=B]`, to add
+      more than one attribute. The attributes are added to the existing ones; custom attributes
+      can't be removed or renamed once added. If the SCIM tenant was changed at the same time by
+      another request, the command can fail; re-run the command.
+
 workforce_pool_provider_scim_token:
   display_name:
     api_field: workforcePoolProviderScimToken.displayName
@@ -1145,7 +1199,6 @@ workforce_pool_provider:
   attribute_sync_interval: &attribute_sync_interval
     arg_name: attribute-sync-interval
     api_field: workforcePoolProvider.attributeSyncInterval
-    hidden: true
     type: googlecloudsdk.core.util.times:ParseDuration
     processor: googlecloudsdk.core.util.times:FormatDurationForJson
     help_text: |-
@@ -1153,17 +1206,15 @@ workforce_pool_provider:
       IdP. Must be between 30 minutes (1800s) and 12 hours (43200s). This
       configuration is used only when the Google Cloud session length policy is
       configured. When Google Cloud session length policy is configured and
-      `attribute_sync_interval` is not configured, attributes are synced after a
-      default interval of 12 hours (43200 seconds)
+      `--attribute-sync-interval` is not configured, attributes are synced after a
+      default interval of 30 minutes (1800s).
 
   clearable_attribute_sync_interval:
     group:
-      hidden: true
       mutex: true
       params:
       - api_field: workforcePoolProvider.attributeSyncInterval
         arg_name: clear-attribute-sync-interval
-        hidden: true
         action: store_true
         processor: googlecloudsdk.command_lib.iam.hooks:ClearFlag
         help_text: |-

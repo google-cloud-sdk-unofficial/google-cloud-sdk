@@ -40,6 +40,12 @@ from googlecloudsdk.core.console.style import parser as style_parser
 from googlecloudsdk.core.util import times
 import six
 
+# TODO(b/582277688): Split this module into focused submodules (for example,
+# DAG progress tree rendering in PipelineTreeTracker, Cloud Logging stage
+# tailing in StageLogTailer, and shared state/formatting helpers) once the
+# PipelineRun interactive execution stack lands to avoid cross-CL merge
+# conflicts.
+
 # TODO(b/581140384): Replace plain-string execution state, step status, and
 # failure type constants with module-level Python enum.Enums once the
 # PipelineRun interactive execution stack lands.

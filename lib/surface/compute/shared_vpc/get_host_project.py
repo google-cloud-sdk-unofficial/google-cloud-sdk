@@ -42,4 +42,4 @@ class GetHostProject(base.Command):
 
   def Run(self, args):
     xpn_client = xpn_api.GetXpnClient(self.ReleaseTrack())
-    return xpn_client.GetHostProject(args.project)
+    return xpn_client.GetHostProject(args.project_id)

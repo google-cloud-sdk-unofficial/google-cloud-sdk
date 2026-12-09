@@ -15,7 +15,6 @@
 """Deploy a container to Cloud Run."""
 
 import contextlib
-import copy
 import enum
 import json
 import logging
@@ -125,6 +124,7 @@ they will apply to the primary ingress container.
 
 @base.UniverseCompatible
 @base.ReleaseTracks(base.ReleaseTrack.GA)
+@base.RegionalEndpointsSupported
 class Deploy(base.Command):
   """Create or update a Cloud Run service."""
 
@@ -304,29 +304,10 @@ class Deploy(base.Command):
     validators.ValidateContainerLimit(containers)
     return containers
 
-  def _ValidateAndGetSourceContainer(
-      self,
-      containers: Dict[str, Any],
-      enable_unified_build: bool = False,
-  ) -> Tuple[Dict[str, Any], Any, Any]:
-    """Validates the source container flags and returns the source containers.
-
-    Args:
-      containers: A map of container name to container arguments.
-      enable_unified_build: Whether to use unified build. When unified build is
-        enabled, multiple source containers are allowed and no legacy build is
-        allowed.
-
-    Returns:
-      A tuple of (source_containers, legacy_build_container,
-      local_build_container). source_containers is a map of container name to
-      container arguments. legacy_build_container is the legacy source
-      container arguments. local_build_container is the local build source
-      container arguments.
-      The container arguments will have a local_context attribute added to them
-      to store local context.
-    """
-    # get potential source containers before validation
+  def _GetSourceContainers(
+      self, containers: Dict[str, Any]
+  ) -> Dict[str, Any]:
+    """Extracts potential source containers and resolves implicit sources."""
     source_containers = {
         name: container
         for name, container in containers.items()
@@ -336,6 +317,30 @@ class Deploy(base.Command):
         )
     }
     validators.ValidateImplicitSourceContainers(source_containers)
+    return source_containers
+
+  def _ValidateSourceContainers(
+      self,
+      containers: Dict[str, Any],
+      source_containers: Dict[str, Any],
+      enable_unified_build: bool = False,
+  ) -> Tuple[Any, Any]:
+    """Validates the source container flags and attaches local context.
+
+    Args:
+      containers: A map of container name to container arguments.
+      source_containers: A map of source container name to container arguments.
+      enable_unified_build: Whether to use unified build. When unified build is
+        enabled, multiple source containers are allowed and no legacy build is
+        allowed.
+
+    Returns:
+      A tuple of (legacy_build_container, local_build_container).
+      legacy_build_container is the legacy source container arguments.
+      local_build_container is the local build source container arguments.
+      The container arguments in source_containers will have a local_context
+      attribute added to them to store local context.
+    """
     validators.ValidateUnifiedBuildContainers(
         source_containers, containers, enable_unified_build
     )
@@ -374,7 +379,6 @@ class Deploy(base.Command):
       )
 
     return (
-        source_containers,
         legacy_build_container,
         local_build_container,
     )
@@ -804,27 +808,24 @@ class Deploy(base.Command):
       allow_unauth,
       has_latest,
       iap,
+      requires_legacy_build,
       requires_build,
+      iap_users_change=None,
   ):
 
     deployment_stages = stages.ServiceStages(
         include_iam_policy_set=allow_unauth is not None,
         include_route=has_latest,
-        include_validate_service=requires_build,
+        include_validate_service=requires_legacy_build,
         include_upload_source=bool(source_containers),
         include_build=requires_build,
-        include_create_repo=(
-            legacy_repo_to_create is not None
-            or any(
-                c.local_context.image_repo_to_create is not None
-                for c in source_containers.values()
-            )
-        ),
+        include_create_repo=legacy_repo_to_create is not None,
         # Include IAP stage if enabling IAP, or if disabling IAP on an existing
         # service (to clean up IAM bindings).
         include_iap=(iap or (iap is not None and service is not None)),
         include_domain_mapping=getattr(args, 'domain', None) is not None,
         regions_list=self._GetRegionsForMultiRegion(),
+        include_iap_users=iap_users_change is not None,
     )
     dry_run = getattr(args, 'dry_run', False)
     if dry_run:
@@ -984,32 +985,33 @@ class Deploy(base.Command):
   def Run(self, args):
     """Deploy a container to Cloud Run."""
     flags.ValidatePublicFlags(args)
+    flags.ValidateIapUsersFlags(args)
     self.__multi_region_regions = flags.GetMultiRegion(args)
     platform = flags.GetAndValidatePlatform(
         args, self.ReleaseTrack(), flags.Product.RUN
     )
 
     containers = self._ValidateAndGetContainers(args)
-    # Unified build is Alpha only and opt-in through the hidden
-    # --run-build flag.
-    enable_unified_build = (
-        self.ReleaseTrack() == base.ReleaseTrack.ALPHA
-        and any(getattr(c, 'run_build', False) for c in containers.values())
-    )
-    source_containers, legacy_build_container, local_build_container = (
-        self._ValidateAndGetSourceContainer(
-            containers, enable_unified_build=enable_unified_build
-        )
-    )
+    source_containers = self._GetSourceContainers(containers)
+    # Gate Unified Build to Alpha only
+    enable_unified_build = self.ReleaseTrack() == base.ReleaseTrack.ALPHA
     if enable_unified_build and any(
         validators.IsSourceBuild(c)
         and os.path.exists(os.path.join(c.source, 'project.toml'))
         for c in source_containers.values()
     ):
-      log.warning(
-          'project.toml is not supported with --run-build and will be ignored.'
-          ' Remove --run-build to build with project.toml.'
+      log.info(
+          'project.toml file detected in the source folder, falling back to'
+          ' client side build orchestration'
       )
+      enable_unified_build = False
+    legacy_build_container, local_build_container = (
+        self._ValidateSourceContainers(
+            containers,
+            source_containers,
+            enable_unified_build=enable_unified_build,
+        )
+    )
 
     service_ref = args.CONCEPTS.service.Parse()
     flags.ValidateResource(service_ref)
@@ -1020,11 +1022,7 @@ class Deploy(base.Command):
         raise exceptions.ArgumentError(
             'The --domain flag is only supported for Cloud Run (fully managed).'
         )
-      endpoint_mode = properties.VALUES.regional.endpoint_mode.Get()
-      if regional.IsRegionalEndpointCompatible() and endpoint_mode in (
-          properties.constants.regional.REGIONAL,
-          properties.constants.regional.REGIONAL_PREFERRED,
-      ):
+      if regional.IsRegionalEndpointRequired():
         raise exceptions.ArgumentError(
             'The `--domain` flag is not supported when regional endpoints are'
             ' enabled.'
@@ -1092,6 +1090,9 @@ class Deploy(base.Command):
         else contextlib.nullcontext()
     ) as local_build_dir:
       service = operations.GetService(service_ref)
+      # Validate before building, so the deployment fails fast.
+      flags.ValidateIapEnabledForIapUsers(args, service)
+      iap_users_change = flags.GetIapUsersChange(args)
       # set the ingress container for easier READ-and-UPDATE later
       self._SetIngressContainerName(service, source_containers)
       if local_build_container:
@@ -1140,7 +1141,6 @@ class Deploy(base.Command):
                     container_args,
                     skip_activation_prompt,
                     service_ref,
-                    ar_region=artifact_registry.RepoRegion(args),
                 )
             )
           else:
@@ -1246,6 +1246,9 @@ class Deploy(base.Command):
         kwargs = {}
         if getattr(args, 'dry_run', False):
           kwargs['dry_run'] = True
+        if iap_users_change is not None:
+          kwargs['iap_users_change'] = iap_users_change
+        requires_legacy_build = legacy_build_container is not None
         with self._GetTracker(
             args,
             service,
@@ -1255,7 +1258,9 @@ class Deploy(base.Command):
             allow_unauth,
             has_latest,
             iap,
-            legacy_build_container is not None,
+            requires_legacy_build=requires_legacy_build,
+            requires_build=require_build,
+            iap_users_change=iap_users_change,
         ) as tracker:
           released_service = operations.ReleaseService(
               service_ref,
@@ -1334,11 +1339,8 @@ class Deploy(base.Command):
 
 
 @base.ReleaseTracks(base.ReleaseTrack.BETA)
-@base.RegionalEndpointsSupported
 class BetaDeploy(Deploy):
   """Create or update a Cloud Run service."""
-
-  detailed_help = copy.deepcopy(Deploy.detailed_help)
 
   def _VerifyDomain(self, domain_mapping_ref):
     if not domain_mapping_util.IsCustomUrl(domain_mapping_ref.Name()):
@@ -1384,6 +1386,7 @@ class AlphaDeploy(BetaDeploy):
     # Flags specific to managed CR
     flags.AddRuntimeFlag(parser)
     flags.AddPublicFlag(parser)
+    flags.AddIapUsersFlags(parser)
     flags.SERVICE_MESH_FLAG.AddToParser(parser)
     flags.IDENTITY_FLAG.AddToParser(parser)
     flags.IdentityCertificateFlag().AddToParser(parser)

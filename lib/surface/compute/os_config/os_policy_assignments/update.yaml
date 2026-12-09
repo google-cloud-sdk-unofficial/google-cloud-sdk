@@ -32,7 +32,11 @@
 
   arguments:
     resource:
-      help_text: OS policy assignment to update.
+      help_text: |
+        Unique ID or fully qualified identifier of the OS policy assignment to
+        update. Provide either the short resource name (for example,
+        `my-assignment`) or the complete hierarchical path structured as
+        `projects/my-project/locations/us-central1-a/osPolicyAssignments/my-assignment`.
       spec: !REF googlecloudsdk.command_lib.compute.os_config.resources:os_policy_assignment
     params:
     - _REF_: googlecloudsdk.command_lib.compute.os_config.flags:file

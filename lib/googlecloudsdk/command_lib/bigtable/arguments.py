@@ -16,6 +16,7 @@
 
 import textwrap
 
+from argcomplete.completers import FilesCompleter
 from googlecloudsdk.api_lib.bigtable import tables
 from googlecloudsdk.api_lib.bigtable import util
 from googlecloudsdk.calliope import actions
@@ -29,6 +30,7 @@ from googlecloudsdk.command_lib.util.apis import yaml_data
 from googlecloudsdk.command_lib.util.args import resource_args
 from googlecloudsdk.command_lib.util.concepts import concept_parsers
 from googlecloudsdk.command_lib.util.concepts import presentation_specs
+from googlecloudsdk.core.util import files
 from googlecloudsdk.core.util import text
 
 
@@ -713,11 +715,15 @@ class ArgAdder(object):
           choices=GetValidNodeScalingFactors(),
           hidden=True,
           help_str=(
-              'The target node scaling factor for the cluster. Before'
-              ' updating, disable autoscaling and set `--num-nodes` to a'
-              ' multiple of the target node scaling factor (for example, an'
-              ' even node count for 2x). Only SSD clusters support node'
-              ' scaling factor updates.'
+              'Target node scaling factor for the cluster. Before updating a'
+              ' manually scaled cluster, set `--num-nodes` to a multiple of'
+              ' the target node scaling factor (for example, an even node'
+              ' count for 2x). Before updating an autoscaled cluster, set'
+              ' `--autoscaling-min-nodes` and `--autoscaling-max-nodes` to'
+              ' multiples of the target node scaling factor; if the current'
+              ' node count is not a multiple of the target factor, it is'
+              ' rounded up to the nearest multiple during the update. Only'
+              ' SSD clusters support node scaling factor updates.'
           ),
       ).AddToParser(scaling_group)
     return self
@@ -776,6 +782,130 @@ class ArgAdder(object):
     for arg_group in tables.AddAutomatedBackupPolicyCreateTableArgs():
       arg_group.AddToParser(self.parser)
     return self
+
+  def AddDdlArgs(self):
+    """Add arguments for applying DDL statements to the parser."""
+    ddl_group = self.parser.add_mutually_exclusive_group(required=True)
+    ddl_group.add_argument(
+        '--ddl',
+        action='append',
+        help=(
+            'Semicolon-separated DDL (Data Definition Language) statements to'
+            ' execute sequentially on the instance. Can be specified multiple'
+            ' times. If a statement fails, previously executed statements are'
+            ' not rolled back.'
+        ),
+    )
+    ddl_group.add_argument(
+        '--ddl-file',
+        action=_StoreOnceAction,
+        completer=FilesCompleter,
+        help=(
+            'Path of a UTF-8 file containing semicolon-separated DDL (Data'
+            ' Definition Language) statements to execute sequentially on the'
+            ' instance. If a statement fails, previously executed statements'
+            ' are not rolled back.'
+        ),
+    )
+    return self
+
+
+class _StoreOnceAction(arg_parsers.StoreOnceAction):
+  """StoreOnceAction that tracks population on the per-command namespace."""
+
+  # arg_parsers.StoreOnceAction stores state on the Action instance rather than
+  # the namespace, breaking repeated CLI parses and _probe_error re-parses.
+  def __call__(self, parser, namespace, values, option_string=None):
+    populated_dest = f'_populated_{self.dest}'
+    if not getattr(parser, '_probe_error', False):
+      if getattr(namespace, populated_dest, False):
+        self.OnSecondArgumentRaiseError()
+      setattr(namespace, populated_dest, True)
+    setattr(namespace, self.dest, values)
+
+
+_DDL_QUOTES = ('"""', "'''", '"', "'", '`')
+
+
+def _SplitRawDdl(raw_ddl, flag_name):
+  """Splits a GoogleSQL DDL string on top-level semicolons."""
+  statements = []
+  first_token = None
+  last_token_end = 0
+  i = 0
+  n = len(raw_ddl)
+  while i < n:
+    ch = raw_ddl[i]
+    if ch.isspace() or ch == '\x08':
+      i += 1
+      continue
+    if raw_ddl.startswith('--', i) or ch == '#':
+      while i < n and raw_ddl[i] not in ('\n', '\r'):
+        i += 1
+      continue
+    if raw_ddl.startswith('/*', i):
+      end = raw_ddl.find('*/', i + 2)
+      if end == -1:
+        raise exceptions.InvalidArgumentException(
+            flag_name, 'Unclosed block comment.'
+        )
+      i = end + 2
+      continue
+    if ch == ';':
+      if first_token is not None:
+        statements.append(raw_ddl[first_token:last_token_end])
+        first_token = None
+      i += 1
+      continue
+    if first_token is None:
+      first_token = i
+    quote = next((q for q in _DDL_QUOTES if raw_ddl.startswith(q, i)), None)
+    if quote is not None:
+      i += len(quote)
+      closed = False
+      while i < n:
+        if raw_ddl[i] == '\\':
+          i += 2
+        elif raw_ddl.startswith(quote, i):
+          i += len(quote)
+          closed = True
+          break
+        else:
+          i += 1
+      if not closed:
+        raise exceptions.InvalidArgumentException(
+            flag_name, 'Unclosed string or identifier.'
+        )
+      last_token_end = i
+      continue
+    i += 1
+    last_token_end = i
+  if first_token is not None:
+    statements.append(raw_ddl[first_token:last_token_end])
+  return statements
+
+
+def SplitDdlIntoStatements(args):
+  """Splits GoogleSQL DDL input from --ddl or --ddl-file into statements."""
+  if args.ddl_file is not None:
+    flag_name = '--ddl-file'
+    try:
+      raw_ddls = [files.ReadFileContents(args.ddl_file)]
+    except UnicodeError as e:
+      raise exceptions.BadFileException(
+          f'Unable to read file [{args.ddl_file}] as UTF-8 text: {e}'
+      )
+  else:
+    flag_name = '--ddl'
+    raw_ddls = args.ddl or []
+  statements = []
+  for raw_ddl in raw_ddls:
+    statements.extend(_SplitRawDdl(raw_ddl, flag_name))
+  if not statements:
+    raise exceptions.InvalidArgumentException(
+        flag_name, 'No DDL statements found.'
+    )
+  return statements
 
 
 def InstanceAttributeConfig():

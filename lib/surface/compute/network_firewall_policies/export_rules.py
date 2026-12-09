@@ -77,7 +77,14 @@ class Export(base.Command):
   @classmethod
   def Args(cls, parser):
     cls.NETWORK_FIREWALL_POLICY_ARG = flags.NetworkFirewallPolicyArgument(
-        required=True, operation='export rules from'
+        required=True,
+        operation='export rules from',
+        short_help=(
+            'Name or fully qualified URI of the network firewall policy from'
+            ' which to export rules. This argument accepts a single string'
+            ' identifier referencing an existing network firewall policy,'
+            ' rather than a configuration file path or list.'
+        ),
     )
     cls.NETWORK_FIREWALL_POLICY_ARG.AddArgument(
         parser, operation_type='export-rules'

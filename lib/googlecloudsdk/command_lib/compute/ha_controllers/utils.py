@@ -24,6 +24,7 @@ from googlecloudsdk.api_lib.compute import utils
 from googlecloudsdk.api_lib.compute.ha_controllers import utils as api_utils
 from googlecloudsdk.api_lib.util import apis
 from googlecloudsdk.api_lib.util import exceptions as api_exceptions
+from googlecloudsdk.calliope import arg_parsers
 from googlecloudsdk.calliope import exceptions as calliope_exceptions
 from googlecloudsdk.calliope.concepts import concepts
 from googlecloudsdk.command_lib.compute import exceptions as compute_exceptions
@@ -203,11 +204,11 @@ def MakeZoneConfiguration(
       )
   zone_configs_parsed: list[messages.Message] = []
   if len(zone_config) == 1:
-    if console_io.CanPrompt() and not console_io.PromptContinue(
+    if not console_io.PromptContinue(
         "Only one zone configuration was specified. Is it the primary zone? If"
         " so, should the secondary zone and the reservation affinities"
         " of the primary zone be inferred automatically?",
-        default=False,
+        default=True,
     ):
       raise compute_exceptions.AbortedError(
           "Please rerun the command with both zone configurations specified."
@@ -268,7 +269,7 @@ def MakeNetworkConfiguration(
   if network_config and len(network_config) > 1:
     raise calliope_exceptions.InvalidArgumentException(
         "--network-auto-configuration",
-        "Only one network interface can be specified.",
+        "Only one network auto configuration can be specified.",
     )
   if not network_config:
     return None
@@ -320,6 +321,10 @@ def _GetNodeAffinities(
 
   if "node-affinity-file" in config:
     affinities_yaml = yaml.load(config["node-affinity-file"])
+    if affinities_yaml is not None and not yaml.list_like(affinities_yaml):
+      raise NodeAffinityFileParseError(
+          "Node affinity file must contain a list of JSON/YAML objects."
+      )
     if not affinities_yaml:  # Catch empty files/lists.
       raise NodeAffinityFileParseError(
           "No node affinity labels specified. You must specify at least one "
@@ -328,6 +333,10 @@ def _GetNodeAffinities(
     for affinity in affinities_yaml:
       if not affinity:  # Catches None and empty dicts
         raise NodeAffinityFileParseError("Empty list item in JSON/YAML file.")
+      if not yaml.dict_like(affinity):
+        raise NodeAffinityFileParseError(
+            "Node affinity file must contain a list of JSON/YAML objects."
+        )
       try:
         node_affinity = encoding.PyValueToMessage(
             messages_module.HaControllerZoneConfigurationNodeAffinity,
@@ -380,6 +389,34 @@ def _GetNodeAffinities(
   return node_affinities
 
 
+SUPPORTED_RESERVATION_AFFINITY_CHOICES = (
+    "any-reservation",
+    "no-reservation",
+    "specific-reservation",
+)
+
+
+def ReservationAffinityChoiceToEnum(choice, enum_type):
+  """Converts a reservation-affinity choice to its enum value."""
+  if choice is None:
+    return None
+  normalized_choice = arg_utils.EnumNameToChoice(
+      arg_utils.ChoiceToEnumName(choice)
+  )
+  if normalized_choice not in SUPPORTED_RESERVATION_AFFINITY_CHOICES:
+    raise arg_parsers.ArgumentTypeError(
+        "Invalid choice: {selection}. Valid choices are: [{values}].".format(
+            selection=normalized_choice,
+            values=", ".join(sorted(SUPPORTED_RESERVATION_AFFINITY_CHOICES)),
+        )
+    )
+  return arg_utils.ChoiceToEnum(
+      choice,
+      enum_type,
+      valid_choices=SUPPORTED_RESERVATION_AFFINITY_CHOICES,
+  )
+
+
 def EnumTypeToChoices(enum_type: messages.Enum) -> str:
   """Converts an enum type to a comma-separated list of choices."""
   return ", ".join(
@@ -393,11 +430,14 @@ def EnumTypeToChoices(enum_type: messages.Enum) -> str:
 def FixExportStructure(
     resource_data: dict[str, str]) -> dict[str, str]:
   """Changes the API structure to the export structure."""
+  if not isinstance(resource_data, dict):
+    return resource_data
   if "zoneConfigurations" in resource_data:
     resource_data["zoneConfiguration"] = resource_data["zoneConfigurations"]
     del resource_data["zoneConfigurations"]
   if (
       "networkingAutoConfiguration" in resource_data
+      and isinstance(resource_data["networkingAutoConfiguration"], dict)
       and "internal" in resource_data["networkingAutoConfiguration"]
   ):
     resource_data["networkingAutoConfiguration"] = resource_data[
@@ -409,10 +449,16 @@ def FixExportStructure(
 def FixImportStructure(
     resource_data: dict[str, str]) -> dict[str, str]:
   """Changes and completes the export structure to the API structure."""
+  if not isinstance(resource_data, dict):
+    return resource_data
   if "zoneConfiguration" in resource_data:
     resource_data["zoneConfigurations"] = resource_data["zoneConfiguration"]
     del resource_data["zoneConfiguration"]
-  if ("networkingAutoConfiguration" in resource_data):
+  if (
+      "networkingAutoConfiguration" in resource_data
+      and isinstance(resource_data["networkingAutoConfiguration"], dict)
+      and "internal" not in resource_data["networkingAutoConfiguration"]
+  ):
     resource_data["networkingAutoConfiguration"] = {"internal": resource_data[
         "networkingAutoConfiguration"
     ]}
@@ -434,7 +480,7 @@ def ValidateReplicaZones(
   metadata = _GetDisksMetadata(
       holder, project, region, primary_zone, regional_disks
   )
-  for disk_name, disk_metadata in metadata.items():
+  for disk_metadata in metadata.values():
     if disk_metadata.replicaZones:
       replica_zones = [
           zone.split("/")[-1] for zone in disk_metadata.replicaZones
@@ -445,7 +491,7 @@ def ValidateReplicaZones(
       if set(normalized_config_zones) != set(replica_zones):
         raise compute_exceptions.ArgumentError(
             GetVerifyReplicaZonesErrorMessage(
-                instance_name, disk_name, replica_zones
+                instance_name, disk_metadata.name, replica_zones
             )
         )
   return instance, primary_zone, secondary_zone

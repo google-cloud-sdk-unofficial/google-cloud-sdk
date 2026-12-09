@@ -44,10 +44,30 @@ class Update(base.UpdateCommand):
   @classmethod
   def Args(cls, parser):
     cls.ORG_SECURITY_POLICY_ARG = flags.OrgSecurityPolicyArgument(
-        required=True, operation='update')
+        required=True,
+        operation='update',
+        short_help=(
+            'Short name or system-generated numeric ID of the organization'
+            ' security policy to update. This value must be a single'
+            ' identifier (for example, `my-org-policy`, which requires'
+            ' `--organization`, or `1234567890`).'
+        ),
+    )
     cls.ORG_SECURITY_POLICY_ARG.AddArgument(parser, operation_type='update')
     flags.AddArgsUpdateSp(parser)
-    sp_flags.AddAdvancedOptions(parser)
+    sp_flags.AddAdvancedOptions(
+        parser,
+        json_custom_content_types_help_text=(
+            'Comma-separated list of user-defined HTTP Content-Type header'
+            ' values that trigger JSON parsing for preconfigured Web'
+            ' Application Firewall (WAF) rules. This flag is only applicable'
+            ' when JSON parsing is enabled on the policy, such as when using'
+            ' `--json-parsing=STANDARD`. When formatting each header value,'
+            ' specify only the exact MIME type and subtype (for example,'
+            ' `application/vnd.api+json`), and explicitly exclude any trailing'
+            ' HTTP parameters such as charset or boundaries.'
+        ),
+    )
 
   def Run(self, args):
     holder = base_classes.ComputeApiHolder(self.ReleaseTrack())

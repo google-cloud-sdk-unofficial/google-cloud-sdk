@@ -84,6 +84,17 @@ class Collections(enum.Enum):
       ['name'],
       True
   )
+  PROJECTS_INSTANCES_FUNCTIONS = (
+      'projects.instances.functions',
+      '{+name}',
+      {
+          '':
+              'projects/{projectsId}/instances/{instancesId}/functions/'
+              '{functionsId}',
+      },
+      ['name'],
+      True
+  )
   PROJECTS_INSTANCES_LOGICALVIEWS = (
       'projects.instances.logicalViews',
       '{+name}',

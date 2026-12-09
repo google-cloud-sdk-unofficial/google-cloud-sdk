@@ -24,7 +24,7 @@ from googlecloudsdk.command_lib.compute.forwarding_rules import flags
 from googlecloudsdk.core import properties
 
 
-def _ValidateGlobalTargetArgs(args, support_external_passthrough):
+def _ValidateGlobalTargetArgs(args):
   """Validate the global forwarding rules args."""
   if args.target_instance:
     raise exceptions.ArgumentError(
@@ -35,23 +35,15 @@ def _ValidateGlobalTargetArgs(args, support_external_passthrough):
         'You cannot specify [--target-pool] for a global '
         'forwarding rule.')
 
-  if (
-      getattr(args, 'backend_service', None)
-      and not support_external_passthrough
-  ):
-    raise exceptions.ArgumentError(
-        'You cannot specify [--backend-service] for a global '
-        'forwarding rule.')
-
   if getattr(args, 'target_vpn_gateway', None):
     raise exceptions.ArgumentError(
         'You cannot specify [--target-vpn-gateway] for a global '
         'forwarding rule.')
 
 
-def GetGlobalTarget(resources, args, support_external_passthrough):
+def GetGlobalTarget(resources, args):
   """Return the forwarding target for a globally scoped request."""
-  _ValidateGlobalTargetArgs(args, support_external_passthrough)
+  _ValidateGlobalTargetArgs(args)
 
   if args.target_http_proxy:
     return flags.TargetHttpProxyArg().ResolveAsResource(
@@ -117,7 +109,9 @@ def GetRegionalTarget(client, resources, args, forwarding_rule_ref):
             properties.VALUES.core.project.GetOrFail()))
     target_region = utils.ZoneNameToRegionName(target_ref.zone)
   elif getattr(args, 'target_vpn_gateway', None):
-    args.target_vpn_gateway_region = args.target_vpn_gateway_region or region_arg
+    args.target_vpn_gateway_region = (
+        args.target_vpn_gateway_region or region_arg
+    )
     target_ref = flags.TARGET_VPN_GATEWAY_ARG.ResolveAsResource(args, resources)
     target_region = target_ref.region
   elif getattr(args, 'backend_service', None):

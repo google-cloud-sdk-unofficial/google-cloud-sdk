@@ -153,6 +153,10 @@ class PlatformError(exceptions.Error):
   """Command not supported for the platform."""
 
 
+class IapUsersUpdateError(exceptions.Error):
+  """Indicates a failure to update the principals with IAP access."""
+
+
 class ArgumentError(exceptions.Error):
   pass
 

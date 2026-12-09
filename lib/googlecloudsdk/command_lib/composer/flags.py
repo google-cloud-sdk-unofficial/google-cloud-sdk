@@ -936,6 +936,16 @@ DISABLE_PRIVATE_ENVIRONMENT_UPDATE_FLAG = base.Argument(
     """.format(MIN_COMPOSER3_VERSION),
 )
 
+ROLLBACK_IMAGE_VERSION_FLAG = base.Argument(
+    '--rollback-image-version',
+    default=None,
+    action='store_true',
+    help="""\
+    Roll back the environment to the previous image version in-place,
+    supported in Composer {} environments or greater.
+    """.format(MIN_COMPOSER3_VERSION),
+)
+
 ENABLE_TRIGGERER = base.Argument(
     '--enable-triggerer',
     default=None,
@@ -2058,6 +2068,7 @@ def AddComposer3FlagsToGroup(update_type_group, release_track=None):
 
   ENABLE_PRIVATE_ENVIRONMENT_UPDATE_FLAG.AddToParser(update_type_group)
   DISABLE_PRIVATE_ENVIRONMENT_UPDATE_FLAG.AddToParser(update_type_group)
+  ROLLBACK_IMAGE_VERSION_FLAG.AddToParser(update_type_group)
 
   traffic_routing_group = update_type_group.add_argument_group(
       TRAFFIC_ROUTING_FLAG_GROUP_DESCRIPTION,

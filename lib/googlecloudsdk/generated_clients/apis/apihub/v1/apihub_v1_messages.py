@@ -1504,6 +1504,60 @@ class ApihubProjectsLocationsExternalApisPatchRequest(_messages.Message):
   updateMask = _messages.StringField(3)
 
 
+class ApihubProjectsLocationsGeneratedSpecApisGenerateSpecRequest(_messages.Message):
+  r"""A ApihubProjectsLocationsGeneratedSpecApisGenerateSpecRequest object.
+
+  Fields:
+    googleCloudApihubV1GenerateSpecRequest: A
+      GoogleCloudApihubV1GenerateSpecRequest resource to be passed as the
+      request body.
+    name: Required. The resource name of the GeneratedSpecApi to generate
+      from. Format: `projects/{project}/locations/{location}/generatedSpecApis
+      /{generated_spec_api}`
+  """
+
+  googleCloudApihubV1GenerateSpecRequest = _messages.MessageField('GoogleCloudApihubV1GenerateSpecRequest', 1)
+  name = _messages.StringField(2, required=True)
+
+
+class ApihubProjectsLocationsGeneratedSpecApisGetRequest(_messages.Message):
+  r"""A ApihubProjectsLocationsGeneratedSpecApisGetRequest object.
+
+  Fields:
+    name: Required. The resource name of the GeneratedSpecApi to retrieve.
+      Format: `projects/{project}/locations/{location}/generatedSpecApis/{gene
+      rated_spec_api}`
+  """
+
+  name = _messages.StringField(1, required=True)
+
+
+class ApihubProjectsLocationsGeneratedSpecApisListRequest(_messages.Message):
+  r"""A ApihubProjectsLocationsGeneratedSpecApisListRequest object.
+
+  Fields:
+    filter: Optional. An AIP-160 filter. This release supports the fields
+      `state` and `source.source_type`, the `=` comparison operator only, and
+      `AND` conjunction only. Examples: - `state = "SPEC_GENERATED"` - `state
+      = "SPEC_ASSOCIATED" AND source.source_type = APIGEE_X`
+    pageSize: Optional. The maximum number of results to return. The service
+      may return fewer. If unspecified, at most 50 will be returned. The
+      maximum value is 1000; values above 1000 will be coerced to 1000.
+    pageToken: Optional. A page token, received from a previous
+      `ListGeneratedSpecApis` call. Provide this to retrieve the subsequent
+      page. When paginating, all other parameters (except `page_size`)
+      provided to `ListGeneratedSpecApis` must match the call that provided
+      the page token.
+    parent: Required. The parent resource, which owns this collection of
+      tracked APIs. Format: `projects/{project}/locations/{location}`
+  """
+
+  filter = _messages.StringField(1)
+  pageSize = _messages.IntegerField(2, variant=_messages.Variant.INT32)
+  pageToken = _messages.StringField(3)
+  parent = _messages.StringField(4, required=True)
+
+
 class ApihubProjectsLocationsGetRequest(_messages.Message):
   r"""A ApihubProjectsLocationsGetRequest object.
 
@@ -4235,6 +4289,112 @@ class GoogleCloudApihubV1GatewayPluginConfig(_messages.Message):
   pluginInstance = _messages.StringField(4)
 
 
+class GoogleCloudApihubV1GenerateSpecRequest(_messages.Message):
+  r"""Request for GenerateSpec.
+
+  Fields:
+    observationWindow: Required. The observation window. The server quantizes
+      to day boundaries and caps the span at 90 days.
+  """
+
+  observationWindow = _messages.MessageField('GoogleTypeInterval', 1)
+
+
+class GoogleCloudApihubV1GenerateSpecResponse(_messages.Message):
+  r"""Response for GenerateSpec.
+
+  Fields:
+    generatedSpec: The merged OpenAPI document for the requested window.
+  """
+
+  generatedSpec = _messages.MessageField('GoogleCloudApihubV1SpecContents', 1)
+
+
+class GoogleCloudApihubV1GeneratedSpecApi(_messages.Message):
+  r"""An API the pipeline is tracking for spec generation.
+
+  Enums:
+    StateValueValuesEnum: Output only. The current lifecycle state.
+
+  Fields:
+    api: Output only. The full resource name of the associated catalog API.
+      Format: `projects/{project}/locations/{location}/apis/{api}`
+    createTime: Output only. The time at which the resource was created.
+    deployment: Output only. The full resource name of the associated catalog
+      Deployment. Format:
+      `projects/{project}/locations/{location}/deployments/{deployment}`
+    displayName: Output only. Human-readable display name; server-derived.
+    lastSpecGeneratedTime: Output only. The time at which the most recent spec
+      was generated. Unset while `state == SPEC_API_REGISTERED`.
+    name: Identifier. The full resource name. The trailing segment is the
+      pipeline-generated identifier. Format: `projects/{project}/locations/{lo
+      cation}/generatedSpecApis/{generated_spec_api}`
+    source: Output only. Where the pipeline observed this API.
+    spec: Output only. The full resource name of the associated catalog Spec;
+      populated only when `state == SPEC_ASSOCIATED`. Format: `projects/{proje
+      ct}/locations/{location}/apis/{api}/versions/{version}/specs/{spec}`
+    state: Output only. The current lifecycle state.
+    updateTime: Output only. The time at which the resource was last updated.
+    version: Output only. The full resource name of the associated catalog
+      Version. Format:
+      `projects/{project}/locations/{location}/apis/{api}/versions/{version}`
+  """
+
+  class StateValueValuesEnum(_messages.Enum):
+    r"""Output only. The current lifecycle state.
+
+    Values:
+      STATE_UNSPECIFIED: The default value. This value is unused.
+      SPEC_API_REGISTERED: Observed; no spec written yet.
+      SPEC_GENERATED: At least one generated spec exists.
+      SPEC_ASSOCIATED: User-linked to a catalog Spec; spec set.
+    """
+    STATE_UNSPECIFIED = 0
+    SPEC_API_REGISTERED = 1
+    SPEC_GENERATED = 2
+    SPEC_ASSOCIATED = 3
+
+  api = _messages.StringField(1)
+  createTime = _messages.StringField(2)
+  deployment = _messages.StringField(3)
+  displayName = _messages.StringField(4)
+  lastSpecGeneratedTime = _messages.StringField(5)
+  name = _messages.StringField(6)
+  source = _messages.MessageField('GoogleCloudApihubV1GeneratedSpecApiSource', 7)
+  spec = _messages.StringField(8)
+  state = _messages.EnumField('StateValueValuesEnum', 9)
+  updateTime = _messages.StringField(10)
+  version = _messages.StringField(11)
+
+
+class GoogleCloudApihubV1GeneratedSpecApiSource(_messages.Message):
+  r"""User-facing collapse of the source-side identity tuple.
+
+  Enums:
+    TypeValueValuesEnum: Output only. The source type.
+
+  Fields:
+    sourceDisplayName: Output only. Per-source instance label (e.g. "/" for
+      Apigee X).
+    type: Output only. The source type.
+    typeDisplayName: Output only. Server-supplied label (e.g. "Apigee X").
+  """
+
+  class TypeValueValuesEnum(_messages.Enum):
+    r"""Output only. The source type.
+
+    Values:
+      TYPE_UNSPECIFIED: The default value. This value is unused.
+      APIGEE_X: Apigee X.
+    """
+    TYPE_UNSPECIFIED = 0
+    APIGEE_X = 1
+
+  sourceDisplayName = _messages.StringField(1)
+  type = _messages.EnumField('TypeValueValuesEnum', 2)
+  typeDisplayName = _messages.StringField(3)
+
+
 class GoogleCloudApihubV1GoogleServiceAccountConfig(_messages.Message):
   r"""Config for Google service account authentication.
 
@@ -4825,6 +4985,20 @@ class GoogleCloudApihubV1ListExternalApisResponse(_messages.Message):
   """
 
   externalApis = _messages.MessageField('GoogleCloudApihubV1ExternalApi', 1, repeated=True)
+  nextPageToken = _messages.StringField(2)
+
+
+class GoogleCloudApihubV1ListGeneratedSpecApisResponse(_messages.Message):
+  r"""Response for ListGeneratedSpecApis.
+
+  Fields:
+    generatedSpecApis: The tracked APIs for the requested parent, ordered by
+      `update_time desc`.
+    nextPageToken: A token to retrieve the next page of results; empty when
+      there are no more results.
+  """
+
+  generatedSpecApis = _messages.MessageField('GoogleCloudApihubV1GeneratedSpecApi', 1, repeated=True)
   nextPageToken = _messages.StringField(2)
 
 
@@ -6154,8 +6328,8 @@ class GoogleCloudApihubV1SpecContents(_messages.Message):
 
   Fields:
     contents: Required. The contents of the spec. The contents should be
-      base64 encoded while calling the OnePlatform APIs like CreateSpec,
-      UpdateSpec and CollectApiData.
+      base64 encoded when calling methods such as CreateSpec, UpdateSpec and
+      CollectApiData.
     mimeType: Required. The mime type of the content for example
       application/json, application/yaml, application/wsdl etc.
   """
@@ -6799,6 +6973,24 @@ class GoogleRpcStatus(_messages.Message):
   code = _messages.IntegerField(1, variant=_messages.Variant.INT32)
   details = _messages.MessageField('DetailsValueListEntry', 2, repeated=True)
   message = _messages.StringField(3)
+
+
+class GoogleTypeInterval(_messages.Message):
+  r"""Represents a time interval, encoded as a Timestamp start (inclusive) and
+  a Timestamp end (exclusive). The start must be less than or equal to the
+  end. When the start equals the end, the interval is empty (matches no time).
+  When both start and end are unspecified, the interval matches any time.
+
+  Fields:
+    endTime: Optional. Exclusive end of the interval. If specified, a
+      Timestamp matching this interval will have to be before the end.
+    startTime: Optional. Inclusive start of the interval. If specified, a
+      Timestamp matching this interval will have to be the same or after the
+      start.
+  """
+
+  endTime = _messages.StringField(1)
+  startTime = _messages.StringField(2)
 
 
 class StandardQueryParameters(_messages.Message):

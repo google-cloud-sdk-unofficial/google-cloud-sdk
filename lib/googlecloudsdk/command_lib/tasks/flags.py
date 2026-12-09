@@ -19,6 +19,7 @@ import sys
 
 from googlecloudsdk.api_lib import tasks as tasks_api_lib
 from googlecloudsdk.api_lib.util import apis
+from googlecloudsdk.calliope import actions
 from googlecloudsdk.calliope import arg_parsers
 from googlecloudsdk.calliope import base
 from googlecloudsdk.command_lib.tasks import constants
@@ -280,9 +281,7 @@ def AddCreatePullTaskFlags(parser):
   _AddPayloadFlags(parser, True)
 
 
-def AddCreateAppEngineTaskFlags(
-    parser, is_alpha=False, release_track=base.ReleaseTrack.GA
-):
+def AddCreateAppEngineTaskFlags(parser, is_alpha=False):
   """Add flags needed for creating a App Engine task to the parser."""
   AddQueueResourceFlag(parser, required=True)
   _GetTaskIdFlag().AddToParser(parser)
@@ -290,14 +289,10 @@ def AddCreateAppEngineTaskFlags(
   for flag in flags:
     flag.AddToParser(parser)
   _AddPayloadFlags(parser, is_alpha)
-  if is_alpha or release_track in (
-      base.ReleaseTrack.ALPHA,
-      base.ReleaseTrack.BETA,
-  ):
-    AddRetryConfigFlags(parser)
+  AddRetryConfigFlags(parser)
 
 
-def AddCreateHttpTaskFlags(parser, release_track=base.ReleaseTrack.GA):
+def AddCreateHttpTaskFlags(parser):
   """Add flags needed for creating a HTTP task to the parser."""
   AddQueueResourceFlag(parser, required=True)
   _GetTaskIdFlag().AddToParser(parser)
@@ -305,8 +300,7 @@ def AddCreateHttpTaskFlags(parser, release_track=base.ReleaseTrack.GA):
     flag.AddToParser(parser)
   _AddPayloadFlags(parser)
   _AddAuthFlags(parser)
-  if release_track in (base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA):
-    AddRetryConfigFlags(parser)
+  AddRetryConfigFlags(parser)
 
 
 def AddRetryConfigFlags(parser):
@@ -358,15 +352,31 @@ def AddRetryConfigFlags(parser):
   retry_config_group.AddToParser(parser)
 
 
-def AddBatchDeleteTaskFlags(parser):
+def AddBatchDeleteTaskFlags(parser, include_deprecated=False):
   """Add flags for batch task deletion."""
   parser.add_argument(
-      '--from-file',
+      '--tasks-from-file',
       help=(
           'Path to a file containing task IDs/names to delete, one per line'
           ' or in JSON/YAML format.'
       ),
   )
+  if include_deprecated:
+    parser.add_argument(
+        '--from-file',
+        hidden=True,
+        action=actions.DeprecationAction(
+            '--from-file',
+            warn=(
+                'The {flag_name} flag is deprecated; use'
+                ' --tasks-from-file instead.'
+            ),
+        ),
+        help=(
+            'Path to a file containing task IDs/names to delete, one per line'
+            ' or in JSON/YAML format.'
+        ),
+    )
   parser.add_argument(
       '--failed-tasks-file',
       help=(

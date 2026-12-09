@@ -34,8 +34,6 @@ class GSuiteAddOns(base.Group):
     del context, args
 
 
-# Hidden until the chat-app-config beta launch (go/gcp-cli-for-chatappconfig).
-@base.Hidden
 @base.ReleaseTracks(base.ReleaseTrack.BETA)
 class GSuiteAddOnsBeta(GSuiteAddOns):
   """Manage Google Workspace Add-ons resources.

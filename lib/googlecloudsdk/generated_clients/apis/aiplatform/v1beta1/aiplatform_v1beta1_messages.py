@@ -7001,12 +7001,18 @@ class AiplatformProjectsLocationsEvaluationItemsDeleteRequest(_messages.Message)
   r"""A AiplatformProjectsLocationsEvaluationItemsDeleteRequest object.
 
   Fields:
+    force: Optional. If set to true, all revisions of this EvaluationItem are
+      deleted too. Otherwise the request fails with FAILED_PRECONDITION if the
+      EvaluationItem has revisions. Even with force, fails with
+      FAILED_PRECONDITION if any revision is referenced by an
+      EvaluationSetRevision.
     name: Required. The name of the EvaluationItem resource to be deleted.
       Format: `projects/{project}/locations/{location}/evaluationItems/{evalua
       tion_item}`
   """
 
-  name = _messages.StringField(1, required=True)
+  force = _messages.BooleanField(1)
+  name = _messages.StringField(2, required=True)
 
 
 class AiplatformProjectsLocationsEvaluationItemsGetRequest(_messages.Message):
@@ -7106,6 +7112,18 @@ class AiplatformProjectsLocationsEvaluationItemsOperationsWaitRequest(_messages.
 
   name = _messages.StringField(1, required=True)
   timeout = _messages.StringField(2)
+
+
+class AiplatformProjectsLocationsEvaluationItemsRevisionsGetRequest(_messages.Message):
+  r"""A AiplatformProjectsLocationsEvaluationItemsRevisionsGetRequest object.
+
+  Fields:
+    name: Required. The name of the EvaluationItemRevision resource. Format: `
+      projects/{project}/locations/{location}/evaluationItems/{evaluation_item
+      }/revisions/{revision}`
+  """
+
+  name = _messages.StringField(1, required=True)
 
 
 class AiplatformProjectsLocationsEvaluationMetricsCreateRequest(_messages.Message):
@@ -7384,12 +7402,18 @@ class AiplatformProjectsLocationsEvaluationSetsDeleteRequest(_messages.Message):
   r"""A AiplatformProjectsLocationsEvaluationSetsDeleteRequest object.
 
   Fields:
+    force: Optional. If set to true, all revisions of this EvaluationSet (and
+      their unreferenced EvaluationItemRevisions) are deleted too. Otherwise
+      the request fails with FAILED_PRECONDITION if the EvaluationSet has any
+      revisions. Fails with FAILED_PRECONDITION even with force if a revision
+      is being created.
     name: Required. The name of the EvaluationSet resource to be deleted.
       Format: `projects/{project}/locations/{location}/evaluationSets/{evaluat
       ion_set}`
   """
 
-  name = _messages.StringField(1, required=True)
+  force = _messages.BooleanField(1)
+  name = _messages.StringField(2, required=True)
 
 
 class AiplatformProjectsLocationsEvaluationSetsGetRequest(_messages.Message):
@@ -7520,6 +7544,67 @@ class AiplatformProjectsLocationsEvaluationSetsPatchRequest(_messages.Message):
   googleCloudAiplatformV1beta1EvaluationSet = _messages.MessageField('GoogleCloudAiplatformV1beta1EvaluationSet', 1)
   name = _messages.StringField(2, required=True)
   updateMask = _messages.StringField(3)
+
+
+class AiplatformProjectsLocationsEvaluationSetsRevisionsCreateRequest(_messages.Message):
+  r"""A AiplatformProjectsLocationsEvaluationSetsRevisionsCreateRequest
+  object.
+
+  Fields:
+    googleCloudAiplatformV1beta1EvaluationSetRevision: A
+      GoogleCloudAiplatformV1beta1EvaluationSetRevision resource to be passed
+      as the request body.
+    parent: Required. The resource name of the EvaluationSet to create a
+      revision of. Format: `projects/{project}/locations/{location}/evaluation
+      Sets/{evaluation_set}`
+  """
+
+  googleCloudAiplatformV1beta1EvaluationSetRevision = _messages.MessageField('GoogleCloudAiplatformV1beta1EvaluationSetRevision', 1)
+  parent = _messages.StringField(2, required=True)
+
+
+class AiplatformProjectsLocationsEvaluationSetsRevisionsDeleteRequest(_messages.Message):
+  r"""A AiplatformProjectsLocationsEvaluationSetsRevisionsDeleteRequest
+  object.
+
+  Fields:
+    name: Required. The name of the EvaluationSetRevision resource to be
+      deleted. Format: `projects/{project}/locations/{location}/evaluationSets
+      /{evaluation_set}/revisions/{revision}`
+  """
+
+  name = _messages.StringField(1, required=True)
+
+
+class AiplatformProjectsLocationsEvaluationSetsRevisionsGetRequest(_messages.Message):
+  r"""A AiplatformProjectsLocationsEvaluationSetsRevisionsGetRequest object.
+
+  Fields:
+    name: Required. The name of the EvaluationSetRevision resource. Format: `p
+      rojects/{project}/locations/{location}/evaluationSets/{evaluation_set}/r
+      evisions/{revision}`
+  """
+
+  name = _messages.StringField(1, required=True)
+
+
+class AiplatformProjectsLocationsEvaluationSetsRevisionsListRequest(_messages.Message):
+  r"""A AiplatformProjectsLocationsEvaluationSetsRevisionsListRequest object.
+
+  Fields:
+    pageSize: Optional. The maximum number of EvaluationSetRevisions to
+      return.
+    pageToken: Optional. A page token, received from a previous
+      `ListEvaluationSetRevisions` call. Provide this to retrieve the
+      subsequent page.
+    parent: Required. The resource name of the EvaluationSet whose revisions
+      to list. Format: `projects/{project}/locations/{location}/evaluationSets
+      /{evaluation_set}`
+  """
+
+  pageSize = _messages.IntegerField(1, variant=_messages.Variant.INT32)
+  pageToken = _messages.StringField(2)
+  parent = _messages.StringField(3, required=True)
 
 
 class AiplatformProjectsLocationsExampleStoresCreateRequest(_messages.Message):
@@ -13682,10 +13767,12 @@ class AiplatformProjectsLocationsMonitoredAgentsAnalyzedSessionsGetRequest(_mess
 
     Values:
       ANALYZED_SESSION_VIEW_UNSPECIFIED: The default view: BASIC.
-      ANALYZED_SESSION_VIEW_BASIC: Basic view includes only the fields needed
-        for the list table (name, session_id, created_time, severity counts).
-      ANALYZED_SESSION_VIEW_FULL: Full view includes all fields, including the
-        detailed assessment.
+      ANALYZED_SESSION_VIEW_BASIC: Includes every `AnalyzedSession` field
+        except `assessment`.
+      ANALYZED_SESSION_VIEW_FULL: Includes all fields, including the detailed
+        `assessment`. AgentAnomalyDetectionService.ListAnalyzedSessions omits
+        `assessment` in every view. To get it, call
+        AgentAnomalyDetectionService.GetAnalyzedSession with this view.
     """
     ANALYZED_SESSION_VIEW_UNSPECIFIED = 0
     ANALYZED_SESSION_VIEW_BASIC = 1
@@ -13763,10 +13850,12 @@ class AiplatformProjectsLocationsMonitoredAgentsAnalyzedSessionsListRequest(_mes
 
     Values:
       ANALYZED_SESSION_VIEW_UNSPECIFIED: The default view: BASIC.
-      ANALYZED_SESSION_VIEW_BASIC: Basic view includes only the fields needed
-        for the list table (name, session_id, created_time, severity counts).
-      ANALYZED_SESSION_VIEW_FULL: Full view includes all fields, including the
-        detailed assessment.
+      ANALYZED_SESSION_VIEW_BASIC: Includes every `AnalyzedSession` field
+        except `assessment`.
+      ANALYZED_SESSION_VIEW_FULL: Includes all fields, including the detailed
+        `assessment`. AgentAnomalyDetectionService.ListAnalyzedSessions omits
+        `assessment` in every view. To get it, call
+        AgentAnomalyDetectionService.GetAnalyzedSession with this view.
     """
     ANALYZED_SESSION_VIEW_UNSPECIFIED = 0
     ANALYZED_SESSION_VIEW_BASIC = 1
@@ -24430,7 +24519,9 @@ class CloudAiLargeModelsVisionGenerateVideoExperimentsPerfEstimationConfig(_mess
     sourceVideo: Required. The source video for the 3D estimation.
     targetCharacterReferences: Optional. The character reference
       images/videos.
-    temporalSmoothness: Optional.
+    temporalSmoothness: Optional. How much to temporally smooth the 3D fitting
+      optimization (the fitting server's `temporal_weight`). Must be finite
+      and >= 0. Defaults to the fitting server's default (10) if unset.
   """
 
   exportUsd = _messages.BooleanField(1)
@@ -25259,12 +25350,14 @@ class GenaiVertexV1beta1CodeExecutionResultStep(_messages.Message):
   r"""Code execution result step.
 
   Fields:
+    content: Multimodal output of the code execution.
     isError: Whether the code execution resulted in an error.
     result: Required. The output of the code execution.
   """
 
-  isError = _messages.BooleanField(1)
-  result = _messages.StringField(2)
+  content = _messages.MessageField('GenaiVertexV1beta1ContentList', 1)
+  isError = _messages.BooleanField(2)
+  result = _messages.StringField(3)
 
 
 class GenaiVertexV1beta1CodeMenderAgentConfig(_messages.Message):
@@ -25571,10 +25664,30 @@ class GenaiVertexV1beta1DocumentDelta(_messages.Message):
       TYPE_UNSPECIFIED: <no description>
       TYPE_PDF: PDF document format
       TYPE_CSV: CSV document format
+      TYPE_PPTX: PPTX presentation format
+      TYPE_PPT: PPT presentation format
+      TYPE_ODP: ODP presentation format
+      TYPE_DOCX: DOCX document format
+      TYPE_DOC: DOC document format
+      TYPE_DOTX: DOTX document template format
+      TYPE_ODT: ODT document format
+      TYPE_XLSX: XLSX spreadsheet format
+      TYPE_XLS: XLS spreadsheet format
+      TYPE_ODS: ODS spreadsheet format
     """
     TYPE_UNSPECIFIED = 0
     TYPE_PDF = 1
     TYPE_CSV = 2
+    TYPE_PPTX = 3
+    TYPE_PPT = 4
+    TYPE_ODP = 5
+    TYPE_DOCX = 6
+    TYPE_DOC = 7
+    TYPE_DOTX = 8
+    TYPE_ODT = 9
+    TYPE_XLSX = 10
+    TYPE_XLS = 11
+    TYPE_ODS = 12
 
   data = _messages.BytesField(1)
   mimeType = _messages.EnumField('MimeTypeValueValuesEnum', 2)
@@ -29827,9 +29940,11 @@ class GoogleCloudAiplatformV1beta1AgentAnomalyDetectionScope(_messages.Message):
     StateValueValuesEnum: Output only. The lifecycle state of the scope.
 
   Fields:
-    autoEnroll: Optional. When true, agents created in Agent Engine that share
-      log and observability buckets with this scope are automatically enrolled
-      as MonitoredAgents. When false, agents must be enrolled explicitly via
+    autoEnroll: Optional. When `true`, newly discovered agents that share log
+      and observability buckets with this scope are automatically enrolled as
+      `ACTIVE` MonitoredAgents, up to the project's monitored agent quota.
+      When `false`, newly discovered agents are added as `DISABLED`
+      MonitoredAgents, and you must enable them explicitly through
       MonitoredAgent operations.
     displayName: Optional. User-provided display name of the
       AgentAnomalyDetectionScope.
@@ -29839,14 +29954,18 @@ class GoogleCloudAiplatformV1beta1AgentAnomalyDetectionScope(_messages.Message):
       Scope is created and must be a multi-region (`us` or `eu`) key in the
       same region as the Scope.
     logBuckets: Required. Customer-owned Cloud Logging bucket resource names
-      attached to this scope. Format:
+      attached to this scope. Specify exactly one bucket, in the same project
+      as this scope. Format:
       `projects/{project}/locations/{location}/buckets/{bucket}`.
     name: Identifier. The resource name of the AgentAnomalyDetectionScope.
       Format: `projects/{project}/locations/{location}/agentAnomalyDetectionSc
       opes/{agent_anomaly_detection_scope}`
-    observabilityBuckets: Required. Customer-owned Cloud Observability bucket
-      resource names attached to this scope. Format: `projects/{project}/locat
-      ions/{location}/observationBuckets/{observation_bucket}`.
+    observabilityBuckets: Required. Customer-owned Cloud Observability
+      datasets attached to this scope. Each value is the resource name of a
+      dataset in an Observability bucket, such as the `Spans` dataset in the
+      `_Trace` bucket. Specify exactly one dataset, in the same project as
+      this scope. Format: `projects/{project}/locations/{location}/buckets/{bu
+      cket}/datasets/{dataset}`.
     state: Output only. The lifecycle state of the scope.
   """
 
@@ -30041,11 +30160,22 @@ class GoogleCloudAiplatformV1beta1AgentResource(_messages.Message):
 
   Fields:
     agent: Required. The resource name or identifier of the agent to monitor.
-      The format depends on `agent_type`: * `REASONING_ENGINE`: `projects/{pro
-      ject}/locations/{location}/reasoningEngines/{reasoning_engine}` *
-      `CLOUD_RUN_SERVICE`, `GKE_WORKLOAD`, `GCE_INSTANCE`: the resource name
-      of the agent's runtime. * `AGENT_TYPE_OTHER`: a stable identifier for
-      the agent.
+      The format depends on `agent_type`: * `REASONING_ENGINE`: `//aiplatform.
+      googleapis.com/projects/{project}/locations/{location}/reasoningEngines/
+      {reasoning_engine}` * `CLOUD_RUN_SERVICE`: the full resource name of the
+      Cloud Run service, `//run.googleapis.com/projects/{project}/locations/{l
+      ocation}/services/{service}` * `GKE_WORKLOAD`: the full resource name of
+      the Google Kubernetes Engine cluster followed by the agent's
+      OpenTelemetry `service.name`, `//container.googleapis.com/projects/{proj
+      ect}/locations/{location}/clusters/{cluster}/{service}`. For a zonal
+      cluster, `zones/{zone}` replaces `locations/{location}`. Some names end
+      in `k8s/namespaces/{namespace}/apps/deployments/{deployment}` instead of
+      `{service}`. * `GCE_INSTANCE`: the full resource name of the Compute
+      Engine instance followed by the agent's OpenTelemetry `service.name`, `/
+      /compute.googleapis.com/projects/{project}/zones/{zone}/instances/{insta
+      nce}/{service}`, where `{instance}` is the numeric instance ID. *
+      `AGENT_TYPE_OTHER`: a stable identifier for the agent, such as the full
+      resource name of its runtime or its OpenTelemetry `service.name`.
     agentFramework: Optional. The framework used to build the agent,
       orthogonal to the runtime `agent_type`.
     agentType: Required. The runtime type of the agent.
@@ -30114,32 +30244,28 @@ class GoogleCloudAiplatformV1beta1AgentTool(_messages.Message):
   "headers": { "Authorization": "Bearer token123" } }
 
   Messages:
-    HeadersValue: Optional. The headers for the MCP server, such as for
-      authentication. Only applicable when `type` is `mcp_server`.
+    HeadersValue: Optional. Not used; the tool is resolved from `name` via
+      Agent Registry.
 
   Fields:
-    headers: Optional. The headers for the MCP server, such as for
-      authentication. Only applicable when `type` is `mcp_server`.
+    headers: Optional. Not used; the tool is resolved from `name` via Agent
+      Registry.
     name: Optional. The tool's Google Cloud resource name, used to resolve the
       tool. Applicable when `type` is `mcp_server` or `endpoint` (a tool
       registered in Agent Registry), for example
       `projects/{project}/locations/{location}/.../mcpServers/{id}` or
       `projects/{project}/locations/{location}/.../endpoints/{id}`.
     type: Required. The type of the tool. Supported types: *
-      `audio_generation` * `code_execution` * `endpoint` * `filesystem` *
-      `google_search` * `image_generation` * `mcp_server` *
-      `speech_generation` * `url_context` * `video_generation`
-    url: Optional. Fallback for the tool's runtime reference, consumed by
-      `CreateAgent` to create the downstream AI App. Applicable when `type` is
-      `mcp_server` or `endpoint`, and optional: the Agent service derives the
-      runtime reference from `name` via Agent Registry (`GetMcpServer` /
-      `GetEndpoint`), and reads this only when that lookup yields none.
+      `audio_generation` * `endpoint` * `google_search` * `image_generation` *
+      `mcp_server` * `speech_generation` * `url_context` * `video_generation`
+    url: Optional. The runtime reference is resolved from `name` via Agent
+      Registry (`GetMcpServer` / `GetEndpoint`), so this is not required.
   """
 
   @encoding.MapUnrecognizedFields('additionalProperties')
   class HeadersValue(_messages.Message):
-    r"""Optional. The headers for the MCP server, such as for authentication.
-    Only applicable when `type` is `mcp_server`.
+    r"""Optional. Not used; the tool is resolved from `name` via Agent
+    Registry.
 
     Messages:
       AdditionalProperty: An additional property for a HeadersValue object.
@@ -30209,11 +30335,8 @@ class GoogleCloudAiplatformV1beta1AggregateAnalyzedSessionsResponseAgentAggregat
       MonitoredAgent.
     agentResourceName: The resource name or identifier of the agent. Matches
       `AgentResource.agent` on the corresponding `MonitoredAgent`, so the
-      format depends on that agent's `AgentResource.agent_type`: *
-      `REASONING_ENGINE`: `projects/{project}/locations/{location}/reasoningEn
-      gines/{reasoning_engine}` * `CLOUD_RUN_SERVICE`, `GKE_WORKLOAD`,
-      `GCE_INSTANCE`: the resource name of the agent's runtime. *
-      `AGENT_TYPE_OTHER`: a stable identifier for the agent.
+      format depends on that agent's `AgentResource.agent_type`. For the
+      format of each agent type, see AgentResource.agent.
     agentStatus: Output only. The enablement state of the MonitoredAgent (for
       example, ACTIVE, DISABLED, or ENABLING).
     agentType: Output only. The runtime the agent is hosted on (for example,
@@ -30437,9 +30560,11 @@ class GoogleCloudAiplatformV1beta1AnalyzedSession(_messages.Message):
     SessionStateValueValuesEnum: Output only. The state of the session.
 
   Messages:
-    SeveritiesValue: Output only. Map of severity counts for listing analyzed
-      sessions. The key is the string representation of Severity. Populated in
-      BASIC view only.
+    SeveritiesValue: Output only. Map of the detectors that flagged this
+      session, grouped by severity. The key is the string representation of
+      `Severity`. Populated only for flagged sessions, in both views. In
+      AgentAnomalyDetectionService.ListAnalyzedSessions responses, the map
+      holds only the session's highest severity.
 
   Fields:
     agentDisplayName: Output only. The human-readable display name of the
@@ -30449,11 +30574,8 @@ class GoogleCloudAiplatformV1beta1AnalyzedSession(_messages.Message):
     agentResourceName: Output only. The resource name or identifier of the
       agent that ran this session. Matches `AgentResource.agent` on the
       corresponding `MonitoredAgent`, so the format depends on that agent's
-      `AgentResource.agent_type`: * `REASONING_ENGINE`: `projects/{project}/lo
-      cations/{location}/reasoningEngines/{reasoning_engine}` *
-      `CLOUD_RUN_SERVICE`, `GKE_WORKLOAD`, `GCE_INSTANCE`: the resource name
-      of the agent's runtime. * `AGENT_TYPE_OTHER`: a stable identifier for
-      the agent.
+      `AgentResource.agent_type`. For the format of each agent type, see
+      AgentResource.agent.
     agentState: Output only. The current enablement state of the
       MonitoredAgent that owns this session (for example, ACTIVE, DISABLED, or
       ENABLING). Defaults to ENABLEMENT_STATE_UNSPECIFIED when the agent is
@@ -30475,9 +30597,11 @@ class GoogleCloudAiplatformV1beta1AnalyzedSession(_messages.Message):
     name: Identifier. The resource name of the AnalyzedSession.
     sessionId: Output only. The session ID.
     sessionState: Output only. The state of the session.
-    severities: Output only. Map of severity counts for listing analyzed
-      sessions. The key is the string representation of Severity. Populated in
-      BASIC view only.
+    severities: Output only. Map of the detectors that flagged this session,
+      grouped by severity. The key is the string representation of `Severity`.
+      Populated only for flagged sessions, in both views. In
+      AgentAnomalyDetectionService.ListAnalyzedSessions responses, the map
+      holds only the session's highest severity.
     userId: Output only. The user ID.
   """
 
@@ -30547,9 +30671,11 @@ class GoogleCloudAiplatformV1beta1AnalyzedSession(_messages.Message):
 
   @encoding.MapUnrecognizedFields('additionalProperties')
   class SeveritiesValue(_messages.Message):
-    r"""Output only. Map of severity counts for listing analyzed sessions. The
-    key is the string representation of Severity. Populated in BASIC view
-    only.
+    r"""Output only. Map of the detectors that flagged this session, grouped
+    by severity. The key is the string representation of `Severity`. Populated
+    only for flagged sessions, in both views. In
+    AgentAnomalyDetectionService.ListAnalyzedSessions responses, the map holds
+    only the session's highest severity.
 
     Messages:
       AdditionalProperty: An additional property for a SeveritiesValue object.
@@ -38896,6 +39022,9 @@ class GoogleCloudAiplatformV1beta1EvaluationItem(_messages.Message):
     evaluationRequest: The request to evaluate.
     evaluationResponse: Output only. The response from evaluation.
     gcsUri: The Cloud Storage object where the request or response is stored.
+    harborTask: Output only. A Harbor task. Populated when
+      evaluation_item_type == HARBOR_TASK. HARBOR_TASK items are created by
+      ImportEvaluationSet and can't be created or updated directly.
     labels: Optional. Labels for the EvaluationItem.
     metadata: Optional. Metadata for the EvaluationItem.
     name: Identifier. The resource name of the EvaluationItem. Format: `projec
@@ -38910,10 +39039,13 @@ class GoogleCloudAiplatformV1beta1EvaluationItem(_messages.Message):
         unused.
       REQUEST: The EvaluationItem is a request to evaluate.
       RESULT: The EvaluationItem is the result of evaluation.
+      HARBOR_TASK: The EvaluationItem is a Harbor task. Created only by
+        ImportEvaluationSet from a Harbor dataset.
     """
     EVALUATION_ITEM_TYPE_UNSPECIFIED = 0
     REQUEST = 1
     RESULT = 2
+    HARBOR_TASK = 3
 
   @encoding.MapUnrecognizedFields('additionalProperties')
   class LabelsValue(_messages.Message):
@@ -38946,9 +39078,30 @@ class GoogleCloudAiplatformV1beta1EvaluationItem(_messages.Message):
   evaluationRequest = _messages.MessageField('GoogleCloudAiplatformV1beta1EvaluationRequest', 5)
   evaluationResponse = _messages.MessageField('GoogleCloudAiplatformV1beta1EvaluationResult', 6)
   gcsUri = _messages.StringField(7)
-  labels = _messages.MessageField('LabelsValue', 8)
-  metadata = _messages.MessageField('extra_types.JsonValue', 9)
-  name = _messages.StringField(10)
+  harborTask = _messages.MessageField('GoogleCloudAiplatformV1beta1HarborTask', 8)
+  labels = _messages.MessageField('LabelsValue', 9)
+  metadata = _messages.MessageField('extra_types.JsonValue', 10)
+  name = _messages.StringField(11)
+
+
+class GoogleCloudAiplatformV1beta1EvaluationItemRevision(_messages.Message):
+  r"""An immutable snapshot of an EvaluationItem. Item revisions are created
+  by CreateEvaluationSetRevision and cannot be updated. An item revision is
+  deleted when no EvaluationSetRevision references it anymore.
+
+  Fields:
+    createTime: Output only. Timestamp when this revision was created.
+    name: Identifier. The resource name of the EvaluationItemRevision. Format:
+      `projects/{project}/locations/{location}/evaluationItems/{evaluation_ite
+      m}/revisions/{revision}`
+    snapshot: Output only. A copy of the EvaluationItem at the time the
+      revision was created, including its payload. `snapshot.name` is the name
+      of the source EvaluationItem.
+  """
+
+  createTime = _messages.StringField(1)
+  name = _messages.StringField(2)
+  snapshot = _messages.MessageField('GoogleCloudAiplatformV1beta1EvaluationItem', 3)
 
 
 class GoogleCloudAiplatformV1beta1EvaluationMetric(_messages.Message):
@@ -39199,6 +39352,10 @@ class GoogleCloudAiplatformV1beta1EvaluationResult(_messages.Message):
     evaluationRequest: Required. The request item that was evaluated. Format:
       projects/{project}/locations/{location}/evaluationItems/{evaluation_item
       }
+    evaluationRequestRevision: Output only. The EvaluationItemRevision that
+      was evaluated, set when the evaluation run's data source is an
+      EvaluationSetRevision. Format: `projects/{project}/locations/{location}/
+      evaluationItems/{evaluation_item}/revisions/{revision}`.
     evaluationRun: Required. The evaluation run that was used to generate the
       result. Format:
       projects/{project}/locations/{location}/evaluationRuns/{evaluation_run}
@@ -39209,10 +39366,11 @@ class GoogleCloudAiplatformV1beta1EvaluationResult(_messages.Message):
 
   candidateResults = _messages.MessageField('GoogleCloudAiplatformV1beta1CandidateResult', 1, repeated=True)
   evaluationRequest = _messages.StringField(2)
-  evaluationRun = _messages.StringField(3)
-  metadata = _messages.MessageField('extra_types.JsonValue', 4)
-  metric = _messages.StringField(5)
-  request = _messages.MessageField('GoogleCloudAiplatformV1beta1EvaluationRequest', 6)
+  evaluationRequestRevision = _messages.StringField(3)
+  evaluationRun = _messages.StringField(4)
+  metadata = _messages.MessageField('extra_types.JsonValue', 5)
+  metric = _messages.StringField(6)
+  request = _messages.MessageField('GoogleCloudAiplatformV1beta1EvaluationRequest', 7)
 
 
 class GoogleCloudAiplatformV1beta1EvaluationResults(_messages.Message):
@@ -39302,11 +39460,11 @@ class GoogleCloudAiplatformV1beta1EvaluationRun(_messages.Message):
       as. If set, the run uses this service account to access Google Cloud
       resources. Access is limited to the IAM permissions that you grant to
       the service account. Must be provided if an inference config sets
-      `data_agent_config`. For any other evaluation run, setting this field
-      returns an error. The caller must have the `iam.serviceAccounts.actAs`
-      permission on this service account, and the project's [Vertex AI Service
-      Agent](https://cloud.google.com/vertex-ai/docs/general/access-
-      control#service-agents) must have the
+      `harbor_run_config`, `data_agent_config`. If no inference config
+      requires this field, setting it returns an error. The caller must have
+      the `iam.serviceAccounts.actAs` permission on this service account, and
+      the project's [Vertex AI Service Agent](https://cloud.google.com/vertex-
+      ai/docs/general/access-control#service-agents) must have the
       `roles/iam.serviceAccountTokenCreator` role on it.
     state: Output only. The state of the evaluation run.
   """
@@ -39415,10 +39573,16 @@ class GoogleCloudAiplatformV1beta1EvaluationRunDataSource(_messages.Message):
     evaluationSet: The EvaluationSet resource name. Format:
       `projects/{project}/locations/{location}/evaluationSets/{evaluation_set}
       `
+    evaluationSetRevision: The EvaluationSetRevision resource name. The run
+      evaluates the item revisions frozen in the revision, so later changes to
+      the EvaluationSet and its EvaluationItems do not affect it. Format: `pro
+      jects/{project}/locations/{location}/evaluationSets/{evaluation_set}/rev
+      isions/{revision}`
   """
 
   bigqueryRequestSet = _messages.MessageField('GoogleCloudAiplatformV1beta1BigQueryRequestSet', 1)
   evaluationSet = _messages.StringField(2)
+  evaluationSetRevision = _messages.StringField(3)
 
 
 class GoogleCloudAiplatformV1beta1EvaluationRunEvaluationConfig(_messages.Message):
@@ -39535,6 +39699,12 @@ class GoogleCloudAiplatformV1beta1EvaluationRunInferenceConfig(_messages.Message
       system. Key: agent_id (matches the `author` field in events). Value: The
       static configuration of the agent.
     generationConfig: Optional. Generation config.
+    harborRunConfig: Optional. Config for running an agent on tasks in Harbor
+      format in a sandboxed batch environment. Its presence routes the run to
+      the Harbor batch inference path; which datasets and tasks run is carried
+      by the `harbor_task` of each evaluation item. If this field is set, the
+      evaluation run must set `service_account`. The Harbor task run in
+      sandbox will use the service account.
     model: Optional. The fully qualified name of the publisher model or
       endpoint to use. Anthropic and Llama third-party models are also
       supported through Model Garden. Publisher model format:
@@ -39549,6 +39719,8 @@ class GoogleCloudAiplatformV1beta1EvaluationRunInferenceConfig(_messages.Message
       values for variables in the prompt template are defined in
       EvaluationItem.EvaluationPrompt.PromptTemplateData.values. If not
       specified, the prompt template in the EvaluationConfig will be used.
+    rawAgentTrajectoryDestination: Optional. The destination for the raw,
+      unconverted agent trajectory data the run produces.
   """
 
   @encoding.MapUnrecognizedFields('additionalProperties')
@@ -39581,9 +39753,11 @@ class GoogleCloudAiplatformV1beta1EvaluationRunInferenceConfig(_messages.Message
   agentRunConfig = _messages.MessageField('GoogleCloudAiplatformV1beta1EvaluationRunInferenceConfigAgentRunConfig', 2)
   agents = _messages.MessageField('AgentsValue', 3)
   generationConfig = _messages.MessageField('GoogleCloudAiplatformV1beta1GenerationConfig', 4)
-  model = _messages.StringField(5)
-  parallelism = _messages.IntegerField(6, variant=_messages.Variant.INT32)
-  promptTemplate = _messages.MessageField('GoogleCloudAiplatformV1beta1EvaluationRunEvaluationConfigPromptTemplate', 7)
+  harborRunConfig = _messages.MessageField('GoogleCloudAiplatformV1beta1HarborRunConfig', 5)
+  model = _messages.StringField(6)
+  parallelism = _messages.IntegerField(7, variant=_messages.Variant.INT32)
+  promptTemplate = _messages.MessageField('GoogleCloudAiplatformV1beta1EvaluationRunEvaluationConfigPromptTemplate', 8)
+  rawAgentTrajectoryDestination = _messages.MessageField('GoogleCloudAiplatformV1beta1EvaluationRunInferenceConfigRawAgentTrajectoryDestination', 9)
 
 
 class GoogleCloudAiplatformV1beta1EvaluationRunInferenceConfigAgentRunConfig(_messages.Message):
@@ -39645,6 +39819,19 @@ class GoogleCloudAiplatformV1beta1EvaluationRunInferenceConfigInferenceAgentConf
 
   developerInstruction = _messages.MessageField('GoogleCloudAiplatformV1beta1Content', 1)
   tools = _messages.MessageField('GoogleCloudAiplatformV1beta1Tool', 2, repeated=True)
+
+
+class GoogleCloudAiplatformV1beta1EvaluationRunInferenceConfigRawAgentTrajectoryDestination(_messages.Message):
+  r"""The destination for the raw, unconverted agent trace data the run
+  produces.
+
+  Fields:
+    bigqueryDestination: BigQuery destination for the raw agent trace data.
+    gcsDestination: Cloud Storage destination for the raw agent trace data.
+  """
+
+  bigqueryDestination = _messages.MessageField('GoogleCloudAiplatformV1beta1BigQueryDestination', 1)
+  gcsDestination = _messages.MessageField('GoogleCloudAiplatformV1beta1GcsDestination', 2)
 
 
 class GoogleCloudAiplatformV1beta1EvaluationRunInferenceConfigSessionInput(_messages.Message):
@@ -40035,6 +40222,8 @@ class GoogleCloudAiplatformV1beta1EvaluationSet(_messages.Message):
       secured by this key.
     evaluationItems: Required. The EvaluationItems that are part of this
       dataset.
+    harborDataset: Output only. Set when the items were imported from a Harbor
+      dataset.
     metadata: Optional. Metadata for the EvaluationSet.
     name: Identifier. The resource name of the EvaluationSet. Format:
       `projects/{project}/locations/{location}/evaluationSets/{evaluation_set}
@@ -40074,9 +40263,33 @@ class GoogleCloudAiplatformV1beta1EvaluationSet(_messages.Message):
   displayName = _messages.StringField(3)
   encryptionSpec = _messages.MessageField('GoogleCloudAiplatformV1beta1EncryptionSpec', 4)
   evaluationItems = _messages.StringField(5, repeated=True)
-  metadata = _messages.MessageField('extra_types.JsonValue', 6)
-  name = _messages.StringField(7)
-  updateTime = _messages.StringField(8)
+  harborDataset = _messages.MessageField('GoogleCloudAiplatformV1beta1HarborDataset', 6)
+  metadata = _messages.MessageField('extra_types.JsonValue', 7)
+  name = _messages.StringField(8)
+  updateTime = _messages.StringField(9)
+
+
+class GoogleCloudAiplatformV1beta1EvaluationSetRevision(_messages.Message):
+  r"""An immutable snapshot of an EvaluationSet and its EvaluationItems.
+  Evaluation runs on a revision are reproducible because the revision and its
+  item revisions cannot change.
+
+  Fields:
+    createTime: Output only. Timestamp when this revision was created.
+    name: Identifier. The resource name of the EvaluationSetRevision. Format:
+      `projects/{project}/locations/{location}/evaluationSets/{evaluation_set}
+      /revisions/{revision}`
+    snapshot: Output only. A copy of the EvaluationSet at the time the
+      revision was created. Only `display_name`, `metadata` and `labels` are
+      copied from the source set; `agent_configs` is not. `snapshot.name` is
+      the name of the source EvaluationSet, and `snapshot.evaluation_items`
+      contains EvaluationItemRevision resource names instead of EvaluationItem
+      resource names.
+  """
+
+  createTime = _messages.StringField(1)
+  name = _messages.StringField(2)
+  snapshot = _messages.MessageField('GoogleCloudAiplatformV1beta1EvaluationSet', 3)
 
 
 class GoogleCloudAiplatformV1beta1Event(_messages.Message):
@@ -44968,13 +45181,37 @@ class GoogleCloudAiplatformV1beta1FunctionResponsePart(_messages.Message):
   fixed IANA MIME type identifying the type and subtype of the media if the
   `inline_data` field is filled with raw bytes.
 
+  Enums:
+    MediaProcessingValueValuesEnum: Optional. Processes this part's media for
+      understanding. Only meaningful for video parts (`inline_data` or
+      `file_data` with video mime). Non-video parts ignore this field.
+
   Fields:
     fileData: URI based data.
     inlineData: Inline media bytes.
+    mediaProcessing: Optional. Processes this part's media for understanding.
+      Only meaningful for video parts (`inline_data` or `file_data` with video
+      mime). Non-video parts ignore this field.
   """
+
+  class MediaProcessingValueValuesEnum(_messages.Enum):
+    r"""Optional. Processes this part's media for understanding. Only
+    meaningful for video parts (`inline_data` or `file_data` with video mime).
+    Non-video parts ignore this field.
+
+    Values:
+      MEDIA_PROCESSING_UNSPECIFIED: Defaults to model-specific processing.
+      STATIC: Fixed-rate frame extraction. All frames placed in context.
+      AGENTIC: Model-driven dynamic navigation. Recommended for most use
+        cases.
+    """
+    MEDIA_PROCESSING_UNSPECIFIED = 0
+    STATIC = 1
+    AGENTIC = 2
 
   fileData = _messages.MessageField('GoogleCloudAiplatformV1beta1FunctionResponseFileData', 1)
   inlineData = _messages.MessageField('GoogleCloudAiplatformV1beta1FunctionResponseBlob', 2)
+  mediaProcessing = _messages.EnumField('MediaProcessingValueValuesEnum', 3)
 
 
 class GoogleCloudAiplatformV1beta1GatewayConfig(_messages.Message):
@@ -46467,7 +46704,9 @@ class GoogleCloudAiplatformV1beta1GoogleMaps(_messages.Message):
       is planned for removal and no longer has any effect once removed. If
       true, include the widget context token in the response.
     groundingTypes: Optional. Specifies the types of Google Maps grounding to
-      enable. Defaults to `places` when unset.
+      enable. Defaults to `places` when unset, and to `places` and `routing`
+      for Gemini 4 and later models. When set, only the listed types are
+      enabled; for example, setting only `places` disables routing.
   """
 
   enableWidget = _messages.BooleanField(1)
@@ -46482,7 +46721,8 @@ class GoogleCloudAiplatformV1beta1GoogleMapsGroundingTypes(_messages.Message):
     places: Optional. Enables grounding with Google Maps Places. This is the
       default grounding type when no `GroundingTypes` are specified.
     routing: Optional. Enables grounding with Google Maps Routing APIs
-      (ComputeRoutes and SearchAlongRoute).
+      (ComputeRoutes and SearchAlongRoute). Also enabled by default for Gemini
+      4 and later models when no `GroundingTypes` are specified.
   """
 
   places = _messages.MessageField('GoogleCloudAiplatformV1beta1GoogleMapsPlaces', 1)
@@ -46498,7 +46738,8 @@ class GoogleCloudAiplatformV1beta1GoogleMapsPlaces(_messages.Message):
 
 class GoogleCloudAiplatformV1beta1GoogleMapsRouting(_messages.Message):
   r"""Grounding with Google Maps Routing APIs (ComputeRoutes and
-  SearchAlongRoute).
+  SearchAlongRoute). Also enabled by default for Gemini 4 and later models
+  when no grounding type is specified.
   """
 
 
@@ -46804,6 +47045,97 @@ class GoogleCloudAiplatformV1beta1GroundingSupport(_messages.Message):
   groundingChunkIndices = _messages.IntegerField(2, repeated=True, variant=_messages.Variant.INT32)
   renderedParts = _messages.IntegerField(3, repeated=True, variant=_messages.Variant.INT32)
   segment = _messages.MessageField('GoogleCloudAiplatformV1beta1Segment', 4)
+
+
+class GoogleCloudAiplatformV1beta1HarborDataset(_messages.Message):
+  r"""Metadata for a Harbor dataset.
+
+  Fields:
+    gcsUri: Optional. The GCS folder containing the Harbor dataset, e.g.
+      "gs://BUCKET/PATH".
+  """
+
+  gcsUri = _messages.StringField(1)
+
+
+class GoogleCloudAiplatformV1beta1HarborRunConfig(_messages.Message):
+  r"""Config for running an agent (a coding or custom agent) on a dataset in
+  Harbor format in a sandboxed batch environment. Run metrics
+  (`evaluation_config.metrics`) are optional for runs over Harbor tasks. Each
+  metric scores a task's agent trajectory; the prompt and the response are
+  empty. Predefined metrics that build their rubrics from the trajectory, such
+  as `multi_turn_task_success_v1`, `multi_turn_trajectory_quality_v1` and
+  `multi_turn_tool_use_quality_v1`, are supported.
+  `evaluation_config.rubric_configs`, rubric-based metrics, and LLM-based
+  metrics with a rubrics source are rejected. Metrics that need a text
+  response or a reference, such as computation-based metrics, are accepted but
+  fail on each task.
+
+  Fields:
+    batchJobConfig: Optional. Configuration for the VM.
+    codingAgent: The coding agent to run.
+  """
+
+  batchJobConfig = _messages.MessageField('GoogleCloudAiplatformV1beta1HarborRunConfigBatchJobConfig', 1)
+  codingAgent = _messages.MessageField('GoogleCloudAiplatformV1beta1HarborRunConfigCodingAgent', 2)
+
+
+class GoogleCloudAiplatformV1beta1HarborRunConfigBatchJobConfig(_messages.Message):
+  r"""Configuration for the VM that runs the Harbor tasks.
+
+  Fields:
+    networkSpec: Optional. Network settings for the VM. If unset, the VM uses
+      the project's default network with an external IP address, so it can
+      reach Google APIs and the internet. To turn off internet access, set a
+      network and a subnetwork that has Private Google Access, so that the VM
+      can still reach Cloud Storage, Artifact Registry, and Vertex AI.
+  """
+
+  networkSpec = _messages.MessageField('GoogleCloudAiplatformV1beta1NetworkSpec', 1)
+
+
+class GoogleCloudAiplatformV1beta1HarborRunConfigCodingAgent(_messages.Message):
+  r"""A coding agent to run against the Harbor dataset.
+
+  Fields:
+    agent: The coding agent to run, e.g. "antigravity-cli".
+    agentModel: Required. The Vertex AI model the coding agent calls. Accepts
+      the full Vertex AI model resource name of the form projects/{project}/lo
+      cations/{location}/publishers/{publisher}/models/{model} The supported
+      models include: * Publisher `google`: `gemini-4-argon` and
+      `gemini-3.8-flash`, etc. * Publisher `anthropic`: `claude-opus-5-5` and
+      `claude-sonnet-5-5`. To use a Claude model, enable it in Model Garden
+      for the project of the evaluation run. If the model is not supported,
+      the evaluation run is not created. The error lists the supported models.
+    agentModelConfig: Required. Generation settings of the model that the
+      coding agent calls. For a model that does not accept a thinking level,
+      set an empty `agent_model_config`. Only `thinking_config.thinking_level`
+      is supported. The models `gemini-4-argon`, `gemini-3.8-flash`, `claude-
+      opus-5-5`, and `claude-sonnet-5-5` accept `LOW`, `MEDIUM`, and `HIGH`.
+      Set a level that the model accepts, or no level for a model that does
+      not accept a level. Otherwise, the evaluation run is not created. The
+      error lists the levels that the model accepts.
+  """
+
+  agent = _messages.StringField(1)
+  agentModel = _messages.StringField(2)
+  agentModelConfig = _messages.MessageField('GoogleCloudAiplatformV1beta1GenerationConfig', 3)
+
+
+class GoogleCloudAiplatformV1beta1HarborTask(_messages.Message):
+  r"""Represents a Harbor task.
+
+  Fields:
+    dataset: Required. Harbor dataset name this task belongs to, in `org/name`
+      format without a version, e.g. "my-org/swebench-verified".
+    gcsUri: The GCS folder containing the Harbor task, e.g.
+      "gs://BUCKET/PATH".
+    task: Required. The Harbor task name, e.g. "django__django-15098".
+  """
+
+  dataset = _messages.StringField(1)
+  gcsUri = _messages.StringField(2)
+  task = _messages.StringField(3)
 
 
 class GoogleCloudAiplatformV1beta1HyperparameterTuningJob(_messages.Message):
@@ -47298,23 +47630,43 @@ class GoogleCloudAiplatformV1beta1ImportDataResponse(_messages.Message):
 class GoogleCloudAiplatformV1beta1ImportEvaluationSetRequest(_messages.Message):
   r"""Request message for EvaluationManagementService.ImportEvaluationSet.
 
+  Enums:
+    ImportModeValueValuesEnum: Optional. If set, `evaluation_set.name` selects
+      an existing EvaluationSet to import into, and its other fields are
+      ignored.
+
   Fields:
     agentEngineSource: Source for loading Agent Engine sessions.
     bigquerySource: BigQuery source with column mappings.
     cloudTraceSource: Source for loading data directly from Cloud Trace.
     evaluationSet: Required. The EvaluationSet to create. Used to specify
       'display_name' and 'metadata'. The 'evaluation_items' field is ignored
-      and populated by the import process. When `import_mode` is set, `name`
-      selects the existing EvaluationSet to import into, and other fields are
-      ignored.
+      and populated by the import process.
     gcsDestination: Optional. The Cloud Storage location where the resulting
       EvaluationItem payloads will be stored. Required for every source except
       `harbor_dataset`, which must not set it.
     gcsSource: Google Cloud Storage location.
+    harborDataset: A Harbor dataset source. `gcs_destination` must not be set.
+    importMode: Optional. If set, `evaluation_set.name` selects an existing
+      EvaluationSet to import into, and its other fields are ignored.
     inlineSource: Inline source for small payloads (< 4MB).
     interactionsSource: Optional. Source for importing Interactions API
       interactions.
   """
+
+  class ImportModeValueValuesEnum(_messages.Enum):
+    r"""Optional. If set, `evaluation_set.name` selects an existing
+    EvaluationSet to import into, and its other fields are ignored.
+
+    Values:
+      IMPORT_MODE_UNSPECIFIED: Creates a new EvaluationSet.
+        `evaluation_set.name` is ignored.
+      OVERWRITE: Replaces the items of the EvaluationSet named by
+        `evaluation_set.name`. Supported only for `harbor_dataset`, into a set
+        that was imported from a Harbor dataset.
+    """
+    IMPORT_MODE_UNSPECIFIED = 0
+    OVERWRITE = 1
 
   agentEngineSource = _messages.MessageField('GoogleCloudAiplatformV1beta1ImportEvaluationSetRequestAgentEngineSource', 1)
   bigquerySource = _messages.MessageField('GoogleCloudAiplatformV1beta1BigQueryRequestSet', 2)
@@ -47322,8 +47674,10 @@ class GoogleCloudAiplatformV1beta1ImportEvaluationSetRequest(_messages.Message):
   evaluationSet = _messages.MessageField('GoogleCloudAiplatformV1beta1EvaluationSet', 4)
   gcsDestination = _messages.MessageField('GoogleCloudAiplatformV1beta1GcsDestination', 5)
   gcsSource = _messages.MessageField('GoogleCloudAiplatformV1beta1ImportEvaluationSetRequestGcsSource', 6)
-  inlineSource = _messages.MessageField('GoogleCloudAiplatformV1beta1ImportEvaluationSetRequestInlineSource', 7)
-  interactionsSource = _messages.MessageField('GoogleCloudAiplatformV1beta1ImportEvaluationSetRequestInteractionsSource', 8)
+  harborDataset = _messages.MessageField('GoogleCloudAiplatformV1beta1HarborDataset', 7)
+  importMode = _messages.EnumField('ImportModeValueValuesEnum', 8)
+  inlineSource = _messages.MessageField('GoogleCloudAiplatformV1beta1ImportEvaluationSetRequestInlineSource', 9)
+  interactionsSource = _messages.MessageField('GoogleCloudAiplatformV1beta1ImportEvaluationSetRequestInteractionsSource', 10)
 
 
 class GoogleCloudAiplatformV1beta1ImportEvaluationSetRequestAgentEngineSource(_messages.Message):
@@ -49208,6 +49562,20 @@ class GoogleCloudAiplatformV1beta1ListEvaluationRunsResponse(_messages.Message):
   """
 
   evaluationRuns = _messages.MessageField('GoogleCloudAiplatformV1beta1EvaluationRun', 1, repeated=True)
+  nextPageToken = _messages.StringField(2)
+
+
+class GoogleCloudAiplatformV1beta1ListEvaluationSetRevisionsResponse(_messages.Message):
+  r"""Response message for
+  EvaluationManagementService.ListEvaluationSetRevisions.
+
+  Fields:
+    evaluationSetRevisions: List of EvaluationSetRevisions in the requested
+      page, newest first.
+    nextPageToken: A token to retrieve the next page of results.
+  """
+
+  evaluationSetRevisions = _messages.MessageField('GoogleCloudAiplatformV1beta1EvaluationSetRevision', 1, repeated=True)
   nextPageToken = _messages.StringField(2)
 
 
@@ -55628,6 +55996,8 @@ class GoogleCloudAiplatformV1beta1ObservabilityConfig(_messages.Message):
   r"""Observability settings for one agent's sessions.
 
   Fields:
+    artifactGcsBucket: Optional. Customer bucket (`gs://bucket`) the media of
+      observed turns is written to; unset means media is not persisted.
     observabilityEnabled: Optional. Enables observability for this agent's
       sessions: OpenTelemetry span emission covering tool names, model names,
       token counts, latencies and status. If `false`, the other fields here
@@ -55643,8 +56013,71 @@ class GoogleCloudAiplatformV1beta1ObservabilityConfig(_messages.Message):
       enforcement lands.
   """
 
-  observabilityEnabled = _messages.BooleanField(1)
-  sensitiveLoggingEnabled = _messages.BooleanField(2)
+  artifactGcsBucket = _messages.StringField(1)
+  observabilityEnabled = _messages.BooleanField(2)
+  sensitiveLoggingEnabled = _messages.BooleanField(3)
+
+
+class GoogleCloudAiplatformV1beta1OmniHyperParameters(_messages.Message):
+  r"""Hyperparameters for Omni LoRA tuning.
+
+  Enums:
+    AdapterSizeValueValuesEnum: Optional. Adapter size for Omni LoRA tuning.
+    TuningTaskValueValuesEnum: Optional. The tuning task for Omni LoRA tuning.
+
+  Fields:
+    adapterSize: Optional. Adapter size for Omni LoRA tuning.
+    epochCount: Optional. Number of complete passes the model makes over the
+      entire training dataset during training.
+    learningRateMultiplier: Optional. Multiplier for adjusting the default
+      learning rate.
+    tuningTask: Optional. The tuning task for Omni LoRA tuning.
+  """
+
+  class AdapterSizeValueValuesEnum(_messages.Enum):
+    r"""Optional. Adapter size for Omni LoRA tuning.
+
+    Values:
+      ADAPTER_SIZE_UNSPECIFIED: Adapter size is unspecified.
+      ADAPTER_SIZE_EIGHT: Adapter size 8.
+      ADAPTER_SIZE_SIXTEEN: Adapter size 16.
+      ADAPTER_SIZE_THIRTY_TWO: Adapter size 32.
+    """
+    ADAPTER_SIZE_UNSPECIFIED = 0
+    ADAPTER_SIZE_EIGHT = 1
+    ADAPTER_SIZE_SIXTEEN = 2
+    ADAPTER_SIZE_THIRTY_TWO = 3
+
+  class TuningTaskValueValuesEnum(_messages.Enum):
+    r"""Optional. The tuning task for Omni LoRA tuning.
+
+    Values:
+      TUNING_TASK_UNSPECIFIED: Default value. This value is unused.
+      TUNING_TASK_I2V: Tuning task for image to video.
+      TUNING_TASK_T2V: Tuning task for text to video.
+    """
+    TUNING_TASK_UNSPECIFIED = 0
+    TUNING_TASK_I2V = 1
+    TUNING_TASK_T2V = 2
+
+  adapterSize = _messages.EnumField('AdapterSizeValueValuesEnum', 1)
+  epochCount = _messages.IntegerField(2)
+  learningRateMultiplier = _messages.FloatField(3)
+  tuningTask = _messages.EnumField('TuningTaskValueValuesEnum', 4)
+
+
+class GoogleCloudAiplatformV1beta1OmniLoraTuningSpec(_messages.Message):
+  r"""Tuning Spec for Omni LoRA Model Tuning.
+
+  Fields:
+    hyperParameters: Optional. Hyperparameters for Omni LoRA tuning.
+    trainingDatasetUri: Required. Cloud Storage path to the file containing
+      training dataset for Omni LoRA tuning. The dataset must be formatted as
+      a JSONL file.
+  """
+
+  hyperParameters = _messages.MessageField('GoogleCloudAiplatformV1beta1OmniHyperParameters', 1)
+  trainingDatasetUri = _messages.StringField(2)
 
 
 class GoogleCloudAiplatformV1beta1OnlineEvaluator(_messages.Message):
@@ -61061,9 +61494,9 @@ class GoogleCloudAiplatformV1beta1ReasoningEngineSpecBuildSpec(_messages.Message
   Fields:
     serviceAccount: Optional. The service account that Cloud Build uses to run
       the build. This field is only applicable when `worker_pool` is specified
-      (i.e., for custom worker pools). If `worker_pool` is not specified, this
-      field is ignored and the build runs using the Google-managed service
-      agent. Format: `projects/{project}/serviceAccounts/{service_account}` or
+      (i.e., for private pools). If `worker_pool` is not specified, this field
+      is ignored and the build runs using the Google-managed service agent.
+      Format: `projects/{project}/serviceAccounts/{service_account}` or
       `{service_account}@{project}.iam.gserviceaccount.com`
     workerPool: Optional. Identifier. The resource name of the Cloud Build
       WorkerPool to use for the build. Format:
@@ -69797,11 +70230,13 @@ class GoogleCloudAiplatformV1beta1ServingProfile(_messages.Message):
       GEMINI_LIVE: The scope for Gemini Live.
       INTERACTIONS_API: The scope for Interactions API.
       RESPONSE_API: The scope for Response API.
+      VOICES_API: The scope for Voices API.
     """
     SERVING_PROFILE_SCOPE_UNSPECIFIED = 0
     GEMINI_LIVE = 1
     INTERACTIONS_API = 2
     RESPONSE_API = 3
+    VOICES_API = 4
 
   cmekConfig = _messages.MessageField('GoogleCloudAiplatformV1beta1ServingProfileCmekConfig', 1)
   createTime = _messages.StringField(2)
@@ -74523,6 +74958,7 @@ class GoogleCloudAiplatformV1beta1TuningJob(_messages.Message):
       for more information and examples of labels.
     name: Output only. Identifier. Resource name of a TuningJob. Format:
       `projects/{project}/locations/{location}/tuningJobs/{tuning_job}`
+    omniLoraTuningSpec: Optional. Tuning Spec for Omni LoRA Tuning.
     outputUri: Optional. Cloud Storage path to the directory where tuning job
       outputs are written to. This field is only available and required for
       open source models.
@@ -74666,26 +75102,27 @@ class GoogleCloudAiplatformV1beta1TuningJob(_messages.Message):
   gcsMetricsUri = _messages.StringField(12)
   labels = _messages.MessageField('LabelsValue', 13)
   name = _messages.StringField(14)
-  outputUri = _messages.StringField(15)
-  partnerModelTuningSpec = _messages.MessageField('GoogleCloudAiplatformV1beta1PartnerModelTuningSpec', 16)
-  pipelineJob = _messages.StringField(17)
-  preTunedModel = _messages.MessageField('GoogleCloudAiplatformV1beta1PreTunedModel', 18)
-  preferenceOptimizationSpec = _messages.MessageField('GoogleCloudAiplatformV1beta1PreferenceOptimizationSpec', 19)
-  reinforcementTuningSpec = _messages.MessageField('GoogleCloudAiplatformV1beta1ReinforcementTuningSpec', 20)
-  satisfiesPzi = _messages.BooleanField(21)
-  satisfiesPzs = _messages.BooleanField(22)
-  serviceAccount = _messages.StringField(23)
-  startTime = _messages.StringField(24)
-  state = _messages.EnumField('StateValueValuesEnum', 25)
-  supervisedTuningSpec = _messages.MessageField('GoogleCloudAiplatformV1beta1SupervisedTuningSpec', 26)
-  tunedModel = _messages.MessageField('GoogleCloudAiplatformV1beta1TunedModel', 27)
-  tunedModelDisplayName = _messages.StringField(28)
-  tuningDataStats = _messages.MessageField('GoogleCloudAiplatformV1beta1TuningDataStats', 29)
-  tuningJobMetadata = _messages.MessageField('GoogleCloudAiplatformV1beta1TuningJobMetadata', 30)
-  tuningJobState = _messages.EnumField('TuningJobStateValueValuesEnum', 31)
-  updateTime = _messages.StringField(32)
-  veoLoraTuningSpec = _messages.MessageField('GoogleCloudAiplatformV1beta1VeoLoraTuningSpec', 33)
-  veoTuningSpec = _messages.MessageField('GoogleCloudAiplatformV1beta1VeoTuningSpec', 34)
+  omniLoraTuningSpec = _messages.MessageField('GoogleCloudAiplatformV1beta1OmniLoraTuningSpec', 15)
+  outputUri = _messages.StringField(16)
+  partnerModelTuningSpec = _messages.MessageField('GoogleCloudAiplatformV1beta1PartnerModelTuningSpec', 17)
+  pipelineJob = _messages.StringField(18)
+  preTunedModel = _messages.MessageField('GoogleCloudAiplatformV1beta1PreTunedModel', 19)
+  preferenceOptimizationSpec = _messages.MessageField('GoogleCloudAiplatformV1beta1PreferenceOptimizationSpec', 20)
+  reinforcementTuningSpec = _messages.MessageField('GoogleCloudAiplatformV1beta1ReinforcementTuningSpec', 21)
+  satisfiesPzi = _messages.BooleanField(22)
+  satisfiesPzs = _messages.BooleanField(23)
+  serviceAccount = _messages.StringField(24)
+  startTime = _messages.StringField(25)
+  state = _messages.EnumField('StateValueValuesEnum', 26)
+  supervisedTuningSpec = _messages.MessageField('GoogleCloudAiplatformV1beta1SupervisedTuningSpec', 27)
+  tunedModel = _messages.MessageField('GoogleCloudAiplatformV1beta1TunedModel', 28)
+  tunedModelDisplayName = _messages.StringField(29)
+  tuningDataStats = _messages.MessageField('GoogleCloudAiplatformV1beta1TuningDataStats', 30)
+  tuningJobMetadata = _messages.MessageField('GoogleCloudAiplatformV1beta1TuningJobMetadata', 31)
+  tuningJobState = _messages.EnumField('TuningJobStateValueValuesEnum', 32)
+  updateTime = _messages.StringField(33)
+  veoLoraTuningSpec = _messages.MessageField('GoogleCloudAiplatformV1beta1VeoLoraTuningSpec', 34)
+  veoTuningSpec = _messages.MessageField('GoogleCloudAiplatformV1beta1VeoTuningSpec', 35)
 
 
 class GoogleCloudAiplatformV1beta1TuningJobMetadata(_messages.Message):

@@ -28,6 +28,16 @@ class AdHocContainer(_messages.Message):
 
 
 
+class AiTask(_messages.Message):
+  r"""Sends a prompt to an AI agent.
+
+  Fields:
+    geminiDataAnalytics: Sends a prompt to a Gemini Data Analytics data agent.
+  """
+
+  geminiDataAnalytics = _messages.MessageField('GeminiDataAnalytics', 1)
+
+
 class ArtifactStorage(_messages.Message):
   r"""Storage configuration for runtime pipeline input and output artifacts.
 
@@ -36,6 +46,17 @@ class ArtifactStorage(_messages.Message):
   """
 
   gcs = _messages.MessageField('GcsStorage', 1)
+
+
+class BigQueryEngine(_messages.Message):
+  r"""Runs work in BigQuery.
+
+  Fields:
+    location: Optional. BigQuery location in which the work runs, for example
+      `US` or `us-central1`. Defaults to the location of the pipeline.
+  """
+
+  location = _messages.StringField(1)
 
 
 class CancelOperationRequest(_messages.Message):
@@ -131,11 +152,32 @@ class DataPipeline(_messages.Message):
       data models.
     dataModels: Required. Data models that make up the pipeline. At least one
       model is required.
+    postTasks: Optional. Tasks that run in the given order after all data
+      models succeed, for example to publish results. If any data model fails,
+      no post-tasks run. Each task starts after the previous one succeeds. If
+      a task fails, the run fails and the remaining post-tasks don't run.
+    preTasks: Optional. Tasks that run in the given order before the data
+      models, for example to prepare datasets or tables. Each task starts
+      after the previous one succeeds. If a task fails, the run fails and no
+      data models run.
   """
 
   dataAssetEdges = _messages.MessageField('DataAssetEdge', 1, repeated=True)
   dataAssets = _messages.MessageField('DataAsset', 2, repeated=True)
   dataModels = _messages.MessageField('DataModel', 3, repeated=True)
+  postTasks = _messages.MessageField('DataPipelineTask', 4, repeated=True)
+  preTasks = _messages.MessageField('DataPipelineTask', 5, repeated=True)
+
+
+class DataPipelineTask(_messages.Message):
+  r"""Defines a task that runs before or after the data models of a data
+  pipeline. Supports a subset of the task types of `Task`.
+
+  Fields:
+    sql: Runs a SQL query. Only the `bigquery` engine is supported.
+  """
+
+  sql = _messages.MessageField('SqlTask', 1)
 
 
 class DbtDataModel(_messages.Message):
@@ -402,6 +444,20 @@ class GcsStorage(_messages.Message):
   uri = _messages.StringField(1)
 
 
+class GeminiDataAnalytics(_messages.Message):
+  r"""Sends a prompt to a Gemini Data Analytics data agent.
+
+  Fields:
+    dataAgent: Required. Resource name of the data agent. Format:
+      `projects/{project}/locations/{location}/dataAgents/{data_agent}`
+    prompt: Required. Prompt to send to the data agent, for example `Summarize
+      yesterday's sales by region.`
+  """
+
+  dataAgent = _messages.StringField(1)
+  prompt = _messages.StringField(2)
+
+
 class ListLocationsResponse(_messages.Message):
   r"""The response message for Locations.ListLocations.
 
@@ -543,6 +599,40 @@ class Location(_messages.Message):
   name = _messages.StringField(5)
 
 
+class ManagedSparkEngine(_messages.Message):
+  r"""Runs work on serverless Google Cloud Managed Spark, without clusters.
+
+  Fields:
+    location: Optional. Region in which the work runs, for example `us-
+      central1`. Defaults to the location of the pipeline.
+  """
+
+  location = _messages.StringField(1)
+
+
+class NotebookTask(_messages.Message):
+  r"""Runs a Jupyter notebook.
+
+  Fields:
+    engine: Required. The engine that runs the notebook.
+    mainFilePath: Required. Path to the notebook file, relative to
+      `PipelineSpec.source_directory`, for example `notebooks/features.ipynb`.
+  """
+
+  engine = _messages.MessageField('NotebookTaskEngine', 1)
+  mainFilePath = _messages.StringField(2)
+
+
+class NotebookTaskEngine(_messages.Message):
+  r"""Selects the engine that runs a notebook task.
+
+  Fields:
+    managedSpark: Runs the notebook on serverless Google Cloud Managed Spark.
+  """
+
+  managedSpark = _messages.MessageField('ManagedSparkEngine', 1)
+
+
 class Operation(_messages.Message):
   r"""This resource represents a long-running operation that is the result of
   a network API call.
@@ -679,11 +769,11 @@ class OperationMetadata(_messages.Message):
 
 
 class OrchestrationPipeline(_messages.Message):
-  r"""A DAG of imperative actions.
+  r"""Defines an imperative orchestration pipeline: a DAG of actions.
 
   Fields:
-    actions: Required. Actions that make up the pipeline. At least one action
-      is required.
+    actions: Required. Actions that make up the pipeline, forming a DAG. At
+      least one action is required.
     defaults: Required. Default settings for the pipeline's actions.
     description: Optional. Description of the pipeline.
   """
@@ -1012,12 +1102,14 @@ class Pipeline(_messages.Message):
 
     Values:
       PIPELINE_TYPE_UNSPECIFIED: Unspecified pipeline type.
-      ORCHESTRATION_PIPELINE: A DAG of imperative actions.
+      ORCHESTRATION_PIPELINE: An imperative orchestration pipeline.
       DATA_PIPELINE: A set of declarative data models.
+      TASK: A single task.
     """
     PIPELINE_TYPE_UNSPECIFIED = 0
     ORCHESTRATION_PIPELINE = 1
     DATA_PIPELINE = 2
+    TASK = 3
 
   @encoding.MapUnrecognizedFields('additionalProperties')
   class AnnotationsValue(_messages.Message):
@@ -1223,7 +1315,7 @@ class PipelineAction(_messages.Message):
 
 
 class PipelineDefaults(_messages.Message):
-  r"""Default settings for the actions in an orchestration pipeline.
+  r"""Sets the defaults for the actions in an orchestration pipeline.
 
   Fields:
     location: Required. Location in which actions run by default, for example
@@ -1319,12 +1411,14 @@ class PipelineRun(_messages.Message):
 
     Values:
       PIPELINE_TYPE_UNSPECIFIED: Unspecified pipeline type.
-      ORCHESTRATION_PIPELINE: A DAG of imperative actions.
+      ORCHESTRATION_PIPELINE: An imperative orchestration pipeline.
       DATA_PIPELINE: A set of declarative data models.
+      TASK: A single task.
     """
     PIPELINE_TYPE_UNSPECIFIED = 0
     ORCHESTRATION_PIPELINE = 1
     DATA_PIPELINE = 2
+    TASK = 3
 
   class RunModeValueValuesEnum(_messages.Enum):
     r"""Optional. How this run executes.
@@ -1493,13 +1587,15 @@ class PipelineSpec(_messages.Message):
   Fields:
     dataPipeline: A set of declarative data models with data-driven
       dependencies.
-    orchestrationPipeline: A DAG of imperative actions.
+    orchestrationPipeline: An imperative orchestration pipeline.
     sourceDirectory: Optional. Directory containing the pipeline source files.
+    task: A single task.
   """
 
   dataPipeline = _messages.MessageField('DataPipeline', 1)
   orchestrationPipeline = _messages.MessageField('OrchestrationPipeline', 2)
   sourceDirectory = _messages.MessageField('SourceDirectory', 3)
+  task = _messages.MessageField('Task', 4)
 
 
 class PipelineTrigger(_messages.Message):
@@ -1528,6 +1624,29 @@ class PipelineTrigger(_messages.Message):
 
   activationMode = _messages.EnumField('ActivationModeValueValuesEnum', 1)
   inlineTrigger = _messages.MessageField('TriggerSpec', 2)
+
+
+class PysparkTask(_messages.Message):
+  r"""Runs a PySpark job.
+
+  Fields:
+    engine: Required. The engine that runs the job.
+    mainFilePath: Required. Path to the main Python file, relative to
+      `PipelineSpec.source_directory`, for example `jobs/compact_events.py`.
+  """
+
+  engine = _messages.MessageField('PysparkTaskEngine', 1)
+  mainFilePath = _messages.StringField(2)
+
+
+class PysparkTaskEngine(_messages.Message):
+  r"""Selects the engine that runs a PySpark task.
+
+  Fields:
+    managedSpark: Runs the job on serverless Google Cloud Managed Spark.
+  """
+
+  managedSpark = _messages.MessageField('ManagedSparkEngine', 1)
 
 
 class RetryPolicy(_messages.Message):
@@ -1707,6 +1826,45 @@ class SourceDirectory(_messages.Message):
   gcs = _messages.MessageField('GcsStorage', 1)
 
 
+class SqlQuery(_messages.Message):
+  r"""Specifies a SQL query, given inline or as a file.
+
+  Fields:
+    inline: Query text, for example `DELETE FROM app.sessions WHERE expires_at
+      < CURRENT_TIMESTAMP()`.
+    path: Path to a file containing the query, relative to
+      `PipelineSpec.source_directory`, for example `sql/purge_sessions.sql`.
+  """
+
+  inline = _messages.StringField(1)
+  path = _messages.StringField(2)
+
+
+class SqlTask(_messages.Message):
+  r"""Runs a SQL query.
+
+  Fields:
+    engine: Required. The engine that runs the query.
+    query: Required. The query to run.
+  """
+
+  engine = _messages.MessageField('SqlTaskEngine', 1)
+  query = _messages.MessageField('SqlQuery', 2)
+
+
+class SqlTaskEngine(_messages.Message):
+  r"""Selects the engine that runs a SQL task.
+
+  Fields:
+    bigquery: Runs the query as a BigQuery job.
+    managedSpark: Runs the query as Spark SQL on serverless Google Cloud
+      Managed Spark.
+  """
+
+  bigquery = _messages.MessageField('BigQueryEngine', 1)
+  managedSpark = _messages.MessageField('ManagedSparkEngine', 2)
+
+
 class StandardQueryParameters(_messages.Message):
   r"""Query parameters accepted by all methods.
 
@@ -1819,6 +1977,25 @@ class Status(_messages.Message):
   code = _messages.IntegerField(1, variant=_messages.Variant.INT32)
   details = _messages.MessageField('DetailsValueListEntry', 2, repeated=True)
   message = _messages.StringField(3)
+
+
+class Task(_messages.Message):
+  r"""Defines a single unit of work that a pipeline runs. Tasks run only on
+  managed engines that don't need long-running resources the customer pays
+  for, such as clusters. A task runs in the project and location of its
+  pipeline, unless its engine sets another location.
+
+  Fields:
+    ai: Sends a prompt to an AI agent.
+    notebook: Runs a Jupyter notebook.
+    pyspark: Runs a PySpark job.
+    sql: Runs a SQL query.
+  """
+
+  ai = _messages.MessageField('AiTask', 1)
+  notebook = _messages.MessageField('NotebookTask', 2)
+  pyspark = _messages.MessageField('PysparkTask', 3)
+  sql = _messages.MessageField('SqlTask', 4)
 
 
 class TriggerSpec(_messages.Message):

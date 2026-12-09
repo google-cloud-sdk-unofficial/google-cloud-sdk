@@ -191,6 +191,102 @@ class LogActionState(enum.Enum):
   FAILED = 'failed'
 
 
+# Suppresses the METADATA googleapis.com presubmit check for literal Vertex AI
+# endpoint examples in the help text below.
+# gcloud-disable-gdu-domain
+_GEMINI_ENRICHMENTS_CONFIG_FILE_HELP_TEXT = (
+    'Path to a local JSON or YAML file (or `-` to read from standard input)\n'
+    'containing the `GeminiEnrichmentsConfig` configuration for Gemini object\n'
+    'enrichments. The file may specify `GeminiEnrichmentsConfig` fields\n'
+    'directly or wrapped under a single top-level `geminiEnrichmentsConfig`\n'
+    'key (for example, output from `describe --format="json('
+    'geminiEnrichmentsConfig)"`).\n'
+    '\n'
+    'When using this flag, `--include-bucket-id-regexes` is required and must\n'
+    'specify exact bucket names (regex wildcards, bucket exclusions, and\n'
+    'location filters are not supported). Top-level and nested\n'
+    '`GeminiEnrichmentsConfig` message keys must use `camelCase`, while keys\n'
+    'inside `modelParameters` use Vertex AI `GenerateContentRequest` field\n'
+    'names (such as `generation_config` and `safety_settings`).\n'
+    '\n'
+    'Required fields:\n'
+    '- `mode`: Workload mode. Supported value: `"ON_DEMAND"`.\n'
+    '- `model`: Fully qualified Gemini model resource name in the format\n'
+    '  `projects/PROJECT_ID/locations/LOCATION/publishers/google/models/'
+    'MODEL`.\n'
+    '  The project must match the feature configuration project.\n'
+    '- `serviceEndpoint`: Vertex AI service endpoint\n'
+    '  (`aiplatform.googleapis.com`, `REGION-aiplatform.googleapis.com`,\n'
+    '  `aiplatform.us.rep.googleapis.com`, or\n'
+    '  `aiplatform.eu.rep.googleapis.com`).\n'
+    '- `inlinePrompt` or `promptGcsUri` (mutually exclusive): Inline prompt\n'
+    '  string or Cloud Storage URI of the prompt object (`gs://BUCKET/OBJECT`\n'
+    '  or `gs://BUCKET/OBJECT#GENERATION`).\n'
+    '- `objectContextKey`: Object context key under which the model output is\n'
+    '  stored. Must not start with a reserved prefix (`gcp`, `gcs`, `goog`,\n'
+    '  or `x-goog`).\n'
+    '\n'
+    'Optional fields:\n'
+    '- `objectConditions` or `objectManifest` (mutually exclusive): Object\n'
+    '  filter, specified as `{"includedObjectPrefixes": [...]}` or\n'
+    '  `{"uri": "gs://BUCKET/OBJECT[#GENERATION]"}`.\n'
+    '- `consumptionConfig`: Billing and routing configuration with optional\n'
+    '  `sharedTier` (`"STANDARD"`, `"FLEX"`, `"PRIORITY"`) and `trafficType`\n'
+    '  (`"DEDICATED"`, `"SHARED"`).\n'
+    '- `modelParameters`: JSON object mapping to supported fields of the\n'
+    '  Vertex AI `GenerateContentRequest` message (for example,\n'
+    '  `generation_config` and `safety_settings`).\n'
+    '- `outputSchema`: JSON schema that the model response must conform to.\n'
+    '  Field names must contain only alphanumeric characters.\n'
+    '- `enrichmentBehavior`: Behavior when `objectContextKey` already exists\n'
+    '  (`"ENRICH_IF_MISSING"` or `"ALWAYS_ENRICH"`).\n'
+    '- `objectContextMappings`: List of mappings (`{"contextKey": "...",\n'
+    '  "contextValuePath": "...", "overwrite": true}`) storing parts of the\n'
+    '  model output as top-level object context entries (requires\n'
+    '  `outputSchema`).\n'
+    '\n'
+    'Example JSON file content:\n'
+    '\n'
+    '  {\n'
+    '    "mode": "ON_DEMAND",\n'
+    '    "model": "projects/my-project/locations/us-central1/publishers/'
+    'google/models/gemini-2.5-flash",\n'
+    '    "serviceEndpoint": "us-central1-aiplatform.googleapis.com",\n'
+    '    "inlinePrompt": "Analyze this invoice and extract invoiceId and'
+    ' totalAmount.",\n'
+    '    "objectContextKey": "invoice_enrichment",\n'
+    '    "enrichmentBehavior": "ALWAYS_ENRICH",\n'
+    '    "objectConditions": {\n'
+    '      "includedObjectPrefixes": ["invoices/2026/"]\n'
+    '    },\n'
+    '    "consumptionConfig": {\n'
+    '      "sharedTier": "STANDARD",\n'
+    '      "trafficType": "SHARED"\n'
+    '    },\n'
+    '    "modelParameters": {\n'
+    '      "generation_config": {\n'
+    '        "temperature": 0.2,\n'
+    '        "max_output_tokens": 1024\n'
+    '      }\n'
+    '    },\n'
+    '    "outputSchema": {\n'
+    '      "type": "OBJECT",\n'
+    '      "properties": {\n'
+    '        "invoiceId": {"type": "STRING"},\n'
+    '        "totalAmount": {"type": "NUMBER"}\n'
+    '      }\n'
+    '    },\n'
+    '    "objectContextMappings": [\n'
+    '      {\n'
+    '        "contextKey": "invoice_id",\n'
+    '        "contextValuePath": "invoiceId",\n'
+    '        "overwrite": true\n'
+    '      }\n'
+    '    ]\n'
+    '  }\n'
+)
+
+
 def get_object_state_from_flags(flag_args):
   """Returns object version to query based on user flags."""
   if getattr(flag_args, 'soft_deleted', False):
@@ -1853,3 +1949,17 @@ def add_feature_config_auto_annotate_processing_location_flag(
           ' documentation for supported locations.'
       ),
   )
+
+
+def add_feature_config_gemini_enrichments_config_file_flag(
+    parser, hidden: bool = False
+) -> None:
+  """Adds --gemini-enrichments-config-file flag for feature-configs commands."""
+  parser.add_argument(
+      '--gemini-enrichments-config-file',
+      type=arg_parsers.YAMLFileContents(),
+      metavar='GEMINI_ENRICHMENTS_CONFIG_FILE',
+      hidden=hidden,
+      help=_GEMINI_ENRICHMENTS_CONFIG_FILE_HELP_TEXT,
+  )
+

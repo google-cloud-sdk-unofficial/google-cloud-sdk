@@ -18,6 +18,8 @@ import collections
 
 from googlecloudsdk.api_lib.storage import api_factory
 from googlecloudsdk.calliope import base
+from googlecloudsdk.calliope import exceptions as calliope_exceptions
+from googlecloudsdk.command_lib.storage import anywhere_caches_util
 from googlecloudsdk.command_lib.storage import flags
 from googlecloudsdk.command_lib.storage import storage_url
 from googlecloudsdk.command_lib.storage.resources import resource_util
@@ -33,6 +35,8 @@ AnywhereCacheDisplayTitlesAndDefaults = collections.namedtuple(
         'create_time',
         'id',
         'ingest_on_write',
+        'ingest_on_write_mode',
+        'ingest_on_write_prefixes',
         'kind',
         'pending_update',
         'state',
@@ -43,6 +47,22 @@ AnywhereCacheDisplayTitlesAndDefaults = collections.namedtuple(
 )
 
 
+def _add_common_args(parser):
+  """Adds common arguments shared between GA and Alpha tracks."""
+  parser.add_argument(
+      'id',
+      type=str,
+      help=(
+          'Identifier for a Anywhere Cache instance. It is a combination of'
+          ' bucket_name/anywhere_cache_id, For example :'
+          ' test-bucket/my-cache-id.'
+      ),
+  )
+
+  flags.add_raw_display_flag(parser)
+
+
+@base.ReleaseTracks(base.ReleaseTrack.GA)
 @base.DefaultUniverseOnly
 class Describe(base.DescribeCommand):
   """Returns details of Anywhere Cache instance of a bucket."""
@@ -65,17 +85,7 @@ class Describe(base.DescribeCommand):
 
   @classmethod
   def Args(cls, parser):
-    parser.add_argument(
-        'id',
-        type=str,
-        help=(
-            'Identifier for a Anywhere Cache instance. It is a combination of'
-            ' bucket_name/anywhere_cache_id, For example :'
-            ' test-bucket/my-cache-id.'
-        ),
-    )
-
-    flags.add_raw_display_flag(parser)
+    _add_common_args(parser)
 
   def Run(self, args):
     bucket_name, _, anywhere_cache_id = args.id.rpartition('/')
@@ -83,6 +93,50 @@ class Describe(base.DescribeCommand):
     result = api_factory.get_api(
         storage_url.ProviderPrefix.GCS
     ).get_anywhere_cache(bucket_name, anywhere_cache_id)
+
+    return resource_util.get_display_dict_for_resource(
+        result,
+        AnywhereCacheDisplayTitlesAndDefaults,
+        args.raw,
+    )
+
+
+@base.ReleaseTracks(base.ReleaseTrack.ALPHA)
+@base.DefaultUniverseOnly
+class DescribeAlpha(Describe):
+  """Returns details of Anywhere Cache instance of a bucket."""
+
+  @classmethod
+  def Args(cls, parser):
+    _add_common_args(parser)
+    parser.add_argument(
+        '--show-ingest-on-write-prefixes',
+        action='store_true',
+        hidden=True,
+        help=(
+            'Lists all prefixes that have ingest-on-write'
+            ' enabled for this Anywhere Cache instance.'
+        ),
+    )
+
+  def Run(self, args):
+    if args.raw and args.show_ingest_on_write_prefixes:
+      raise calliope_exceptions.ConflictingArgumentsException(
+          '--raw', '--show-ingest-on-write-prefixes'
+      )
+
+    bucket_name, _, anywhere_cache_id = args.id.rpartition('/')
+
+    result = api_factory.get_api(
+        storage_url.ProviderPrefix.GCS
+    ).get_anywhere_cache(bucket_name, anywhere_cache_id)
+
+    if not args.raw:
+      anywhere_caches_util.populate_ingest_on_write_fields(
+          bucket_name,
+          [result],
+          show_prefixes=args.show_ingest_on_write_prefixes,
+      )
 
     return resource_util.get_display_dict_for_resource(
         result,

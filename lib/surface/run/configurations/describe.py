@@ -43,7 +43,7 @@ class Describe(base.Command):
   @staticmethod
   def CommonArgs(parser):
     configuration_presentation = presentation_specs.ResourcePresentationSpec(
-        'CONFIGURATION',
+        'CONFIGURATION_NAME',
         resource_args.GetConfigurationResourceSpec(),
         'Configuration to describe.',
         required=True,
@@ -61,7 +61,7 @@ class Describe(base.Command):
     """Obtain details about a given configuration."""
     conn_context = connection_context.GetConnectionContext(
         args, flags.Product.RUN, self.ReleaseTrack())
-    configuration_ref = args.CONCEPTS.configuration.Parse()
+    configuration_ref = args.CONCEPTS.configuration_name.Parse()
     with serverless_operations.Connect(conn_context) as client:
       conf = client.GetConfiguration(configuration_ref)
     if not conf:

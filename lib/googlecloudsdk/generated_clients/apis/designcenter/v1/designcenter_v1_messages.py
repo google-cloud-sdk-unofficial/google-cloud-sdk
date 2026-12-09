@@ -159,6 +159,12 @@ class Application(_messages.Message):
     deploymentTarget: Optional. The deployment target of the application.
     description: Optional. Description of the application.
     displayName: Optional. Display name of the application.
+    effectiveIacEngineConfig: Output only. The effective IaC engine
+      configuration used to deploy the Application, resolved from the
+      Application and its template.
+    iacEngineConfig: Optional. The IaC engine configuration for the
+      Application. Overrides the IaC engine configuration of the
+      ApplicationTemplate.
     iacSource: Output only. Indicates the IaC source format of this
       application.
     importExistingResources: Optional. Import existing resources into the
@@ -285,22 +291,24 @@ class Application(_messages.Message):
   deploymentTarget = _messages.MessageField('DeploymentTarget', 15)
   description = _messages.StringField(16)
   displayName = _messages.StringField(17)
-  iacSource = _messages.EnumField('IacSourceValueValuesEnum', 18)
-  importExistingResources = _messages.BooleanField(19)
-  name = _messages.StringField(20)
-  paramsUpdateStrategy = _messages.EnumField('ParamsUpdateStrategyValueValuesEnum', 21)
-  previewReference = _messages.StringField(22)
-  projectParameters = _messages.MessageField('ProjectParameters', 23, repeated=True)
-  rolesApisConfig = _messages.MessageField('RolesAndApisConfig', 24, repeated=True)
-  scope = _messages.MessageField('Scope', 25)
-  serializedApplicationTemplate = _messages.MessageField('SerializedApplicationTemplate', 26)
-  serviceAccount = _messages.StringField(27)
-  source = _messages.MessageField('DeploymentSource', 28)
-  state = _messages.EnumField('StateValueValuesEnum', 29)
-  templateMetadata = _messages.MessageField('TFBlueprintMetadata', 30)
-  type = _messages.EnumField('TypeValueValuesEnum', 31)
-  updateTime = _messages.StringField(32)
-  updatedTemplateRevision = _messages.MessageField('UpdatedTemplateRevision', 33)
+  effectiveIacEngineConfig = _messages.MessageField('IacEngineConfig', 18)
+  iacEngineConfig = _messages.MessageField('IacEngineConfig', 19)
+  iacSource = _messages.EnumField('IacSourceValueValuesEnum', 20)
+  importExistingResources = _messages.BooleanField(21)
+  name = _messages.StringField(22)
+  paramsUpdateStrategy = _messages.EnumField('ParamsUpdateStrategyValueValuesEnum', 23)
+  previewReference = _messages.StringField(24)
+  projectParameters = _messages.MessageField('ProjectParameters', 25, repeated=True)
+  rolesApisConfig = _messages.MessageField('RolesAndApisConfig', 26, repeated=True)
+  scope = _messages.MessageField('Scope', 27)
+  serializedApplicationTemplate = _messages.MessageField('SerializedApplicationTemplate', 28)
+  serviceAccount = _messages.StringField(29)
+  source = _messages.MessageField('DeploymentSource', 30)
+  state = _messages.EnumField('StateValueValuesEnum', 31)
+  templateMetadata = _messages.MessageField('TFBlueprintMetadata', 32)
+  type = _messages.EnumField('TypeValueValuesEnum', 33)
+  updateTime = _messages.StringField(34)
+  updatedTemplateRevision = _messages.MessageField('UpdatedTemplateRevision', 35)
 
 
 class ApplicationOperationMetadata(_messages.Message):
@@ -351,6 +359,8 @@ class ApplicationTemplate(_messages.Message):
     createTime: Output only. Application template creation timestamp.
     description: Optional. Application template description.
     displayName: Optional. Application template display name.
+    iacEngineConfig: Optional. The IaC engine configuration used for all root
+      modules generated from this ApplicationTemplate.
     iacFormat: Output only. The IaC format of the application template.
     iacSource: Output only. Indicates the IaC source format of this
       application template.
@@ -426,18 +436,19 @@ class ApplicationTemplate(_messages.Message):
   createTime = _messages.StringField(4)
   description = _messages.StringField(5)
   displayName = _messages.StringField(6)
-  iacFormat = _messages.EnumField('IacFormatValueValuesEnum', 7)
-  iacSource = _messages.EnumField('IacSourceValueValuesEnum', 8)
-  inputsAsRootModuleVariables = _messages.BooleanField(9)
-  latestRevision = _messages.StringField(10)
-  latestSystemRevisionUri = _messages.StringField(11)
-  name = _messages.StringField(12)
-  rootInputVariables = _messages.MessageField('ComponentVariable', 13, repeated=True)
-  rootOutputVariables = _messages.MessageField('ComponentVariable', 14, repeated=True)
-  saasRuntimeContext = _messages.MessageField('SaaSRuntimeContext', 15)
-  serializedApplicationTemplate = _messages.MessageField('SerializedApplicationTemplate', 16)
-  templateMetadata = _messages.MessageField('TFBlueprintMetadata', 17)
-  updateTime = _messages.StringField(18)
+  iacEngineConfig = _messages.MessageField('IacEngineConfig', 7)
+  iacFormat = _messages.EnumField('IacFormatValueValuesEnum', 8)
+  iacSource = _messages.EnumField('IacSourceValueValuesEnum', 9)
+  inputsAsRootModuleVariables = _messages.BooleanField(10)
+  latestRevision = _messages.StringField(11)
+  latestSystemRevisionUri = _messages.StringField(12)
+  name = _messages.StringField(13)
+  rootInputVariables = _messages.MessageField('ComponentVariable', 14, repeated=True)
+  rootOutputVariables = _messages.MessageField('ComponentVariable', 15, repeated=True)
+  saasRuntimeContext = _messages.MessageField('SaaSRuntimeContext', 16)
+  serializedApplicationTemplate = _messages.MessageField('SerializedApplicationTemplate', 17)
+  templateMetadata = _messages.MessageField('TFBlueprintMetadata', 18)
+  updateTime = _messages.StringField(19)
 
 
 class ApplicationTemplateRevision(_messages.Message):
@@ -454,6 +465,9 @@ class ApplicationTemplateRevision(_messages.Message):
       this ApplicationTemplate Revision was last successfully exported.
     createTime: Output only. The application template revision creation
       timestamp.
+    iacEngineConfig: Output only. The IaC engine configuration of the
+      ApplicationTemplate at the time this ApplicationTemplateRevision was
+      created.
     iacSource: Output only. Indicates the IaC source format of this
       application template revision.
     name: Identifier. The application template revision name.
@@ -479,10 +493,11 @@ class ApplicationTemplateRevision(_messages.Message):
   applicationParameters = _messages.MessageField('Parameter', 1, repeated=True)
   artifactLocation = _messages.MessageField('ArtifactLocation', 2)
   createTime = _messages.StringField(3)
-  iacSource = _messages.EnumField('IacSourceValueValuesEnum', 4)
-  name = _messages.StringField(5)
-  snapshot = _messages.MessageField('SerializedApplicationTemplate', 6)
-  templateMetadata = _messages.MessageField('TFBlueprintMetadata', 7)
+  iacEngineConfig = _messages.MessageField('IacEngineConfig', 4)
+  iacSource = _messages.EnumField('IacSourceValueValuesEnum', 5)
+  name = _messages.StringField(6)
+  snapshot = _messages.MessageField('SerializedApplicationTemplate', 7)
+  templateMetadata = _messages.MessageField('TFBlueprintMetadata', 8)
 
 
 class ApplicationTemplateSystemRevision(_messages.Message):
@@ -1017,6 +1032,8 @@ class CatalogTemplateRevision(_messages.Message):
       gs://[bucket]/[object].
     gitSource: Optional. The git source.
     helmChartMetadata: Output only. The helm chart metadata.
+    iacEngineConfig: Optional. Immutable. The IaC engine configuration of the
+      CatalogTemplateRevision.
     iacSource: Output only. Indicates the IaC source format of this catalog
       template revision.
     inferredMetadata: Output only. Metadata that was automatically inferred
@@ -1152,19 +1169,20 @@ class CatalogTemplateRevision(_messages.Message):
   gcsSourceUri = _messages.StringField(8)
   gitSource = _messages.MessageField('GitSource', 9)
   helmChartMetadata = _messages.MessageField('HelmChartMetadata', 10)
-  iacSource = _messages.EnumField('IacSourceValueValuesEnum', 11)
-  inferredMetadata = _messages.MessageField('InferredMetadata', 12)
-  logicalProducts = _messages.MessageField('LogicalProduct', 13, repeated=True)
-  metadataInput = _messages.MessageField('MetadataInput', 14)
-  name = _messages.StringField(15)
-  ociRepo = _messages.MessageField('OciRepo', 16)
-  resourceTypes = _messages.MessageField('ResourceType', 17, repeated=True)
-  state = _messages.EnumField('StateValueValuesEnum', 18)
-  templateCategory = _messages.EnumField('TemplateCategoryValueValuesEnum', 19)
-  templateMetadata = _messages.MessageField('TFBlueprintMetadata', 20)
-  type = _messages.EnumField('TypeValueValuesEnum', 21)
-  updateTime = _messages.StringField(22)
-  uuid = _messages.StringField(23)
+  iacEngineConfig = _messages.MessageField('IacEngineConfig', 11)
+  iacSource = _messages.EnumField('IacSourceValueValuesEnum', 12)
+  inferredMetadata = _messages.MessageField('InferredMetadata', 13)
+  logicalProducts = _messages.MessageField('LogicalProduct', 14, repeated=True)
+  metadataInput = _messages.MessageField('MetadataInput', 15)
+  name = _messages.StringField(16)
+  ociRepo = _messages.MessageField('OciRepo', 17)
+  resourceTypes = _messages.MessageField('ResourceType', 18, repeated=True)
+  state = _messages.EnumField('StateValueValuesEnum', 19)
+  templateCategory = _messages.EnumField('TemplateCategoryValueValuesEnum', 20)
+  templateMetadata = _messages.MessageField('TFBlueprintMetadata', 21)
+  type = _messages.EnumField('TypeValueValuesEnum', 22)
+  updateTime = _messages.StringField(23)
+  uuid = _messages.StringField(24)
 
 
 class Channel(_messages.Message):
@@ -1887,6 +1905,8 @@ class DeploymentMetadata(_messages.Message):
     componentOutputParameters: Output only. The component output parameters of
       the deployment.
     error: Output only. The error associated with the deployment.
+    iacEngineVersion: Output only. The version of the IaC engine used for the
+      deployment, in `MAJOR.MINOR.PATCH` format.
     retryAttempts: Output only. The attempted number of deployment retries.
     revision: Output only. The revision of the deployment associated with the
       Application.
@@ -1899,9 +1919,10 @@ class DeploymentMetadata(_messages.Message):
   build = _messages.StringField(2)
   componentOutputParameters = _messages.MessageField('ComponentOutputParameters', 3, repeated=True)
   error = _messages.MessageField('DeploymentError', 4)
-  retryAttempts = _messages.IntegerField(5, variant=_messages.Variant.INT32)
-  revision = _messages.StringField(6)
-  workerPool = _messages.StringField(7)
+  iacEngineVersion = _messages.StringField(5)
+  retryAttempts = _messages.IntegerField(6, variant=_messages.Variant.INT32)
+  revision = _messages.StringField(7)
+  workerPool = _messages.StringField(8)
 
 
 class DeploymentOperationMetadata(_messages.Message):
@@ -4419,6 +4440,37 @@ class IaCModule(_messages.Message):
   files = _messages.MessageField('IaCFile', 1, repeated=True)
 
 
+class IacEngineConfig(_messages.Message):
+  r"""Configuration of the Infrastructure as Code (IaC) engine, such as
+  Terraform, and the engine version used to actuate IaC.
+
+  Enums:
+    EngineValueValuesEnum: Optional. The IaC engine.
+
+  Fields:
+    engine: Optional. The IaC engine.
+    versionConstraint: Optional. The version of the IaC engine, for example
+      `1.5.7`. Only exact versions are currently supported.
+  """
+
+  class EngineValueValuesEnum(_messages.Enum):
+    r"""Optional. The IaC engine.
+
+    Values:
+      ENGINE_UNSPECIFIED: The engine is unspecified. Defaults to `TERRAFORM`
+        if `version_constraint` is set; otherwise the service default engine
+        is used.
+      TERRAFORM: HashiCorp Terraform.
+      OPENTOFU: OpenTofu. Reserved for future use.
+    """
+    ENGINE_UNSPECIFIED = 0
+    TERRAFORM = 1
+    OPENTOFU = 2
+
+  engine = _messages.EnumField('EngineValueValuesEnum', 1)
+  versionConstraint = _messages.StringField(2)
+
+
 class IacFormatInfo(_messages.Message):
   r"""IacFormatInfo defines the actuation tool used to provision the Template.
 
@@ -4713,6 +4765,8 @@ class IngestApplicationTemplateIaCRequest(_messages.Message):
       Connect.
     gcsUri: Optional. The Cloud Storage URI of the terraform code.
     gitSource: Optional. The git source.
+    iacEngineConfig: Optional. The IaC engine configuration to set on the
+      ApplicationTemplate.
     iacModule: Optional. The IaC configuration to import.
     rawTerraformImportEnabled: Optional. If set to true, imports the IaC as
       raw terraform and does not attempt SAT conversion.
@@ -4723,9 +4777,10 @@ class IngestApplicationTemplateIaCRequest(_messages.Message):
   devconnectSourceConfig = _messages.MessageField('DeveloperConnectSourceConfig', 1)
   gcsUri = _messages.StringField(2)
   gitSource = _messages.MessageField('GitSource', 3)
-  iacModule = _messages.MessageField('IaCModule', 4)
-  rawTerraformImportEnabled = _messages.BooleanField(5)
-  validateCatalogCompatibility = _messages.BooleanField(6)
+  iacEngineConfig = _messages.MessageField('IacEngineConfig', 4)
+  iacModule = _messages.MessageField('IaCModule', 5)
+  rawTerraformImportEnabled = _messages.BooleanField(6)
+  validateCatalogCompatibility = _messages.BooleanField(7)
 
 
 class InputVariableAlias(_messages.Message):
@@ -5712,6 +5767,8 @@ class RootModule(_messages.Message):
       components, this list will contain all such component names.
     dependencies: Dependencies of this root module. The dependency graph of
       root modules must be acyclic.
+    iacEngineConfig: Output only. The resolved IaC engine configuration for
+      this RootModule.
     id: Identifier of the root module. This is the name of the directory that
       holds the root module's content in the generated terraform, which is
       also the same as the corresponding component ID. The root module itself
@@ -5722,9 +5779,10 @@ class RootModule(_messages.Message):
 
   components = _messages.StringField(1, repeated=True)
   dependencies = _messages.MessageField('RootModuleDependency', 2, repeated=True)
-  id = _messages.StringField(3)
-  inputVariables = _messages.MessageField('RootInputVariable', 4, repeated=True)
-  outputVariables = _messages.MessageField('RootOutputVariable', 5, repeated=True)
+  iacEngineConfig = _messages.MessageField('IacEngineConfig', 3)
+  id = _messages.StringField(4)
+  inputVariables = _messages.MessageField('RootInputVariable', 5, repeated=True)
+  outputVariables = _messages.MessageField('RootOutputVariable', 6, repeated=True)
 
 
 class RootModuleDependency(_messages.Message):
@@ -5849,6 +5907,8 @@ class SerializedApplicationTemplate(_messages.Message):
     displayName: Optional. The application template display name.
     hasGlobalResource: Output only. Whether the application template is
       compatible with regional scope.
+    iacEngineConfig: Optional. The IaC engine configuration of the
+      SerializedApplicationTemplate.
     iacFormat: Optional. The IaC format of the application template.
     inputsAsRootModuleVariables: Optional. If true, exposes all inputs as root
       module variables. This is only supported for STANDARD composition type
@@ -5904,14 +5964,15 @@ class SerializedApplicationTemplate(_messages.Message):
   description = _messages.StringField(7)
   displayName = _messages.StringField(8)
   hasGlobalResource = _messages.BooleanField(9)
-  iacFormat = _messages.EnumField('IacFormatValueValuesEnum', 10)
-  inputsAsRootModuleVariables = _messages.BooleanField(11)
-  providers = _messages.MessageField('SerializedProvider', 12, repeated=True)
-  rootInputVariables = _messages.MessageField('ComponentVariable', 13, repeated=True)
-  rootOutputVariables = _messages.MessageField('ComponentVariable', 14, repeated=True)
-  saasRuntimeContext = _messages.MessageField('SaaSRuntimeContext', 15)
-  serializedPolicies = _messages.MessageField('SerializedPolicy', 16, repeated=True)
-  uri = _messages.StringField(17)
+  iacEngineConfig = _messages.MessageField('IacEngineConfig', 10)
+  iacFormat = _messages.EnumField('IacFormatValueValuesEnum', 11)
+  inputsAsRootModuleVariables = _messages.BooleanField(12)
+  providers = _messages.MessageField('SerializedProvider', 13, repeated=True)
+  rootInputVariables = _messages.MessageField('ComponentVariable', 14, repeated=True)
+  rootOutputVariables = _messages.MessageField('ComponentVariable', 15, repeated=True)
+  saasRuntimeContext = _messages.MessageField('SaaSRuntimeContext', 16)
+  serializedPolicies = _messages.MessageField('SerializedPolicy', 17, repeated=True)
+  uri = _messages.StringField(18)
 
 
 class SerializedComponent(_messages.Message):
@@ -6224,6 +6285,8 @@ class SharedTemplateRevision(_messages.Message):
       gs://[bucket]/[object].
     gitSource: Optional. The git source.
     helmChartMetadata: Output only. The helm chart metadata.
+    iacEngineConfig: Output only. The IaC engine configuration of the
+      SharedTemplateRevision.
     iacSource: Output only. Indicates the IaC source format of this shared
       template revision.
     inferredMetadata: Output only. Metadata that was automatically inferred
@@ -6341,16 +6404,17 @@ class SharedTemplateRevision(_messages.Message):
   gcsSourceUri = _messages.StringField(8)
   gitSource = _messages.MessageField('GitSource', 9)
   helmChartMetadata = _messages.MessageField('HelmChartMetadata', 10)
-  iacSource = _messages.EnumField('IacSourceValueValuesEnum', 11)
-  inferredMetadata = _messages.MessageField('InferredMetadata', 12)
-  logicalProducts = _messages.MessageField('LogicalProduct', 13, repeated=True)
-  name = _messages.StringField(14)
-  ociRepo = _messages.MessageField('OciRepo', 15)
-  originTemplateRevision = _messages.StringField(16)
-  resourceTypes = _messages.MessageField('ResourceType', 17, repeated=True)
-  sharedTemplateMetadata = _messages.MessageField('TFBlueprintMetadata', 18)
-  templateCategory = _messages.EnumField('TemplateCategoryValueValuesEnum', 19)
-  type = _messages.EnumField('TypeValueValuesEnum', 20)
+  iacEngineConfig = _messages.MessageField('IacEngineConfig', 11)
+  iacSource = _messages.EnumField('IacSourceValueValuesEnum', 12)
+  inferredMetadata = _messages.MessageField('InferredMetadata', 13)
+  logicalProducts = _messages.MessageField('LogicalProduct', 14, repeated=True)
+  name = _messages.StringField(15)
+  ociRepo = _messages.MessageField('OciRepo', 16)
+  originTemplateRevision = _messages.StringField(17)
+  resourceTypes = _messages.MessageField('ResourceType', 18, repeated=True)
+  sharedTemplateMetadata = _messages.MessageField('TFBlueprintMetadata', 19)
+  templateCategory = _messages.EnumField('TemplateCategoryValueValuesEnum', 20)
+  type = _messages.EnumField('TypeValueValuesEnum', 21)
 
 
 class SkippedDomain(_messages.Message):

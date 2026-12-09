@@ -197,6 +197,9 @@ class FirebaseAuthInput(_messages.Message):
       Google Sign-In auth provider. If omitted, the Google Sign-In auth
       provider will not be changed. NOTE: If set to PROVIDER_ENABLED, the
       google_signin_provider_config must also be specified.
+    oauthIdpConfigs: Optional. If present, enables, disables, or configures
+      custom OAuth identity providers. If omitted, custom identity providers
+      will not be changed.
   """
 
   class AnonymousAuthProviderModeValueValuesEnum(_messages.Enum):
@@ -244,6 +247,7 @@ class FirebaseAuthInput(_messages.Message):
   emailAuthProviderMode = _messages.EnumField('EmailAuthProviderModeValueValuesEnum', 2)
   googleSigninProviderConfig = _messages.MessageField('GoogleSigninProviderConfig', 3)
   googleSigninProviderMode = _messages.EnumField('GoogleSigninProviderModeValueValuesEnum', 4)
+  oauthIdpConfigs = _messages.MessageField('OAuthIdpConfig', 5, repeated=True)
 
 
 class FirebaseDataConnectInput(_messages.Message):
@@ -430,23 +434,55 @@ class FirebaseRulesInput(_messages.Message):
       RULE_PRESET_DENY_ALL: The security rules that denies all operations.
       RULE_PRESET_OPEN_EXPIRING: The security rules that is open to all
         operations for 30 days then deny all.
+      RULE_PRESET_OIDC_FOR_GCS: Security rules for Cloud Storage objects that
+        allow access only for users authenticated via the project's OpenID
+        Connect (OIDC) provider.
     """
     RULE_PRESET_UNSPECIFIED = 0
     RULE_PRESET_DENY_ALL = 1
     RULE_PRESET_OPEN_EXPIRING = 2
+    RULE_PRESET_OIDC_FOR_GCS = 3
 
   rulePreset = _messages.EnumField('RulePresetValueValuesEnum', 1)
   rulesetFile = _messages.MessageField('File', 2)
 
 
 class FirebaseStorageInput(_messages.Message):
-  r"""Storage-specific inputs.
+  r"""Storage-specific inputs for provisioning a Google Cloud Storage bucket
+  and linking it to Firebase Storage.
 
   Fields:
-    bucketId: Immutable. The Firebase Storage bucket ID to create.
+    bucketId: Optional. Immutable. Google Cloud Storage bucket ID (without a
+      `gs://` prefix) to create and link to Firebase Storage. If omitted, the
+      server generates a bucket ID. The bucket ID must be between 3 and 63
+      characters long, begin and end with a lowercase letter or numeric digit,
+      and contain only lowercase letters, numeric digits, and hyphens (or
+      underscores and dots when linking an existing bucket). Newly provisioned
+      buckets must not contain dots. Provisioning is idempotent across both
+      steps: if the specified or generated bucket already exists in the
+      project, bucket creation is a no-op; if the bucket is already linked to
+      Firebase Storage, linking is a no-op.
+    firebaseRulesInput: Optional. Optional input to provision Firebase
+      Security Rules (`storage.rules`) for the bucket. If omitted for a Google
+      Hosted Project, defaults to `RULE_PRESET_OIDC_FOR_GCS`. When both
+      `firestore_input.firebase_rules_input` and
+      `firebase_storage_input.firebase_rules_input` are provided, they are
+      provisioned as two separate Firebase Rules rulesets bound to independent
+      releases (`cloud.firestore/{database_id}` and
+      `firebase.storage/{bucket_id}`) and never merged or overridden.
+    location: Required. Immutable. The Google Cloud Storage location (for
+      example, `"us-central1"` or `"us-west1"`) in which to provision the
+      bucket. Must be a valid Google Cloud Storage location (see
+      https://cloud.google.com/storage/docs/locations).
+    storageClass: Optional. The storage class for the provisioned bucket (for
+      example, `"STANDARD"` or `"NEARLINE"`). If omitted, newly created
+      buckets default to `"STANDARD"`.
   """
 
   bucketId = _messages.StringField(1)
+  firebaseRulesInput = _messages.MessageField('FirebaseRulesInput', 2)
+  location = _messages.StringField(3)
+  storageClass = _messages.StringField(4)
 
 
 class FirestoreInput(_messages.Message):
@@ -644,6 +680,43 @@ class MessageSet(_messages.Message):
   MessageSet-bearing messages to open-source environments.
   """
 
+
+
+class OAuthIdpConfig(_messages.Message):
+  r"""Configuration options for a custom OAuth identity provider.
+
+  Enums:
+    ProviderModeValueValuesEnum: Optional. If present, enables or disables the
+      auth provider. If omitted, the provider will not be changed.
+
+  Fields:
+    clientId: Optional. The client ID of the application registered with the
+      identity provider.
+    displayName: Optional. The display name of the identity provider.
+    issuer: Optional. The issuer URL for the identity provider.
+    providerId: Optional. The ID of the identity provider.
+    providerMode: Optional. If present, enables or disables the auth provider.
+      If omitted, the provider will not be changed.
+  """
+
+  class ProviderModeValueValuesEnum(_messages.Enum):
+    r"""Optional. If present, enables or disables the auth provider. If
+    omitted, the provider will not be changed.
+
+    Values:
+      PROVIDER_MODE_UNSPECIFIED: Unspecified.
+      PROVIDER_ENABLED: The Auth provider is to be enabled.
+      PROVIDER_DISABLED: Auth provider is to be disabled.
+    """
+    PROVIDER_MODE_UNSPECIFIED = 0
+    PROVIDER_ENABLED = 1
+    PROVIDER_DISABLED = 2
+
+  clientId = _messages.StringField(1)
+  displayName = _messages.StringField(2)
+  issuer = _messages.StringField(3)
+  providerId = _messages.StringField(4)
+  providerMode = _messages.EnumField('ProviderModeValueValuesEnum', 5)
 
 
 class Operation(_messages.Message):

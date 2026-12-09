@@ -125,18 +125,6 @@ projects_locations_databases:
     attribute_name: database
     help: The database id of the {resource} resource.
   disable_auto_completers: false
-projects_locations_db_system_compute_performances:
-  name: dbSystemComputePerformance
-  plural_name: dbSystemComputePerformances
-  collection: oracledatabase.projects.locations.dbSystemComputePerformances
-  attributes:
-  - *project
-  - *location
-  - &dbSystemComputePerformance
-    parameter_name: dbSystemComputePerformancesId
-    attribute_name: db_system_compute_performance
-    help: The dbSystemComputePerformance id of the {resource} resource.
-  disable_auto_completers: false
 projects_locations_db_systems:
   name: dbSystem
   plural_name: dbSystems
@@ -181,18 +169,6 @@ projects_locations_exascale_db_storage_vaults:
     parameter_name: exascaleDbStorageVaultsId
     attribute_name: exascale_db_storage_vault
     help: The exascaleDbStorageVault id of the {resource} resource.
-  disable_auto_completers: false
-projects_locations_flex_components:
-  name: flexComponent
-  plural_name: flexComponents
-  collection: oracledatabase.projects.locations.flexComponents
-  attributes:
-  - *project
-  - *location
-  - &flexComponent
-    parameter_name: flexComponentsId
-    attribute_name: flex_component
-    help: The flexComponent id of the {resource} resource.
   disable_auto_completers: false
 projects_locations_goldengate_connection_assignments:
   name: goldengateConnectionAssignment

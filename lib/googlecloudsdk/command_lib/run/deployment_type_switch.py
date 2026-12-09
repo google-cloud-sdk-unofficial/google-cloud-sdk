@@ -41,8 +41,8 @@ def GetDeploymentTypeSwitchChanges(
     containers: The container args being deployed, keyed by container name. An
       empty name targets the ingress container (--container not used).
     enable_unified_build: Whether unified build is enabled. Clearing a
-      container's stale build config applies in every track; the remaining
-      cleanup only applies when unified build is enabled.
+      container's stale build config and sources applies in every track; the
+      remaining cleanup only applies when unified build is enabled.
 
   Returns:
     The config changes to apply before the deployment's own changes. Empty
@@ -94,12 +94,13 @@ def _GetContainerDeploymentTypeSwitchChanges(
         )
     )
 
+  # 2. Clear template sources (only used by Unified, No-Build, Local-Build).
+  # Applies in all release tracks for the same reason as the build config.
+  if is_image or is_legacy_build:
+    changes.append(config_changes.SourcesAnnotationChange(deletes=[name]))
+
   # The remaining cleanup is Alpha only.
   if enable_unified_build:
-    # 2. Clear template sources (only used by Unified, No-Build, Local-Build).
-    if is_image or is_legacy_build:
-      changes.append(config_changes.SourcesAnnotationChange(deletes=[name]))
-
     # 3. Clear template base_images (unless --base-image is explicitly set).
     if is_image and not flags.FlagIsExplicitlySet(container_args, 'base_image'):
       changes.append(config_changes.BaseImagesAnnotationChange(deletes=[name]))

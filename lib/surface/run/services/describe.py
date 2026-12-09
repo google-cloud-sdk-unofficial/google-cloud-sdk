@@ -14,8 +14,6 @@
 # limitations under the License.
 """Command for obtaining details about a given service."""
 
-import copy
-
 from googlecloudsdk.calliope import base
 from googlecloudsdk.command_lib.run import connection_context
 from googlecloudsdk.command_lib.run import exceptions
@@ -41,7 +39,8 @@ def _GetFormatter(is_multi_region, release_track):
 
 
 @base.UniverseCompatible
-@base.ReleaseTracks(base.ReleaseTrack.GA)
+@base.ReleaseTracks(base.ReleaseTrack.BETA, base.ReleaseTrack.GA)
+@base.RegionalEndpointsSupported
 class Describe(base.Command):
   """Obtain details about a given service."""
 
@@ -116,17 +115,9 @@ class Describe(base.Command):
     return serv
 
 
-@base.ReleaseTracks(base.ReleaseTrack.BETA)
-@base.RegionalEndpointsSupported
-class DescribeBeta(Describe):
-  """Obtain details about a given service."""
-
-  detailed_help = copy.deepcopy(Describe.detailed_help)
-
-
 @base.UniverseCompatible
 @base.ReleaseTracks(base.ReleaseTrack.ALPHA)
-class DescribeAlpha(DescribeBeta):
+class DescribeAlpha(Describe):
   """Obtain details about a given service."""
 
   @staticmethod

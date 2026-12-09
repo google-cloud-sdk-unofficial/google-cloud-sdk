@@ -67,7 +67,6 @@ class ListMemoryLayers(base.ListCommand):
     parser.display_info.AddFormat("""
           table(
             cluster():sort=1:label=CLUSTER,
-            memoryConfig.storageSizeGib:label=STORAGE_SIZE_GIB,
             state:label=STATE
           )
         """)

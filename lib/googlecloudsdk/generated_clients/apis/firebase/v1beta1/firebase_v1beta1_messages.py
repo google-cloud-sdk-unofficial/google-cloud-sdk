@@ -2346,6 +2346,14 @@ class WebApp(_messages.Message):
   Enums:
     StateValueValuesEnum: Output only. The lifecycle state of the App.
 
+  Messages:
+    LabelsValue: Optional. Set of labels assigned to the `WebApp`. Valid label
+      keys have two segments: an optional prefix and a name, separated by a
+      slash (`/`). `firebase.*/` prefixes are reserved for Firebase-service
+      use, and `express.cloud/` is reserved for Google Cloud Express. In
+      update requests, `labels` is only replaced when explicitly named in
+      `update_mask` or populated in the request.
+
   Fields:
     apiKeyId: The globally unique, Google-assigned identifier (UID) for the
       Firebase API key associated with the `WebApp`. Be aware that this value
@@ -2379,6 +2387,12 @@ class WebApp(_messages.Message):
       permanently deleted. After this time, the App cannot be undeleted (that
       is, restored to the Project). This value is only provided if the App is
       in the `DELETED` state.
+    labels: Optional. Set of labels assigned to the `WebApp`. Valid label keys
+      have two segments: an optional prefix and a name, separated by a slash
+      (`/`). `firebase.*/` prefixes are reserved for Firebase-service use, and
+      `express.cloud/` is reserved for Google Cloud Express. In update
+      requests, `labels` is only replaced when explicitly named in
+      `update_mask` or populated in the request.
     name: The resource name of the WebApp, in the format:
       projects/PROJECT_IDENTIFIER /webApps/APP_ID * PROJECT_IDENTIFIER: the
       parent Project's
@@ -2417,17 +2431,47 @@ class WebApp(_messages.Message):
     ACTIVE = 1
     DELETED = 2
 
+  @encoding.MapUnrecognizedFields('additionalProperties')
+  class LabelsValue(_messages.Message):
+    r"""Optional. Set of labels assigned to the `WebApp`. Valid label keys
+    have two segments: an optional prefix and a name, separated by a slash
+    (`/`). `firebase.*/` prefixes are reserved for Firebase-service use, and
+    `express.cloud/` is reserved for Google Cloud Express. In update requests,
+    `labels` is only replaced when explicitly named in `update_mask` or
+    populated in the request.
+
+    Messages:
+      AdditionalProperty: An additional property for a LabelsValue object.
+
+    Fields:
+      additionalProperties: Additional properties of type LabelsValue
+    """
+
+    class AdditionalProperty(_messages.Message):
+      r"""An additional property for a LabelsValue object.
+
+      Fields:
+        key: Name of the additional property.
+        value: A string attribute.
+      """
+
+      key = _messages.StringField(1)
+      value = _messages.StringField(2)
+
+    additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
+
   apiKeyId = _messages.StringField(1)
   appId = _messages.StringField(2)
   appUrls = _messages.StringField(3, repeated=True)
   displayName = _messages.StringField(4)
   etag = _messages.StringField(5)
   expireTime = _messages.StringField(6)
-  name = _messages.StringField(7)
-  oauthLinks = _messages.MessageField('OauthLink', 8, repeated=True)
-  projectId = _messages.StringField(9)
-  state = _messages.EnumField('StateValueValuesEnum', 10)
-  webId = _messages.StringField(11)
+  labels = _messages.MessageField('LabelsValue', 7)
+  name = _messages.StringField(8)
+  oauthLinks = _messages.MessageField('OauthLink', 9, repeated=True)
+  projectId = _messages.StringField(10)
+  state = _messages.EnumField('StateValueValuesEnum', 11)
+  webId = _messages.StringField(12)
 
 
 class WebAppConfig(_messages.Message):

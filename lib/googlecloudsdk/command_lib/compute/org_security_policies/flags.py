@@ -54,7 +54,9 @@ def OrgSecurityPolicyRuleListArgument(required=False,
   )
 
 
-def OrgSecurityPolicyArgument(required=False, plural=False, operation=None):
+def OrgSecurityPolicyArgument(
+    required=False, plural=False, operation=None, short_help=None
+):
   return compute_flags.ResourceArgument(
       name='SECURITY_POLICY',
       resource_name='security policy',
@@ -62,9 +64,8 @@ def OrgSecurityPolicyArgument(required=False, plural=False, operation=None):
       plural=plural,
       required=required,
       custom_plural='security policies',
-      short_help='Short name or ID of the security policy to {0}.'.format(
-          operation
-      ),
+      short_help=short_help
+      or 'Short name or ID of the security policy to {0}.'.format(operation),
       global_collection='compute.organizationSecurityPolicies',
   )
 
@@ -259,12 +260,13 @@ def AddAction(parser, required=True):
   )
 
 
-def AddSecurityPolicyId(parser, required=True, operation=None):
+def AddSecurityPolicyId(parser, required=True, operation=None, help_text=None):
   """Adds the security policy ID argument to the argparse."""
   parser.add_argument(
       '--security-policy',
       required=required,
-      help=(
+      help=help_text
+      or (
           'short name of the security policy into which the rule should '
           'be {}.'.format(operation)
       ),
@@ -315,15 +317,19 @@ def AddDestPorts(parser, required=False):
             'rule will apply.'))
 
 
-def AddLayer4Configs(parser, required=False):
+def AddLayer4Configs(parser, required=False, help_text=None):
   """Adds the layer4 configs."""
   parser.add_argument(
       '--layer4-configs',
       type=arg_parsers.ArgList(),
       required=required,
       metavar='LAYER4_CONFIG',
-      help=('A list of destination protocols and ports to which the firewall '
-            'rule will apply.'))
+      help=help_text
+      or (
+          'A list of destination protocols and ports to which the firewall '
+          'rule will apply.'
+      ),
+  )
 
 
 def AddDirection(parser, required=False):

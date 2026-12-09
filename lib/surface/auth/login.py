@@ -86,12 +86,12 @@ def GetScopes(args):
   return scopes
 
 
-def ShouldUseCachedCredentials(args, scopes):
+def ShouldUseCachedCredentials(account, force, scopes):
   """If the login should use the locally cached account."""
-  if (not args.account) or args.force:
+  if (not account) or force:
     return False
   try:
-    creds = c_store.Load(account=args.account, scopes=scopes)
+    creds = c_store.Load(account=account, scopes=scopes)
   except creds_exceptions.Error:
     return False
   if not creds:
@@ -99,7 +99,7 @@ def ShouldUseCachedCredentials(args, scopes):
   # Account already has valid creds, just switch to it.
   log.warning('Re-using locally stored credentials for [{}]. '
               'To fetch new credentials, re-run the command with the '
-              '`--force` flag.'.format(args.account))
+              '`--force` flag.'.format(account))
   return True
 
 
@@ -222,7 +222,7 @@ class Login(base.Command):
         ),
     )
     parser.add_argument(
-        'account',
+        'account_name',
         nargs='?',
         help=(
             'User account used for authorization. When the account specified '
@@ -260,6 +260,9 @@ class Login(base.Command):
 
   def Run(self, args):
     """Run the authentication command."""
+    # The global --account flag also names the account when ACCOUNT_NAME is
+    # omitted.
+    account = args.account_name or args.account
     if args.cred_file:
       if args.login_config:
         raise calliope_exceptions.ConflictingArgumentsException(
@@ -277,10 +280,10 @@ class Login(base.Command):
       return LoginWithCredFileConfig(cred_file, scopes, args.project,
                                      args.activate, args.brief, args.update_adc,
                                      args.add_quota_project_to_adc,
-                                     args.account)
-    if ShouldUseCachedCredentials(args, scopes):
-      creds = c_store.Load(account=args.account, scopes=scopes)
-      return LoginAs(args.account, creds, args.project, args.activate,
+                                     account)
+    if ShouldUseCachedCredentials(account, args.force, scopes):
+      creds = c_store.Load(account=account, scopes=scopes)
+      return LoginAs(account, creds, args.project, args.activate,
                      args.brief, args.update_adc, args.add_quota_project_to_adc)
 
     # No valid creds, do the web flow.
@@ -336,7 +339,7 @@ class Login(base.Command):
         **flow_params)
     if not creds:
       return
-    account = command_auth_util.ExtractAndValidateAccount(args.account, creds)
+    account = command_auth_util.ExtractAndValidateAccount(account, creds)
     # We got new creds, and they are for the correct user.
     c_store.Store(creds, account, scopes)
     return LoginAs(account, creds, args.project, args.activate, args.brief,
@@ -359,8 +362,9 @@ def LoginWithCredFileConfig(cred_config, scopes, project, activate, brief,
       well-known location for Application Default Credentials (ADC).
     add_quota_project_to_adc (bool): Whether to add the quota project to the
       application default credentials file.
-    args_account (Optional[str]): The optional ACCOUNT argument. When provided,
-      this should match the account ID on the authenticated credentials.
+    args_account (Optional[str]): The optional ACCOUNT_NAME argument. When
+      provided, this should match the account ID on the authenticated
+      credentials.
 
   Returns:
     google.auth.credentials.Credentials: The authenticated stored credentials.
@@ -396,7 +400,7 @@ def LoginWithCredFileConfig(cred_config, scopes, project, activate, brief,
 
   if args_account and args_account != account:
     raise calliope_exceptions.InvalidArgumentException(
-        'ACCOUNT',
+        'ACCOUNT_NAME',
         'The given account name does not match the account name in the '
         'credential file. This argument can be omitted when using '
         'credential files.')

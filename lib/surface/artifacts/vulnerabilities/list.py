@@ -67,7 +67,7 @@ class List(base.ListCommand):
   def Run(self, args):
     location = args.location
     occurrence_filter = args.occurrence_filter
-    resource, project = self.replaceTags(args.URI)
+    resource, project = self.replaceTags(args.artifact_uri)
     if args.IsSpecified('project'):
       project = args.project
     with endpoint_util.WithRegion(location):

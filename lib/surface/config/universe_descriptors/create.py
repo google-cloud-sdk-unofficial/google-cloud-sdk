@@ -28,7 +28,7 @@ class Create(base.Command):
   def Args(parser):
     """Adds args for this command."""
     parser.add_argument(
-        'universe_domain',
+        'universe_domain_name',
         help='Universe domain of the universe descriptor to add to the cache.',
     )
 
@@ -37,21 +37,21 @@ class Create(base.Command):
     universe_descriptor_obj = universe_descriptor.UniverseDescriptor()
     try:
       universe_descriptor_obj.Get(
-          args.universe_domain, fetch_if_not_cached=False
+          args.universe_domain_name, fetch_if_not_cached=False
       )
     except universe_descriptor.UniverseDescriptorError:
       pass
     else:
       log.error(
           'Universe descriptor with universe domain [%s] already cached.',
-          args.universe_domain,
+          args.universe_domain_name,
       )
       return
 
     universe_descriptor_obj.UpdateDescriptorFromUniverseDomain(
-        args.universe_domain
+        args.universe_domain_name
     )
     log.status.Print(
         'Universe descriptor with universe domain [%s] cached.'
-        % args.universe_domain,
+        % args.universe_domain_name,
     )

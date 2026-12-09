@@ -13,7 +13,7 @@ class AssuredworkloadsV2(base_api.BaseApiClient):
   MTLS_BASE_URL = 'https://assuredworkloads.mtls.googleapis.com/'
 
   _PACKAGE = 'assuredworkloads'
-  _SCOPES = ['https://www.googleapis.com/auth/cloud-platform']
+  _SCOPES = ['https://www.googleapis.com/auth/assuredworkloads', 'https://www.googleapis.com/auth/assuredworkloads.readonly', 'https://www.googleapis.com/auth/cloud-platform']
   _VERSION = 'v2'
   _CLIENT_ID = 'CLIENT_ID'
   _CLIENT_SECRET = 'CLIENT_SECRET'
@@ -52,7 +52,7 @@ class AssuredworkloadsV2(base_api.BaseApiClient):
           }
 
     def Create(self, request, global_params=None):
-      r"""Creates a new Assured Workload V2.
+      r"""Creates a new Assured Workload. The returned google.longrunning.Operation has a `metadata` field of type OperationMetadata and a `response` field of type Workload.
 
       Args:
         request: (AssuredworkloadsOrganizationsLocationsWorkloadsCreateRequest) input message
@@ -79,7 +79,7 @@ class AssuredworkloadsV2(base_api.BaseApiClient):
     )
 
     def Delete(self, request, global_params=None):
-      r"""Deletes an Assured Workload V2.
+      r"""Deletes an Assured Workload. The returned google.longrunning.Operation has a `metadata` field of type OperationMetadata and a `response` field of type google.protobuf.Empty.
 
       Args:
         request: (AssuredworkloadsOrganizationsLocationsWorkloadsDeleteRequest) input message
@@ -106,7 +106,7 @@ class AssuredworkloadsV2(base_api.BaseApiClient):
     )
 
     def Get(self, request, global_params=None):
-      r"""Retrieves details for a specific Assured Workload V2.
+      r"""Gets the details for a specific Assured Workload.
 
       Args:
         request: (AssuredworkloadsOrganizationsLocationsWorkloadsGetRequest) input message
@@ -133,7 +133,7 @@ class AssuredworkloadsV2(base_api.BaseApiClient):
     )
 
     def List(self, request, global_params=None):
-      r"""Lists Assured Workloads V2 under an organization and location.
+      r"""Lists Assured Workloads in a given organization and location.
 
       Args:
         request: (AssuredworkloadsOrganizationsLocationsWorkloadsListRequest) input message
@@ -151,7 +151,7 @@ class AssuredworkloadsV2(base_api.BaseApiClient):
         method_id='assuredworkloads.organizations.locations.workloads.list',
         ordered_params=['parent'],
         path_params=['parent'],
-        query_params=['filter', 'orderBy', 'pageSize', 'pageToken'],
+        query_params=['filter', 'pageSize', 'pageToken'],
         relative_path='v2/{+parent}/workloads',
         request_field='',
         request_type_name='AssuredworkloadsOrganizationsLocationsWorkloadsListRequest',
@@ -160,7 +160,7 @@ class AssuredworkloadsV2(base_api.BaseApiClient):
     )
 
     def Patch(self, request, global_params=None):
-      r"""Updates an existing Assured Workload V2.
+      r"""Updates an existing Assured Workload. The returned google.longrunning.Operation has a `metadata` field of type OperationMetadata and a `response` field of type Workload.
 
       Args:
         request: (AssuredworkloadsOrganizationsLocationsWorkloadsPatchRequest) input message

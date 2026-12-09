@@ -25,7 +25,14 @@
 
   arguments:
     resource:
-      help_text: OS policies assignment data to describe.
+      help_text: |
+        Short ID or fully qualified resource identifier of the OS policy
+        assignment for which to list revisions. A fully qualified identifier is
+        structured as a resource path (for example,
+        `projects/acme-corp-prod/locations/us-central1-a/osPolicyAssignments/base-security-policy`).
+        If only the short ID is provided (for example, `base-security-policy`),
+        the target project and location are inferred from the active gcloud
+        configuration or must be specified using command-line flags.
       spec: !REF googlecloudsdk.command_lib.compute.os_config.resources:os_policy_assignment
 
   response:

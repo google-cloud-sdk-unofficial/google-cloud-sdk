@@ -90,6 +90,8 @@ def FunctionExitAction(func):
   class Action(argparse.Action):
     """The action created for FunctionExitAction."""
 
+    cli_tree_action_name = 'FunctionExitAction'
+
     def __init__(self, **kwargs):
       kwargs['nargs'] = 0
       super(Action, self).__init__(**kwargs)
@@ -270,6 +272,8 @@ def RenderHintAction(command, default_style=None):
   class Action(argparse.Action):
     """The action created for RenderHintAction."""
 
+    cli_tree_action_name = 'RenderHintAction'
+
     def __init__(self, **kwargs):
       if default_style:
         kwargs['nargs'] = 0
@@ -299,6 +303,8 @@ def RenderDocumentAction(command, default_style=None):
 
   class Action(argparse.Action):
     """The action created for RenderDocumentAction."""
+
+    cli_tree_action_name = 'RenderDocumentAction'
 
     def __init__(self, **kwargs):
       if default_style:
@@ -458,10 +464,11 @@ def _PreActionHook(action, func, additional_help=None):
       return action_cls
 
     def __init__(self, *args, **kwargs):
+      # The raw help, before additional_help wrapping.
+      raw_help = (kwargs.get('help') or '').rstrip()
       if additional_help:
-        original_help = kwargs.get('help', '').rstrip()
         kwargs['help'] = '{0} {1}\n+\n{2}'.format(
-            additional_help.label, original_help, additional_help.message
+            additional_help.label, raw_help, additional_help.message
         )
 
       self._wrapped_action = self._GetActionClass()(*args, **kwargs)
@@ -477,6 +484,7 @@ def _PreActionHook(action, func, additional_help=None):
       kwargs['option_strings'] = self._wrapped_action.option_strings
       super(Action, self).__init__(*args, **kwargs)
       self.additional_help = additional_help
+      self.raw_help = raw_help
 
     def __call__(self, parser, namespace, value, option_string=None):
       # Fix for _Append and _AppendConst to only run self.func once.

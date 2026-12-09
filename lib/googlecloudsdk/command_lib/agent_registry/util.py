@@ -23,13 +23,14 @@ from googlecloudsdk.core.util import files
 
 
 def SetDisplayNameAndDefaultsInCreate(api_version='v1alpha'):
-  """Returns a hook that sets default values for displayName, type, and targetState."""
+  """Returns a hook that sets defaults and the initial revision payload."""
 
   def Process(resource_ref, args, request_msg):
     """Sets default values for displayName, type, and targetState if not provided.
 
     Ensures the request body is never empty and fulfills backend requirements
-    even when optional flags are omitted.
+    even when optional flags are omitted. If `--payload` is specified, attaches
+    the local ZIP archive as the initial revision of the skill.
 
     Args:
       resource_ref: The resource reference.
@@ -39,13 +40,20 @@ def SetDisplayNameAndDefaultsInCreate(api_version='v1alpha'):
     Returns:
       The modified request message.
     """
-    del args  # Unused
     messages = apis.GetMessagesModule('agentregistry', api_version)
     skill = request_msg.skill
     if not skill:
       skill_class = getattr(messages, 'Skill')
       skill = skill_class()
       request_msg.skill = skill
+
+    payload = getattr(args, 'payload', None)
+    if payload:
+      if not skill.initialRevision:
+        skill.initialRevision = messages.SkillRevision()
+      skill.initialRevision.archiveUploadSource = messages.ArchiveUploadSource(
+          archiveContent=files.ReadBinaryFileContents(payload)
+      )
 
     if resource_ref:
       if not request_msg.skillId:

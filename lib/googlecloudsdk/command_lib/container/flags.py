@@ -723,7 +723,7 @@ Sets the default compute class for the cluster.
 
 def AddScaleToZeroFlags(
     parser: parser_arguments.ArgumentInterceptor,
-    hidden: bool = True,
+    hidden: bool = False,
 ) -> None:
   """Adds scale-to-zero flags to parser.
 
@@ -737,10 +737,10 @@ def AddScaleToZeroFlags(
       action=arg_parsers.StoreTrueFalseAction,
       hidden=hidden,
       help="""\
-Enable cluster scale-to-zero for Autopilot and standard clusters.
-
-To disable cluster scale-to-zero in an existing cluster, explicitly set flag
-`--no-enable-cluster-scale-to-zero`.
+Enable cluster scale-to-zero for Standard clusters. When enabled, the cluster
+autoscaler can scale the cluster down to zero nodes when only DaemonSet Pods
+and system Pods are running. Cluster scale-to-zero is always enabled for
+Autopilot clusters and can't be disabled.
       """,
   )
   parser.add_argument(
@@ -753,7 +753,8 @@ To disable cluster scale-to-zero in an existing cluster, explicitly set flag
       help="""\
 Additional delay before the cluster is scaled to 0 nodes when there are no
 non-daemonset workloads (e.g. 1h, 10m). Defaults to 3h when scale-to-zero is
-enabled without an explicit delay. The maximum allowed value is 3h.
+enabled without an explicit delay. The maximum allowed value is 3h. For
+Standard clusters, cluster scale-to-zero must be enabled to set this delay.
       """,
   )
 
@@ -1475,6 +1476,24 @@ def ValidateCloudRunConfigUpdateArgs(cloud_run_config_args, update_addons_args):
       )
 
 
+def HasWizSensorSettingFlags(args) -> bool:
+  """Returns whether any Wiz Sensor setting flag is specified.
+
+  Args:
+    args: parsed commandline arguments.
+  """
+  return any(
+      getattr(args, dest, None) is not None
+      for dest in (
+          'wiz_sensor_registry_secret_uri',
+          'wiz_sensor_api_key_secret_uri',
+          'wiz_sensor_proxy_secret_uri',
+          'wiz_sensor_image_tag',
+          'wiz_sensor_system_critical_priority',
+      )
+  )
+
+
 def ValidateWizSensorFlags(args, is_update: bool = False) -> None:
   """Validates flags specifying Wiz Sensor config.
 
@@ -1503,30 +1522,28 @@ def ValidateWizSensorFlags(args, is_update: bool = False) -> None:
           ' provided.',
       )
 
-  if (
-      registry_secret is not None
-      or api_key_secret is not None
-      or proxy_secret is not None
-  ):
-    if is_update:
-      val = (
-          args.disable_addons.get(api_adapter.WIZ_SENSOR, None)
-          if args.disable_addons
-          else None
+  if not HasWizSensorSettingFlags(args):
+    return
+
+  if is_update:
+    val = (
+        args.disable_addons.get(api_adapter.WIZ_SENSOR, None)
+        if args.disable_addons
+        else None
+    )
+    if val is None or val:
+      raise exceptions.InvalidArgumentException(
+          '--update-addons',
+          '--update-addons=WizSensor=ENABLED must be specified when '
+          'Wiz Sensor flags are provided.',
       )
-      if val is None or val:
-        raise exceptions.InvalidArgumentException(
-            '--update-addons',
-            '--update-addons=WizSensor=ENABLED must be specified when '
-            'Wiz Sensor secrets are provided.',
-        )
-    else:
-      if not (args.addons and args.addons.get(api_adapter.WIZ_SENSOR, False)):
-        raise exceptions.InvalidArgumentException(
-            '--addons',
-            '--addons=WizSensor=ENABLED must be specified when '
-            'Wiz Sensor secrets are provided.',
-        )
+  else:
+    if not (args.addons and args.addons.get(api_adapter.WIZ_SENSOR, False)):
+      raise exceptions.InvalidArgumentException(
+          '--addons',
+          '--addons=WizSensor=ENABLED must be specified when '
+          'Wiz Sensor flags are provided.',
+      )
 
 
 def AddEnableStackdriverKubernetesFlag(parser):
@@ -4218,7 +4235,10 @@ def AddWizSensorFlags(
   """Adds flags for Wiz Sensor configuration."""
   wiz_sensor_group = parser.add_group(
       mutex=False,
-      help='Flags for Wiz Sensor configuration:',
+      help=(
+          'Flags for Wiz Sensor configuration. On `clusters update`, Wiz'
+          " Sensor settings that you don't specify are kept from the cluster."
+      ),
       hidden=hidden,
   )
   secret_uri_regex = (
@@ -4239,6 +4259,7 @@ def AddWizSensorFlags(
           ' projects/my-project/secrets/my-registry-secret/versions/1 or'
           ' projects/my-project/secrets/my-registry-secret/versions/latest.'
           ' Requires the Wiz Sensor and Secret Sync addons to be enabled.'
+          ' To remove it on update, set this flag to an empty string.'
       ),
   )
   wiz_sensor_group.add_argument(
@@ -4249,6 +4270,7 @@ def AddWizSensorFlags(
           ' projects/my-project/secrets/my-api-key/versions/1 or'
           ' projects/my-project/secrets/my-api-key/versions/latest.'
           ' Requires the Wiz Sensor and Secret Sync addons to be enabled.'
+          ' To remove it on update, set this flag to an empty string.'
       ),
   )
   wiz_sensor_group.add_argument(
@@ -4259,6 +4281,28 @@ def AddWizSensorFlags(
           ' projects/my-project/secrets/my-proxy-secret/versions/1 or'
           ' projects/my-project/secrets/my-proxy-secret/versions/latest.'
           ' Requires the Wiz Sensor and Secret Sync addons to be enabled.'
+          ' To remove it on update, set this flag to an empty string.'
+      ),
+  )
+  # TODO(b/576719077): Unhide once the WizSensorConfig fields are public.
+  wiz_sensor_group.add_argument(
+      '--wiz-sensor-image-tag',
+      hidden=True,
+      help=(
+          'The Wiz Sensor image tag to run: `v1` or `v1-prev` to follow'
+          " Wiz's auto-update tags, or a sensor version such as `1.0.12603`"
+          ' to pin the sensor to that release. To go back to the default'
+          ' (`v1`), set this flag to an empty string.'
+      ),
+  )
+  wiz_sensor_group.add_argument(
+      '--wiz-sensor-system-critical-priority',
+      action=arg_parsers.StoreTrueFalseAction,
+      hidden=True,
+      help=(
+          'Run the Wiz Sensor DaemonSet with the system-node-critical priority'
+          ' class, so it can preempt lower-priority pods to get scheduled. To'
+          ' turn it off, use `--no-wiz-sensor-system-critical-priority`.'
       ),
   )
 
@@ -6573,7 +6617,7 @@ https://docs.cloud.google.com/compute/docs/about-confidential-vm.""".format(
     Recreate all the nodes in the node pool to be confidential VM
     https://docs.cloud.google.com/compute/docs/about-confidential-vm."""
 
-  choices = ['sev', 'sev_snp', 'tdx']
+  choices = ['sev', 'sev_snp', 'tdx', 'bmsai']
   # This feature can only be disabled on node pool level.
   if for_node_pool:
     choices.append('disabled')

@@ -46,11 +46,7 @@ def _check_preconditions():
   if not properties.VALUES.core.should_prompt_to_enable_api.GetBool():
     # no need to even check if prompting is disabled.
     return False
-  endpoint_mode = properties.VALUES.regional.endpoint_mode.Get()
-  if (
-      regional.IsRegionalEndpointCompatible()
-      and endpoint_mode == properties.constants.regional.REGIONAL
-  ):
+  if regional.IsRegionalEndpointRequired():
     # Service usage API does not support regional endpoints.
     return False
   return True

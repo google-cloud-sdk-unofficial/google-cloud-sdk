@@ -21,6 +21,9 @@ class ApigatewayApi(_messages.Message):
     LabelsValue: Optional. Resource labels to represent user-provided
       metadata. Refer to cloud documentation on labels for more details.
       https://cloud.google.com/compute/docs/labeling-resources
+    TagsValue: Optional. Input only. Immutable. Tag keys/values directly bound
+      to the API resource. For example: `"123/environment"`: `"production"`,
+      `"123/costCenter"`: `"marketing"`
 
   Fields:
     createTime: Output only. Created time.
@@ -32,9 +35,12 @@ class ApigatewayApi(_messages.Message):
       ( https://cloud.google.com/service-
       infrastructure/docs/glossary#managed). If not specified, a new Service
       will automatically be created in the same project as this API.
-    name: Output only. Resource name of the API. Format:
+    name: Identifier. Resource name of the API. Format:
       projects/{project}/locations/global/apis/{api}
     state: Output only. State of the API.
+    tags: Optional. Input only. Immutable. Tag keys/values directly bound to
+      the API resource. For example: `"123/environment"`: `"production"`,
+      `"123/costCenter"`: `"marketing"`
     updateTime: Output only. Updated time.
   """
 
@@ -82,13 +88,40 @@ class ApigatewayApi(_messages.Message):
 
     additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
 
+  @encoding.MapUnrecognizedFields('additionalProperties')
+  class TagsValue(_messages.Message):
+    r"""Optional. Input only. Immutable. Tag keys/values directly bound to the
+    API resource. For example: `"123/environment"`: `"production"`,
+    `"123/costCenter"`: `"marketing"`
+
+    Messages:
+      AdditionalProperty: An additional property for a TagsValue object.
+
+    Fields:
+      additionalProperties: Additional properties of type TagsValue
+    """
+
+    class AdditionalProperty(_messages.Message):
+      r"""An additional property for a TagsValue object.
+
+      Fields:
+        key: Name of the additional property.
+        value: A string attribute.
+      """
+
+      key = _messages.StringField(1)
+      value = _messages.StringField(2)
+
+    additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
+
   createTime = _messages.StringField(1)
   displayName = _messages.StringField(2)
   labels = _messages.MessageField('LabelsValue', 3)
   managedService = _messages.StringField(4)
   name = _messages.StringField(5)
   state = _messages.EnumField('StateValueValuesEnum', 6)
-  updateTime = _messages.StringField(7)
+  tags = _messages.MessageField('TagsValue', 7)
+  updateTime = _messages.StringField(8)
 
 
 class ApigatewayApiConfig(_messages.Message):
@@ -127,7 +160,7 @@ class ApigatewayApiConfig(_messages.Message):
       semantics in the order of the files uploaded. * Repeated fields are
       concatenated. * Singular embedded messages are merged using these rules
       for nested fields.
-    name: Output only. Resource name of the API Config. Format:
+    name: Identifier. Resource name of the API Config. Format:
       projects/{project}/locations/global/apis/{api}/configs/{api_config}
     openapiDocuments: Optional. OpenAPI specification documents. If specified,
       grpc_services and managed_service_configs must not be included.
@@ -440,43 +473,49 @@ class ApigatewayGateway(_messages.Message):
       this gateway is actually served with, which the service resolves at
       creation from `streaming_mode`, the referenced API Config, and the
       platform default at the time. Read this rather than `streaming_mode` to
-      determine whether a gateway supports response streaming.
+      determine whether a gateway supports streaming.
     StateValueValuesEnum: Output only. The current state of the Gateway.
-    StreamingModeValueValuesEnum: Optional. Immutable. Requests response
-      streaming for a new gateway. An attempt to change it on update is
-      rejected. If unset, the service selects the mode. This field records
-      only what was requested and is never modified by the service; read
-      `effective_streaming_mode` for the mode the gateway is served with.
+    StreamingModeValueValuesEnum: Optional. Immutable. Requests streaming for
+      a new gateway. An attempt to change it on update is rejected. If unset,
+      the service selects the mode. This field records only what was requested
+      and is never modified by the service; read `effective_streaming_mode`
+      for the mode the gateway is served with.
 
   Messages:
     LabelsValue: Optional. Resource labels to represent user-provided
       metadata. Refer to cloud documentation on labels for more details.
       https://cloud.google.com/compute/docs/labeling-resources
+    TagsValue: Optional. Input only. Immutable. Tag keys/values directly bound
+      to the Gateway resource. For example: `"123/environment": "production"`,
+      `"123/costCenter": "marketing"`
 
   Fields:
     apiConfig: Required. Resource name of the API Config for this Gateway.
       Format:
       projects/{project}/locations/global/apis/{api}/configs/{apiConfig}
     createTime: Output only. Created time.
-    defaultHostname: Output only. The default API Gateway host name of the
-      form `{gateway_id}-{hash}.{region_code}.gateway.dev`.
+    defaultHostname: Output only. The default hostname that serves traffic for
+      this Gateway.
     displayName: Optional. Display name.
     effectiveStreamingMode: Output only. The streaming mode this gateway is
       actually served with, which the service resolves at creation from
       `streaming_mode`, the referenced API Config, and the platform default at
       the time. Read this rather than `streaming_mode` to determine whether a
-      gateway supports response streaming.
+      gateway supports streaming.
     labels: Optional. Resource labels to represent user-provided metadata.
       Refer to cloud documentation on labels for more details.
       https://cloud.google.com/compute/docs/labeling-resources
-    name: Output only. Resource name of the Gateway. Format:
+    name: Identifier. Resource name of the Gateway. Format:
       projects/{project}/locations/{location}/gateways/{gateway}
     state: Output only. The current state of the Gateway.
-    streamingMode: Optional. Immutable. Requests response streaming for a new
-      gateway. An attempt to change it on update is rejected. If unset, the
-      service selects the mode. This field records only what was requested and
-      is never modified by the service; read `effective_streaming_mode` for
-      the mode the gateway is served with.
+    streamingMode: Optional. Immutable. Requests streaming for a new gateway.
+      An attempt to change it on update is rejected. If unset, the service
+      selects the mode. This field records only what was requested and is
+      never modified by the service; read `effective_streaming_mode` for the
+      mode the gateway is served with.
+    tags: Optional. Input only. Immutable. Tag keys/values directly bound to
+      the Gateway resource. For example: `"123/environment": "production"`,
+      `"123/costCenter": "marketing"`
     updateTime: Output only. Updated time.
   """
 
@@ -485,16 +524,16 @@ class ApigatewayGateway(_messages.Message):
     which the service resolves at creation from `streaming_mode`, the
     referenced API Config, and the platform default at the time. Read this
     rather than `streaming_mode` to determine whether a gateway supports
-    response streaming.
+    streaming.
 
     Values:
-      EFFECTIVE_STREAMING_MODE_UNSPECIFIED: The service has not resolved a
-        mode. Every gateway returned by `GetGateway` and `ListGateways`
-        carries a resolved mode, so this value should not be returned under
-        normal circumstances.
-      EFFECTIVE_STREAMING_MODE_DISABLED: The gateway does not support response
-        streaming.
-      EFFECTIVE_STREAMING_MODE_ENABLED: The gateway supports response
+      EFFECTIVE_STREAMING_MODE_UNSPECIFIED: Indicates that the service has not
+        resolved a mode. Every gateway returned by `GetGateway` and
+        `ListGateways` carries a resolved mode, so this value should not be
+        returned under normal circumstances.
+      EFFECTIVE_STREAMING_MODE_DISABLED: Indicates that the gateway does not
+        support streaming.
+      EFFECTIVE_STREAMING_MODE_ENABLED: Indicates that the gateway supports
         streaming.
     """
     EFFECTIVE_STREAMING_MODE_UNSPECIFIED = 0
@@ -520,17 +559,29 @@ class ApigatewayGateway(_messages.Message):
     UPDATING = 5
 
   class StreamingModeValueValuesEnum(_messages.Enum):
-    r"""Optional. Immutable. Requests response streaming for a new gateway. An
-    attempt to change it on update is rejected. If unset, the service selects
-    the mode. This field records only what was requested and is never modified
-    by the service; read `effective_streaming_mode` for the mode the gateway
-    is served with.
+    r"""Optional. Immutable. Requests streaming for a new gateway. An attempt
+    to change it on update is rejected. If unset, the service selects the
+    mode. This field records only what was requested and is never modified by
+    the service; read `effective_streaming_mode` for the mode the gateway is
+    served with.
 
     Values:
-      STREAMING_MODE_UNSPECIFIED: The service selects the streaming mode.
-      STREAMING_MODE_ENABLED: Streaming is enabled. The gateway supports
-        response streaming: server-sent events, HTTP chunked transfer,
-        WebSockets, and gRPC/HTTP2 bidirectional streaming.
+      STREAMING_MODE_UNSPECIFIED: Lets the service select the streaming mode.
+      STREAMING_MODE_ENABLED: Enables streaming. The gateway supports Server-
+        Sent Events (SSE), HTTP/2 streaming, HTTP chunked transfer,
+        WebSockets, and gRPC bidirectional streaming. The API config's backend
+        `deadline` field governs how long a request (unary or streaming) may
+        run. Enabling streaming on a gateway does not change how the
+        `deadline` field behaves on an SSE or chunked-transfer path. The
+        deadline remains a wall-clock bound on the complete response, so a
+        stream is cut once the deadline elapses regardless of how much data it
+        is sending. The default is 15 seconds and the maximum is 3,600
+        seconds. On gRPC streaming and WebSockets, `deadline` bounds the gap
+        between messages instead: default 300 seconds; set `deadline` to
+        change it, up to 3,600 seconds. On WebSockets, a `deadline` of less
+        than 300 seconds is ignored and a 300-second minimum applies. The
+        maximum total request duration is always 3,600 seconds, not
+        configurable.
     """
     STREAMING_MODE_UNSPECIFIED = 0
     STREAMING_MODE_ENABLED = 1
@@ -561,6 +612,32 @@ class ApigatewayGateway(_messages.Message):
 
     additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
 
+  @encoding.MapUnrecognizedFields('additionalProperties')
+  class TagsValue(_messages.Message):
+    r"""Optional. Input only. Immutable. Tag keys/values directly bound to the
+    Gateway resource. For example: `"123/environment": "production"`,
+    `"123/costCenter": "marketing"`
+
+    Messages:
+      AdditionalProperty: An additional property for a TagsValue object.
+
+    Fields:
+      additionalProperties: Additional properties of type TagsValue
+    """
+
+    class AdditionalProperty(_messages.Message):
+      r"""An additional property for a TagsValue object.
+
+      Fields:
+        key: Name of the additional property.
+        value: A string attribute.
+      """
+
+      key = _messages.StringField(1)
+      value = _messages.StringField(2)
+
+    additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
+
   apiConfig = _messages.StringField(1)
   createTime = _messages.StringField(2)
   defaultHostname = _messages.StringField(3)
@@ -570,7 +647,8 @@ class ApigatewayGateway(_messages.Message):
   name = _messages.StringField(7)
   state = _messages.EnumField('StateValueValuesEnum', 8)
   streamingMode = _messages.EnumField('StreamingModeValueValuesEnum', 9)
-  updateTime = _messages.StringField(10)
+  tags = _messages.MessageField('TagsValue', 10)
+  updateTime = _messages.StringField(11)
 
 
 class ApigatewayListApiConfigsResponse(_messages.Message):
@@ -1013,19 +1091,19 @@ class ApigatewayProjectsLocationsApisConfigsGetRequest(_messages.Message):
   r"""A ApigatewayProjectsLocationsApisConfigsGetRequest object.
 
   Enums:
-    ViewValueValuesEnum: Specifies which fields of the API Config are returned
-      in the response. Defaults to `BASIC` view.
+    ViewValueValuesEnum: Optional. Specifies which fields of the API Config
+      are returned in the response. Defaults to `BASIC` view.
 
   Fields:
     name: Required. Resource name of the form:
       `projects/*/locations/global/apis/*/configs/*`
-    view: Specifies which fields of the API Config are returned in the
-      response. Defaults to `BASIC` view.
+    view: Optional. Specifies which fields of the API Config are returned in
+      the response. Defaults to `BASIC` view.
   """
 
   class ViewValueValuesEnum(_messages.Enum):
-    r"""Specifies which fields of the API Config are returned in the response.
-    Defaults to `BASIC` view.
+    r"""Optional. Specifies which fields of the API Config are returned in the
+    response. Defaults to `BASIC` view.
 
     Values:
       CONFIG_VIEW_UNSPECIFIED: <no description>
@@ -1044,10 +1122,10 @@ class ApigatewayProjectsLocationsApisConfigsListRequest(_messages.Message):
   r"""A ApigatewayProjectsLocationsApisConfigsListRequest object.
 
   Fields:
-    filter: Filter.
-    orderBy: Order by parameters.
-    pageSize: Page size.
-    pageToken: Page token.
+    filter: Optional. Filter.
+    orderBy: Optional. Order by parameters.
+    pageSize: Optional. Page size.
+    pageToken: Optional. Page token.
     parent: Required. Parent resource of the API Config, of the form:
       `projects/*/locations/global/apis/*`
   """
@@ -1065,13 +1143,13 @@ class ApigatewayProjectsLocationsApisConfigsPatchRequest(_messages.Message):
   Fields:
     apigatewayApiConfig: A ApigatewayApiConfig resource to be passed as the
       request body.
-    name: Output only. Resource name of the API Config. Format:
+    name: Identifier. Resource name of the API Config. Format:
       projects/{project}/locations/global/apis/{api}/configs/{api_config}
-    updateMask: Field mask is used to specify the fields to be overwritten in
-      the ApiConfig resource by the update. The fields specified in the
-      update_mask are relative to the resource, not the full request. A field
-      will be overwritten if it is in the mask. If the user does not provide a
-      mask then all fields will be overwritten.
+    updateMask: Optional. Field mask is used to specify the fields to be
+      overwritten in the ApiConfig resource by the update. The fields
+      specified in the update_mask are relative to the resource, not the full
+      request. A field will be overwritten if it is in the mask. The request
+      fails if `update_mask` is missing or empty.
   """
 
   apigatewayApiConfig = _messages.MessageField('ApigatewayApiConfig', 1)
@@ -1180,10 +1258,10 @@ class ApigatewayProjectsLocationsApisListRequest(_messages.Message):
   r"""A ApigatewayProjectsLocationsApisListRequest object.
 
   Fields:
-    filter: Filter.
-    orderBy: Order by parameters.
-    pageSize: Page size.
-    pageToken: Page token.
+    filter: Optional. Filter.
+    orderBy: Optional. Order by parameters.
+    pageSize: Optional. Page size.
+    pageToken: Optional. Page token.
     parent: Required. Parent resource of the API, of the form:
       `projects/*/locations/global`
   """
@@ -1200,13 +1278,13 @@ class ApigatewayProjectsLocationsApisPatchRequest(_messages.Message):
 
   Fields:
     apigatewayApi: A ApigatewayApi resource to be passed as the request body.
-    name: Output only. Resource name of the API. Format:
+    name: Identifier. Resource name of the API. Format:
       projects/{project}/locations/global/apis/{api}
-    updateMask: Field mask is used to specify the fields to be overwritten in
-      the Api resource by the update. The fields specified in the update_mask
-      are relative to the resource, not the full request. A field will be
-      overwritten if it is in the mask. If the user does not provide a mask
-      then all fields will be overwritten.
+    updateMask: Optional. Field mask is used to specify the fields to be
+      overwritten in the Api resource by the update. The fields specified in
+      the update_mask are relative to the resource, not the full request. A
+      field will be overwritten if it is in the mask. The request fails if
+      `update_mask` is missing or empty.
   """
 
   apigatewayApi = _messages.MessageField('ApigatewayApi', 1)
@@ -1315,10 +1393,10 @@ class ApigatewayProjectsLocationsGatewaysListRequest(_messages.Message):
   r"""A ApigatewayProjectsLocationsGatewaysListRequest object.
 
   Fields:
-    filter: Filter.
-    orderBy: Order by parameters.
-    pageSize: Page size.
-    pageToken: Page token.
+    filter: Optional. Filter.
+    orderBy: Optional. Order by parameters.
+    pageSize: Optional. Page size.
+    pageToken: Optional. Page token.
     parent: Required. Parent resource of the Gateway, of the form:
       `projects/*/locations/*`
   """
@@ -1336,13 +1414,13 @@ class ApigatewayProjectsLocationsGatewaysPatchRequest(_messages.Message):
   Fields:
     apigatewayGateway: A ApigatewayGateway resource to be passed as the
       request body.
-    name: Output only. Resource name of the Gateway. Format:
+    name: Identifier. Resource name of the Gateway. Format:
       projects/{project}/locations/{location}/gateways/{gateway}
-    updateMask: Field mask is used to specify the fields to be overwritten in
-      the Gateway resource by the update. The fields specified in the
-      update_mask are relative to the resource, not the full request. A field
-      will be overwritten if it is in the mask. If the user does not provide a
-      mask then all fields will be overwritten.
+    updateMask: Optional. Field mask is used to specify the fields to be
+      overwritten in the Gateway resource by the update. The fields specified
+      in the update_mask are relative to the resource, not the full request. A
+      field will be overwritten if it is in the mask. The request fails if
+      `update_mask` is missing or empty.
   """
 
   apigatewayGateway = _messages.MessageField('ApigatewayGateway', 1)

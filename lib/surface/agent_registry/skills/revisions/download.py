@@ -47,10 +47,10 @@ def RevisionAttributeConfig():
       name='revision', help_text='The Revision ID for the {resource}.')
 
 
-def GetSkillRevisionResourceSpec():
+def GetSkillRevisionResourceSpec(api_version):
   return concepts.ResourceSpec(
       'agentregistry.projects.locations.skills.revisions',
-      api_version='v1alpha',
+      api_version=api_version,
       resource_name='revision',
       revisionsId=RevisionAttributeConfig(),
       skillsId=SkillAttributeConfig(),
@@ -59,15 +59,16 @@ def GetSkillRevisionResourceSpec():
   )
 
 
-@base.ReleaseTracks(base.ReleaseTrack.ALPHA)
+@base.ReleaseTracks(base.ReleaseTrack.GA)
 @base.UniverseCompatible
 class Download(base.Command):
   """Download the payload of a Skill Revision.
 
-  Downloads the raw ZIP archive of a skill revision.
+  Downloads the raw ZIP archive of a skill revision. The skill must be in the
+  `ACTIVE` or `DEPRECATED` state to download revision content.
   """
 
-  api_version = 'v1alpha'
+  _api_version = 'v1'
 
   detailed_help = {
       'DESCRIPTION': '{description}',
@@ -78,12 +79,12 @@ class Download(base.Command):
           """,
   }
 
-  @staticmethod
-  def Args(parser):
+  @classmethod
+  def Args(cls, parser):
     concept_parsers.ConceptParser([
         presentation_specs.ResourcePresentationSpec(
             'revision',
-            GetSkillRevisionResourceSpec(),
+            GetSkillRevisionResourceSpec(cls._api_version),
             'The Skill Revision to download.',
             required=True,
         )
@@ -138,6 +139,7 @@ class Download(base.Command):
         file_name=filename,
         allow_overwrite=args.allow_overwrite,
         chunk_size=default_chunk_size,
+        api_version=self._api_version,
         parallelism=1,  # Can add --parallelism flag later if needed
     )
 
@@ -160,3 +162,15 @@ class Download(base.Command):
       log.status.Print(
           'Successfully downloaded revision payload to {}'.format(final_path)
       )
+
+
+@base.ReleaseTracks(base.ReleaseTrack.ALPHA)
+@base.UniverseCompatible
+class DownloadAlpha(Download):
+  """Download the payload of a Skill Revision.
+
+  Downloads the raw ZIP archive of a skill revision. The skill must be in the
+  `ACTIVE` or `DEPRECATED` state to download revision content.
+  """
+
+  _api_version = 'v1alpha'

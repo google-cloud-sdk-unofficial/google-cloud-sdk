@@ -198,8 +198,8 @@ class SqlClient:
     """
     if bool(cloud_sql_instance) != bool(cloud_sql_database):
       raise core_exceptions.Error(
-          'Both --cloud-sql-instance-id and --cloud-sql-database-id must be'
-          ' specified together, or both omitted.'
+          'Both --cloud-sql-instance-id and --database-id must be specified'
+          ' together, or both omitted.'
       )
 
     sql_source = (
@@ -431,9 +431,9 @@ class SqlClient:
           f' because an instance with the same name [{instance_id}] already'
           ' exists. To reuse that instance, explicitly specify'
           f' --cloud-sql-instance-id={instance_id} with'
-          ' --cloud-sql-database-id set to the name of the database to link or'
-          ' create. Or, rerun with a different SERVICE name to create a new'
-          ' instance (named after the SERVICE to be created).'
+          ' --database-id set to the name of the database to link or create.'
+          ' Or, rerun with a different SERVICE name to create a new instance'
+          ' (named after the SERVICE to be created).'
       )
 
   def DeleteService(

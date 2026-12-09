@@ -5,6 +5,7 @@ description: A gcloud export/import command YAML validation schema.
 type: object
 required:
 - computeId
+- serviceAccount
 additionalProperties: false
 properties:
   COMMENT:

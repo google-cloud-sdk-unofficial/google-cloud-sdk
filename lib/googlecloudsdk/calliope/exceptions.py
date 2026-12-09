@@ -28,6 +28,7 @@ import os
 import sys
 
 from googlecloudsdk.api_lib.util import exceptions as api_exceptions
+from googlecloudsdk.api_lib.util import waiter
 from googlecloudsdk.core import exceptions as core_exceptions
 from googlecloudsdk.core import log
 from googlecloudsdk.core import properties
@@ -738,6 +739,10 @@ def _LogKnownError(known_exc, command_path, print_error):
     auth_scopes_help = _BuildMissingAuthScopesAdditionalHelp(known_exc)
     msg = service_use_help.Extend(msg)
     msg = auth_scopes_help.Extend(msg)
+  elif isinstance(known_exc, waiter.OperationError) and known_exc.error_status:
+    details = api_exceptions.FormatStatusDetails(known_exc.error_status)
+    if details:
+      msg = '{0}\n{1}'.format(msg, console_attr.SafeText(details))
   log.debug(msg, exc_info=sys.exc_info())
   if print_error:
     log.error(msg)

@@ -129,7 +129,7 @@ class AccessToken(base.Command):
   @staticmethod
   def Args(parser):
     parser.add_argument(
-        'account',
+        'account_name',
         nargs='?',
         help=(
             'Account to get the access token for. If not specified, '
@@ -173,8 +173,11 @@ class AccessToken(base.Command):
           'used together with the --impersonate-service-account flag.',
       )
 
+    # The positional wins. The --account flag applies only when the positional
+    # is omitted.
+    account = args.account_name or args.account
     cred = auth_command_util.LoadCredentialsWithScopes(
-        account=args.account,
+        account=account,
         scopes=args.scopes,
         trusted_scopes=auth_command_util.GetTrustedScopesWithDrive(),
         impersonation_lifetime=args.lifetime,

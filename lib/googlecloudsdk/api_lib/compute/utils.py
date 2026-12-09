@@ -17,6 +17,7 @@
 
 import argparse
 import io
+import ipaddress
 import re
 
 from googlecloudsdk.api_lib.compute import constants
@@ -26,7 +27,6 @@ from googlecloudsdk.command_lib.compute import exceptions as compute_exceptions
 from googlecloudsdk.core import log
 from googlecloudsdk.core.console import console_io
 from googlecloudsdk.core.resource import resource_printer
-import ipaddr
 import six
 
 COMPUTE_ALPHA_API_VERSION = 'alpha'
@@ -358,8 +358,8 @@ def IPV4RangeArgument(value):
 def IsValidIPV6(ip):
   """Accepts an ipv6 address in string form and returns True if valid."""
   try:
-    ipaddr.IPv6Address(ip)
-  except ipaddr.AddressValueError:
+    ipaddress.IPv6Address(ip)
+  except ValueError:
     return False
   return True
 

@@ -22,7 +22,11 @@
 
   arguments:
     resource:
-      help_text: OS policy assignment to describe.
+      help_text: |
+        ID or fully qualified resource identifier of the OS policy assignment
+        to describe. Acceptable formats include a simple string ID (such as
+        `my-policy-assignment`) or a complete resource path (such as
+        `projects/my-project/locations/us-central1-a/osPolicyAssignments/my-policy-assignment`).
       spec: !REF googlecloudsdk.command_lib.compute.os_config.resources:os_policy_assignment
 
   output:

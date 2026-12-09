@@ -22,17 +22,15 @@ import os
 import re
 from typing import Any
 
-from apitools.base.py import encoding
 from googlecloudsdk.api_lib.run import k8s_object
 from googlecloudsdk.api_lib.run import revision
 from googlecloudsdk.api_lib.run import service as service_lib
 from googlecloudsdk.calliope import parser_extensions
-from googlecloudsdk.command_lib.artifacts import docker_util
 from googlecloudsdk.command_lib.run import artifact_registry
 from googlecloudsdk.command_lib.run import config_changes
+from googlecloudsdk.command_lib.run import stages
 from googlecloudsdk.command_lib.run import validators
 from googlecloudsdk.command_lib.util.args import map_util
-from googlecloudsdk.core import properties
 from googlecloudsdk.generated_clients.apis.run.v2 import run_v2_messages
 
 _GPU_BUILD_MACHINE_TYPE = 'E2_HIGHCPU_8'
@@ -42,6 +40,7 @@ _BuildpacksBuild = (
     run_v2_messages.GoogleCloudRunV2BuildConfigurationBuildpacksBuild
 )
 _DockerBuild = run_v2_messages.GoogleCloudRunV2BuildConfigurationDockerBuild
+_EnvVar = run_v2_messages.GoogleCloudRunV2EnvVar
 _WorkerConfiguration = run_v2_messages.GoogleCloudRunV2WorkerConfiguration
 _CloudBuildWorkerConfiguration = (
     run_v2_messages.GoogleCloudRunV2CloudBuildWorkerConfiguration
@@ -53,7 +52,6 @@ def GetUnifiedBuildChanges(
     container_args: Any,
     skip_activation_prompt: bool = False,
     service_ref: Any = None,
-    ar_region: str | None = None,
 ) -> list[config_changes.ConfigChanger]:
   """Configures a source container for unified build and returns its changes.
   """
@@ -94,7 +92,6 @@ def GetUnifiedBuildChanges(
       build_config,
       service_ref,
       skip_activation_prompt,
-      ar_region,
   )
   container_args.image = ''
 
@@ -132,7 +129,6 @@ def _ResolveImageRepository(
     build_config: _BuildConfiguration,
     service_ref: Any,
     skip_activation_prompt: bool,
-    ar_region: str | None,
 ) -> str | None:
   """Resolves the target Artifact Registry image repository URI."""
   container_name = container_args.local_context.name
@@ -141,47 +137,19 @@ def _ResolveImageRepository(
       if container_name
       else service_ref.servicesId
   )
-  skip_ar_creation = properties.VALUES.run.skip_ar_creation.GetBool()
-  # 1. Explicit --image flag overrides (or clears) any previous repository.
-  if (
-      skip_ar_creation
-      and container_args.IsKnownAndSpecified('image')
-      and not container_args.image
-  ):
-    return None
-  if getattr(container_args, 'image', None):
+  # 1. Explicit --image flag overrides any previous repository.
+  image = _ApplyFlag(container_args, 'image', None)
+  if image:
     repository = artifact_registry.ValidateAndGetArRepository(
-        container_args.image, skip_activation_prompt, enable_by_default=True
+        image, skip_activation_prompt, enable_by_default=True
     )
-    validators.ValidateServiceNameFromImage(
-        container_args.image, service_ref.servicesId
-    )
+    validators.ValidateServiceNameFromImage(image, service_ref.servicesId)
     return f'{repository}/{image_path}'
 
   # 2. Reuse existing imageRepositoryUri (from build-config or legacy
-  # roll-forward).
-  if build_config.imageRepositoryUri:
-    return build_config.imageRepositoryUri
-
-  if skip_ar_creation:
-    return None
-
-  # 3. Default to `cloud-run-source-deploy` (and mark for creation if missing).
-  # TODO(b/563121521): Remove client-side default repo resolution and creation
-  # once the backend provisions `cloud-run-source-deploy` server-side.
-  ar_repo = docker_util.DockerRepo(
-      project_id=properties.VALUES.core.project.Get(required=True),
-      location_id=ar_region,
-      repo_id='cloud-run-source-deploy',
-  )
-  if artifact_registry.ShouldCreateRepository(
-      ar_repo,
-      skip_activation_prompt=skip_activation_prompt,
-      skip_console_prompt=True,
-      enable_by_default=True,
-  ):
-    container_args.local_context.image_repo_to_create = ar_repo
-  return f'{ar_repo.GetDockerString()}/{image_path}'
+  # roll-forward). Otherwise leave it unset so the default repository is
+  # provisioned server-side.
+  return build_config.imageRepositoryUri
 
 
 def _ApplyFlagsToBuildConfig(
@@ -194,6 +162,10 @@ def _ApplyFlagsToBuildConfig(
       container_args, 'build_service_account', config.serviceAccount
   )
 
+  config.environmentVariables = _ApplyBuildEnvVars(
+      container_args, config.environmentVariables
+  )
+
   if os.path.exists(os.path.join(container_args.source, 'Dockerfile')):
     config.dockerBuild = _DockerBuild()
     config.buildpacksBuild = None
@@ -203,9 +175,8 @@ def _ApplyFlagsToBuildConfig(
     buildpacks.buildBaseImageUri = _ApplyFlag(
         container_args, 'base_image', buildpacks.buildBaseImageUri
     )
-    buildpacks.environmentVariables = _ApplyBuildEnvVars(
-        container_args, buildpacks.environmentVariables
-    )
+    # Field is deprecated.
+    buildpacks.environmentVariables = None
     config.buildpacksBuild = buildpacks
 
   config.workerConfiguration = _ApplyWorkerConfiguration(
@@ -244,25 +215,21 @@ def _ApplyFlag(
 
 def _ApplyBuildEnvVars(
     container_args: parser_extensions.Namespace,
-    current: _BuildpacksBuild.EnvironmentVariablesValue | None,
-) -> _BuildpacksBuild.EnvironmentVariablesValue | None:
-  """Returns the buildpacks env vars after applying build-env-vars and --function."""
+    current: list[_EnvVar] | None,
+) -> list[_EnvVar]:
+  """Returns the build env vars after applying build-env-vars and --function."""
   env_vars = dict(
       map_util.ApplyMapFlags(
-          {p.key: p.value for p in current.additionalProperties}
-          if current
-          else {},
+          {env_var.name: env_var.value for env_var in current or []},
           **map_util.GetMapFlagsFromArgs('build-env-vars', container_args),
       )
   )
   function = getattr(container_args, 'function', None)
   if function:
     env_vars['GOOGLE_FUNCTION_TARGET'] = function
-  if not env_vars:
-    return None
-  return encoding.DictToAdditionalPropertyMessage(
-      env_vars, _BuildpacksBuild.EnvironmentVariablesValue
-  )
+  return [
+      _EnvVar(name=name, value=value) for name, value in env_vars.items()
+  ]
 
 
 def _ApplyWorkerConfiguration(
@@ -341,10 +308,10 @@ def _GetLegacyBuildConfig(
           buildBaseImageUri=annotations.get(
               service_lib.RUN_FUNCTIONS_BUILD_BASE_IMAGE
           ),
-          environmentVariables=encoding.DictToAdditionalPropertyMessage(
-              env_vars, _BuildpacksBuild.EnvironmentVariablesValue
-          ),
       ),
+      environmentVariables=[
+          _EnvVar(name=name, value=value) for name, value in env_vars.items()
+      ],
       workerConfiguration=_WorkerConfiguration(
           cloudBuildWorkerConfiguration=_CloudBuildWorkerConfiguration(
               workerPool=annotations.get(
@@ -451,3 +418,65 @@ def _GetBaseImagesAnnotationChange(
         updates={container_key: build_base_image}
     )
   return config_changes.BaseImagesAnnotationChange(deletes=[container_key])
+
+
+_BUILD_SUCCESS_STATUS = 'SUCCESS'
+_BUILD_FAILURE_STATUSES = frozenset(
+    ['FAILURE', 'INTERNAL_ERROR', 'TIMEOUT', 'CANCELLED', 'EXPIRED']
+)
+
+
+def UpdateBuildStage(tracker, rev):
+  """Updates the build stage from the container builds of `rev`.
+
+  The stage shows the Cloud Build log URL, completes when every container
+  build succeeded, and fails when one did not, with the same messages as the
+  legacy build stage. A terminal revision also ends the stage: a ready one has
+  been built, a failed one will not be.
+
+  Args:
+    tracker: StagedProgressTracker with the build stage running.
+    rev: revision.Revision, the revision being built.
+  """
+  container_statuses = rev.status.containerStatuses if rev.status else []
+  builds = [c.buildStatus for c in container_statuses if c.buildStatus]
+  message = ' '.join(filter(None, (_BuildMessage(b) for b in builds))) or None
+  statuses = {b.status for b in builds}
+  if statuses & _BUILD_FAILURE_STATUSES:
+    tracker.FailStage(stages.BUILD_READY, None, message)
+  elif builds and statuses == {_BUILD_SUCCESS_STATUS}:
+    tracker.CompleteStage(stages.BUILD_READY, message)
+  elif rev.conditions.IsReady():
+    # The revision is serving, so it has been built.
+    tracker.CompleteStage(stages.BUILD_READY, message)
+  elif rev.conditions.IsFailed():
+    # The revision failed before its build finished.
+    tracker.FailStage(
+        stages.BUILD_READY, None, rev.conditions.DescriptiveMessage()
+    )
+  elif builds:
+    tracker.UpdateStage(stages.BUILD_READY, message)
+
+
+def _BuildMessage(build):
+  """Returns the build stage message for a container build.
+
+  The Cloud Build log URL is only known once the build has been scheduled, so
+  a build that was just created has none yet.
+
+  Args:
+    build: BuildStatus message of a container.
+
+  Returns:
+    str, the message, or None if there is nothing to say.
+  """
+  if build.status in _BUILD_FAILURE_STATUSES:
+    failed = 'Container build failed'
+    if build.cloudBuildLogUrl:
+      failed += ' and logs are available at [ {} ]'.format(
+          build.cloudBuildLogUrl
+      )
+    return ' '.join(filter(None, [failed + '.', build.message]))
+  if build.cloudBuildLogUrl:
+    return 'Logs are available at [ {} ].'.format(build.cloudBuildLogUrl)
+  return None

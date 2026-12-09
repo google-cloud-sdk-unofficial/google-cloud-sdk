@@ -19,7 +19,8 @@ from __future__ import annotations
 import abc
 from collections.abc import Iterable, Mapping, Sequence
 import dataclasses
-from typing import TypedDict
+import re
+from typing import ClassVar, TypedDict
 
 from cloudsdk.google.protobuf import duration_pb2  # pytype: disable=import-error
 from google.api import launch_stage_pb2  # pytype: disable=import-error
@@ -820,28 +821,84 @@ class SecretsEnvVarChanges(ContainerConfigChanger):
     updates: Updated env var names and values to set.
     removes: Secret env vars to remove.
     clear_others: If true clear all non-updated secret env vars.
+    release_track: The release track of the command. Defaults to GA.
   """
+
+  _LOCAL_SECRET_PATTERN: ClassVar[re.Pattern[str]] = re.compile(
+      r'^[a-zA-Z0-9-_]{1,255}$'
+  )
+  _GLOBAL_REMOTE_SECRET_PATTERN: ClassVar[re.Pattern[str]] = re.compile(
+      r'^projects/(?:[0-9]{1,19}|[a-z0-9-]{6,60})'
+      r'/secrets/[a-zA-Z0-9-_]{1,255}$'
+  )
+  _REGIONAL_SECRET_PATTERN: ClassVar[re.Pattern[str]] = re.compile(
+      r'^projects/(?:[0-9]{1,19}|[a-z0-9-]{6,60})'
+      r'/locations/[a-zA-Z0-9-_]{1,64}'
+      r'/secrets/[a-zA-Z0-9-_]{1,255}$'
+  )
 
   updates: dict[str, str] = dataclasses.field(default_factory=dict)
   removes: list[str] = dataclasses.field(default_factory=list)
   clear_others: bool = False
+  release_track: base.ReleaseTrack = dataclasses.field(
+      default=base.ReleaseTrack.GA, compare=False
+  )
+
+  @staticmethod
+  def _InvalidSecretError(secret: str) -> exceptions.ConfigurationError:
+    return exceptions.ConfigurationError(
+        f'Invalid secret name and version: {secret}'
+    )
+
+  def _ParseSecretNameAndVersion(
+      self, secret: str
+  ) -> tuple[str, str, bool]:
+    """Parses a secret specifier into (name, version, used_versions_path)."""
+    if '/versions/' in secret and ':' not in secret:
+      secret_name, secret_version = secret.rsplit('/versions/', 1)
+      if not secret_version or '/' in secret_version:
+        raise self._InvalidSecretError(secret)
+      return secret_name, secret_version, True
+
+    parts = secret.split(':')
+    if len(parts) == 1:
+      self._ValidateSecretName(secret, secret, used_versions_path=False)
+      raise exceptions.ConfigurationError(
+          f'No secret version specified for {secret}. '
+          f'Use {secret}:latest to reference the latest version.'
+      )
+    if len(parts) != 2 or not parts[1]:
+      raise self._InvalidSecretError(secret)
+    return parts[0], parts[1], False
+
+  def _ValidateSecretName(
+      self,
+      secret_name: str,
+      raw_secret: str,
+      used_versions_path: bool,
+  ) -> None:
+    """Validates secret_name format and release-track constraints."""
+    if self._REGIONAL_SECRET_PATTERN.match(secret_name):
+      if self.release_track != base.ReleaseTrack.ALPHA:
+        raise exceptions.ConfigurationError(
+            'Regional secrets are only supported in the ALPHA release track.'
+        )
+      return
+    is_valid_global = bool(
+        self._GLOBAL_REMOTE_SECRET_PATTERN.match(secret_name)
+    )
+    is_valid_local = not used_versions_path and bool(
+        self._LOCAL_SECRET_PATTERN.match(secret_name)
+    )
+    if not (is_valid_global or is_valid_local):
+      raise self._InvalidSecretError(raw_secret)
 
   def _BuildSecretEnvVarSource(self, secret: str) -> k8s_min.EnvVarSource:
     """Builds a secret env var source from the given secret name and version."""
-    parts = secret.split(':')
-    if len(parts) == 1:
-      raise exceptions.ConfigurationError(
-          'No secret version specified for {secret}. '
-          'Use {secret}:latest to reference the latest version.'.format(
-              secret=secret
-          )
-      )
-    elif len(parts) == 2:
-      secret_name, secret_version = parts
-    else:
-      raise exceptions.ConfigurationError(
-          'Invalid secret name and version: {}'.format(secret)
-      )
+    secret_name, secret_version, used_versions_path = (
+        self._ParseSecretNameAndVersion(secret)
+    )
+    self._ValidateSecretName(secret_name, secret, used_versions_path)
     return k8s_min.EnvVarSource(
         secret_key_ref=k8s_min.SecretKeySelector(
             secret=secret_name,

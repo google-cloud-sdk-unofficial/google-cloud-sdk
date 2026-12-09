@@ -361,7 +361,13 @@ class BaseCommandGenerator(six.with_metaclass(abc.ABCMeta, object)):
 
   def _ShouldAddEndpointLocationFlag(self):
     # Only add flag if regional endpoints are supported or required.
-    if self.spec.request.regional_endpoint_compatibility is None:
+    if (
+        not self.spec.request
+        or self.spec.request.regional_endpoint_compatibility not in (
+            yaml_command_schema.RegionalEndpointsType.REQUIRED,
+            yaml_command_schema.RegionalEndpointsType.SUPPORTED,
+        )
+    ):
       return False
     return self.spec.request.add_regional_endpoint_flag
 
@@ -730,12 +736,19 @@ class BaseCommandGenerator(six.with_metaclass(abc.ABCMeta, object)):
         help_key_map.get(k, k): v for k, v in self.spec.help_text.items()
     }
 
-    request = self.spec.request
-    compatibility = request and request.regional_endpoint_compatibility
+    compatibility = (
+        self.spec.request.regional_endpoint_compatibility
+        if self.spec.request
+        else self.spec.regional_endpoint_compatibility
+    )
     if compatibility == yaml_command_schema.RegionalEndpointsType.REQUIRED:
       command = base.RegionalEndpointsRequired(command)
     elif compatibility == yaml_command_schema.RegionalEndpointsType.SUPPORTED:
       command = base.RegionalEndpointsSupported(command)
+    elif (
+        compatibility == yaml_command_schema.RegionalEndpointsType.NOT_SUPPORTED
+    ):
+      command = base.RegionalEndpointsNotSupported(command)
 
     if self.has_request_method:
       api_names = set(

@@ -60,6 +60,29 @@ class Collections(enum.Enum):
       ['name'],
       True
   )
+  PROJECTS_LOCATIONS_KUBERNETESATTACHMENTS = (
+      'projects.locations.kubernetesAttachments',
+      '{+name}',
+      {
+          '':
+              'projects/{projectsId}/locations/{locationsId}/'
+              'kubernetesAttachments/{kubernetesAttachmentsId}',
+      },
+      ['name'],
+      True
+  )
+  PROJECTS_LOCATIONS_KUBERNETESATTACHMENTS_EXECUTIONTARGETS = (
+      'projects.locations.kubernetesAttachments.executionTargets',
+      '{+name}',
+      {
+          '':
+              'projects/{projectsId}/locations/{locationsId}/'
+              'kubernetesAttachments/{kubernetesAttachmentsId}/'
+              'executionTargets/{executionTargetsId}',
+      },
+      ['name'],
+      True
+  )
   PROJECTS_LOCATIONS_OPERATIONS = (
       'projects.locations.operations',
       '{+name}',

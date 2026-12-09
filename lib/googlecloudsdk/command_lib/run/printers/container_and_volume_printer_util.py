@@ -203,6 +203,12 @@ def _FormatVolumeMount(name, volume):
       return cp.Labeled(
           [('name', name), ('type', 'cloud-storage'), ('bucket', bucket)]
       )
+  elif volume.filestore:
+    return cp.Labeled([
+        ('name', name),
+        ('type', 'filestore'),
+        ('volume', volume.filestore.volume),
+    ])
 
 
 def GetVolumes(record):
@@ -252,6 +258,11 @@ def _FormatVolume(volume):
           ('type', 'cloudsql'),
           ('instances', instances),
       ])
+  elif volume.filestore:
+    return cp.Labeled([
+        ('type', 'filestore'),
+        ('volume', volume.filestore.volume),
+    ])
 
 
 def GetConfigMaps(container: container_resource.Container) -> cp.Table:

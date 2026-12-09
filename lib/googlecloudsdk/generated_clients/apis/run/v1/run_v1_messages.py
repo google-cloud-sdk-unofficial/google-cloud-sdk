@@ -658,18 +658,20 @@ class EmptyDirVolumeSource(_messages.Message):
   not persist across sandbox runs).
 
   Fields:
-    medium: The medium on which the data is stored. The default is "" which
+    medium: The medium on which the data is stored. The default is `""` which
       means to use the node's default medium. Must be an empty string
-      (default), `Memory`, or `Disk`. More info:
-      https://kubernetes.io/docs/concepts/storage/volumes#emptydir
+      (default), `Memory`, or `Disk`. For more information, see the
+      [Kubernetes `emptyDir` volume documentation](https://kubernetes.io/docs/
+      concepts/storage/volumes#emptydir).
     sizeLimit: Limit on the storage usable by this EmptyDir volume. The size
       limit is also applicable for memory medium. The maximum usage on memory
       medium EmptyDir would be the minimum value between the SizeLimit
       specified here and the sum of memory limits of all containers. The
-      default is nil which means that the limit is undefined. More info:
-      https://cloud.google.com/run/docs/configuring/in-memory-
-      volumes#configure-volume. Info in Kubernetes:
-      https://kubernetes.io/docs/concepts/storage/volumes/#emptydir
+      default is nil which means that the limit is undefined. For more
+      information, see [Configure in-memory volume
+      mounts](https://cloud.google.com/run/docs/configuring/in-memory-
+      volumes#configure-volume) and the [Kubernetes `emptyDir` volume document
+      ation](https://kubernetes.io/docs/concepts/storage/volumes/#emptydir).
   """
 
   medium = _messages.StringField(1)
@@ -1427,11 +1429,9 @@ class GoogleDevtoolsCloudbuildV1BuildOptions(_messages.Message):
       private-pool) for more information.
     pubsubTopic: Optional. Option to specify the Pub/Sub topic to receive
       build status updates.
-    rankedMachineSeries: Optional. Ranked list (earlier items have higher
-      priority) of Machine Series to consider when provisioning Worker VMs. A
-      concrete machine type will be selected based on machine availability in
-      the given region. This field must be empty for the Build to be eligible
-      to be paired with a pre-provisioned worker VM.
+    rankedMachineSeries: Optional. Deprecated: Use
+      PrivatePoolV1Config.WorkerConfig.ranked_machine_series instead. This
+      field has no effect.
     requestedVerifyOption: Requested verifiability options.
     resolvedWorkerRelease: Output only. Worker release resolved from the
       release channel.

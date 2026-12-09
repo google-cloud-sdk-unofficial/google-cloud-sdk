@@ -31,6 +31,15 @@ from googlecloudsdk.command_lib.util.apis import yaml_data
 from googlecloudsdk.command_lib.util.concepts import concept_parsers
 from googlecloudsdk.command_lib.util.concepts import presentation_specs
 
+# Flags that provision new network or storage resources, which the API rejects
+# for Imported Clusters (--existing-instances).
+_NEW_RESOURCE_FLAGS = (
+    ("create_network", "--create-network"),
+    ("create_filestores", "--create-filestores"),
+    ("create_buckets", "--create-buckets"),
+    ("create_lustres", "--create-lustres"),
+)
+
 
 def AddClusterNameArgToParser(parser, api_version=None):
   """Adds a cluster name resource argument."""
@@ -84,13 +93,31 @@ class ClusterUtil:
           self.args, self.message_module, self.cluster_ref
       )
 
-    is_compute_engine = _validator.IsFlagSpecified(
-        self.args, "managed_instance_groups"
+    has_existing_instances = _validator.IsFlagSpecified(
+        self.args, "existing_instances"
+    )
+    is_compute_engine = (
+        _validator.IsFlagSpecified(self.args, "managed_instance_groups")
+        or has_existing_instances
     )
 
     if not ref_arch:
-      if not self.args.IsSpecified("network") and not self.args.IsSpecified(
-          "create_network"
+      if has_existing_instances:
+        new_resource_flags = [
+            flag
+            for dest, flag in _NEW_RESOURCE_FLAGS
+            if self.args.IsSpecified(dest)
+        ]
+        if new_resource_flags:
+          raise errors.ClusterDirectorError(
+              f"Cannot specify {', '.join(new_resource_flags)} when using"
+              " --existing-instances. Imported clusters do not support"
+              " creating new network or storage resources."
+          )
+      if (
+          not has_existing_instances
+          and not self.args.IsSpecified("network")
+          and not self.args.IsSpecified("create_network")
       ):
         raise errors.ClusterDirectorError(
             "Must specify network configuration (e.g. --create-network or "
@@ -111,9 +138,20 @@ class ClusterUtil:
     cluster.storageResources = _storage.MakeClusterStorages(
         self.args, self.message_module, self.cluster_ref
     )
-    cluster.computeResources = _compute.MakeClusterCompute(
-        self.args, self.message_module, self.cluster_ref
+    has_compute_flags = (
+        self.args.IsSpecified("on_demand_instances")
+        or self.args.IsSpecified("spot_instances")
+        or self.args.IsSpecified("reserved_instances")
+        or self.args.IsSpecified("flex_start_instances")
     )
+    if not has_existing_instances or has_compute_flags:
+      cluster.computeResources = _compute.MakeClusterCompute(
+          self.args, self.message_module, self.cluster_ref
+      )
+    else:
+      cluster.computeResources = (
+          self.message_module.Cluster.ComputeResourcesValue()
+      )
     if is_compute_engine:
       cluster.orchestrator = self.message_module.Orchestrator(
           computeEngine=_orchestrator.MakeClusterComputeEngineOrchestrator(
@@ -165,6 +203,8 @@ class ClusterUtil:
         or _validator.IsFlagSpecified(
             self.args, "remove_managed_instance_groups"
         )
+        or _validator.IsFlagSpecified(self.args, "add_existing_instances")
+        or _validator.IsFlagSpecified(self.args, "remove_existing_instances")
         or (
             self.existing_cluster
             and self.existing_cluster.orchestrator

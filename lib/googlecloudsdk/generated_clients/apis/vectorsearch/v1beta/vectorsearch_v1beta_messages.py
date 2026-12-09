@@ -313,13 +313,55 @@ class GoogleCloudVectorsearchV1betaBatchSearchDataObjectsRequestCombineResultsOp
   Fields:
     outputFields: Optional. Mask specifying which fields to return.
     ranker: Required. The ranker to use for combining the results.
+    sorts: Optional. Ordered list of sort keys applied to merged results
+      before `top_k` truncation. Ties on `sorts[i]` are broken by
+      `sorts[i+1]`; the final deterministic tie-break is `data_object_id`
+      ascending.
     topK: Optional. The number of results to return. If not set, a default
       value will be used.
   """
 
   outputFields = _messages.MessageField('GoogleCloudVectorsearchV1betaOutputFields', 1)
   ranker = _messages.MessageField('GoogleCloudVectorsearchV1betaRanker', 2)
-  topK = _messages.IntegerField(3, variant=_messages.Variant.INT32)
+  sorts = _messages.MessageField('GoogleCloudVectorsearchV1betaBatchSearchDataObjectsRequestCombineResultsOptionsSortSpec', 3, repeated=True)
+  topK = _messages.IntegerField(4, variant=_messages.Variant.INT32)
+
+
+class GoogleCloudVectorsearchV1betaBatchSearchDataObjectsRequestCombineResultsOptionsSortSpec(_messages.Message):
+  r"""Sort specification applied to the merged combine results, before `top_k`
+  truncation. Sorting runs after the ranker and reranker, so their scoring
+  quality is unaffected.
+
+  Enums:
+    DirectionValueValuesEnum: Optional. The sort direction. If unset, defaults
+      to `ASC` when sorting by `field`.
+
+  Fields:
+    direction: Optional. The sort direction. If unset, defaults to `ASC` when
+      sorting by `field`.
+    field: Optional. The data field to sort by, resolved against the
+      collection's data schema. Supports nested (dotted) paths, e.g.
+      `"product.price"`. String values are compared in UTF-8 lexicographic
+      (case-sensitive) order; numeric values are compared as doubles; boolean
+      values as `false < true`. Missing values sort to the end regardless of
+      `direction`.
+  """
+
+  class DirectionValueValuesEnum(_messages.Enum):
+    r"""Optional. The sort direction. If unset, defaults to `ASC` when sorting
+    by `field`.
+
+    Values:
+      DIRECTION_UNSPECIFIED: Defaults to `ASC` for a `field` key.
+      ASC: Ascending order.
+      DESC: Descending order.
+    """
+    DIRECTION_UNSPECIFIED = 0
+    ASC = 1
+    DESC = 2
+
+  direction = _messages.EnumField('DirectionValueValuesEnum', 1)
+  field = _messages.StringField(2)
 
 
 class GoogleCloudVectorsearchV1betaBatchSearchDataObjectsResponse(_messages.Message):
@@ -1117,6 +1159,34 @@ class GoogleCloudVectorsearchV1betaExportDataObjectsRequestGcsExportDestination(
   format = _messages.EnumField('FormatValueValuesEnum', 2)
 
 
+class GoogleCloudVectorsearchV1betaFacetResult(_messages.Message):
+  r"""The computed facet counts for a single field.
+
+  Fields:
+    buckets: Output only. The computed buckets. Value facets: ordered by count
+      descending. Range facets: one bucket per requested range, in request
+      order.
+    field: Output only. The data field these facets are computed over.
+  """
+
+  buckets = _messages.MessageField('GoogleCloudVectorsearchV1betaFacetResultBucket', 1, repeated=True)
+  field = _messages.StringField(2)
+
+
+class GoogleCloudVectorsearchV1betaFacetResultBucket(_messages.Message):
+  r"""A single facet bucket and its count.
+
+  Fields:
+    count: Output only. The number of matched results in this bucket.
+    range: Output only. A numeric range, for range facets.
+    value: Output only. A distinct field value, for value facets.
+  """
+
+  count = _messages.IntegerField(1)
+  range = _messages.MessageField('GoogleCloudVectorsearchV1betaRangeFacetRange', 2)
+  value = _messages.StringField(3)
+
+
 class GoogleCloudVectorsearchV1betaGcsSource(_messages.Message):
   r"""Cloud Storage location for the input content.
 
@@ -1562,6 +1632,32 @@ class GoogleCloudVectorsearchV1betaQueryEnhancement(_messages.Message):
   languageCode = _messages.StringField(2)
 
 
+class GoogleCloudVectorsearchV1betaRangeFacet(_messages.Message):
+  r"""A facet that groups results into buckets over numeric ranges and counts
+  each.
+
+  Fields:
+    ranges: Required. The ranges to bucket into. At most 1000; more returns
+      `INVALID_ARGUMENT`.
+  """
+
+  ranges = _messages.MessageField('GoogleCloudVectorsearchV1betaRangeFacetRange', 1, repeated=True)
+
+
+class GoogleCloudVectorsearchV1betaRangeFacetRange(_messages.Message):
+  r"""A numeric range bucket, `[start_value, end_value)`.
+
+  Fields:
+    endValue: Optional. The exclusive end value. If unset, the range is
+      unbounded above.
+    startValue: Optional. The inclusive start value. If unset, the range is
+      unbounded below.
+  """
+
+  endValue = _messages.FloatField(1)
+  startValue = _messages.FloatField(2)
+
+
 class GoogleCloudVectorsearchV1betaRanker(_messages.Message):
   r"""Defines a ranker to combine results from multiple searches.
 
@@ -1659,17 +1755,23 @@ class GoogleCloudVectorsearchV1betaSearchDataObjectsResponse(_messages.Message):
   r"""Response for a search request.
 
   Fields:
+    facetResults: Output only. The computed facets, one per requested
+      `FacetSpec`.
     nextPageToken: Output only. A token to retrieve next page of results. Pass
       to DataObjectSearchService.SearchDataObjectsRequest.page_token to obtain
       that page.
     results: Output only. The list of dataObjects that match the search
       criteria.
     searchResponseMetadata: Output only. Metadata about the search execution.
+    totalCount: Output only. The total number of results matching the query,
+      populated only when `return_total_count` was set on the request.
   """
 
-  nextPageToken = _messages.StringField(1)
-  results = _messages.MessageField('GoogleCloudVectorsearchV1betaSearchResult', 2, repeated=True)
-  searchResponseMetadata = _messages.MessageField('GoogleCloudVectorsearchV1betaSearchResponseMetadata', 3)
+  facetResults = _messages.MessageField('GoogleCloudVectorsearchV1betaFacetResult', 1, repeated=True)
+  nextPageToken = _messages.StringField(2)
+  results = _messages.MessageField('GoogleCloudVectorsearchV1betaSearchResult', 3, repeated=True)
+  searchResponseMetadata = _messages.MessageField('GoogleCloudVectorsearchV1betaSearchResponseMetadata', 4)
+  totalCount = _messages.IntegerField(5)
 
 
 class GoogleCloudVectorsearchV1betaSearchDocumentsRequest(_messages.Message):
@@ -2226,6 +2328,10 @@ class GoogleCloudVectorsearchV1betaTextSearch(_messages.Message):
   Fields:
     dataFieldNames: Optional. The data field names to search. Required when
       using the default text search mode.
+    facets: Optional. The facets to compute over the matched results. Facets
+      are computed over the full match set, independent of `top_k`. By
+      default, at most 10 facets are allowed per request; more returns
+      `INVALID_ARGUMENT`.
     filter: Optional. A JSON filter expression, e.g. `{"genre": {"$eq": "sci-
       fi"}}`, represented as a `google.protobuf.Struct`. An empty filter
       (`{}`) matches all data objects. Otherwise, each JSON object in the
@@ -2240,8 +2346,14 @@ class GoogleCloudVectorsearchV1betaTextSearch(_messages.Message):
       at most 2 levels deep, e.g. `{"$and": [{"$or": [{"a": {"$eq": 1}}, {"b":
       {"$eq": 2}}]}]}`. Deeper filters are rejected with `INVALID_ARGUMENT`.
     outputFields: Optional. The fields to return in the search results.
+    returnTotalCount: Optional. If true, the total number of matched results
+      is returned in `SearchDataObjectsResponse.total_count`, computed over
+      the full match set, independent of `top_k`.
     searchText: Optional. The query text. Required when using the default text
       search mode.
+    sorts: Optional. The order in which to sort the search results. Each entry
+      is applied as a successive tie-breaker. If empty, results are sorted by
+      relevance score.
     structuredQuery: Optional. Structured query definition. When set,
       `search_text` and `data_field_names` must be left empty; otherwise the
       request will be rejected with an `INVALID_ARGUMENT` error. Conversely,
@@ -2287,11 +2399,72 @@ class GoogleCloudVectorsearchV1betaTextSearch(_messages.Message):
     additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
 
   dataFieldNames = _messages.StringField(1, repeated=True)
-  filter = _messages.MessageField('FilterValue', 2)
-  outputFields = _messages.MessageField('GoogleCloudVectorsearchV1betaOutputFields', 3)
-  searchText = _messages.StringField(4)
-  structuredQuery = _messages.MessageField('GoogleCloudVectorsearchV1betaStructuredQuery', 5)
-  topK = _messages.IntegerField(6, variant=_messages.Variant.INT32)
+  facets = _messages.MessageField('GoogleCloudVectorsearchV1betaTextSearchFacetSpec', 2, repeated=True)
+  filter = _messages.MessageField('FilterValue', 3)
+  outputFields = _messages.MessageField('GoogleCloudVectorsearchV1betaOutputFields', 4)
+  returnTotalCount = _messages.BooleanField(5)
+  searchText = _messages.StringField(6)
+  sorts = _messages.MessageField('GoogleCloudVectorsearchV1betaTextSearchSortSpec', 7, repeated=True)
+  structuredQuery = _messages.MessageField('GoogleCloudVectorsearchV1betaStructuredQuery', 8)
+  topK = _messages.IntegerField(9, variant=_messages.Variant.INT32)
+
+
+class GoogleCloudVectorsearchV1betaTextSearchFacetSpec(_messages.Message):
+  r"""Specifies a facet to compute over the matched results. `value` facets
+  require a scalar string, number, integer or boolean field; `range` facets
+  require a scalar number or integer field. Other field types are rejected
+  with `FAILED_PRECONDITION`, and fields not in the collection's `data_schema`
+  with `INVALID_ARGUMENT`.
+
+  Fields:
+    field: Required. The data field to group by.
+    range: Optional. Counts over bucketed numeric ranges.
+    value: Optional. Counts of distinct field values.
+  """
+
+  field = _messages.StringField(1)
+  range = _messages.MessageField('GoogleCloudVectorsearchV1betaRangeFacet', 2)
+  value = _messages.MessageField('GoogleCloudVectorsearchV1betaValueFacet', 3)
+
+
+class GoogleCloudVectorsearchV1betaTextSearchSortSpec(_messages.Message):
+  r"""Specifies how to sort search results by a single key. Multiple specs on
+  a request act as successive tie-breakers.
+
+  Enums:
+    DirectionValueValuesEnum: Optional. The sort direction. If unset, defaults
+      to `ASC` when sorting by `field` and `DESC` when sorting by `relevance`.
+      Note that `relevance` must be sorted in descending order; specifying
+      `ASC` with `relevance` returns an `INVALID_ARGUMENT` error.
+
+  Fields:
+    direction: Optional. The sort direction. If unset, defaults to `ASC` when
+      sorting by `field` and `DESC` when sorting by `relevance`. Note that
+      `relevance` must be sorted in descending order; specifying `ASC` with
+      `relevance` returns an `INVALID_ARGUMENT` error.
+    field: Optional. The data field to sort by.
+    relevance: Optional. If `true`, sort by the relevance score.
+  """
+
+  class DirectionValueValuesEnum(_messages.Enum):
+    r"""Optional. The sort direction. If unset, defaults to `ASC` when sorting
+    by `field` and `DESC` when sorting by `relevance`. Note that `relevance`
+    must be sorted in descending order; specifying `ASC` with `relevance`
+    returns an `INVALID_ARGUMENT` error.
+
+    Values:
+      DIRECTION_UNSPECIFIED: Defaults to `ASC` for a `field` key and `DESC`
+        for a `relevance` key.
+      ASC: Ascending order.
+      DESC: Descending order.
+    """
+    DIRECTION_UNSPECIFIED = 0
+    ASC = 1
+    DESC = 2
+
+  direction = _messages.EnumField('DirectionValueValuesEnum', 1)
+  field = _messages.StringField(2)
+  relevance = _messages.BooleanField(3)
 
 
 class GoogleCloudVectorsearchV1betaUnaryQuery(_messages.Message):
@@ -2488,6 +2661,18 @@ class GoogleCloudVectorsearchV1betaUpdateDataObjectRequest(_messages.Message):
 
   dataObject = _messages.MessageField('GoogleCloudVectorsearchV1betaDataObject', 1)
   updateMask = _messages.StringField(2)
+
+
+class GoogleCloudVectorsearchV1betaValueFacet(_messages.Message):
+  r"""A facet that groups results by distinct field value and counts each.
+
+  Fields:
+    maxBucketCount: Optional. Maximum number of buckets to return, in [0,
+      1000]; 0 defaults to 1000. Buckets are ordered by count descending,
+      keeping the highest-count buckets.
+  """
+
+  maxBucketCount = _messages.IntegerField(1, variant=_messages.Variant.INT32)
 
 
 class GoogleCloudVectorsearchV1betaVector(_messages.Message):

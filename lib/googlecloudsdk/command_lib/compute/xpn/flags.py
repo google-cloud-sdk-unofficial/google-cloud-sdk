@@ -21,7 +21,7 @@ from googlecloudsdk.calliope import base
 def GetProjectIdArgument(verb):
   """Return the PROJECT_ID argument for XPN commands."""
   arg = base.Argument(
-      'project', metavar='PROJECT_ID',
+      'project_id',
       help='ID for the project to {verb}'.format(verb=verb))
   return arg
 

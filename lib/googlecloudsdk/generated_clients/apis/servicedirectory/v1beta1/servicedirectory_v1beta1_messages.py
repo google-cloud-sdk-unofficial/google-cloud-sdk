@@ -326,6 +326,10 @@ class CloudAuditOptions(_messages.Message):
       grant identifier if the access was granted by a Privileged Access
       Manager (PAM) binding.
     permissionType: The type associated with the permission.
+    traceContextLoggingEnabled: Output only. Indicates whether trace context
+      logging is enabled. Set by IAM when the request originates from an
+      agent. When true, the Cloud Authorization Library records the trace
+      context in the LogEntry.
   """
 
   class LogNameValueValuesEnum(_messages.Enum):
@@ -363,6 +367,7 @@ class CloudAuditOptions(_messages.Message):
   logName = _messages.EnumField('LogNameValueValuesEnum', 3)
   pamAuthorizationMetadata = _messages.MessageField('PrivilegedAccessManagerMetadata', 4)
   permissionType = _messages.EnumField('PermissionTypeValueValuesEnum', 5)
+  traceContextLoggingEnabled = _messages.BooleanField(6)
 
 
 class Condition(_messages.Message):

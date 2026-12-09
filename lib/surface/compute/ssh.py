@@ -532,6 +532,23 @@ class Ssh(base.Command):
           instance.id, remote, identity_file, options, putty_force_connect
       )
 
+    if not args.plain:
+      if identity_file_list:
+        joined_keys = ', '.join(identity_file_list)
+        log.status.Print(
+            f'Using private SSH security key(s) [{joined_keys}] to log in.'
+        )
+      elif identity_file:
+        if cert_file:
+          log.status.Print(
+              f'Using private SSH key [{identity_file}] and certificate'
+              f' [{cert_file}] to log in.'
+          )
+        else:
+          log.status.Print(
+              f'Using private SSH key [{identity_file}] to log in.'
+          )
+
     # Errors from SSH itself result in an ssh.CommandError being raised
     try:
       return_code = cmd.Run(

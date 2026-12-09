@@ -79,7 +79,7 @@ projects_locations_workspaces_datasets:
   - *location
   - *workspace
   - *dataset
-  disable_auto_completers: true
+  disable_auto_completers: false
 projects_locations_workspaces_datasets_models:
   name: model
   plural_name: models

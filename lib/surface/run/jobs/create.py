@@ -14,8 +14,6 @@
 # limitations under the License.
 """Deploy a container to Cloud Run that will run to completion."""
 
-import copy
-
 from googlecloudsdk.calliope import base
 from googlecloudsdk.calliope import exceptions as c_exceptions
 from googlecloudsdk.calliope import parser_errors as c_parser_errors
@@ -72,6 +70,7 @@ Container Flags
 
 @base.UniverseCompatible
 @base.ReleaseTracks(base.ReleaseTrack.GA)
+@base.RegionalEndpointsSupported
 class Create(base.Command):
   """Create a Cloud Run job."""
 
@@ -267,11 +266,8 @@ class Create(base.Command):
 
 
 @base.ReleaseTracks(base.ReleaseTrack.BETA)
-@base.RegionalEndpointsSupported
 class BetaCreate(Create):
   """Create a Cloud Run job."""
-
-  detailed_help = copy.deepcopy(Create.detailed_help)
 
   @classmethod
   def Args(cls, parser):

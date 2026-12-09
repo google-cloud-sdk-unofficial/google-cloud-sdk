@@ -14,8 +14,6 @@
 # limitations under the License.
 """Command for listing job executions."""
 
-import copy
-
 from googlecloudsdk.api_lib.run import execution
 from googlecloudsdk.calliope import base
 from googlecloudsdk.command_lib.run import commands
@@ -59,7 +57,10 @@ def _ByStartAndCreationTime(ex):
 
 
 @base.UniverseCompatible
-@base.ReleaseTracks(base.ReleaseTrack.GA)
+@base.ReleaseTracks(
+    base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA, base.ReleaseTrack.GA
+)
+@base.RegionalEndpointsSupported
 class List(commands.List):
   """List executions."""
 
@@ -137,11 +138,3 @@ class List(commands.List):
       return self._SortExecutions(
           client.ListExecutions(namespace_ref, label_selector)
       )
-
-
-@base.ReleaseTracks(base.ReleaseTrack.BETA, base.ReleaseTrack.ALPHA)
-@base.RegionalEndpointsSupported
-class BetaList(List):
-  """List executions."""
-
-  detailed_help = copy.deepcopy(List.detailed_help)

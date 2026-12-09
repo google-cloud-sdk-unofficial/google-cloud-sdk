@@ -27,8 +27,9 @@
     examples: |-
       To update endpoint `my-endpoint` to use config `my-new-config`, run:
 
-      $ {command} my-endpoint --location=us
-        --config=projects/my-project/locations/us/configs/my-new-config
+      $ {command} my-endpoint \
+          --location=us \
+          --config=projects/my-project/locations/us/configs/my-new-config
   arguments:
     params:
     - help_text: |-

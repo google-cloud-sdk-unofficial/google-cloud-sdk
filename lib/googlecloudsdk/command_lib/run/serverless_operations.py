@@ -53,10 +53,10 @@ from googlecloudsdk.api_lib.util import waiter
 from googlecloudsdk.calliope import base
 from googlecloudsdk.calliope import exceptions as c_exceptions
 from googlecloudsdk.command_lib.iam import iam_util
-from googlecloudsdk.command_lib.run import artifact_registry
 from googlecloudsdk.command_lib.run import config_changes as config_changes_mod
 from googlecloudsdk.command_lib.run import domain_mapping_util
 from googlecloudsdk.command_lib.run import exceptions as serverless_exceptions
+from googlecloudsdk.command_lib.run import iap_users
 from googlecloudsdk.command_lib.run import messages_util
 from googlecloudsdk.command_lib.run import name_generator
 from googlecloudsdk.command_lib.run import op_pollers
@@ -905,6 +905,7 @@ class ServerlessOperations(object):
       iap_enabled=None,
       source_containers_context=None,
       check_source_bucket_via_list=False,
+      iap_users_change=None,
   ):
     """Change the given service in prod using the given config_changes.
 
@@ -964,6 +965,9 @@ class ServerlessOperations(object):
         together with legacy build source.
       check_source_bucket_via_list: If true, check source bucket existence in
         the project via List before creating it.
+      iap_users_change: iap_users.IapUsersChange, the principals to grant or
+        revoke access to the service through IAP, or None to leave them
+        unchanged.
 
     Returns:
       service.Service, the service as returned by the server on the POST/PUT
@@ -971,13 +975,8 @@ class ServerlessOperations(object):
     """
     source_containers_context = source_containers_context or []
     has_new_source_containers = len(source_containers_context) > 0
-    source_deploy_repo_to_create = next(
-        (
-            c.image_repo_to_create
-            for c in source_containers_context
-            if c.image_repo_to_create is not None
-        ),
-        None,
+    has_unified_build = any(
+        c.is_source_build for c in source_containers_context
     )
     # Invalid case that should be caught in argument parsing.
     # The code here is to prevent mixed usage of legacy and new source build.
@@ -1008,27 +1007,17 @@ class ServerlessOperations(object):
           stages.ServiceStages(
               allow_unauthenticated is not None,
               include_validate_service=requires_legacy_build,
-              include_upload_source=build_source
-              or has_new_source_containers,
-              include_build=requires_legacy_build,
-              include_create_repo=(
-                  legacy_repo_to_create is not None
-                  or source_deploy_repo_to_create is not None
-              ),
+              include_upload_source=build_source or has_new_source_containers,
+              include_build=requires_legacy_build or has_unified_build,
+              include_create_repo=legacy_repo_to_create is not None,
               include_iap=iap_enabled is not None,
+              include_iap_users=iap_users_change is not None,
           ),
           interruptable=True,
           aborted_message='aborted',
       )
 
     if has_new_source_containers:
-      if source_deploy_repo_to_create:
-        tracker.StartStage(stages.CREATE_REPO)
-        tracker.UpdateHeaderMessage('Creating Container Repository.')
-        artifact_registry.CreateRepository(
-            source_deploy_repo_to_create, skip_activation_prompt
-        )
-        tracker.CompleteStage(stages.CREATE_REPO)
       tracker.StartStage(stages.UPLOAD_SOURCE)
       try:
         for context in source_containers_context:
@@ -1201,6 +1190,15 @@ class ServerlessOperations(object):
           tracker,
       )
 
+      if iap_users_change is not None:
+        self.UpdateIapUsers(
+            service_ref,
+            updated_service.namespace,
+            iap_users_change,
+            tracker,
+            multiregion_regions=multiregion_regions,
+        )
+
     if not asyn and not dry_run:
       if updated_service.conditions.IsReady():
         return updated_service
@@ -1212,6 +1210,17 @@ class ServerlessOperations(object):
             updated_service.operation_id,
             service_ref,
             release_track,
+        )
+      if has_unified_build:
+        revision_ref_getter = functools.partial(
+            self._registry.Parse,
+            params={'namespacesId': service_ref.namespacesId},
+            collection='run.namespaces.revisions',
+        )
+        self.WaitForCondition(
+            op_pollers.BuildConditionPoller(
+                tracker, self, revision_ref_getter, service_ref, serv
+            )
         )
       poller = op_pollers.ServiceConditionPoller(
           getter,
@@ -1447,6 +1456,73 @@ class ServerlessOperations(object):
         ALLOW_UNAUTH_POLICY_BINDING_ROLE,
         region_override=region_override,
     )
+
+  def UpdateIapUsers(
+      self,
+      service_ref,
+      project_number,
+      iap_users_change,
+      tracker,
+      multiregion_regions=None,
+  ):
+    """Grants and revokes access to a service through IAP.
+
+    Updates the IAM policy of the IAP resource of the service in each of its
+    regions, reporting progress on the SERVICE_IAP_USERS_SET stage.
+
+    Args:
+      service_ref: Resource, the service to update the IAP users of.
+      project_number: str, the number of the project of the service.
+      iap_users_change: iap_users.IapUsersChange, the principals to grant or
+        revoke access.
+      tracker: StagedProgressTracker, to report on the progress of the update.
+      multiregion_regions: list[str], the regions of a multi-region service, or
+        None for a single-region service.
+
+    Raises:
+      serverless_exceptions.IapUsersUpdateError: if the IAM policy of the IAP
+        resource could not be updated.
+    """
+    regions = multiregion_regions or [self._region]
+    tracker.StartStage(stages.SERVICE_IAP_USERS_SET)
+    warnings = []
+    for region in regions:
+      if multiregion_regions:
+        tracker.UpdateStage(
+            stages.SERVICE_IAP_USERS_SET,
+            'Updating IAP users in region {}'.format(region),
+        )
+      try:
+        warnings.extend(
+            iap_users.UpdateIapUsers(
+                project_number,
+                region,
+                service_ref.servicesId,
+                iap_users_change,
+            )
+        )
+      except api_exceptions.HttpError as e:
+        message = (
+            'Failed to update the IAP users of service [{service}] in region'
+            ' [{region}]: {error}'.format(
+                service=service_ref.servicesId,
+                region=region,
+                error=serverless_exceptions.HttpError(e),
+            )
+        )
+        if e.status_code == 403:
+          message += (
+              '\nUpdating IAP users requires the'
+              ' `iap.webServices.setIamPolicy` permission on the service.'
+          )
+        tracker.FailStage(
+            stages.SERVICE_IAP_USERS_SET,
+            serverless_exceptions.IapUsersUpdateError(message),
+        )
+    if warnings:
+      tracker.CompleteStageWithWarnings(stages.SERVICE_IAP_USERS_SET, warnings)
+    else:
+      tracker.CompleteStage(stages.SERVICE_IAP_USERS_SET)
 
   def GetWorkerPool(self, worker_pool_ref):
     """Return the relevant WorkerPool from the server, or None if 404."""

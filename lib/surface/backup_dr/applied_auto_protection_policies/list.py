@@ -17,6 +17,7 @@
 from googlecloudsdk.api_lib.backupdr import applied_auto_protection_policies
 from googlecloudsdk.api_lib.backupdr import util
 from googlecloudsdk.calliope import base
+from googlecloudsdk.calliope import exceptions
 from googlecloudsdk.command_lib.backupdr import flags
 
 AppliedAutoProtectionPoliciesClient = (
@@ -33,7 +34,12 @@ class List(base.ListCommand):
 
   detailed_help = {
       'BRIEF': 'List Backup and DR applied auto-protection policies.',
-      'DESCRIPTION': 'List Backup and DR applied auto-protection policies.',
+      'DESCRIPTION': """\
+        List Backup and DR applied auto-protection policies.
+
+        Listing across all locations (`--location=-`) is not supported;
+        specify a single location.
+        """,
       'EXAMPLES': """\
         To list applied auto-protection policies, run:
 
@@ -68,6 +74,13 @@ class List(base.ListCommand):
 
   def Run(self, args):
     parent_ref = args.CONCEPTS.location.Parse()
+    if parent_ref.locationsId == '-':
+      raise exceptions.InvalidArgumentException(
+          '--location',
+          'Listing applied auto-protection policies across all locations'
+          ' (`-`) is not supported. Specify a single location, for example'
+          ' `--location=us-central1`.',
+      )
     api_version = util.GetApiVersion(self.ReleaseTrack())
     client = AppliedAutoProtectionPoliciesClient(api_version=api_version)
     return client.List(

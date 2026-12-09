@@ -27,7 +27,7 @@ class PrintRefreshToken(base.Command):
   @staticmethod
   def Args(parser):
     parser.add_argument(
-        'account', nargs='?',
+        'account_name', nargs='?',
         help=('The account to get the refresh token for. Leave empty for the '
               'active account.'))
     parser.display_info.AddFormat('value(refresh_token)')
@@ -35,6 +35,7 @@ class PrintRefreshToken(base.Command):
   def Run(self, args):
     """Run the helper command."""
 
-    return {
-        'refresh_token': refresh_token.GetForAccount(args.account)
-    }
+    # The positional wins. The --account flag applies only when the positional
+    # is omitted.
+    account = args.account_name or args.account
+    return {'refresh_token': refresh_token.GetForAccount(account)}

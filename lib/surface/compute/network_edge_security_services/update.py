@@ -25,6 +25,7 @@ from googlecloudsdk.command_lib.compute.security_policies import (
 from googlecloudsdk.core import resources as resources_exceptions
 
 
+@base.UniverseCompatible
 class Update(base.UpdateCommand):
   r"""Update a network edge security service.
 
@@ -64,7 +65,24 @@ class Update(base.UpdateCommand):
 
     cls.SECURITY_POLICY_ARG = (
         security_policy_flags.SecurityPolicyRegionalArgumentForTargetResource(
-            resource='network edge security service'))
+            resource='network edge security service',
+            short_help=(
+                'Name or URI of the security policy to attach to this network'
+                ' edge security service. This value is provided as a simple'
+                ' text string representing the name or URI of the existing'
+                ' policy. To remove the currently attached policy from the'
+                ' network edge security service, set the flag value to an empty'
+                ' string (`""`).'
+            ),
+            region_help_text=(
+                'Google Cloud region of the security policy to operate on,'
+                ' formatted as a standard geographic region string (for'
+                ' example, `us-central1`). This value explicitly overrides the'
+                ' default `compute/region` property value for this specific'
+                ' command invocation.'
+            ),
+        )
+    )
     cls.SECURITY_POLICY_ARG.AddArgument(parser)
 
   def _ValidateArgs(self, args):

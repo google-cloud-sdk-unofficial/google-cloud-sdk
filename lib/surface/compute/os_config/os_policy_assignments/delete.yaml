@@ -29,5 +29,10 @@
 
   arguments:
     resource:
-      help_text: OS policy assignment to delete.
+      help_text: |
+        Unique ID or fully qualified resource identifier of the OS policy
+        assignment to delete. The identifier can be specified as a simple
+        string representing the short name (for example, `policy-assignment-1`)
+        or as a complete hierarchical resource path (for example,
+        `projects/my-project/locations/us-central1-a/osPolicyAssignments/policy-assignment-1`).
       spec: !REF googlecloudsdk.command_lib.compute.os_config.resources:os_policy_assignment

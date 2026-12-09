@@ -30,14 +30,72 @@ from googlecloudsdk.core.util import encoding
 # If this environment variable is '1', a parity mismatch fails the command.
 _STRICT_PARITY_ENV = 'GOCLOUD_STRICT_PARITY'
 
+# If this environment variable is '1', None and empty containers ('', [], {})
+# are compared strictly instead of being treated as equivalent.
+_STRICT_EMPTY_ENV = 'GOCLOUD_STRICT_EMPTY'
+
+# Tracks whether Verify() ran inside the active VerificationScope so runtime
+# SystemExit errors raised after parsing are not mistaken for parse failures.
+_active_scope_verified = False
+
 
 class ParityMismatchError(Exception):
   """Go and Python parsed the arguments of a command differently."""
 
 
+class VerificationScope:
+  """Context manager for GOCLOUD_PARSER=verify around CLI.Execute().
+
+  Verifies parse-failure symmetry when CLI.Execute() exits with a non-zero
+  SystemExit before reaching Verify() (e.g. Python parse_args rejected the CLI
+  arguments), without modifying CLI.Execute() itself.
+  """
+
+  def __init__(self, go_payload_json):
+    self._go_payload_json = go_payload_json
+    self._prev_verified = False
+
+  def __enter__(self):
+    global _active_scope_verified
+    self._prev_verified = _active_scope_verified
+    _active_scope_verified = False
+    return self
+
+  def __exit__(self, exc_type, exc_val, exc_tb):
+    global _active_scope_verified
+    was_verified = _active_scope_verified
+    _active_scope_verified = self._prev_verified
+    if encoding.GetEncodedValue(os.environ, 'GOCLOUD_PAYLOAD') is not None:
+      encoding.SetEncodedValue(os.environ, 'GOCLOUD_PAYLOAD', None)
+    if (
+        exc_type is not None
+        and issubclass(exc_type, SystemExit)
+        and exc_val.code not in (None, 0)
+        and not was_verified
+        and '_ARGCOMPLETE' not in os.environ
+    ):
+      # Python exited before Verify() ran (i.e. Python's parser rejected the
+      # arguments). Check accept/reject symmetry against Go's shadow result,
+      # then return False so Python's original SystemExit still propagates.
+      try:
+        VerifyParseFailure(
+            'exit code {}'.format(exc_val.code), self._go_payload_json
+        )
+      except Exception as e:  # pylint: disable=broad-except
+        if IsStrictParity():
+          raise
+        log.debug('Go verification failed: %s', e)
+    return False
+
+
 def IsStrictParity():
   """Returns True if a parity mismatch must fail the command."""
   return encoding.GetEncodedValue(os.environ, _STRICT_PARITY_ENV) == '1'
+
+
+def IsStrictEmpty():
+  """Returns True if None and empty containers should be compared strictly."""
+  return encoding.GetEncodedValue(os.environ, _STRICT_EMPTY_ENV) == '1'
 
 
 def Verify(py_namespace, go_payload_json):
@@ -52,8 +110,24 @@ def Verify(py_namespace, go_payload_json):
   Raises:
     ParityMismatchError: If there are mismatches and IsStrictParity() is True.
   """
+  global _active_scope_verified
+  _active_scope_verified = True
+
   payload = _ParseGoPayload(go_payload_json)
   if payload is None:
+    return
+  # Accept/reject symmetry check (Go rejected, Python accepted): we check
+  # whether both parsers agree on accepting vs rejecting the invocation rather
+  # than comparing exact error strings, since Go and argparse format usage
+  # diagnostics differently.
+  if payload.parse_error is not None:
+    msg = (
+        'GOCLOUD ARG PARITY MISMATCH: Go parser rejected arguments '
+        '({}), but Python parser succeeded'.format(payload.parse_error)
+    )
+    log.debug(msg)
+    if IsStrictParity():
+      raise ParityMismatchError(msg)
     return
 
   calliope_command = py_namespace._GetCommand()  # pylint: disable=protected-access
@@ -86,6 +160,34 @@ def Verify(py_namespace, go_payload_json):
               ' '.join(py_cmd_path), mismatches
           )
       )
+
+
+def VerifyParseFailure(error_desc, go_payload_json):
+  """Verifies accept/reject symmetry when Python's parse_args rejects arguments.
+
+  Go records any shadow parse or validation failure in payload.parse_error. We
+  verify that both parsers rejected the input (rather than matching exact error
+  strings, which differ in wording between Go and argparse); if Go succeeded
+  (payload.parse_error is None), Go falsely accepted invalid arguments.
+
+  Args:
+    error_desc: str, Description of Python's parse failure (e.g. 'exit code 2').
+    go_payload_json: str, The GOCLOUD_PAYLOAD JSON that Go sent.
+
+  Raises:
+    ParityMismatchError: If Go succeeded while Python rejected the arguments
+      and IsStrictParity() is True.
+  """
+  payload = _ParseGoPayload(go_payload_json)
+  if payload is None or payload.parse_error is not None:
+    return
+  msg = (
+      'GOCLOUD ARG PARITY MISMATCH: Python parser rejected arguments '
+      '({}), but Go parser succeeded'.format(error_desc)
+  )
+  log.debug(msg)
+  if IsStrictParity():
+    raise ParityMismatchError(msg)
 
 
 def _ParseGoPayload(go_payload_json):
@@ -137,7 +239,7 @@ def _VerifySpecifiedArgs(py_specified, go_specified, mismatches):
 def _VerifyNamespaceValues(py_namespace, go_namespace, mismatches):
   """Compares normalized attribute values between Python and Go namespaces."""
   raw_diffs = namespace_serializer.CompareArgs(
-      py_namespace, go_namespace, ignore_empty=True
+      py_namespace, go_namespace, ignore_empty=not IsStrictEmpty()
   )
   if raw_diffs:
     arg_mismatches = {

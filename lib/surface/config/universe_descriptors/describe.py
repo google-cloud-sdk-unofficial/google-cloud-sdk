@@ -36,7 +36,7 @@ class Describe(base.Command):
   def Args(parser):
     """Adds args for this command."""
     parser.add_argument(
-        'universe_domain',
+        'universe_domain_name',
         help='Universe domain of the universe descriptor to describe.',
     )
 
@@ -44,7 +44,7 @@ class Describe(base.Command):
     del self
     universe_descriptor_obj = universe_descriptor.UniverseDescriptor()
     descriptor_json = universe_descriptor_obj.Get(
-        args.universe_domain, fetch_if_not_cached=False
+        args.universe_domain_name, fetch_if_not_cached=False
     )
     return json_format.MessageToDict(
         descriptor_json, always_print_fields_with_no_presence=True

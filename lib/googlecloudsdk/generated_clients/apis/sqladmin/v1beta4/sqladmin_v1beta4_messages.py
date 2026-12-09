@@ -4776,8 +4776,8 @@ class Operation(_messages.Message):
       STOP_WORKLOAD_CAPTURE: Stops workload capture.
       START_WORKLOAD_REPLAY: Starts workload replay.
       STOP_WORKLOAD_REPLAY: Stops workload replay.
-      RECONCILE_NETWORKING: Reconciles network infrastructure (e.g. SCM,
-        Automated DNS Records).
+      RECONCILE_NETWORKING: Reconciles network infrastructure (e.g. Private
+        Service Connect, Automated DNS Records).
     """
     SQL_OPERATION_TYPE_UNSPECIFIED = 0
     IMPORT = 1
@@ -5588,11 +5588,13 @@ class PscDnsReconcileNetworkingRequest(_messages.Message):
   r"""Request parameters specific to PSC DNS networking reconciliation.
 
   Fields:
-    force: Optional. Set `true` to force service connection mapping
-      disablement and enablement. Use this option only when standard
-      reconciliation fails to resolve networking issues. You might need this
-      if you see errors indicating that service connection maps are stuck in
-      updating/creating states.
+    force: Optional. Set `true` to force the reset and reapplication of
+      Private Service Connect connectivity infrastructure if standard
+      reconciliation does not resolve automated DNS issues. This operation
+      might cause a brief disruption in network connectivity for connected VPC
+      networks while settings are reapplied. Use this option only when
+      standard reconciliation fails to resolve networking issues (for example,
+      if connectivity resources are stuck in an updating or creating state).
     networks: Optional. List of specific consumer VPC networks to reconcile.
       They must be specified as full resource names (e.g., "projects/my-
       consumer-project/global/networks/prod-vpc"). If empty, recreates Write
@@ -6125,8 +6127,9 @@ class Settings(_messages.Message):
       `PD_HDD`. Not used for First Generation instances.
     EditionValueValuesEnum: Optional. The edition type of the Cloud SQL
       instance.
-    MsdtcRpcAuthModeValueValuesEnum: Optional. RPC authentication mode for
-      Microsoft Distributed Transaction Coordinator (MSDTC).
+    MsdtcRpcAuthModeValueValuesEnum: Optional. The RPC authentication mode for
+      Microsoft Distributed Transaction Coordinator (MSDTC). Takes effect only
+      when `msdtc_enabled` is `true`.
     PricingPlanValueValuesEnum: The pricing plan for this instance. This can
       be either `PER_USE` or `PACKAGE`. Only `PER_USE` is supported for Second
       Generation instances.
@@ -6244,10 +6247,13 @@ class Settings(_messages.Message):
     maintenanceVersion: The current software version on the instance.
     maintenanceWindow: The maintenance window for this instance. This
       specifies when the instance can be restarted for maintenance purposes.
-    msdtcEnabled: Optional. Enables Microsoft Distributed Transaction
-      Coordinator (MSDTC) for SQL Server.
-    msdtcRpcAuthMode: Optional. RPC authentication mode for Microsoft
-      Distributed Transaction Coordinator (MSDTC).
+    msdtcEnabled: Optional. Whether Microsoft Distributed Transaction
+      Coordinator (MSDTC) is enabled for the instance. MSDTC is supported only
+      for Cloud SQL for SQL Server instances that use private services access,
+      with public IP and Private Service Connect disabled.
+    msdtcRpcAuthMode: Optional. The RPC authentication mode for Microsoft
+      Distributed Transaction Coordinator (MSDTC). Takes effect only when
+      `msdtc_enabled` is `true`.
     passwordValidationPolicy: The local user password validation policy of the
       instance for PostgreSQL and MySQL.
     performanceCaptureConfig: Optional. Configuration for Performance Capture,
@@ -6421,24 +6427,28 @@ class Settings(_messages.Message):
     DEVELOPER = 4
 
   class MsdtcRpcAuthModeValueValuesEnum(_messages.Enum):
-    r"""Optional. RPC authentication mode for Microsoft Distributed
-    Transaction Coordinator (MSDTC).
+    r"""Optional. The RPC authentication mode for Microsoft Distributed
+    Transaction Coordinator (MSDTC). Takes effect only when `msdtc_enabled` is
+    `true`.
 
     Values:
       MSDTC_RPC_AUTH_MODE_UNSPECIFIED: Unspecified RPC authentication mode.
-      ALLOW_ONLY_SECURE_RPC_CALLS: Allow only secure RPC calls. Both servers
-        (caller and receiver) must successfully verify each other's
-        identities, typically using Active Directory machine accounts and
-        Kerberos Service Principal Names (SPNs). This is equivalent to Mutual
-        Authentication in Microsoft SQL Server on Windows.
-      FALLBACK_TO_UNSECURE_RPC_IF_NECESSARY: Similar to Incoming
-        authentication mode in Microsoft SQL Server on Windows, the caller
-        authenticates to the receiver. The receiver verifies the caller's
-        identity, but the Receiver does not authenticate itself back to the
-        caller.
-      TURN_OFF_RPC_SECURITY: No authentication. Highly insecure and thus
-        should only be used on already secure networks and never over public
-        IP.
+      ALLOW_ONLY_SECURE_RPC_CALLS: Allows only mutually authenticated RPC
+        calls. The caller and the receiver each verify the other's identity,
+        typically with Active Directory machine accounts and Kerberos service
+        principal names (SPNs). This is equivalent to the Mutual
+        Authentication Required setting for MSDTC on Windows.
+      FALLBACK_TO_UNSECURE_RPC_IF_NECESSARY: Authenticates the caller to the
+        receiver, but the receiver doesn't authenticate itself back to the
+        caller. This is equivalent to the Incoming Caller Authentication
+        Required setting for MSDTC on Windows.
+      TURN_OFF_RPC_SECURITY: Turns off RPC authentication. MSDTC accepts RPC
+        calls without verifying the identity of the caller, so any client that
+        can reach the instance can send MSDTC RPC calls to it. Use this mode
+        only on a trusted network, and use VPC firewall rules to limit which
+        clients can reach TCP ports 135 and 51999 on the instance. This is
+        equivalent to the No Authentication Required setting for MSDTC on
+        Windows.
     """
     MSDTC_RPC_AUTH_MODE_UNSPECIFIED = 0
     ALLOW_ONLY_SECURE_RPC_CALLS = 1
@@ -7933,8 +7943,9 @@ class SqlInstancesReconcileNetworkingRequest(_messages.Message):
 
   Fields:
     location: Optional. Region of the Cloud SQL instance.
-    pscDns: Request to recreate PSC DNS write endpoints, disable and re-enable
-      service connection mapping for the instance.
+    pscDns: Request to recreate Private Service Connect DNS write endpoints
+      and reconcile Private Service Connect connectivity infrastructure for
+      the instance.
   """
 
   location = _messages.StringField(1)
@@ -10170,12 +10181,15 @@ class WorkloadCapture(_messages.Message):
   r"""Captured workload for an instance.
 
   Enums:
+    CaptureModeValueValuesEnum: Output only. The capture mode of the workload
+      capture.
     WorkloadCaptureStateValueValuesEnum: Output only. The state of the
       workload capture.
 
   Fields:
     backupId: Output only. The base backup ID associated with the workload
       capture.
+    captureMode: Output only. The capture mode of the workload capture.
     endTime: Output only. The end time of the workload capture.
     replayInstance: Output only. The name of the replay instance, if live
       replay was enabled.
@@ -10186,6 +10200,19 @@ class WorkloadCapture(_messages.Message):
     workloadCaptureState: Output only. The state of the workload capture.
     workloadId: Output only. The ID of the captured workload.
   """
+
+  class CaptureModeValueValuesEnum(_messages.Enum):
+    r"""Output only. The capture mode of the workload capture.
+
+    Values:
+      WORKLOAD_CAPTURE_MODE_UNSPECIFIED: Default value. This value is unused.
+      CAPTURE_ONLY: Records and stores the workload without live replay.
+      CAPTURE_AND_LIVE_REPLAY: Records the workload and simultaneously replays
+        it on a live replay instance.
+    """
+    WORKLOAD_CAPTURE_MODE_UNSPECIFIED = 0
+    CAPTURE_ONLY = 1
+    CAPTURE_AND_LIVE_REPLAY = 2
 
   class WorkloadCaptureStateValueValuesEnum(_messages.Enum):
     r"""Output only. The state of the workload capture.
@@ -10207,13 +10234,14 @@ class WorkloadCapture(_messages.Message):
     TERMINATED = 4
 
   backupId = _messages.StringField(1)
-  endTime = _messages.StringField(2)
-  replayInstance = _messages.StringField(3)
-  retentionDays = _messages.IntegerField(4, variant=_messages.Variant.INT32)
-  sourceInstance = _messages.StringField(5)
-  startTime = _messages.StringField(6)
-  workloadCaptureState = _messages.EnumField('WorkloadCaptureStateValueValuesEnum', 7)
-  workloadId = _messages.StringField(8)
+  captureMode = _messages.EnumField('CaptureModeValueValuesEnum', 2)
+  endTime = _messages.StringField(3)
+  replayInstance = _messages.StringField(4)
+  retentionDays = _messages.IntegerField(5, variant=_messages.Variant.INT32)
+  sourceInstance = _messages.StringField(6)
+  startTime = _messages.StringField(7)
+  workloadCaptureState = _messages.EnumField('WorkloadCaptureStateValueValuesEnum', 8)
+  workloadId = _messages.StringField(9)
 
 
 class WorkloadCaptureConfig(_messages.Message):

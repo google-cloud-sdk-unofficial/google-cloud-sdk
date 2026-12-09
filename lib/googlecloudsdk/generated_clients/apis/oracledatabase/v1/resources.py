@@ -145,6 +145,14 @@ class Collections(enum.Enum):
       ['name'],
       True
   )
+  PROJECTS_LOCATIONS_DBSYSTEMCOMPUTEPERFORMANCES = (
+      'projects.locations.dbSystemComputePerformances',
+      'projects/{projectsId}/locations/{locationsId}/'
+      'dbSystemComputePerformances/{dbSystemComputePerformancesId}',
+      {},
+      ['projectsId', 'locationsId', 'dbSystemComputePerformancesId'],
+      True
+  )
   PROJECTS_LOCATIONS_DBSYSTEMINITIALSTORAGESIZES = (
       'projects.locations.dbSystemInitialStorageSizes',
       'projects/{projectsId}/locations/{locationsId}/'
@@ -216,6 +224,14 @@ class Collections(enum.Enum):
               'exascaleDbStorageVaults/{exascaleDbStorageVaultsId}',
       },
       ['name'],
+      True
+  )
+  PROJECTS_LOCATIONS_FLEXCOMPONENTS = (
+      'projects.locations.flexComponents',
+      'projects/{projectsId}/locations/{locationsId}/flexComponents/'
+      '{flexComponentsId}',
+      {},
+      ['projectsId', 'locationsId', 'flexComponentsId'],
       True
   )
   PROJECTS_LOCATIONS_GIVERSIONS = (
@@ -368,6 +384,14 @@ class Collections(enum.Enum):
       'projects/{projectsId}/global/networks/{networksId}',
       {},
       ['projectsId', 'networksId'],
+      True
+  )
+  PROJECTS_REGIONS_NETWORKATTACHMENTS = (
+      'projects.regions.networkAttachments',
+      'projects/{projectsId}/regions/{regionsId}/networkAttachments/'
+      '{networkAttachmentsId}',
+      {},
+      ['projectsId', 'regionsId', 'networkAttachmentsId'],
       True
   )
   PROJECTS_SECRETS_VERSIONS = (

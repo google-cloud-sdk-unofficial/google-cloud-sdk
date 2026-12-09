@@ -9,11 +9,17 @@
 
       By default, this command returns only user bindings (Google Groups).
 
-      To return service account bindings, set `--filter` to
-      `principal:serviceAccount OR principal:serviceAccountProjectNumber`.
+      The `--filter` value is sent to the server, which supports only the
+      following filters:
 
-      To return federated principal bindings (workforce or workload identities), set `--filter` to
-      `principal:federatedPrincipal`.
+      - `principal:groupKey`: bindings for Google Groups. This is the default.
+      - `principal:serviceAccount OR principal:serviceAccountProjectNumber`:
+        bindings for service accounts.
+      - `principal:federatedPrincipal`: bindings for federated principals
+        (workforce or workload identities).
+
+      Values can also be written in snake_case, such as
+      `principal:federated_principal`. Any other filter returns an error.
     examples: |
       To list cloud access bindings, run the following command:
 

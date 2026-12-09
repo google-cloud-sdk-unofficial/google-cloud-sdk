@@ -51,6 +51,7 @@ class ApihubV1(base_api.BaseApiClient):
     self.projects_locations_discoveredApiObservations_discoveredApiOperations = self.ProjectsLocationsDiscoveredApiObservationsDiscoveredApiOperationsService(self)
     self.projects_locations_discoveredApiObservations = self.ProjectsLocationsDiscoveredApiObservationsService(self)
     self.projects_locations_externalApis = self.ProjectsLocationsExternalApisService(self)
+    self.projects_locations_generatedSpecApis = self.ProjectsLocationsGeneratedSpecApisService(self)
     self.projects_locations_hostProjectRegistrations = self.ProjectsLocationsHostProjectRegistrationsService(self)
     self.projects_locations_operations = self.ProjectsLocationsOperationsService(self)
     self.projects_locations_plugins_instances = self.ProjectsLocationsPluginsInstancesService(self)
@@ -1845,6 +1846,97 @@ class ApihubV1(base_api.BaseApiClient):
         request_field='googleCloudApihubV1ExternalApi',
         request_type_name='ApihubProjectsLocationsExternalApisPatchRequest',
         response_type_name='GoogleCloudApihubV1ExternalApi',
+        supports_download=False,
+    )
+
+  class ProjectsLocationsGeneratedSpecApisService(base_api.BaseApiService):
+    """Service class for the projects_locations_generatedSpecApis resource."""
+
+    _NAME = 'projects_locations_generatedSpecApis'
+
+    def __init__(self, client):
+      super(ApihubV1.ProjectsLocationsGeneratedSpecApisService, self).__init__(client)
+      self._upload_configs = {
+          }
+
+    def GenerateSpec(self, request, global_params=None):
+      r"""Merges the per-day stored specs across the requested window and returns the merged OpenAPI document. Preview: this method is in Public Preview. Behavior and the API surface may change until the Spec Generation feature reaches General Availability.
+
+      Args:
+        request: (ApihubProjectsLocationsGeneratedSpecApisGenerateSpecRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (GoogleCloudApihubV1GenerateSpecResponse) The response message.
+      """
+      config = self.GetMethodConfig('GenerateSpec')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    GenerateSpec.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1/projects/{projectsId}/locations/{locationsId}/generatedSpecApis/{generatedSpecApisId}:generateSpec',
+        http_method='POST',
+        method_id='apihub.projects.locations.generatedSpecApis.generateSpec',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=[],
+        relative_path='v1/{+name}:generateSpec',
+        request_field='googleCloudApihubV1GenerateSpecRequest',
+        request_type_name='ApihubProjectsLocationsGeneratedSpecApisGenerateSpecRequest',
+        response_type_name='GoogleCloudApihubV1GenerateSpecResponse',
+        supports_download=False,
+    )
+
+    def Get(self, request, global_params=None):
+      r"""Gets a single GeneratedSpecApi by resource name. Preview: this method is in Public Preview. Behavior and the API surface may change until the Spec Generation feature reaches General Availability.
+
+      Args:
+        request: (ApihubProjectsLocationsGeneratedSpecApisGetRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (GoogleCloudApihubV1GeneratedSpecApi) The response message.
+      """
+      config = self.GetMethodConfig('Get')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Get.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1/projects/{projectsId}/locations/{locationsId}/generatedSpecApis/{generatedSpecApisId}',
+        http_method='GET',
+        method_id='apihub.projects.locations.generatedSpecApis.get',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=[],
+        relative_path='v1/{+name}',
+        request_field='',
+        request_type_name='ApihubProjectsLocationsGeneratedSpecApisGetRequest',
+        response_type_name='GoogleCloudApihubV1GeneratedSpecApi',
+        supports_download=False,
+    )
+
+    def List(self, request, global_params=None):
+      r"""Lists the APIs the pipeline is tracking, ordered by `update_time desc`. Preview: this method is in Public Preview. Behavior and the API surface may change until the Spec Generation feature reaches General Availability.
+
+      Args:
+        request: (ApihubProjectsLocationsGeneratedSpecApisListRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (GoogleCloudApihubV1ListGeneratedSpecApisResponse) The response message.
+      """
+      config = self.GetMethodConfig('List')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    List.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1/projects/{projectsId}/locations/{locationsId}/generatedSpecApis',
+        http_method='GET',
+        method_id='apihub.projects.locations.generatedSpecApis.list',
+        ordered_params=['parent'],
+        path_params=['parent'],
+        query_params=['filter', 'pageSize', 'pageToken'],
+        relative_path='v1/{+parent}/generatedSpecApis',
+        request_field='',
+        request_type_name='ApihubProjectsLocationsGeneratedSpecApisListRequest',
+        response_type_name='GoogleCloudApihubV1ListGeneratedSpecApisResponse',
         supports_download=False,
     )
 

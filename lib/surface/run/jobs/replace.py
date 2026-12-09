@@ -14,7 +14,6 @@
 # limitations under the License.
 """Command for updating env vars and other configuration info."""
 
-import copy
 import os
 
 from googlecloudsdk.api_lib.run import global_methods
@@ -41,7 +40,10 @@ from googlecloudsdk.core.util import regional
 
 
 @base.UniverseCompatible
-@base.ReleaseTracks(base.ReleaseTrack.GA)
+@base.ReleaseTracks(
+    base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA, base.ReleaseTrack.GA
+)
+@base.RegionalEndpointsSupported
 class Replace(base.Command):
   """Create or replace a job from a YAML job specification."""
 
@@ -141,11 +143,7 @@ class Replace(base.Command):
     if new_job.metadata.namespace is not None:
       project = namespace
       namespace = new_job.metadata.namespace
-      endpoint_mode = properties.VALUES.regional.endpoint_mode.Get()
-      if (
-          regional.IsRegionalEndpointCompatible()
-          and endpoint_mode == properties.constants.regional.REGIONAL
-      ):
+      if regional.IsRegionalEndpointRequired():
         if namespace != project:
           raise exceptions.ConfigurationError(
               'Namespace must be project ID [{}] for Cloud Run with regional'
@@ -257,11 +255,3 @@ class Replace(base.Command):
           run_messages_util.GetRunJobMessage(self.ReleaseTrack(), job_obj.name)
       )
       return job_obj
-
-
-@base.ReleaseTracks(base.ReleaseTrack.BETA, base.ReleaseTrack.ALPHA)
-@base.RegionalEndpointsSupported
-class BetaReplace(Replace):
-  """Create or replace a job from a YAML job specification."""
-
-  detailed_help = copy.deepcopy(Replace.detailed_help)

@@ -115,8 +115,17 @@ class Create(base.CreateCommand):
   NETWORK_ARG = None
 
   _support_psc_google_apis = True
-  _support_passthrough_lb_availability_groups = False
-  _support_network_attachment = False
+  _support_passthrough_lb_availability_groups = True
+  _support_network_attachment = True
+
+  @classmethod
+  def _SupportsPassthroughLbAvailabilityGroups(cls):
+    # The PREVIEW track uses the compute `preview` API client, which does not
+    # include the passthrough Network Load Balancer purposes yet.
+    return (
+        cls._support_passthrough_lb_availability_groups
+        and cls.ReleaseTrack() != base.ReleaseTrack.PREVIEW
+    )
 
   @classmethod
   def Args(cls, parser):
@@ -125,7 +134,7 @@ class Create(base.CreateCommand):
         parser,
         support_psc_google_apis=cls._support_psc_google_apis,
         support_passthrough_lb_availability_groups=(
-            cls._support_passthrough_lb_availability_groups
+            cls._SupportsPassthroughLbAvailabilityGroups()
         ),
         support_network_attachment=cls._support_network_attachment,
     )
@@ -211,7 +220,7 @@ class Create(base.CreateCommand):
           'internal addresses.')
 
   def _IsGlobalPassthroughNetLb(self, args):
-    if not self._support_passthrough_lb_availability_groups:
+    if not self._SupportsPassthroughLbAvailabilityGroups():
       return False
     if not args.purpose:
       return False
@@ -474,6 +483,7 @@ class CreateBeta(Create):
 
   _support_psc_google_apis = True
   _support_passthrough_lb_availability_groups = True
+  _support_network_attachment = False
 
 
 @base.ReleaseTracks(base.ReleaseTrack.ALPHA)

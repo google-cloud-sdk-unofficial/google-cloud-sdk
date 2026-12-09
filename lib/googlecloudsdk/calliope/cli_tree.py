@@ -68,6 +68,7 @@ LOOKUP_CHOICES = 'choices'
 LOOKUP_HIDDEN_CHOICES = 'hidden_choices'
 LOOKUP_COMMANDS = 'commands'
 LOOKUP_COMPLETER = 'completer'
+LOOKUP_CONST = 'const'
 LOOKUP_CONSTRAINTS = 'constraints'
 LOOKUP_DEFAULT = 'default'
 LOOKUP_DESCRIPTION = 'description'
@@ -285,6 +286,40 @@ class FlagOrPositional(Argument):
       self.description = match.group(1)
 
 
+def _NormalizeConstValue(val: Any) -> Any:
+  """Normalizes an argparse constant or default value to a JSON-safe form."""
+  if val is None or type(val) in (bool, int, float, str):
+    return val
+  if isinstance(val, str):
+    return str(val)
+  if isinstance(val, bool):
+    return bool(val)
+  if isinstance(val, int):
+    return int(val)
+  if isinstance(val, float):
+    return float(val)
+  if isinstance(val, (list, tuple)):
+    return [_NormalizeConstValue(item) for item in val]
+  if isinstance(val, dict):
+    return {str(k): _NormalizeConstValue(v) for k, v in val.items()}
+  return str(val)
+
+
+def _ConstTypeName(val: Any) -> str:
+  """Infers the CLI tree type name for a normalized constant value."""
+  if isinstance(val, bool):
+    return 'bool'
+  if isinstance(val, int):
+    return 'int'
+  if isinstance(val, float):
+    return 'float'
+  if isinstance(val, dict):
+    return 'dict'
+  if isinstance(val, list):
+    return 'list'
+  return 'string'
+
+
 class Flag(FlagOrPositional):
   """Flag info.
 
@@ -301,30 +336,15 @@ class Flag(FlagOrPositional):
       name: str,
       resource_metadata: Optional[Dict[str, Any]] = None,
   ) -> None:
+    import argparse
     from googlecloudsdk.calliope import arg_parsers
+    from googlecloudsdk.calliope import parser_extensions
 
-    super(Flag, self).__init__(flag, name, resource_metadata=resource_metadata)
+    super().__init__(flag, name, resource_metadata=resource_metadata)
     self.choices = []
     self.is_global = flag.is_global
-    self.action = None
-    # Unwrap deprecated/removed flag wrappers (e.g. _PreActionHook) to access
-    # the actual action class and its properties.
-    unwrapped_flag = flag
-    while hasattr(unwrapped_flag, '_wrapped_action'):
-      unwrapped_flag = unwrapped_flag._wrapped_action
-
-    qualname = getattr(
-        unwrapped_flag.__class__,
-        '__qualname__',
-        unwrapped_flag.__class__.__name__,
-    )
-    # Extract the factory function name (e.g., 'StoreProperty' from
-    # 'StoreProperty.<locals>.Action') instead of the generic nested
-    # 'Action' class.
-    if '.<locals>.' in qualname:
-      self.action = qualname.split('.<locals>.')[0]
-    else:
-      self.action = qualname
+    unwrapped_flag = parser_extensions.UnwrapAction(flag)
+    self.action = parser_extensions.ActionClassName(unwrapped_flag)
     # ArgParse does not have an explicit Boolean flag type. By
     # convention a flag with arg.nargs=0 and action='store_true' or
     # action='store_false' is a Boolean flag. arg.type gives no hint
@@ -333,10 +353,47 @@ class Flag(FlagOrPositional):
     # values. If arg.default is not specified then it will be None, but
     # it can be set to anything. So we do a conservative 'truthiness'
     # test here.
+    prop, kind, value = getattr(
+        unwrapped_flag, 'store_property', (None, None, None)
+    )
     if flag.nargs == 0:
-      self.type = 'bool'
-      self.default = bool(flag.default)
+      if parser_extensions.IsValueStoreConstAction(unwrapped_flag):
+        const_val = _NormalizeConstValue(getattr(unwrapped_flag, 'const', None))
+        self.attr[LOOKUP_CONST] = const_val
+        self.default = _NormalizeConstValue(self.default)
+        self.type = _ConstTypeName(const_val)
+      elif (
+          self.action == 'StoreConstProperty'
+          and prop is not None
+          and not (isinstance(value, bool) and value)
+      ):
+        const_val = _NormalizeConstValue(value)
+        self.attr[LOOKUP_CONST] = const_val
+        self.default = _NormalizeConstValue(self.default)
+        self.type = _ConstTypeName(const_val)
+      else:
+        if (
+            self.action in ('_AppendConstAction', 'ExtendConstAction')
+            and getattr(unwrapped_flag, 'const', None) is not None
+        ):
+          self.attr[LOOKUP_CONST] = _NormalizeConstValue(unwrapped_flag.const)
+        self.type = 'bool'
+        # Keep default=None distinct from an explicit False. Calliope leaves
+        # args.<dest> as None for an unset tri-state Boolean (store_true /
+        # store_false / StoreTrueFalseAction declared with default=None), so
+        # consumers that reproduce the parsed namespace from this tree (gocloud,
+        # see b/570616368) must be able to tell "unset" apart from "False".
+        self.default = (
+            None
+            if flag.default in (None, argparse.SUPPRESS)
+            else bool(flag.default)
+        )
     else:
+      if (
+          flag.nargs == '?'
+          and getattr(unwrapped_flag, 'const', None) is not None
+      ):
+        self.attr[LOOKUP_CONST] = _NormalizeConstValue(unwrapped_flag.const)
       if flag.type is int or isinstance(flag.default, int):
         self.type = 'int'
       elif flag.type is float or isinstance(flag.default, float):
@@ -359,16 +416,13 @@ class Flag(FlagOrPositional):
       self.alternative_names = flag.alternative_names
     if getattr(flag, LOOKUP_INVERTED_SYNOPSIS, False):
       self.attr[LOOKUP_INVERTED_SYNOPSIS] = True
-    prop, kind, value = getattr(
-        unwrapped_flag, 'store_property', (None, None, None)
-    )
     if prop:
       # This allows property_actions.Store*Property() to be reconstituted.
       attr = {LOOKUP_NAME: six.text_type(prop)}
       if kind == 'bool':
         flag.type = 'bool'
-      if value:
-        attr[LOOKUP_VALUE] = value
+      if value is not None:
+        attr[LOOKUP_VALUE] = _NormalizeConstValue(value)
       self.attr[LOOKUP_PROPERTY] = attr
     if deprecation := getattr(flag, 'additional_help', None):
       self.attr[LOOKUP_DEPRECATION] = {
@@ -620,40 +674,28 @@ class Command(object):
         )
 
       # Extract fallthrough sources (gcloud properties, flag fallthroughs,
-      # static values) for a resource attribute.
+      # static values) for a resource attribute. Exact class checks exclude
+      # custom subclasses overriding _Call (RPCs, file reads, segment parsing),
+      # and FullySpecifiedAnchorFallthrough is skipped so anchor inputs are not
+      # flattened onto parent attributes.
       def _ExtractFallthroughs(fallthroughs_map):
         props, flags, values = [], [], []
         for _, attr_fts in six.iteritems(fallthroughs_map):
           for f in attr_fts:
-            if isinstance(f, deps.PropertyFallthrough):
+            # pylint: disable=unidiomatic-typecheck
+            if type(f) is deps.PropertyFallthrough:
               v = str(f.property)
               if v not in props:
                 props.append(v)
-            elif isinstance(f, deps.ArgFallthrough):
+            elif type(f) is deps.ArgFallthrough:
               if _IsArgAvailable(f.arg_name) and f.arg_name not in flags:
                 flags.append(f.arg_name)
-            elif isinstance(f, deps.ValueFallthrough):
+            elif type(f) is deps.ValueFallthrough:
               if getattr(f, 'value', None) is not None:
                 v = str(f.value)
                 if v not in values:
                   values.append(v)
-            elif isinstance(f, deps.FullySpecifiedAnchorFallthrough):
-              for sub_f in getattr(f, '_fallthroughs', []):
-                if isinstance(sub_f, deps.ArgFallthrough):
-                  if (
-                      _IsArgAvailable(sub_f.arg_name)
-                      and sub_f.arg_name not in flags
-                  ):
-                    flags.append(sub_f.arg_name)
-                elif isinstance(sub_f, deps.PropertyFallthrough):
-                  v = str(sub_f.property)
-                  if v not in props:
-                    props.append(v)
-                elif isinstance(sub_f, deps.ValueFallthrough):
-                  if getattr(sub_f, 'value', None) is not None:
-                    v = str(sub_f.value)
-                    if v not in values:
-                      values.append(v)
+            # pylint: enable=unidiomatic-typecheck
         return props, flags, values
 
       # Register resource metadata for an argument name under a normalized key.
@@ -746,22 +788,6 @@ class Command(object):
               param_name = resource_spec.ParamName(attr_name)
             except (ValueError, AttributeError):
               pass
-            attr_fallthroughs = fallthroughs_map.get(attr_name, [])
-            prop_fallthroughs = []
-            flag_fallthroughs = []
-            for f in attr_fallthroughs:
-              if isinstance(f, deps.PropertyFallthrough):
-                prop_fallthroughs.append(str(f.property))
-              elif isinstance(f, deps.ArgFallthrough):
-                if f.arg_name in available_command_args:
-                  flag_fallthroughs.append(f.arg_name)
-              elif isinstance(f, deps.FullySpecifiedAnchorFallthrough):
-                for sub_f in getattr(f, '_fallthroughs', []):
-                  if isinstance(sub_f, deps.ArgFallthrough):
-                    if sub_f.arg_name in available_command_args:
-                      flag_fallthroughs.append(sub_f.arg_name)
-                  elif isinstance(sub_f, deps.PropertyFallthrough):
-                    prop_fallthroughs.append(str(sub_f.property))
             res_metadata = {'collection': collection}
             if template:
               res_metadata['template'] = template

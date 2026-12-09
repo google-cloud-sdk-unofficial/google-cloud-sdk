@@ -1031,11 +1031,25 @@ class CDNPolicyAddSignaturesOptions(_messages.Message):
         `GENERATE_TOKEN_HLS_COOKIELESS` action, the
         `PROPAGATE_TOKEN_DASH_COOKIELESS` action, or the
         `GENERATE_TOKEN_DASH_COOKIELESS` action.
+      PROPAGATE_TOKEN_DASH_COOKIELESS: Copies the authentication token used in
+        the request to the URLs in a DASH manifest. This action cannot be
+        combined with the `GENERATE_COOKIE` action, the
+        `GENERATE_TOKEN_HLS_COOKIELESS` action, the
+        `PROPAGATE_TOKEN_HLS_COOKIELESS` action, or the
+        `GENERATE_TOKEN_DASH_COOKIELESS` action.
+      GENERATE_TOKEN_DASH_COOKIELESS: Generates a new signed request
+        authentication token and returns the new token by manipulating URLs in
+        a DASH manifest. This action cannot be combined with the
+        `GENERATE_COOKIE` action, the `GENERATE_TOKEN_HLS_COOKIELESS` action,
+        the `PROPAGATE_TOKEN_HLS_COOKIELESS` action, or the
+        `PROPAGATE_TOKEN_DASH_COOKIELESS` action.
     """
     SIGNATURE_ACTION_UNSPECIFIED = 0
     GENERATE_COOKIE = 1
     GENERATE_TOKEN_HLS_COOKIELESS = 2
     PROPAGATE_TOKEN_HLS_COOKIELESS = 3
+    PROPAGATE_TOKEN_DASH_COOKIELESS = 4
+    GENERATE_TOKEN_DASH_COOKIELESS = 5
 
   actions = _messages.EnumField('ActionsValueListEntryValuesEnum', 1, repeated=True)
   copiedParameters = _messages.StringField(2, repeated=True)
@@ -1197,7 +1211,7 @@ class CancelOperationRequest(_messages.Message):
 class CdnEdgeExtension(_messages.Message):
   r"""`CdnEdgeExtension` is a resource that lets the extension service modify
   the headers of both requests to the cache and responses from the cache
-  served by an [`EdgeCacheService`](https://cloud.google.com/media-
+  served by an [`EdgeCacheService`](/media-
   cdn/docs/reference/rest/v1/projects.locations.edgeCacheServices).
 
   Messages:
@@ -1223,7 +1237,7 @@ class CdnEdgeExtension(_messages.Message):
       following format: `projects/{project}/locations/{location}/cdnEdgeExtens
       ions/{cdn_edge_extension}`.
     target: Required. Specifies the set of resources to which this extension
-      should be applied to.
+      will be applied.
     updateTime: Output only. The timestamp when the resource was updated.
   """
 
@@ -1264,27 +1278,20 @@ class CdnEdgeExtension(_messages.Message):
 
 
 class CdnEdgeExtensionTarget(_messages.Message):
-  r"""Specifies the set of targets to which `CdnEdgeExtension` should be
-  applied to.
+  r"""Specifies the set of targets to which a `CdnEdgeExtension` will be
+  applied.
 
   Fields:
     resources: Required. A list of references to the resources that are
       targeted by `CdnEdgeExtension`. Types of resources supported:
-      `EdgeCacheService`. The format must be the full resource name of
-      [EdgeCacheService](https://cloud.google.com/media-
+      `EdgeCacheService`. The format must be the full resource name of an
+      [`EdgeCacheService`](/media-
       cdn/docs/reference/rest/v1/projects.locations.edgeCacheServices) in the
       following format: `//networkservices.googleapis.com/projects/{project}/l
       ocations/{location}/edgeCacheServices/{edgeCacheService}`.
   """
 
   resources = _messages.StringField(1, repeated=True)
-
-
-class ClearKeyValueStoreRequest(_messages.Message):
-  r"""Clear the KV store contents. Useful to replace all entries in a KV
-  store.
-  """
-
 
 
 class Connection(_messages.Message):
@@ -1963,21 +1970,6 @@ class EndpointPolicy(_messages.Message):
   trafficPortSelector = _messages.MessageField('TrafficPortSelector', 11)
   type = _messages.EnumField('TypeValueValuesEnum', 12)
   updateTime = _messages.StringField(13)
-
-
-class EnumerateKeyValueEntriesResponse(_messages.Message):
-  r"""Response returned by the `EnumerateKeyValueEntries` method.
-
-  Fields:
-    entries: List of `KeyValueEntry` resources.
-    nextPageToken: If there might be more results than those appearing in this
-      response, then `next_page_token` is included. To get the next set of
-      results, call this method again using the value of `next_page_token` as
-      `page_token`.
-  """
-
-  entries = _messages.MessageField('KeyValueEntry', 1, repeated=True)
-  nextPageToken = _messages.StringField(2)
 
 
 class Expr(_messages.Message):
@@ -2684,11 +2676,12 @@ class ExtensionChain(_messages.Message):
   extensions to execute.
 
   Fields:
-    extensions: Required. A set of extensions to execute for the matching
-      request. At least one extension is required. Up to 3 extensions can be
-      defined for each extension chain for `LbTrafficExtension` and
-      `CdnEdgeExtension` resources. `LbRouteExtension`, `LbEdgeExtension`, and
-      `LbTcpExtension` chains are limited to 1 extension per extension chain.
+    extensions: Required. A set of extensions to run for the matching request.
+      Up to three extensions can be defined for each extension chain for the
+      `LbTrafficExtension` resource. You can define a maximum of two
+      extensions for each extension chain for the `CdnEdgeExtension` resource.
+      `LbRouteExtension`, `LbEdgeExtension`, and `LbTcpExtension` chains are
+      limited to one extension per extension chain.
     matchCondition: Required. Conditions under which this chain is invoked for
       a request.
     name: Required. The name for this extension chain. The name is logged as
@@ -2847,9 +2840,9 @@ class ExtensionChainExtension(_messages.Message):
       in the format:
       `projects/{project}/locations/{location}/wasmPlugins/{plugin}` or `//net
       workservices.googleapis.com/projects/{project}/locations/{location}/wasm
-      Plugins/{wasmPlugin}`. Plugin extensions are currently supported for the
-      `LbTrafficExtension`, the `LbRouteExtension`, the `LbEdgeExtension`, and
-      the `CdnEdgeExtension` resources.
+      Plugins/{wasmPlugin}`. Supports plugin extensions for
+      `LbTrafficExtension`, `LbRouteExtension`, `LbEdgeExtension`, and
+      `CdnEdgeExtension` resources.
     supportedEvents: Optional. A set of events during request or response
       processing for which this extension is called. For the
       `LbTrafficExtension` resource, this field is required. For the
@@ -3746,8 +3739,8 @@ class HeaderMatch(_messages.Message):
 
   Fields:
     exactMatch: Optional. The value of the header must exactly match contents
-      of `exact_match`. Only one of `exact_match`, prefix_match, suffix_match,
-      or present_match must be set.
+      of `exact_match`. Only one of `exact_match`, `prefix_match`,
+      `suffix_match`, `regex_match`, or `present_match` must be set.
     headerName: Required. The header name to match on. The `:method` pseudo-
       header may be used to match on the request HTTP method.
     invertMatch: Optional. If set to `false`, HeaderMatch is considered a
@@ -3755,15 +3748,24 @@ class HeaderMatch(_messages.Message):
       `HeaderMatch` is considered a match when the match criteria above are
       not met. The default is `false`.
     prefixMatch: Optional. The value of the header must start with the
-      contents of `prefix_match`. Only one of exact_match, `prefix_match`,
-      suffix_match, or present_match must be set.
-    presentMatch: Optional. A header with the contents of header_name must
+      contents of `prefix_match`. Only one of `exact_match`, `prefix_match`,
+      `suffix_match`, `regex_match`, or `present_match` must be set.
+    presentMatch: Optional. A header with the contents of `header_name` must
       exist. The match takes place whether or not the request's header has a
-      value. Only one of exact_match, prefix_match, suffix_match, or
-      `present_match` must be set.
+      value. Only one of `exact_match`, `prefix_match`, `suffix_match`,
+      `regex_match`, or `present_match` must be set.
+    regexMatch: Optional. The value of the header (not the header name) must
+      match the regular expression specified in `regex_match`. `regex_match`
+      must match the entire header value. The value must be between 1 and 1024
+      characters (inclusive) and must conform to RE2 specifications. Capture
+      groups cannot be nested or repeated, contain `.*`, `.+`, or `.?`, or be
+      combined with `.*`, `.+`, or `.?` in the same sequence. Repetitions
+      cannot be nested. Character classes cannot contain `/` or non-ASCII
+      characters. Only one of `exact_match`, `prefix_match`, `suffix_match`,
+      `regex_match`, or `present_match` must be set.
     suffixMatch: Optional. The value of the header must end with the contents
-      of `suffix_match`. Only one of exact_match, prefix_match,
-      `suffix_match`, or present_match must be set.
+      of `suffix_match`. Only one of `exact_match`, `prefix_match`,
+      `suffix_match`, `regex_match`, or `present_match` must be set.
   """
 
   exactMatch = _messages.StringField(1)
@@ -3771,7 +3773,8 @@ class HeaderMatch(_messages.Message):
   invertMatch = _messages.BooleanField(3)
   prefixMatch = _messages.StringField(4)
   presentMatch = _messages.BooleanField(5)
-  suffixMatch = _messages.StringField(6)
+  regexMatch = _messages.StringField(6)
+  suffixMatch = _messages.StringField(7)
 
 
 class HostRule(_messages.Message):
@@ -4532,89 +4535,6 @@ class InvalidateCacheRequest(_messages.Message):
 
 class InvalidateCacheResponse(_messages.Message):
   r"""The response used by the `InvalidateCache` method."""
-
-
-class KeyValueEntry(_messages.Message):
-  r"""Represents a key-value entry in a KV store.
-
-  Fields:
-    key: Required. Key of the entry.
-    value: Required. Value of the entry.
-  """
-
-  key = _messages.StringField(1)
-  value = _messages.BytesField(2)
-
-
-class KeyValueStore(_messages.Message):
-  r"""Represents a key-value database available for consumption within a
-  plugin.
-
-  Messages:
-    LabelsValue: Optional. Set of label tags associated with the
-      `KeyValueStore` resource. Each label key/value pair must comply with
-      https://www.ietf.org/rfc/rfc1035.txt. Label key must contain 1 to 63
-      characters. Label value may be empty, but, if present, must contain 1 to
-      63 characters. No more than 64 labels can be added.
-
-  Fields:
-    createTime: Output only. The timestamp when the resource was created.
-    description: Optional. A human-readable description of the resource.
-    etag: An opaque value that uniquely identifies a version of a resource.
-      The caller may set it in Upsert or Delete request to make sure they only
-      delete if the caller and the server agree on the current version. See
-      https://google.aip.dev/154.
-    keyCount: Output only. Current number of keys in the KV store. Returned
-      only when the view is set to KEY_VALUE_STORE_VIEW_FULL.
-    labels: Optional. Set of label tags associated with the `KeyValueStore`
-      resource. Each label key/value pair must comply with
-      https://www.ietf.org/rfc/rfc1035.txt. Label key must contain 1 to 63
-      characters. Label value may be empty, but, if present, must contain 1 to
-      63 characters. No more than 64 labels can be added.
-    name: Identifier. Name of the `KeyValueStore` resource in the following
-      format: `projects/{project}/locations/{location}/keyValueStores/{key_val
-      ue_store}`.
-    sizeBytes: Output only. Current size of KV store contents. Returned only
-      when the view is set to KEY_VALUE_STORE_VIEW_FULL.
-    updateTime: Output only. The timestamp when the resource was updated.
-  """
-
-  @encoding.MapUnrecognizedFields('additionalProperties')
-  class LabelsValue(_messages.Message):
-    r"""Optional. Set of label tags associated with the `KeyValueStore`
-    resource. Each label key/value pair must comply with
-    https://www.ietf.org/rfc/rfc1035.txt. Label key must contain 1 to 63
-    characters. Label value may be empty, but, if present, must contain 1 to
-    63 characters. No more than 64 labels can be added.
-
-    Messages:
-      AdditionalProperty: An additional property for a LabelsValue object.
-
-    Fields:
-      additionalProperties: Additional properties of type LabelsValue
-    """
-
-    class AdditionalProperty(_messages.Message):
-      r"""An additional property for a LabelsValue object.
-
-      Fields:
-        key: Name of the additional property.
-        value: A string attribute.
-      """
-
-      key = _messages.StringField(1)
-      value = _messages.StringField(2)
-
-    additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
-
-  createTime = _messages.StringField(1)
-  description = _messages.StringField(2)
-  etag = _messages.StringField(3)
-  keyCount = _messages.IntegerField(4)
-  labels = _messages.MessageField('LabelsValue', 5)
-  name = _messages.StringField(6)
-  sizeBytes = _messages.IntegerField(7)
-  updateTime = _messages.StringField(8)
 
 
 class LbEdgeExtension(_messages.Message):
@@ -5386,7 +5306,7 @@ class ListAuthzExtensionsResponse(_messages.Message):
 
 
 class ListCdnEdgeExtensionsResponse(_messages.Message):
-  r"""Message for response to listing `CdnEdgeExtension` resources.
+  r"""Contains the response from listing `CdnEdgeExtension` resources.
 
   Fields:
     cdnEdgeExtensions: The list of `CdnEdgeExtension` resources.
@@ -5635,26 +5555,6 @@ class ListHttpRoutesResponse(_messages.Message):
   """
 
   httpRoutes = _messages.MessageField('HttpRoute', 1, repeated=True)
-  nextPageToken = _messages.StringField(2)
-  unreachable = _messages.StringField(3, repeated=True)
-
-
-class ListKeyValueStoresResponse(_messages.Message):
-  r"""Response returned by the `ListKeyValueStores` method.
-
-  Fields:
-    keyValueStores: List of `KeyValueStore` resources.
-    nextPageToken: If there might be more results than those appearing in this
-      response, then `next_page_token` is included. To get the next set of
-      results, call this method again using the value of `next_page_token` as
-      `page_token`.
-    unreachable: Unreachable resources. Populated when the request attempts to
-      list all resources across all supported locations, while some locations
-      are temporarily unavailable. There is no limit to the maximum number of
-      unreachable resource names returned in a given response.
-  """
-
-  keyValueStores = _messages.MessageField('KeyValueStore', 1, repeated=True)
   nextPageToken = _messages.StringField(2)
   unreachable = _messages.StringField(3, repeated=True)
 
@@ -6485,30 +6385,43 @@ class MatchRule(_messages.Message):
       the request must exactly match the value specified in `full_path_match`
       after removing any query parameters and anchors that might be part of
       the original URL. `full_path_match` must begin with a `/`. The value
-      must be between 1 and 1024 characters, (inclusive). One of prefix_match,
-      `full_path_match`, or path_template_match must be specified.
+      must be between 1 and 1024 characters, (inclusive). One of
+      `prefix_match`, `full_path_match`, `path_template_match`, or
+      `regex_match` must be specified.
     headerMatches: Optional. A list of HeaderMatch criteria, all of which must
       match corresponding headers in the request. You can specify up to three
       headers to match on.
-    ignoreCase: Optional. Specifies that prefix_match and full_path_match
+    ignoreCase: Optional. Specifies that `prefix_match` and `full_path_match`
       matches are not case sensitive. The default value is `false`, which
-      means that matches are case sensitive.
+      means that matches are case sensitive. `ignore_case` cannot be set to
+      `true` when `regex_match` is specified.
     pathTemplateMatch: Optional. To satisfy the `MatchRule` condition, the
       path of the request must match the wildcard pattern specified in
       `path_template_match` after removing any query parameters and anchors
       that might be part of the original URL. `path_template_match` must be
       between 1 and 255 characters (inclusive). The pattern specified by
       `path_template_match` can have at most 10 wildcard operators and 10
-      variable captures. One of prefix_match, full_path_match, or
-      `path_template_match` must be specified.
+      variable captures. One of `prefix_match`, `full_path_match`,
+      `path_template_match`, or `regex_match` must be specified.
     prefixMatch: Optional. To satisfy the `MatchRule` condition, the request's
       path must begin with the specified `prefix_match`. `prefix_match` must
       begin with a `/`. The value must be between 1 and 1024 characters
-      (inclusive). One of `prefix_match`, full_path_match, or
-      path_template_match must be specified.
+      (inclusive). One of `prefix_match`, `full_path_match`,
+      `path_template_match`, or `regex_match` must be specified.
     queryParameterMatches: Optional. A list of QueryParameterMatcher criteria,
       all of which must match corresponding query parameters in the request.
       You can specify up to five query parameters to match on.
+    regexMatch: Optional. To satisfy the `MatchRule` condition, the path of
+      the request must match the regular expression specified in `regex_match`
+      after removing any query parameters and anchors that might be part of
+      the original URL. `regex_match` must match the entire path. The value
+      must be between 1 and 1024 characters (inclusive), must conform to RE2
+      specifications, and can have at most 8 capture groups. Capture groups
+      cannot be nested or repeated, contain `.*`, `.+`, or `.?`, or be
+      combined with `.*`, `.+`, or `.?` in the same sequence. Repetitions
+      cannot be nested. Character classes cannot contain `/` or non-ASCII
+      characters. One of `prefix_match`, `full_path_match`,
+      `path_template_match`, or `regex_match` must be specified.
   """
 
   fullPathMatch = _messages.StringField(1)
@@ -6517,6 +6430,7 @@ class MatchRule(_messages.Message):
   pathTemplateMatch = _messages.StringField(4)
   prefixMatch = _messages.StringField(5)
   queryParameterMatches = _messages.MessageField('QueryParameterMatcher', 6, repeated=True)
+  regexMatch = _messages.StringField(7)
 
 
 class McpTranscoder(_messages.Message):
@@ -6794,29 +6708,6 @@ class MetricsConfiguration(_messages.Message):
   """
 
   enabled = _messages.BooleanField(1)
-
-
-class ModifyKeyValueEntriesRequest(_messages.Message):
-  r"""Modify multiple KV entries in a single request. If there is multiple
-  updates to a single key, the last one is taken into account. When there is
-  both an update and a delete to a single key, the validation error is
-  returned.
-
-  Fields:
-    deletes: Optional. Keys to be deleted.
-    requestId: Optional. A unique identifier for this request. Restricted to
-      36 ASCII characters. A random UUID is recommended. This request is only
-      idempotent if a `request_id` is provided.
-    updates: Optional. Entries to be updated.
-  """
-
-  deletes = _messages.StringField(1, repeated=True)
-  requestId = _messages.StringField(2)
-  updates = _messages.MessageField('KeyValueEntry', 3, repeated=True)
-
-
-class ModifyKeyValueEntriesResponse(_messages.Message):
-  r"""Response used by the `ModifyKeyValueEntries` method."""
 
 
 class MulticastConsumerAssociation(_messages.Message):
@@ -7897,16 +7788,16 @@ class NetworkservicesProjectsLocationsCdnEdgeExtensionsCreateRequest(_messages.M
       resource to be created.
     parent: Required. The parent resource of the `CdnEdgeExtension` resource.
       Must be in the format `projects/{project}/locations/{location}`.
-    requestId: Optional. An optional request ID to identify requests. Specify
-      a unique request ID so that if you must retry your request, the server
-      can ignore the request if it has already been completed. The server
-      guarantees that for 60 minutes since the first request. For example,
+    requestId: Optional. An ID to identify requests. Specify a unique request
+      ID so that if you must retry your request, the server can ignore the
+      request if it has already been completed. The server guarantees this
+      behavior for at least 60 minutes after the first request. For example,
       consider a situation where you make an initial request and the request
       times out. If you make the request again with the same request ID, the
-      server ignores the second request This prevents clients from
+      server ignores the second request. This prevents clients from
       accidentally creating duplicate commitments. The request ID must be a
-      valid UUID with the exception that zero UUID is not supported
-      (00000000-0000-0000-0000-000000000000).
+      valid UUID with the exception that the zero UUID isn't supported
+      (`00000000-0000-0000-0000-000000000000`).
   """
 
   cdnEdgeExtension = _messages.MessageField('CdnEdgeExtension', 1)
@@ -7922,16 +7813,16 @@ class NetworkservicesProjectsLocationsCdnEdgeExtensionsDeleteRequest(_messages.M
     name: Required. The name of the `CdnEdgeExtension` resource to delete.
       Must be in the format `projects/{project}/locations/{location}/cdnEdgeEx
       tensions/{cdn_edge_extension}`.
-    requestId: Optional. An optional request ID to identify requests. Specify
-      a unique request ID so that if you must retry your request, the server
-      can ignore the request if it has already been completed. The server
-      guarantees that for 60 minutes after the first request. For example,
+    requestId: Optional. An ID to identify requests. Specify a unique request
+      ID so that if you must retry your request, the server can ignore the
+      request if it has already been completed. The server guarantees this
+      behavior for at least 60 minutes after the first request. For example,
       consider a situation where you make an initial request and the request
       times out. If you make the request again with the same request ID, the
-      server ignores the second request This prevents clients from
+      server ignores the second request. This prevents clients from
       accidentally creating duplicate commitments. The request ID must be a
-      valid UUID with the exception that zero UUID is not supported
-      (00000000-0000-0000-0000-000000000000).
+      valid UUID with the exception that the zero UUID isn't supported
+      (`00000000-0000-0000-0000-000000000000`).
   """
 
   name = _messages.StringField(1, required=True)
@@ -7942,9 +7833,9 @@ class NetworkservicesProjectsLocationsCdnEdgeExtensionsGetRequest(_messages.Mess
   r"""A NetworkservicesProjectsLocationsCdnEdgeExtensionsGetRequest object.
 
   Fields:
-    name: Required. A name of the `CdnEdgeExtension` resource to get. Must be
-      in the format `projects/{project}/locations/{location}/cdnEdgeExtensions
-      /{cdn_edge_extension}`.
+    name: Required. The name of the `CdnEdgeExtension` resource to get. It
+      must be in the `projects/{project}/locations/{location}/cdnEdgeExtension
+      s/{cdn_edge_extension}` format.
   """
 
   name = _messages.StringField(1, required=True)
@@ -7954,8 +7845,14 @@ class NetworkservicesProjectsLocationsCdnEdgeExtensionsListRequest(_messages.Mes
   r"""A NetworkservicesProjectsLocationsCdnEdgeExtensionsListRequest object.
 
   Fields:
-    filter: Optional. Filtering results.
-    orderBy: Optional. Hint about how to order the results.
+    filter: Optional. Specifies a filter expression that restricts the
+      resources listed in the response. The expression must be of the form `
+      `, where `` is a field name (in `snake_case` or `camelCase`) and `` is
+      one of `<`, `>`, `<=`, `>=`, `!=`, `=`, or `:` (the `HAS` operator).
+      Multiple expressions can be combined using `AND`, `OR`, and `NOT`. For
+      example, `extension_chains.name = "my-chain"` or `labels.env = "prod"`.
+    orderBy: Optional. Comma-separated list of fields by which you can sort
+      the results.
     pageSize: Optional. Requested page size. The server might return fewer
       items than requested. If unspecified, the server picks an appropriate
       default.
@@ -7982,16 +7879,16 @@ class NetworkservicesProjectsLocationsCdnEdgeExtensionsPatchRequest(_messages.Me
     name: Required. Identifier. Name of the `CdnEdgeExtension` resource in the
       following format: `projects/{project}/locations/{location}/cdnEdgeExtens
       ions/{cdn_edge_extension}`.
-    requestId: Optional. An optional request ID to identify requests. Specify
-      a unique request ID so that if you must retry your request, the server
-      can ignore the request if it has already been completed. The server
-      guarantees that for 60 minutes since the first request. For example,
+    requestId: Optional. An ID to identify requests. Specify a unique request
+      ID so that if you must retry your request, the server can ignore the
+      request if it has already been completed. The server guarantees this
+      behavior for at least 60 minutes after the first request. For example,
       consider a situation where you make an initial request and the request
       times out. If you make the request again with the same request ID, the
-      server ignores the second request This prevents clients from
+      server ignores the second request. This prevents clients from
       accidentally creating duplicate commitments. The request ID must be a
-      valid UUID with the exception that zero UUID is not supported
-      (00000000-0000-0000-0000-000000000000).
+      valid UUID with the exception that the zero UUID isn't supported
+      (`00000000-0000-0000-0000-000000000000`).
     updateMask: Optional. Used to specify the fields to be overwritten in the
       `CdnEdgeExtension` resource by the update. The fields specified in the
       `update_mask` are relative to the resource, not the full request. A
@@ -9322,201 +9219,6 @@ class NetworkservicesProjectsLocationsHttpRoutesPatchRequest(_messages.Message):
   """
 
   httpRoute = _messages.MessageField('HttpRoute', 1)
-  name = _messages.StringField(2, required=True)
-  updateMask = _messages.StringField(3)
-
-
-class NetworkservicesProjectsLocationsKeyValueStoresClearRequest(_messages.Message):
-  r"""A NetworkservicesProjectsLocationsKeyValueStoresClearRequest object.
-
-  Fields:
-    clearKeyValueStoreRequest: A ClearKeyValueStoreRequest resource to be
-      passed as the request body.
-    name: Required. Name of the `KeyValueStore` resource in the following
-      format: `projects/{project}/locations/{location}/keyValueStores/{key_val
-      ue_store}`.
-  """
-
-  clearKeyValueStoreRequest = _messages.MessageField('ClearKeyValueStoreRequest', 1)
-  name = _messages.StringField(2, required=True)
-
-
-class NetworkservicesProjectsLocationsKeyValueStoresCreateRequest(_messages.Message):
-  r"""A NetworkservicesProjectsLocationsKeyValueStoresCreateRequest object.
-
-  Fields:
-    keyValueStore: A KeyValueStore resource to be passed as the request body.
-    keyValueStoreId: Required. User-provided ID of the `KeyValueStore`
-      resource to be created.
-    parent: Required. The parent resource of the `KeyValueStore` resource.
-      Must be in the format `projects/{project}/locations/global`.
-  """
-
-  keyValueStore = _messages.MessageField('KeyValueStore', 1)
-  keyValueStoreId = _messages.StringField(2)
-  parent = _messages.StringField(3, required=True)
-
-
-class NetworkservicesProjectsLocationsKeyValueStoresDeleteRequest(_messages.Message):
-  r"""A NetworkservicesProjectsLocationsKeyValueStoresDeleteRequest object.
-
-  Fields:
-    name: Required. A name of the `KeyValueStore` resource to delete. Must be
-      in thef format
-      `projects/{project}/locations/global/keyValueStores/{key_value_store}`.
-  """
-
-  name = _messages.StringField(1, required=True)
-
-
-class NetworkservicesProjectsLocationsKeyValueStoresEntriesEnumerateRequest(_messages.Message):
-  r"""A NetworkservicesProjectsLocationsKeyValueStoresEntriesEnumerateRequest
-  object.
-
-  Enums:
-    ViewValueValuesEnum: Optional. Determines how much data must be returned
-      in the response. See [AIP-157](https://google.aip.dev/157).
-
-  Fields:
-    pageSize: Optional. Maximum number of entries to return per call. If not
-      specified, at most 100 entries are returned. The maximum value is 1000;
-      values above 1000 are coerced to 1000.
-    pageToken: Optional. The value returned by the last
-      `EnumerateKeyValueEntriesResponse` call. Indicates that this is a
-      continuation of a prior `EnumerateKeyValueEntries` call, and that the
-      next page of data is to be returned.
-    parent: Required. Name of the `KeyValueStore` resource in the following
-      format: `projects/{project}/locations/{location}/keyValueStores/{key_val
-      ue_store}`.
-    view: Optional. Determines how much data must be returned in the response.
-      See [AIP-157](https://google.aip.dev/157).
-  """
-
-  class ViewValueValuesEnum(_messages.Enum):
-    r"""Optional. Determines how much data must be returned in the response.
-    See [AIP-157](https://google.aip.dev/157).
-
-    Values:
-      KEY_VALUE_VIEW_UNSPECIFIED: Default to KEY_VALUE_VIEW_BASIC, required
-        per https://google.aip.dev/157
-      KEY_VALUE_VIEW_BASIC: Only keys are returned.
-      KEY_VALUE_VIEW_FULL: Both keys and values are returned.
-    """
-    KEY_VALUE_VIEW_UNSPECIFIED = 0
-    KEY_VALUE_VIEW_BASIC = 1
-    KEY_VALUE_VIEW_FULL = 2
-
-  pageSize = _messages.IntegerField(1, variant=_messages.Variant.INT32)
-  pageToken = _messages.StringField(2)
-  parent = _messages.StringField(3, required=True)
-  view = _messages.EnumField('ViewValueValuesEnum', 4)
-
-
-class NetworkservicesProjectsLocationsKeyValueStoresEntriesModifyRequest(_messages.Message):
-  r"""A NetworkservicesProjectsLocationsKeyValueStoresEntriesModifyRequest
-  object.
-
-  Fields:
-    modifyKeyValueEntriesRequest: A ModifyKeyValueEntriesRequest resource to
-      be passed as the request body.
-    parent: Required. Name of the `KeyValueStore` resource in the following
-      format: `projects/{project}/locations/{location}/keyValueStores/{key_val
-      ue_store}`.
-  """
-
-  modifyKeyValueEntriesRequest = _messages.MessageField('ModifyKeyValueEntriesRequest', 1)
-  parent = _messages.StringField(2, required=True)
-
-
-class NetworkservicesProjectsLocationsKeyValueStoresEntriesRetrieveRequest(_messages.Message):
-  r"""A NetworkservicesProjectsLocationsKeyValueStoresEntriesRetrieveRequest
-  object.
-
-  Fields:
-    key: Required. Key of the entry to retrieve.
-    parent: Required. Name of the `KeyValueStore` resource in the following
-      format: `projects/{project}/locations/{location}/keyValueStores/{key_val
-      ue_store}`.
-  """
-
-  key = _messages.StringField(1, required=True)
-  parent = _messages.StringField(2, required=True)
-
-
-class NetworkservicesProjectsLocationsKeyValueStoresGetRequest(_messages.Message):
-  r"""A NetworkservicesProjectsLocationsKeyValueStoresGetRequest object.
-
-  Fields:
-    name: Required. A name of the `KeyValueStore` resource to get. Must be in
-      the format
-      `projects/{project}/locations/global/keyValueStores/{key_value_store}`.
-  """
-
-  name = _messages.StringField(1, required=True)
-
-
-class NetworkservicesProjectsLocationsKeyValueStoresListRequest(_messages.Message):
-  r"""A NetworkservicesProjectsLocationsKeyValueStoresListRequest object.
-
-  Enums:
-    ViewValueValuesEnum: Optional. Determines how much data must be returned
-      in the response. See [AIP-157](https://google.aip.dev/157).
-
-  Fields:
-    pageSize: Optional. Maximum number of `KeyValueStore` resources to return
-      per call. If not specified, at most 50 `KeyValueStore` resources are
-      returned. The maximum value is 1000; values above 1000 are coerced to
-      1000.
-    pageToken: Optional. The value returned by the last
-      `ListKeyValueStoresResponse` call. Indicates that this is a continuation
-      of a prior `ListKeyValueStores` call, and that the next page of data is
-      to be returned.
-    parent: Required. The project and location from which the `KeyValueStore`
-      resources are listed, specified in the following format:
-      `projects/{project}/locations/global`.
-    view: Optional. Determines how much data must be returned in the response.
-      See [AIP-157](https://google.aip.dev/157).
-  """
-
-  class ViewValueValuesEnum(_messages.Enum):
-    r"""Optional. Determines how much data must be returned in the response.
-    See [AIP-157](https://google.aip.dev/157).
-
-    Values:
-      KEY_VALUE_STORE_VIEW_UNSPECIFIED: Default to KEY_VALUE_STORE_VIEW_BASIC,
-        required per https://google.aip.dev/157
-      KEY_VALUE_STORE_VIEW_BASIC: Only keys are returned.
-      KEY_VALUE_STORE_VIEW_FULL: Both keys and values are returned.
-    """
-    KEY_VALUE_STORE_VIEW_UNSPECIFIED = 0
-    KEY_VALUE_STORE_VIEW_BASIC = 1
-    KEY_VALUE_STORE_VIEW_FULL = 2
-
-  pageSize = _messages.IntegerField(1, variant=_messages.Variant.INT32)
-  pageToken = _messages.StringField(2)
-  parent = _messages.StringField(3, required=True)
-  view = _messages.EnumField('ViewValueValuesEnum', 4)
-
-
-class NetworkservicesProjectsLocationsKeyValueStoresPatchRequest(_messages.Message):
-  r"""A NetworkservicesProjectsLocationsKeyValueStoresPatchRequest object.
-
-  Fields:
-    keyValueStore: A KeyValueStore resource to be passed as the request body.
-    name: Identifier. Name of the `KeyValueStore` resource in the following
-      format: `projects/{project}/locations/{location}/keyValueStores/{key_val
-      ue_store}`.
-    updateMask: Optional. Used to specify the fields to be overwritten in the
-      `KeyValueStore` resource by the update. The fields specified in the
-      `update_mask` field are relative to the resource, not the full request.
-      An omitted `update_mask` field is treated as an implied `update_mask`
-      field equivalent to all fields that are populated (that have a non-empty
-      value). The `update_mask` field supports a special value `*`, which
-      means that each field in the given `KeyValueStore` resource (including
-      the empty ones) replaces the current value.
-  """
-
-  keyValueStore = _messages.MessageField('KeyValueStore', 1)
   name = _messages.StringField(2, required=True)
   updateMask = _messages.StringField(3)
 
@@ -13310,12 +13012,13 @@ class NetworkservicesProjectsLocationsWasmActionsListRequest(_messages.Message):
   r"""A NetworkservicesProjectsLocationsWasmActionsListRequest object.
 
   Fields:
-    pageSize: Maximum number of `WasmAction` resources to return per call. If
-      not specified, at most 50 `WasmAction` resources are returned. The
-      maximum value is 1000; values above 1000 are coerced to 1000.
-    pageToken: The value returned by the last `ListWasmActionsResponse` call.
-      Indicates that this is a continuation of a prior `ListWasmActions` call,
-      and that the next page of data is to be returned.
+    pageSize: Optional. Maximum number of `WasmAction` resources to return per
+      call. If not specified, at most 50 `WasmAction` resources are returned.
+      The maximum value is 1000; values above 1000 are coerced to 1000.
+    pageToken: Optional. The value returned by the last
+      `ListWasmActionsResponse` call. Indicates that this is a continuation of
+      a prior `ListWasmActions` call, and that the next page of data is to be
+      returned.
     parent: Required. The project and location from which the `WasmAction`
       resources are listed, specified in the following format:
       `projects/{project}/locations/global`.
@@ -13358,19 +13061,19 @@ class NetworkservicesProjectsLocationsWasmPluginsGetRequest(_messages.Message):
   r"""A NetworkservicesProjectsLocationsWasmPluginsGetRequest object.
 
   Enums:
-    ViewValueValuesEnum: Determines how much data must be returned in the
-      response. See [AIP-157](https://google.aip.dev/157).
+    ViewValueValuesEnum: Optional. Determines how much data must be returned
+      in the response. See [AIP-157](https://google.aip.dev/157).
 
   Fields:
     name: Required. A name of the `WasmPlugin` resource to get. Must be in the
       format `projects/{project}/locations/global/wasmPlugins/{wasm_plugin}`.
-    view: Determines how much data must be returned in the response. See
-      [AIP-157](https://google.aip.dev/157).
+    view: Optional. Determines how much data must be returned in the response.
+      See [AIP-157](https://google.aip.dev/157).
   """
 
   class ViewValueValuesEnum(_messages.Enum):
-    r"""Determines how much data must be returned in the response. See
-    [AIP-157](https://google.aip.dev/157).
+    r"""Optional. Determines how much data must be returned in the response.
+    See [AIP-157](https://google.aip.dev/157).
 
     Values:
       WASM_PLUGIN_VIEW_UNSPECIFIED: Unspecified value. Do not use.
@@ -13393,12 +13096,13 @@ class NetworkservicesProjectsLocationsWasmPluginsListRequest(_messages.Message):
   r"""A NetworkservicesProjectsLocationsWasmPluginsListRequest object.
 
   Fields:
-    pageSize: Maximum number of `WasmPlugin` resources to return per call. If
-      not specified, at most 50 `WasmPlugin` resources are returned. The
-      maximum value is 1000; values above 1000 are coerced to 1000.
-    pageToken: The value returned by the last `ListWasmPluginsResponse` call.
-      Indicates that this is a continuation of a prior `ListWasmPlugins` call,
-      and that the next page of data is to be returned.
+    pageSize: Optional. Maximum number of `WasmPlugin` resources to return per
+      call. If not specified, at most 50 `WasmPlugin` resources are returned.
+      The maximum value is 1000; values above 1000 are coerced to 1000.
+    pageToken: Optional. The value returned by the last
+      `ListWasmPluginsResponse` call. Indicates that this is a continuation of
+      a prior `ListWasmPlugins` call, and that the next page of data is to be
+      returned.
     parent: Required. The project and location from which the `WasmPlugin`
       resources are listed, specified in the following format:
       `projects/{project}/locations/global`.
@@ -13480,14 +13184,14 @@ class NetworkservicesProjectsLocationsWasmPluginsVersionsListRequest(_messages.M
   r"""A NetworkservicesProjectsLocationsWasmPluginsVersionsListRequest object.
 
   Fields:
-    pageSize: Maximum number of `WasmPluginVersion` resources to return per
-      call. If not specified, at most 50 `WasmPluginVersion` resources are
-      returned. The maximum value is 1000; values above 1000 are coerced to
-      1000.
-    pageToken: The value returned by the last `ListWasmPluginVersionsResponse`
-      call. Indicates that this is a continuation of a prior
-      `ListWasmPluginVersions` call, and that the next page of data is to be
-      returned.
+    pageSize: Optional. Maximum number of `WasmPluginVersion` resources to
+      return per call. If not specified, at most 50 `WasmPluginVersion`
+      resources are returned. The maximum value is 1000; values above 1000 are
+      coerced to 1000.
+    pageToken: Optional. The value returned by the last
+      `ListWasmPluginVersionsResponse` call. Indicates that this is a
+      continuation of a prior `ListWasmPluginVersions` call, and that the next
+      page of data is to be returned.
     parent: Required. The `WasmPlugin` resource whose `WasmPluginVersion`s are
       listed, specified in the following format:
       `projects/{project}/locations/global/wasmPlugins/{wasm_plugin}`.
@@ -16064,25 +15768,37 @@ class UrlRewrite(_messages.Message):
       `host_rewrite`. The host value must be between 1 and 255 characters.
     pathPrefixRewrite: Optional. Before forwarding the request to the selected
       origin, the matching portion of the request's path is replaced by
-      `path_prefix_rewrite`. If specified, the path value must start with a
-      `/` and be between 1 and 1024 characters long (inclusive).
-      `path_prefix_rewrite` can only be used when all of a route's match_rules
-      specify prefix_match or full_path_match. Only one of
-      `path_prefix_rewrite` and path_template_rewrite can be specified.
+      `path_prefix_rewrite`. If set, the path value must start with a `/` and
+      be between 1 and 1024 characters long (inclusive). `path_prefix_rewrite`
+      can only be used when all of a route's `match_rules` set `prefix_match`
+      or `full_path_match`. Only one of `path_prefix_rewrite`,
+      `path_template_rewrite`, and `regex_rewrite` can be set.
     pathTemplateRewrite: Optional. Before forwarding the request to the
-      selected origin, if the request matched a path_template_match, the
+      selected origin, if the request matched a `path_template_match`, the
       matching portion of the request's path is rewritten using the pattern
-      specified by `path_template_rewrite`. `path_template_rewrite` must be
-      between 1 and 255 characters (inclusive), must start with a `/`, and
-      must only use variables captured by the route's `path_template_match`.
+      set by `path_template_rewrite`. `path_template_rewrite` must be between
+      1 and 255 characters (inclusive), must start with a `/`, and must only
+      use variables captured by the route's `path_template_match`.
       `path_template_rewrite` can only be used when all of a route's
-      match_rules specify `path_template_match`. Only one of
-      path_prefix_rewrite and `path_template_rewrite` can be specified.
+      `match_rules` set `path_template_match`. Only one of
+      `path_prefix_rewrite`, `path_template_rewrite`, and `regex_rewrite` can
+      be set.
+    regexRewrite: Optional. Before forwarding the request to the selected
+      origin, if the request matched a `regex_match`, the matching portion of
+      the request's path is rewritten using the pattern set by
+      `regex_rewrite`. `regex_rewrite` must be between 1 and 1024 characters
+      (inclusive), must start with a `/`, must conform to RE2 rewrite
+      specifications, and must reference every capture group defined in the
+      route's `regex_match`, and no others. `regex_rewrite` can only be used
+      when all of a route's `match_rules` set `regex_match`. Only one of
+      `path_prefix_rewrite`, `path_template_rewrite`, and `regex_rewrite` can
+      be set.
   """
 
   hostRewrite = _messages.StringField(1)
   pathPrefixRewrite = _messages.StringField(2)
   pathTemplateRewrite = _messages.StringField(3)
+  regexRewrite = _messages.StringField(4)
 
 
 class WasmAction(_messages.Message):

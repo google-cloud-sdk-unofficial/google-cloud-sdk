@@ -61,9 +61,16 @@
       - arg_value: DELETE
         help_text: Delete a policy with a given name. `policy-id` must be specified.
     - arg_name: policy-id
-      help_text: Policy id. Must be specified for `DELETE` action.
+      help_text: |
+        Unique identifier of the orchestrated OS policy assignment resource
+        (for example, `nginx-baseline-8`). This value must be provided as a
+        plain text string and is required when `--action=delete`.
     - arg_name: policy-type
-      help_text: Policy type to use.
+      help_text: |
+        Type of policy to use for the policy orchestrator, specified as a
+        string enum. Currently, the only supported value is
+        `os_policy_assignment_v1`, which corresponds to the OS policy
+        assignment format version 1.
       required: true
       choices:
       - arg_value: OS_POLICY_ASSIGNMENT_V1
@@ -87,6 +94,9 @@
         together with `--include-projects`.
     - arg_name: include-locations
       help_text: |
-        Applies policy to selected locations, e.g. `us-central1-a`.
+        Comma-separated list of Google Cloud locations (such as zones, for
+        example, `us-central1-a,us-east4-b`) where the policy orchestrator
+        applies the policy. Specifying this flag restricts the scope of the
+        orchestrator to only the provided locations.
     - arg_name: description
       help_text: Description of the policy orchestrator.

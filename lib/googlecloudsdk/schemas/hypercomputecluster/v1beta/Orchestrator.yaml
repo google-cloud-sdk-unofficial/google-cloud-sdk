@@ -25,6 +25,11 @@ properties:
     description: Unknown API fields that cannot be imported.
     items:
       type: string
+  computeEngine:
+    description: |-
+      If set, indicates that the cluster should use Compute Engine as the
+      orchestrator.
+    $ref: ComputeEngineOrchestrator.yaml
   slurm:
     description: |-
       If set, indicates that the cluster should use Slurm as the orchestrator.

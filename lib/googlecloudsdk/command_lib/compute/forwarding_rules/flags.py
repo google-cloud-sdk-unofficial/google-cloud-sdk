@@ -402,12 +402,8 @@ TARGET_VPN_GATEWAY_ARG = compute_flags.ResourceArgument(
 )
 
 
-def AddressArgHelp(include_external_passthrough=False):
+def AddressArgHelp():
   """Build the help text for the address argument.
-
-  Args:
-    include_external_passthrough: If true, include note to use ip_addresses
-      argument for EXTERNAL_PASSTHROUGH load balancing scheme.
 
   Returns:
     The help text for the address argument.
@@ -440,15 +436,11 @@ def AddressArgHelp(include_external_passthrough=False):
     EXTERNAL_MANAGED. For other load-balancing-schemes, the address type
     must be internal. For detailed information, refer to
     https://cloud.google.com/load-balancing/docs/forwarding-rule-concepts#ip_address_specifications.
-  """
-
-  if include_external_passthrough:
-    detailed_help += """\
 
     For load-balancing-scheme EXTERNAL_PASSTHROUGH (used with global External
     Passthrough Network Load Balancers), use the `--ip-addresses` argument to
     specify the IP addresses instead.
-    """
+  """
 
   return textwrap.dedent(detailed_help)
 
@@ -498,7 +490,7 @@ def IPAddressesArg():
   )
 
 
-def AddressArg(include_external_passthrough=False):
+def AddressArg():
   return compute_flags.ResourceArgument(
       name='--address',
       required=False,
@@ -508,9 +500,7 @@ def AddressArg(include_external_passthrough=False):
       global_collection='compute.globalAddresses',
       region_explanation=compute_flags.REGION_PROPERTY_EXPLANATION,
       short_help='IP address that the forwarding rule will serve.',
-      detailed_help=AddressArgHelp(
-          include_external_passthrough=include_external_passthrough
-      ),
+      detailed_help=AddressArgHelp(),
   )
 
 
@@ -551,7 +541,6 @@ def AddCreateArgs(
     parser,
     include_psc_google_apis=False,
     include_target_service_attachment=False,
-    include_external_passthrough=False,
 ):
   """Adds common flags for creating forwarding rules."""
   AddUpdateTargetArgs(
@@ -561,27 +550,21 @@ def AddCreateArgs(
   NetworkArg().AddArgument(parser)
   SUBNET_ARG.AddArgument(parser)
 
-  AddIpCollection(
-      parser, include_external_passthrough=include_external_passthrough
-  )
+  AddIpCollection(parser)
 
   AddLoadBalancingScheme(
       parser,
       include_psc_google_apis=include_psc_google_apis,
       include_target_service_attachment=include_target_service_attachment,
-      include_external_passthrough=include_external_passthrough,
   )
 
-  AddAddressesAndIPVersions(
-      parser, include_external_passthrough=include_external_passthrough
-  )
+  AddAddressesAndIPVersions(parser)
 
 
 def AddSetTargetArgs(
     parser,
     include_psc_google_apis=False,
     include_target_service_attachment=False,
-    include_external_passthrough=False,
 ):
   """Adds flags for the set-target command."""
   AddUpdateTargetArgs(
@@ -638,24 +621,18 @@ def AddSetTargetArgs(
       parser,
       include_psc_google_apis=include_psc_google_apis,
       include_target_service_attachment=include_target_service_attachment,
-      include_external_passthrough=include_external_passthrough,
       deprecation_action=CreateDeprecationAction('--load-balancing-scheme'),
   )
 
 
-def GetIpCollectionArg(include_external_passthrough=False):
+def GetIpCollectionArg():
   """Returns the ResourceArgument for the ip-collection flag."""
-  global_collection = (
-      'compute.globalPublicDelegatedPrefixes'
-      if include_external_passthrough
-      else None
-  )
   return compute_flags.ResourceArgument(
       name='--ip-collection',
       required=False,
       resource_name='public delegated prefix',
       regional_collection='compute.publicDelegatedPrefixes',
-      global_collection=global_collection,
+      global_collection='compute.globalPublicDelegatedPrefixes',
       short_help='Resource reference to a PublicDelegatedPrefix.',
       detailed_help="""
           Resource reference to a public delegated prefix. The PublicDelegatedPrefix (PDP) must
@@ -668,16 +645,15 @@ def GetIpCollectionArg(include_external_passthrough=False):
   )
 
 
-def AddIpCollection(parser, include_external_passthrough=False):
+def AddIpCollection(parser):
   """Adds the ip-collection flag."""
-  GetIpCollectionArg(include_external_passthrough).AddArgument(parser)
+  GetIpCollectionArg().AddArgument(parser)
 
 
 def AddLoadBalancingScheme(
     parser,
     include_psc_google_apis=False,
     include_target_service_attachment=False,
-    include_external_passthrough=False,
     deprecation_action=None,
 ):
   """Adds the load-balancing-scheme flag."""
@@ -708,13 +684,11 @@ def AddLoadBalancingScheme(
           ' Balancers, used with --target-http-proxy, --target-https-proxy,'
           ' --target-tcp-proxy.'
       ),
+      'EXTERNAL_PASSTHROUGH': (
+          'Global External Passthrough Network Load Balancers, used with '
+          '--backend-service.'
+      ),
   }
-
-  if include_external_passthrough:
-    load_balancing_choices['EXTERNAL_PASSTHROUGH'] = (
-        'Global External Passthrough Network Load Balancers, used with '
-        '--backend-service.'
-    )
 
   # There isn't a default load-balancing-scheme for PSC forwarding rules.
   # But the default is EXTERNAL for non-PSC forwarding rules.
@@ -842,15 +816,14 @@ def AddIPProtocols(parser, support_all_protocol):
       help=help_str)
 
 
-def AddAddressesAndIPVersions(parser, include_external_passthrough=False):
+def AddAddressesAndIPVersions(parser):
   """Adds Addresses and IP versions flag."""
 
   address_group = parser.add_mutually_exclusive_group()
-  address_arg = AddressArg(include_external_passthrough)
+  address_arg = AddressArg()
   address_arg.AddArgument(parser, mutex_group=address_group)
-  if include_external_passthrough:
-    ip_addresses_arg = IPAddressesArg()
-    ip_addresses_arg.AddArgument(parser, mutex_group=address_group)
+  ip_addresses_arg = IPAddressesArg()
+  ip_addresses_arg.AddArgument(parser, mutex_group=address_group)
   parser.add_argument(
       '--ip-version',
       choices=['IPV4', 'IPV6'],

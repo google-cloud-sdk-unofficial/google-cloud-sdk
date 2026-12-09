@@ -1060,6 +1060,8 @@ class CreateClusterOptions(object):
       wiz_sensor_registry_secret_uri=None,
       wiz_sensor_api_key_secret_uri=None,
       wiz_sensor_proxy_secret_uri=None,
+      wiz_sensor_image_tag=None,
+      wiz_sensor_system_critical_priority=None,
       target_node_version=None,
       enable_granular_nat=None,
       enable_cdpf=None,
@@ -1406,6 +1408,10 @@ class CreateClusterOptions(object):
     self.wiz_sensor_registry_secret_uri = wiz_sensor_registry_secret_uri
     self.wiz_sensor_api_key_secret_uri = wiz_sensor_api_key_secret_uri
     self.wiz_sensor_proxy_secret_uri = wiz_sensor_proxy_secret_uri
+    self.wiz_sensor_image_tag = wiz_sensor_image_tag
+    self.wiz_sensor_system_critical_priority = (
+        wiz_sensor_system_critical_priority
+    )
     self.target_node_version = target_node_version
     self.enable_granular_nat = enable_granular_nat
     self.enable_cdpf = enable_cdpf
@@ -1629,6 +1635,8 @@ class UpdateClusterOptions(object):
       wiz_sensor_registry_secret_uri=None,
       wiz_sensor_api_key_secret_uri=None,
       wiz_sensor_proxy_secret_uri=None,
+      wiz_sensor_image_tag=None,
+      wiz_sensor_system_critical_priority=None,
       target_node_version=None,
       clear_target_node_version=None,
       enable_granular_nat=None,
@@ -1900,6 +1908,10 @@ class UpdateClusterOptions(object):
     self.wiz_sensor_registry_secret_uri = wiz_sensor_registry_secret_uri
     self.wiz_sensor_api_key_secret_uri = wiz_sensor_api_key_secret_uri
     self.wiz_sensor_proxy_secret_uri = wiz_sensor_proxy_secret_uri
+    self.wiz_sensor_image_tag = wiz_sensor_image_tag
+    self.wiz_sensor_system_critical_priority = (
+        wiz_sensor_system_critical_priority
+    )
     self.target_node_version = target_node_version
     self.clear_target_node_version = clear_target_node_version
     self.enable_granular_nat = enable_granular_nat
@@ -2971,6 +2983,10 @@ class APIAdapter(object):
           wiz_sensor_registry_secret_uri=options.wiz_sensor_registry_secret_uri,
           wiz_sensor_api_key_secret_uri=options.wiz_sensor_api_key_secret_uri,
           wiz_sensor_proxy_secret_uri=options.wiz_sensor_proxy_secret_uri,
+          wiz_sensor_image_tag=options.wiz_sensor_image_tag,
+          wiz_sensor_system_critical_priority=(
+              options.wiz_sensor_system_critical_priority
+          ),
           enable_high_scale_checkpointing=options.addons.get(
               HIGHSCALECHECKPOINTING, False
           ),
@@ -5377,6 +5393,7 @@ class APIAdapter(object):
           wiz_sensor_api_key_secret_uri=options.wiz_sensor_api_key_secret_uri,
           wiz_sensor_proxy_secret_uri=options.wiz_sensor_proxy_secret_uri,
       )
+      self._MaybeMergeWizSensorConfig(addons, cluster_ref, options)
       if options.disable_addons.get(CONFIGCONNECTOR) is not None:
         if not options.disable_addons.get(CONFIGCONNECTOR):
           log.warning(CONFIGCONNECTOR_ADDON_LAG_WARNING_MSG)
@@ -6627,6 +6644,8 @@ class APIAdapter(object):
       wiz_sensor_registry_secret_uri=None,
       wiz_sensor_api_key_secret_uri=None,
       wiz_sensor_proxy_secret_uri=None,
+      wiz_sensor_image_tag=None,
+      wiz_sensor_system_critical_priority=None,
   ):
     """Generates an AddonsConfig object given specific parameters.
 
@@ -6658,6 +6677,9 @@ class APIAdapter(object):
       wiz_sensor_registry_secret_uri: the registry secret URI for WizSensor.
       wiz_sensor_api_key_secret_uri: the API key secret URI for WizSensor.
       wiz_sensor_proxy_secret_uri: the proxy secret URI for WizSensor.
+      wiz_sensor_image_tag: the image tag for WizSensor.
+      wiz_sensor_system_critical_priority: whether WizSensor runs with the
+        system-node-critical priority class.
 
     Returns:
       An AddonsConfig object that contains the options defining what addons to
@@ -6749,12 +6771,16 @@ class APIAdapter(object):
         or wiz_sensor_registry_secret_uri is not None
         or wiz_sensor_api_key_secret_uri is not None
         or wiz_sensor_proxy_secret_uri is not None
+        or wiz_sensor_image_tag is not None
+        or wiz_sensor_system_critical_priority is not None
     ):
       addons.wizSensorConfig = self.messages.WizSensorConfig(
           enabled=enable_wiz_sensor,
           registrySecretUri=wiz_sensor_registry_secret_uri,
           apiKeySecretUri=wiz_sensor_api_key_secret_uri,
           proxySecretUri=wiz_sensor_proxy_secret_uri,
+          imageTag=wiz_sensor_image_tag,
+          systemCriticalPriorityEnabled=wiz_sensor_system_critical_priority,
       )
 
     return addons
@@ -9084,6 +9110,66 @@ class APIAdapter(object):
     )
     return self.ParseOperation(op.name, cluster_ref.zone)
 
+  # TODO(b/581897397): Document in the WizSensorConfig proto comment and public
+  # docs that an update replaces the whole WizSensorConfig. Only gcloud merges
+  # with the current config; direct API callers must send every field.
+  def _MaybeMergeWizSensorConfig(self, addons, cluster_ref, options):
+    """Sets addons.wizSensorConfig to the merged config when enabling Wiz.
+
+    The API replaces the whole WizSensorConfig, so on
+    --update-addons=WizSensor=ENABLED start from the cluster's current config
+    to avoid resetting fields that weren't set.
+
+    Args:
+      addons: The AddonsConfig being sent in the update.
+      cluster_ref: The cluster to update.
+      options: UpdateClusterOptions with disable_addons and wiz_sensor_*
+        settings.
+    """
+    wiz_sensor_disabled = (options.disable_addons or {}).get(WIZ_SENSOR)
+    if wiz_sensor_disabled is not None and not wiz_sensor_disabled:
+      addons.wizSensorConfig = self._MergedWizSensorConfig(cluster_ref, options)
+
+  def _MergedWizSensorConfig(self, cluster_ref, options):
+    """Returns the cluster's current WizSensorConfig with options applied.
+
+    The API replaces the whole WizSensorConfig on update, so fields that aren't
+    set in options are copied from the cluster instead of being reset.
+
+    Args:
+      cluster_ref: The cluster to update.
+      options: Options with the wiz_sensor_* settings to apply.
+
+    Returns:
+      The enabled WizSensorConfig to send in the update.
+    """
+    cluster = self.GetCluster(cluster_ref)
+    current = (
+        cluster.addonsConfig and cluster.addonsConfig.wizSensorConfig
+    ) or self.messages.WizSensorConfig()
+
+    def _NewOrCurrent(new_value, current_value):
+      return current_value if new_value is None else new_value
+
+    # effectiveImageTag is output only, so it isn't copied.
+    return self.messages.WizSensorConfig(
+        enabled=True,
+        registrySecretUri=_NewOrCurrent(
+            options.wiz_sensor_registry_secret_uri, current.registrySecretUri
+        ),
+        apiKeySecretUri=_NewOrCurrent(
+            options.wiz_sensor_api_key_secret_uri, current.apiKeySecretUri
+        ),
+        proxySecretUri=_NewOrCurrent(
+            options.wiz_sensor_proxy_secret_uri, current.proxySecretUri
+        ),
+        imageTag=_NewOrCurrent(options.wiz_sensor_image_tag, current.imageTag),
+        systemCriticalPriorityEnabled=_NewOrCurrent(
+            options.wiz_sensor_system_critical_priority,
+            current.systemCriticalPriorityEnabled,
+        ),
+    )
+
   def ModifyRBACBindingConfig(
       self,
       cluster_ref,
@@ -9791,6 +9877,7 @@ class V1Beta1Adapter(V1Adapter):
           wiz_sensor_api_key_secret_uri=options.wiz_sensor_api_key_secret_uri,
           wiz_sensor_proxy_secret_uri=options.wiz_sensor_proxy_secret_uri,
       )
+      self._MaybeMergeWizSensorConfig(addons, cluster_ref, options)
       if disable_addons.get(CONFIGCONNECTOR) is not None:
         if not disable_addons.get(CONFIGCONNECTOR):
           log.warning(CONFIGCONNECTOR_ADDON_LAG_WARNING_MSG)
@@ -13392,12 +13479,16 @@ def _ConfidentialNodeTypeEnumFromString(options, messages, for_node_pool=False):
     return (
         messages.ConfidentialNodes.ConfidentialInstanceTypeValueValuesEnum.TDX
     )
+  elif options.confidential_node_type.lower() == 'bmsai':
+    return (
+        messages.ConfidentialNodes.ConfidentialInstanceTypeValueValuesEnum.BMSAI
+    )
   elif options.confidential_node_type.lower() == 'disabled':
     return (
         messages.ConfidentialNodes.ConfidentialInstanceTypeValueValuesEnum.CONFIDENTIAL_INSTANCE_TYPE_UNSPECIFIED
     )
   else:
-    choices = ['sev', 'sev_snp', 'tdx']
+    choices = ['sev', 'sev_snp', 'tdx', 'bmsai']
     if for_node_pool:
       choices.append('disabled')
     raise util.Error(

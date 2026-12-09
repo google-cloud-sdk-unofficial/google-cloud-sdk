@@ -45,6 +45,7 @@ class BigtableadminV2(base_api.BaseApiClient):
     self.projects_instances_clusters_hotTablets = self.ProjectsInstancesClustersHotTabletsService(self)
     self.projects_instances_clusters_memoryLayers = self.ProjectsInstancesClustersMemoryLayersService(self)
     self.projects_instances_clusters = self.ProjectsInstancesClustersService(self)
+    self.projects_instances_functions = self.ProjectsInstancesFunctionsService(self)
     self.projects_instances_logicalViews = self.ProjectsInstancesLogicalViewsService(self)
     self.projects_instances_materializedViews = self.ProjectsInstancesMaterializedViewsService(self)
     self.projects_instances_tables_authorizedViews = self.ProjectsInstancesTablesAuthorizedViewsService(self)
@@ -783,7 +784,7 @@ class BigtableadminV2(base_api.BaseApiClient):
     )
 
     def Update(self, request, global_params=None):
-      r"""Updates a cluster within an instance. Note that UpdateCluster does not support updating cluster_config.cluster_autoscaling_config. In order to update it, you must use PartialUpdateCluster.
+      r"""Updates a cluster within an instance. This method updates only the serve_nodes for a Cluster, and can only be used on manually scaled clusters. To update autoscaled clusters or enable autoscaling via cluster_config.cluster_autoscaling_config, use PartialUpdateCluster.
 
       Args:
         request: (Cluster) input message
@@ -859,6 +860,151 @@ class BigtableadminV2(base_api.BaseApiClient):
         relative_path='v2/{+name}:updateNodeScalingFactor',
         request_field='updateNodeScalingFactorRequest',
         request_type_name='BigtableadminProjectsInstancesClustersUpdateNodeScalingFactorRequest',
+        response_type_name='Operation',
+        supports_download=False,
+    )
+
+  class ProjectsInstancesFunctionsService(base_api.BaseApiService):
+    """Service class for the projects_instances_functions resource."""
+
+    _NAME = 'projects_instances_functions'
+
+    def __init__(self, client):
+      super(BigtableadminV2.ProjectsInstancesFunctionsService, self).__init__(client)
+      self._upload_configs = {
+          }
+
+    def Create(self, request, global_params=None):
+      r"""Creates a function within an instance.
+
+      Args:
+        request: (BigtableadminProjectsInstancesFunctionsCreateRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (Operation) The response message.
+      """
+      config = self.GetMethodConfig('Create')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Create.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v2/projects/{projectsId}/instances/{instancesId}/functions',
+        http_method='POST',
+        method_id='bigtableadmin.projects.instances.functions.create',
+        ordered_params=['parent'],
+        path_params=['parent'],
+        query_params=['functionId'],
+        relative_path='v2/{+parent}/functions',
+        request_field='function',
+        request_type_name='BigtableadminProjectsInstancesFunctionsCreateRequest',
+        response_type_name='Operation',
+        supports_download=False,
+    )
+
+    def Delete(self, request, global_params=None):
+      r"""Deletes a function from an instance. Deletion will be blocked if the function has `deletion_protection` set to true, or if it is referenced by other resources (such as LogicalViews, MaterializedViews, or other Functions).
+
+      Args:
+        request: (BigtableadminProjectsInstancesFunctionsDeleteRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (Empty) The response message.
+      """
+      config = self.GetMethodConfig('Delete')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Delete.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v2/projects/{projectsId}/instances/{instancesId}/functions/{functionsId}',
+        http_method='DELETE',
+        method_id='bigtableadmin.projects.instances.functions.delete',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=['etag'],
+        relative_path='v2/{+name}',
+        request_field='',
+        request_type_name='BigtableadminProjectsInstancesFunctionsDeleteRequest',
+        response_type_name='Empty',
+        supports_download=False,
+    )
+
+    def Get(self, request, global_params=None):
+      r"""Gets information about a function.
+
+      Args:
+        request: (BigtableadminProjectsInstancesFunctionsGetRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (Function) The response message.
+      """
+      config = self.GetMethodConfig('Get')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Get.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v2/projects/{projectsId}/instances/{instancesId}/functions/{functionsId}',
+        http_method='GET',
+        method_id='bigtableadmin.projects.instances.functions.get',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=[],
+        relative_path='v2/{+name}',
+        request_field='',
+        request_type_name='BigtableadminProjectsInstancesFunctionsGetRequest',
+        response_type_name='Function',
+        supports_download=False,
+    )
+
+    def List(self, request, global_params=None):
+      r"""Lists information about functions in an instance.
+
+      Args:
+        request: (BigtableadminProjectsInstancesFunctionsListRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (ListFunctionsResponse) The response message.
+      """
+      config = self.GetMethodConfig('List')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    List.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v2/projects/{projectsId}/instances/{instancesId}/functions',
+        http_method='GET',
+        method_id='bigtableadmin.projects.instances.functions.list',
+        ordered_params=['parent'],
+        path_params=['parent'],
+        query_params=['pageSize', 'pageToken'],
+        relative_path='v2/{+parent}/functions',
+        request_field='',
+        request_type_name='BigtableadminProjectsInstancesFunctionsListRequest',
+        response_type_name='ListFunctionsResponse',
+        supports_download=False,
+    )
+
+    def Patch(self, request, global_params=None):
+      r"""Updates a function within an instance. Update will be blocked if the function is referenced by other resources (such as LogicalViews, MaterializedViews, or other Functions).
+
+      Args:
+        request: (BigtableadminProjectsInstancesFunctionsPatchRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (Operation) The response message.
+      """
+      config = self.GetMethodConfig('Patch')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Patch.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v2/projects/{projectsId}/instances/{instancesId}/functions/{functionsId}',
+        http_method='PATCH',
+        method_id='bigtableadmin.projects.instances.functions.patch',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=['updateMask'],
+        relative_path='v2/{+name}',
+        request_field='function',
+        request_type_name='BigtableadminProjectsInstancesFunctionsPatchRequest',
         response_type_name='Operation',
         supports_download=False,
     )

@@ -1710,6 +1710,12 @@ class WorkstationCluster(_messages.Message):
     annotations: Optional. Client-specified annotations.
     conditions: Output only. Status conditions describing the workstation
       cluster's current state.
+    consoleBaseUrl: Optional. Specifies a custom base URL for the Google Cloud
+      Console. This field is intended to be user-configurable to support data
+      residency for Cloud Workstations users. This will be used generally for
+      user journeys where users need to go to the Cloud Console from Code OSS.
+      When the Auth and Launch URLs are unset, this will be used as the base
+      URL for those endpoints if set.
     controlPlaneIp: Output only. The private IP address of the control plane
       for this workstation cluster. Workstation VMs need access to this IP
       address to work with the service, so make sure that your firewall rules
@@ -1844,25 +1850,26 @@ class WorkstationCluster(_messages.Message):
 
   annotations = _messages.MessageField('AnnotationsValue', 1)
   conditions = _messages.MessageField('Status', 2, repeated=True)
-  controlPlaneIp = _messages.StringField(3)
-  createTime = _messages.StringField(4)
-  degraded = _messages.BooleanField(5)
-  deleteTime = _messages.StringField(6)
-  displayName = _messages.StringField(7)
-  domainConfig = _messages.MessageField('DomainConfig', 8)
-  etag = _messages.StringField(9)
-  gatewayConfig = _messages.MessageField('GatewayConfig', 10)
-  labels = _messages.MessageField('LabelsValue', 11)
-  name = _messages.StringField(12)
-  network = _messages.StringField(13)
-  privateClusterConfig = _messages.MessageField('PrivateClusterConfig', 14)
-  reconciling = _messages.BooleanField(15)
-  subnetwork = _messages.StringField(16)
-  tags = _messages.MessageField('TagsValue', 17)
-  uid = _messages.StringField(18)
-  updateTime = _messages.StringField(19)
-  workstationAuthorizationUrl = _messages.StringField(20)
-  workstationLaunchUrl = _messages.StringField(21)
+  consoleBaseUrl = _messages.StringField(3)
+  controlPlaneIp = _messages.StringField(4)
+  createTime = _messages.StringField(5)
+  degraded = _messages.BooleanField(6)
+  deleteTime = _messages.StringField(7)
+  displayName = _messages.StringField(8)
+  domainConfig = _messages.MessageField('DomainConfig', 9)
+  etag = _messages.StringField(10)
+  gatewayConfig = _messages.MessageField('GatewayConfig', 11)
+  labels = _messages.MessageField('LabelsValue', 12)
+  name = _messages.StringField(13)
+  network = _messages.StringField(14)
+  privateClusterConfig = _messages.MessageField('PrivateClusterConfig', 15)
+  reconciling = _messages.BooleanField(16)
+  subnetwork = _messages.StringField(17)
+  tags = _messages.MessageField('TagsValue', 18)
+  uid = _messages.StringField(19)
+  updateTime = _messages.StringField(20)
+  workstationAuthorizationUrl = _messages.StringField(21)
+  workstationLaunchUrl = _messages.StringField(22)
 
 
 class WorkstationConfig(_messages.Message):

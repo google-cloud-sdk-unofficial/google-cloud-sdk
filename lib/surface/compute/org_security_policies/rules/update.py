@@ -43,9 +43,30 @@ class Update(base.UpdateCommand):
         required=True, operation='update')
     cls.ORG_SECURITY_POLICY_ARG.AddArgument(parser)
     flags.AddAction(parser, required=False)
-    flags.AddSecurityPolicyId(parser, operation='updated')
+    flags.AddSecurityPolicyId(
+        parser,
+        operation='updated',
+        help_text=(
+            'Short name or numeric ID of the organization security policy'
+            ' containing the rule to update. This value must be a plain text'
+            ' string identifying an existing policy (for example, `123456789`,'
+            ' or `corporate-defense-policy` with `--organization`), rather'
+            ' than a configuration file path, list, or structured payload.'
+        ),
+    )
     flags.AddDestIpRanges(parser)
-    flags.AddLayer4Configs(parser)
+    flags.AddLayer4Configs(
+        parser,
+        help_text=(
+            'Comma-separated list of destination Layer 4 protocols and ports'
+            ' to which the organizational firewall rule applies. Each'
+            ' configuration in the list must specify a protocol (such as `tcp`,'
+            ' `udp`, or `sctp`), optionally followed by a colon and a single'
+            ' port or a dash-separated port range. For example, `tcp:80`,'
+            ' `tcp:8080-8090`, or `icmp`. If a protocol is specified without a'
+            ' port, the rule applies to all available ports for that protocol.'
+        ),
+    )
     flags.AddDirection(parser)
     flags.AddEnableLogging(parser)
     flags.AddTargetResources(parser)
@@ -59,7 +80,13 @@ class Update(base.UpdateCommand):
         '--cloud-armor',
         action='store_true',
         default=False,
-        help='Specified for Hierarchical Cloud Armor rules.',
+        help=(
+            'Indicate that the rule being updated belongs to a Hierarchical'
+            ' Cloud Armor security policy rather than a standard hierarchical'
+            ' firewall policy. Include this boolean flag when modifying match'
+            ' conditions on a rule in an organization security policy of type'
+            ' `CLOUD_ARMOR`.'
+        ),
     )
 
   def _SetupCloudArmorMatch(self, args, holder, expression, src_ip_ranges):
@@ -216,10 +243,31 @@ class UpdateAlpha(Update):
         required=True, operation='update')
     cls.ORG_SECURITY_POLICY_ARG.AddArgument(parser)
     flags.AddAction(parser, required=False)
-    flags.AddSecurityPolicyId(parser, operation='updated')
+    flags.AddSecurityPolicyId(
+        parser,
+        operation='updated',
+        help_text=(
+            'Short name or numeric ID of the organization security policy'
+            ' containing the rule to update. This value must be a plain text'
+            ' string identifying an existing policy (for example, `123456789`,'
+            ' or `corporate-defense-policy` with `--organization`), rather'
+            ' than a configuration file path, list, or structured payload.'
+        ),
+    )
     flags.AddDestIpRanges(parser)
     flags.AddDestPorts(parser)
-    flags.AddLayer4Configs(parser)
+    flags.AddLayer4Configs(
+        parser,
+        help_text=(
+            'Comma-separated list of destination Layer 4 protocols and ports'
+            ' to which the organizational firewall rule applies. Each'
+            ' configuration in the list must specify a protocol (such as `tcp`,'
+            ' `udp`, or `sctp`), optionally followed by a colon and a single'
+            ' port or a dash-separated port range. For example, `tcp:80`,'
+            ' `tcp:8080-8090`, or `icmp`. If a protocol is specified without a'
+            ' port, the rule applies to all available ports for that protocol.'
+        ),
+    )
     flags.AddDirection(parser)
     flags.AddEnableLogging(parser)
     flags.AddTargetResources(parser)
@@ -233,7 +281,13 @@ class UpdateAlpha(Update):
         '--cloud-armor',
         action='store_true',
         default=False,
-        help='Specified for Hierarchical Cloud Armor rules.',
+        help=(
+            'Indicate that the rule being updated belongs to a Hierarchical'
+            ' Cloud Armor security policy rather than a standard hierarchical'
+            ' firewall policy. Include this boolean flag when modifying match'
+            ' conditions on a rule in an organization security policy of type'
+            ' `CLOUD_ARMOR`.'
+        ),
     )
 
 

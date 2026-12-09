@@ -38,8 +38,7 @@ help_text = textwrap.dedent("""\
     """)
 
 
-@base.Hidden
-@base.ReleaseTracks(base.ReleaseTrack.ALPHA)
+@base.ReleaseTracks(base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA)
 @base.DefaultUniverseOnly
 @base.RegionalEndpointsSupported
 class Update(base.UpdateCommand):

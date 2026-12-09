@@ -91,8 +91,7 @@ class Update(base.UpdateCommand):
     parser.add_argument(
         '--locked',
         action='store_true',
-        help=('Lock the bucket and prevent it from being modified or deleted '
-              '(unless it is empty).'))
+        help=('Lock the bucket and prevent it from being modified or deleted.'))
     parser.add_argument(
         '--restricted-fields',
         help='A new set of restricted fields for the bucket.',

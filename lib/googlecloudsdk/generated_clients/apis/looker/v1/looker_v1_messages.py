@@ -58,18 +58,18 @@ class ComponentMetrics(_messages.Message):
   exported component.
 
   Enums:
-    ComponentTypeValueValuesEnum: Type of the exported component.
+    TypeValueValuesEnum: Type of the exported component.
 
   Fields:
-    componentType: Type of the exported component.
     duration: Duration of the component export.
     endTime: End timestamp of the component export.
     retryCount: Number of retries during the component export.
     sizeGb: Size of the exported component in gigabytes.
     startTime: Start timestamp of the component export.
+    type: Type of the exported component.
   """
 
-  class ComponentTypeValueValuesEnum(_messages.Enum):
+  class TypeValueValuesEnum(_messages.Enum):
     r"""Type of the exported component.
 
     Values:
@@ -85,12 +85,12 @@ class ComponentMetrics(_messages.Message):
     FS = 3
     ALL = 4
 
-  componentType = _messages.EnumField('ComponentTypeValueValuesEnum', 1)
-  duration = _messages.StringField(2)
-  endTime = _messages.StringField(3)
-  retryCount = _messages.IntegerField(4, variant=_messages.Variant.INT32)
-  sizeGb = _messages.FloatField(5)
-  startTime = _messages.StringField(6)
+  duration = _messages.StringField(1)
+  endTime = _messages.StringField(2)
+  retryCount = _messages.IntegerField(3, variant=_messages.Variant.INT32)
+  sizeGb = _messages.FloatField(4)
+  startTime = _messages.StringField(5)
+  type = _messages.EnumField('TypeValueValuesEnum', 6)
 
 
 class ControlledEgressConfig(_messages.Message):

@@ -21,9 +21,20 @@ from googlecloudsdk.command_lib.ml.speech import flags_v2
 
 
 @base.UniverseCompatible
-@base.ReleaseTracks(base.ReleaseTrack.ALPHA)
-class Create(base.ListCommand):
+@base.ReleaseTracks(base.ReleaseTrack.BETA, base.ReleaseTrack.ALPHA)
+class List(base.ListCommand):
   """List Speech-to-text recognizers."""
+
+  detailed_help = {
+      'DESCRIPTION': """\
+          {description}
+      """,
+      'EXAMPLES': """\
+          To list all recognizers in location `us-central1`, run:
+
+            $ {command} --location=us-central1
+      """,
+  }
 
   @staticmethod
   def Args(parser):

@@ -171,6 +171,35 @@ os_policy_assignment:
 # An additional OS policy assignment resource is needed since Gcloud
 #   disallows positional arguments with dashes. The only difference is
 #   in attribute_name.
+cancel_os_policy_assignment_operation_attribute:
+  name: OS policy assignment
+  collection: osconfig.projects.locations.osPolicyAssignments
+  attributes:
+  - *project
+  - *location
+  - &cancel_os_policy_assignment_operation_attribute
+    parameter_name: osPolicyAssignmentsId
+    attribute_name: os-policy-assignment
+    help: |
+      ID or name of the OS policy assignment associated with the operation to
+      cancel. This flag provides the parent context for the target operation
+      and is required if the `operation` argument is specified as a short ID
+      rather than a fully specified resource name (for example,
+      `my-policy-assignment`).
+
+cancel_os_policy_assignment_operation:
+  name: OS policy assignment operation
+  collection: osconfig.projects.locations.osPolicyAssignments.operations
+  attributes:
+  - *project
+  - *location
+  - *cancel_os_policy_assignment_operation_attribute
+  - &os_policy_assignment_operations
+    parameter_name: operationsId
+    attribute_name: operation
+    help: |
+      OS policy assignment operation.
+
 os_policy_assignment_operation_attribute:
   name: OS policy assignment
   collection: osconfig.projects.locations.osPolicyAssignments
@@ -181,7 +210,13 @@ os_policy_assignment_operation_attribute:
     parameter_name: osPolicyAssignmentsId
     attribute_name: os-policy-assignment
     help: |
-      OS policy assignment.
+      Identifier of the OS policy assignment associated with the long-running
+      operation (for example, `my-compliance-assignment`). This flag is
+      required when the positional `operation` argument is provided as a short
+      ID rather than a fully qualified resource URI. If a fully qualified
+      operation name is provided as the positional argument, the OS policy
+      assignment is derived automatically and this flag does not need to be
+      specified.
 
 os_policy_assignment_operation:
   name: OS policy assignment operation
@@ -190,11 +225,7 @@ os_policy_assignment_operation:
   - *project
   - *location
   - *os_policy_assignment_operation_attribute
-  - &os_policy_assignment_operations
-    parameter_name: operationsId
-    attribute_name: operation
-    help: |
-      OS policy assignment operation.
+  - *os_policy_assignment_operations
 
 instance_os_policy_assignment:
   name: Instance OS policy assignment

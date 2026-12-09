@@ -459,8 +459,8 @@ class Volume(proto.Message):
 
             This field is a member of `oneof`_ ``volume_type``.
         filestore (googlecloudsdk.generated_clients.gapic_clients.run_v2.types.FilestoreVolumeSource):
-            Optional. Represents a volume backed by a
-            Filestore instance.
+            Represents a volume backed by a Filestore
+            instance.
 
             This field is a member of `oneof`_ ``volume_type``.
     """
@@ -650,31 +650,28 @@ class CloudSqlInstance(proto.Message):
 
 
 class EmptyDirVolumeSource(proto.Message):
-    r"""In memory (tmpfs) ephemeral storage.
-    It is ephemeral in the sense that when the sandbox is taken
-    down, the data is destroyed with it (it does not persist across
-    sandbox runs).
+    r"""Represents in-memory (tmpfs) or disk-backed ephemeral
+    storage. It is ephemeral in the sense that when the sandbox is
+    taken down, the data is destroyed with it (it does not persist
+    across sandbox runs).
 
     Attributes:
         medium (googlecloudsdk.generated_clients.gapic_clients.run_v2.types.EmptyDirVolumeSource.Medium):
-            The medium on which the data is stored.
-            Acceptable values today is only MEMORY or none.
-            When none, the default will currently be backed
-            by memory but could change over time. +optional
+            The medium on which the data is stored. Acceptable values
+            are ``MEMORY``, ``DISK``, or unset (``MEDIUM_UNSPECIFIED``).
+            When unset, the default is currently memory-backed but could
+            change over time.
         size_limit (str):
-            Limit on the storage usable by this EmptyDir
-            volume. The size limit is also applicable for
-            memory medium. The maximum usage on memory
-            medium EmptyDir would be the minimum value
-            between the SizeLimit specified here and the sum
-            of memory limits of all containers. The default
-            is nil which means that the limit is undefined.
-            More info:
-
-            https://cloud.google.com/run/docs/configuring/in-memory-volumes#configure-volume.
-            Info in Kubernetes:
-
-            https://kubernetes.io/docs/concepts/storage/volumes/#emptydir
+            Limit on the storage usable by this EmptyDir volume. The
+            size limit is also applicable for memory medium. The maximum
+            usage on memory medium EmptyDir would be the minimum value
+            between the SizeLimit specified here and the sum of memory
+            limits of all containers. The default is nil which means
+            that the limit is undefined. For more information, see
+            `Configure in-memory volume
+            mounts <https://cloud.google.com/run/docs/configuring/in-memory-volumes#configure-volume>`__
+            and the `Kubernetes ``emptyDir`` volume
+            documentation <https://kubernetes.io/docs/concepts/storage/volumes/#emptydir>`__.
     """
     class Medium(proto.Enum):
         r"""The different types of medium supported for EmptyDir.
@@ -1012,6 +1009,9 @@ class BuildConfiguration(proto.Message):
             Optional. Builds the source using Docker.
 
             This field is a member of `oneof`_ ``build_type``.
+        environment_variables (MutableSequence[googlecloudsdk.generated_clients.gapic_clients.run_v2.types.EnvVar]):
+            Optional. Environment variables for the
+            build.
         worker_configuration (googlecloudsdk.generated_clients.gapic_clients.run_v2.types.BuildConfiguration.WorkerConfiguration):
             Optional. Configuration for the worker.
         tags (MutableSequence[str]):
@@ -1036,8 +1036,8 @@ class BuildConfiguration(proto.Message):
             cache_image_uri (str):
                 Optional. Cache image URI.
             environment_variables (MutableMapping[str, str]):
-                Optional. Environment variables for the
-                build.
+                Optional. Deprecated: Use environment_variables in
+                BuildConfiguration instead.
         """
 
         build_base_image_uri: str = proto.Field(
@@ -1122,6 +1122,11 @@ class BuildConfiguration(proto.Message):
         number=3,
         oneof='build_type',
         message=DockerBuild,
+    )
+    environment_variables: MutableSequence['EnvVar'] = proto.RepeatedField(
+        proto.MESSAGE,
+        number=7,
+        message='EnvVar',
     )
     worker_configuration: WorkerConfiguration = proto.Field(
         proto.MESSAGE,

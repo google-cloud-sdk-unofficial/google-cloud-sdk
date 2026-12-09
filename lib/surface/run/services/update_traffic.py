@@ -14,8 +14,6 @@
 # limitations under the License.
 """Command for updating env vars and other configuration info."""
 
-import copy
-
 from googlecloudsdk.api_lib.run import k8s_object
 from googlecloudsdk.api_lib.run import traffic_pair
 from googlecloudsdk.calliope import base
@@ -39,6 +37,7 @@ from googlecloudsdk.core.resource import resource_printer
 
 @base.UniverseCompatible
 @base.ReleaseTracks(base.ReleaseTrack.GA)
+@base.RegionalEndpointsSupported
 class AdjustTraffic(base.Command):
   """Adjust the traffic assignments for a Cloud Run service."""
 
@@ -186,11 +185,8 @@ class AdjustTraffic(base.Command):
 
 
 @base.ReleaseTracks(base.ReleaseTrack.BETA)
-@base.RegionalEndpointsSupported
 class BetaAdjustTraffic(AdjustTraffic):
   """Adjust the traffic assignments for a Cloud Run service."""
-
-  detailed_help = copy.deepcopy(AdjustTraffic.detailed_help)
 
   @classmethod
   def Args(cls, parser):

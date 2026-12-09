@@ -468,11 +468,7 @@ class RegionalConnectionContext(ConnectionInfo):
 
   @contextlib.contextmanager
   def Connect(self):
-    endpoint_mode = properties.VALUES.regional.endpoint_mode.Get()
-    if regional.IsRegionalEndpointCompatible() and (
-        endpoint_mode == properties.constants.regional.REGIONAL
-        or endpoint_mode == properties.constants.regional.REGIONAL_PREFERRED
-    ):
+    if regional.ShouldUseRegionalEndpoint():
       yield self
     else:
       global_endpoint = apis.GetEffectiveApiEndpoint(

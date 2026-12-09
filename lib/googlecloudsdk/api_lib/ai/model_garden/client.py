@@ -39,6 +39,21 @@ def IsCustomWeightsModel(model: str) -> bool:
   return bool(re.match(r'^gs://', model))
 
 
+def _SystemLabelsValue(messages, system_labels):
+  """Returns the deploy config's system labels message for a dictionary."""
+  deploy_config_msg = (
+      messages.GoogleCloudAiplatformV1beta1DeployRequestDeployConfig
+  )
+  return deploy_config_msg.SystemLabelsValue(
+      additionalProperties=[
+          deploy_config_msg.SystemLabelsValue.AdditionalProperty(
+              key=key, value=value
+          )
+          for key, value in sorted(system_labels.items())
+      ]
+  )
+
+
 def DeployCustomWeightsModel(
     messages,
     projects_locations_service,
@@ -74,20 +89,8 @@ def DeployCustomWeightsModel(
       deploy_request.deployConfig = (
           messages.GoogleCloudAiplatformV1beta1DeployRequestDeployConfig()
       )
-    additional_properties = []
-    deploy_config_msg = (
-        messages.GoogleCloudAiplatformV1beta1DeployRequestDeployConfig
-    )
-    for key, value in sorted(system_labels.items()):
-      additional_properties.append(
-          deploy_config_msg.SystemLabelsValue.AdditionalProperty(
-              key=key, value=value
-          )
-      )
-    deploy_request.deployConfig.systemLabels = (
-        deploy_config_msg.SystemLabelsValue(
-            additionalProperties=additional_properties
-        )
+    deploy_request.deployConfig.systemLabels = _SystemLabelsValue(
+        messages, system_labels
     )
 
   request = messages.AiplatformProjectsLocationsDeployRequest(
@@ -190,8 +193,7 @@ class ModelGardenClient(object):
       use_dedicated_endpoint: Whether to use a dedicated endpoint.
       disable_dedicated_endpoint: Whether to disable the dedicated endpoint.
       enable_fast_tryout: Whether to enable fast tryout.
-      system_labels: Optional dictionary of system labels for custom weights
-        deployments.
+      system_labels: Optional dictionary of system labels for the deployment.
       container_image_uri: Immutable. URI of the Docker image to be used as the
         custom container for serving predictions. This URI must identify an
         image in Artifact Registry or Container Registry. Learn more about the
@@ -496,6 +498,10 @@ class ModelGardenClient(object):
         ),
         fastTryoutEnabled=enable_fast_tryout,
     )
+    if system_labels:
+      deploy_request.deployConfig.systemLabels = _SystemLabelsValue(
+          self._messages, system_labels
+      )
     request = self._messages.AiplatformProjectsLocationsDeployRequest(
         destination=f'projects/{project}/locations/{location}',
         googleCloudAiplatformV1beta1DeployRequest=deploy_request,

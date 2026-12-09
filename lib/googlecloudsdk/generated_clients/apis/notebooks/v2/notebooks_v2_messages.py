@@ -254,6 +254,20 @@ class CancelOperationRequest(_messages.Message):
   r"""The request message for Operations.CancelOperation."""
 
 
+class CellExecution(_messages.Message):
+  r"""A notebook cell finished running.
+
+  Fields:
+    cellTags: Optional. Tags on the cell that are on a Google-maintained
+      allowlist.
+    importedPackages: Optional. Packages that the cell imports and that are on
+      a Google-maintained allowlist.
+  """
+
+  cellTags = _messages.StringField(1, repeated=True)
+  importedPackages = _messages.StringField(2, repeated=True)
+
+
 class CheckAuthorizationRequest(_messages.Message):
   r"""Request message for checking authorization for the instance owner.
 
@@ -528,6 +542,17 @@ class DiagnosticConfig(_messages.Message):
   relativePath = _messages.StringField(5)
 
 
+class EditingSession(_messages.Message):
+  r"""A notebook was open in JupyterLab until the user closed it or left it
+  idle.
+
+  Fields:
+    durationMs: Optional. How long the notebook was open, in milliseconds.
+  """
+
+  durationMs = _messages.IntegerField(1)
+
+
 class Empty(_messages.Message):
   r"""A generic empty message that you can re-use to avoid defining duplicated
   empty messages in your APIs. A typical example is to use it as the request
@@ -641,6 +666,20 @@ class Expr(_messages.Message):
   expression = _messages.StringField(2)
   location = _messages.StringField(3)
   title = _messages.StringField(4)
+
+
+class ExtensionUsage(_messages.Message):
+  r"""The user used a JupyterLab extension.
+
+  Fields:
+    durationMs: Optional. How long the user worked in a panel that the
+      extension adds, in milliseconds. Unset when the use was a command.
+    extensionName: Optional. Package name of the extension, when it is on a
+      Google-maintained allowlist.
+  """
+
+  durationMs = _messages.IntegerField(1)
+  extensionName = _messages.StringField(2)
 
 
 class GPUDriverConfig(_messages.Message):
@@ -838,6 +877,51 @@ class ImageRelease(_messages.Message):
   releaseName = _messages.StringField(4)
 
 
+class InstalledPackage(_messages.Message):
+  r"""An installed package.
+
+  Enums:
+    ManagerValueValuesEnum: Optional. The package manager that installed the
+      package.
+
+  Fields:
+    manager: Optional. The package manager that installed the package.
+    name: Optional. The package name.
+    version: Optional. The public release version.
+  """
+
+  class ManagerValueValuesEnum(_messages.Enum):
+    r"""Optional. The package manager that installed the package.
+
+    Values:
+      MANAGER_UNSPECIFIED: Not used.
+      PIP: pip.
+      CONDA: conda, mamba or micromamba.
+      R: R's own installer.
+      OTHER_MANAGER: Any other package manager.
+    """
+    MANAGER_UNSPECIFIED = 0
+    PIP = 1
+    CONDA = 2
+    R = 3
+    OTHER_MANAGER = 4
+
+  manager = _messages.EnumField('ManagerValueValuesEnum', 1)
+  name = _messages.StringField(2)
+  version = _messages.StringField(3)
+
+
+class InstalledPackages(_messages.Message):
+  r"""The packages installed in one kernel environment on the instance.
+
+  Fields:
+    packages: Optional. Packages whose names are on a Google-maintained
+      allowlist.
+  """
+
+  packages = _messages.MessageField('InstalledPackage', 1, repeated=True)
+
+
 class Instance(_messages.Message):
   r"""The definition of a notebook instance.
 
@@ -1019,6 +1103,58 @@ class Instance(_messages.Message):
   thirdPartyProxyUrl = _messages.StringField(18)
   updateTime = _messages.StringField(19)
   upgradeHistory = _messages.MessageField('UpgradeHistoryEntry', 20, repeated=True)
+
+
+class Kernel(_messages.Message):
+  r"""A kernel.
+
+  Enums:
+    LanguageValueValuesEnum: Optional. The kernel's language.
+    OriginValueValuesEnum: Optional. Where the kernel spec comes from.
+
+  Fields:
+    language: Optional. The kernel's language.
+    origin: Optional. Where the kernel spec comes from.
+  """
+
+  class LanguageValueValuesEnum(_messages.Enum):
+    r"""Optional. The kernel's language.
+
+    Values:
+      LANGUAGE_UNSPECIFIED: Not used.
+      PYTHON: Python.
+      R: R.
+      SCALA: Scala.
+      JULIA: Julia.
+      OTHER_LANGUAGE: Any other language.
+    """
+    LANGUAGE_UNSPECIFIED = 0
+    PYTHON = 1
+    R = 2
+    SCALA = 3
+    JULIA = 4
+    OTHER_LANGUAGE = 5
+
+  class OriginValueValuesEnum(_messages.Enum):
+    r"""Optional. Where the kernel spec comes from.
+
+    Values:
+      ORIGIN_UNSPECIFIED: Not used.
+      IMAGE_PROVIDED: The kernel spec ships with the Workbench image.
+      USER_CREATED: The kernel spec was added on the instance.
+      DATAPROC_CLUSTER: A Dataproc cluster runs the kernel.
+      DATAPROC_SERVERLESS: Dataproc Serverless runs the kernel.
+      OTHER_REMOTE: The kernel runs remotely somewhere else.
+    """
+    ORIGIN_UNSPECIFIED = 0
+    IMAGE_PROVIDED = 1
+    USER_CREATED = 2
+    DATAPROC_CLUSTER = 3
+    DATAPROC_SERVERLESS = 4
+    OTHER_REMOTE = 5
+
+  language = _messages.EnumField('LanguageValueValuesEnum', 1)
+  origin = _messages.EnumField('OriginValueValuesEnum', 2)
 
 
 class ListInstancesResponse(_messages.Message):
@@ -1230,6 +1366,16 @@ class NotebookFileAction(_messages.Message):
     OPEN = 7
 
   action = _messages.EnumField('ActionValueValuesEnum', 1)
+
+
+class NotebookInventory(_messages.Message):
+  r"""Number of notebooks on the instance.
+
+  Fields:
+    notebookCount: Notebook (.ipynb) files under the Jupyter root directory.
+  """
+
+  notebookCount = _messages.IntegerField(1, variant=_messages.Variant.INT32)
 
 
 class NotebooksProjectsLocationsGetRequest(_messages.Message):
@@ -2000,6 +2146,41 @@ class ResizeDiskRequest(_messages.Message):
   dataDisk = _messages.MessageField('DataDisk', 2)
 
 
+class ResourceUsage(_messages.Message):
+  r"""CPU, GPU and disk use on the instance over a window of time. Percentages
+  are rounded to whole numbers.
+
+  Fields:
+    bootDiskTotalBytes: Size of the boot disk's filesystem, in bytes.
+    bootDiskUsedPercent: Highest share of the boot disk's space in use, from 0
+      to 100.
+    cpuUtilizationMaxPercent: The highest CPU utilization over a single
+      sample, from 0 to 100.
+    cpuUtilizationPercent: Share of the time that the vCPUs were busy, from 0
+      to 100.
+    dataDiskTotalBytes: Size of the data disk's filesystem, in bytes.
+    dataDiskUsedPercent: Highest share of the data disk's space in use, from 0
+      to 100.
+    gpuCount: Number of GPUs sampled. Unset when there are none.
+    gpuMemoryUsedPercent: Share of GPU memory in use, from 0 to 100, averaged
+      over the GPUs.
+    gpuUtilizationPercent: GPU utilization, from 0 to 100, averaged over the
+      GPUs.
+    windowMs: Optional. Length of the window, in milliseconds.
+  """
+
+  bootDiskTotalBytes = _messages.IntegerField(1)
+  bootDiskUsedPercent = _messages.IntegerField(2, variant=_messages.Variant.INT32)
+  cpuUtilizationMaxPercent = _messages.IntegerField(3, variant=_messages.Variant.INT32)
+  cpuUtilizationPercent = _messages.IntegerField(4, variant=_messages.Variant.INT32)
+  dataDiskTotalBytes = _messages.IntegerField(5)
+  dataDiskUsedPercent = _messages.IntegerField(6, variant=_messages.Variant.INT32)
+  gpuCount = _messages.IntegerField(7, variant=_messages.Variant.INT32)
+  gpuMemoryUsedPercent = _messages.IntegerField(8, variant=_messages.Variant.INT32)
+  gpuUtilizationPercent = _messages.IntegerField(9, variant=_messages.Variant.INT32)
+  windowMs = _messages.IntegerField(10)
+
+
 class RestoreInstanceRequest(_messages.Message):
   r"""Request for restoring the notebook instance from a BackupSource.
 
@@ -2021,6 +2202,110 @@ class RollbackInstanceRequest(_messages.Message):
 
   revisionId = _messages.StringField(1)
   targetSnapshot = _messages.StringField(2)
+
+
+class RuntimeSession(_messages.Message):
+  r"""A Jupyter Server session ended.
+
+  Enums:
+    EndReasonValueValuesEnum: Optional. Why the session ended.
+    TypeValueValuesEnum: Optional. What the session connects to the kernel.
+
+  Fields:
+    durationMs: Optional. How long the session lasted, in milliseconds.
+    endReason: Optional. Why the session ended.
+    kernel: Optional. The kernel when the session ended.
+    type: Optional. What the session connects to the kernel.
+  """
+
+  class EndReasonValueValuesEnum(_messages.Enum):
+    r"""Optional. Why the session ended.
+
+    Values:
+      END_REASON_UNSPECIFIED: Not used.
+      SHUT_DOWN: The session closed while Jupyter Server kept running.
+      SERVER_STOPPED: Jupyter Server stopped.
+    """
+    END_REASON_UNSPECIFIED = 0
+    SHUT_DOWN = 1
+    SERVER_STOPPED = 2
+
+  class TypeValueValuesEnum(_messages.Enum):
+    r"""Optional. What the session connects to the kernel.
+
+    Values:
+      TYPE_UNSPECIFIED: Not used.
+      NOTEBOOK: A notebook.
+      CONSOLE: A console.
+      OTHER_TYPE: Anything else.
+    """
+    TYPE_UNSPECIFIED = 0
+    NOTEBOOK = 1
+    CONSOLE = 2
+    OTHER_TYPE = 3
+
+  durationMs = _messages.IntegerField(1)
+  endReason = _messages.EnumField('EndReasonValueValuesEnum', 2)
+  kernel = _messages.MessageField('Kernel', 3)
+  type = _messages.EnumField('TypeValueValuesEnum', 4)
+
+
+class SaveAttempt(_messages.Message):
+  r"""JupyterLab tried to save a notebook.
+
+  Enums:
+    FailureReasonValueValuesEnum: Optional. Why the save failed. Set only when
+      it failed.
+    StorageTypeValueValuesEnum: Optional. Where the notebook is stored.
+
+  Fields:
+    durationMs: Optional. Time from the save request until Jupyter Server
+      responded or the request failed, in milliseconds.
+    failureReason: Optional. Why the save failed. Set only when it failed.
+    storageType: Optional. Where the notebook is stored.
+    succeeded: Whether the save succeeded.
+  """
+
+  class FailureReasonValueValuesEnum(_messages.Enum):
+    r"""Optional. Why the save failed. Set only when it failed.
+
+    Values:
+      FAILURE_REASON_UNSPECIFIED: Not used.
+      NETWORK_ERROR: Jupyter Server never responded.
+      TIMEOUT: The save timed out.
+      CONFLICT: The file changed on disk after JupyterLab loaded it.
+      PERMISSION_DENIED: The notebook's folder isn't writable.
+      DISK_FULL: The disk is full.
+      OTHER_FAILURE: Any other failure.
+    """
+    FAILURE_REASON_UNSPECIFIED = 0
+    NETWORK_ERROR = 1
+    TIMEOUT = 2
+    CONFLICT = 3
+    PERMISSION_DENIED = 4
+    DISK_FULL = 5
+    OTHER_FAILURE = 6
+
+  class StorageTypeValueValuesEnum(_messages.Enum):
+    r"""Optional. Where the notebook is stored.
+
+    Values:
+      STORAGE_TYPE_UNSPECIFIED: Not used.
+      LOCAL_DISK: A disk attached to the instance.
+      GCS_FUSE: A Cloud Storage bucket mounted with Cloud Storage FUSE.
+      NFS: An NFS share.
+      OTHER_STORAGE: Any other storage.
+    """
+    STORAGE_TYPE_UNSPECIFIED = 0
+    LOCAL_DISK = 1
+    GCS_FUSE = 2
+    NFS = 3
+    OTHER_STORAGE = 4
+
+  durationMs = _messages.IntegerField(1)
+  failureReason = _messages.EnumField('FailureReasonValueValuesEnum', 2)
+  storageType = _messages.EnumField('StorageTypeValueValuesEnum', 3)
+  succeeded = _messages.BooleanField(4)
 
 
 class ServiceAccount(_messages.Message):
@@ -2340,12 +2625,29 @@ class UsageEvent(_messages.Message):
   r"""A usage event from a Workbench instance.
 
   Fields:
+    cellExecution: A notebook cell finished running.
+    editingSession: A notebook was open in JupyterLab.
     eventTime: Required. When the event happened on the instance.
+    extensionUsage: The user used a JupyterLab extension.
+    installedPackages: The packages installed in one kernel environment.
     notebookFileAction: A file operation on a notebook.
+    notebookInventory: Number of notebooks on the instance.
+    resourceUsage: CPU, GPU and disk use on the instance over a window of
+      time.
+    runtimeSession: A Jupyter Server session ended.
+    saveAttempt: JupyterLab tried to save a notebook.
   """
 
-  eventTime = _messages.StringField(1)
-  notebookFileAction = _messages.MessageField('NotebookFileAction', 2)
+  cellExecution = _messages.MessageField('CellExecution', 1)
+  editingSession = _messages.MessageField('EditingSession', 2)
+  eventTime = _messages.StringField(3)
+  extensionUsage = _messages.MessageField('ExtensionUsage', 4)
+  installedPackages = _messages.MessageField('InstalledPackages', 5)
+  notebookFileAction = _messages.MessageField('NotebookFileAction', 6)
+  notebookInventory = _messages.MessageField('NotebookInventory', 7)
+  resourceUsage = _messages.MessageField('ResourceUsage', 8)
+  runtimeSession = _messages.MessageField('RuntimeSession', 9)
+  saveAttempt = _messages.MessageField('SaveAttempt', 10)
 
 
 class VmImage(_messages.Message):

@@ -705,6 +705,9 @@ class ExistingInstances(_messages.Message):
       Instances from the source will be included only if they contain each of
       these labels. If no labels are specified, all instances from the source
       will be included. Example: {"env": "prod", "app": "worker"}
+    networks: Output only. Networks stores the list of [VPC
+      networks](https://cloud.google.com/vpc/docs/vpc) attached to these
+      existing instances, discovered during the cluster creation and update.
     project: Optional. Immutable. Project containing the instances, in the
       format `projects/{project}`.
     regionInstanceGroupManager: Optional. Immutable. Regional managed instance
@@ -750,11 +753,12 @@ class ExistingInstances(_messages.Message):
 
   instanceGroupManager = _messages.StringField(1)
   labels = _messages.MessageField('LabelsValue', 2)
-  project = _messages.StringField(3)
-  regionInstanceGroupManager = _messages.StringField(4)
-  reservation = _messages.StringField(5)
-  reservationBlock = _messages.StringField(6)
-  reservationSubBlock = _messages.StringField(7)
+  networks = _messages.MessageField('NetworkReference', 3, repeated=True)
+  project = _messages.StringField(4)
+  regionInstanceGroupManager = _messages.StringField(5)
+  reservation = _messages.StringField(6)
+  reservationBlock = _messages.StringField(7)
+  reservationSubBlock = _messages.StringField(8)
 
 
 class ExistingLustreConfig(_messages.Message):

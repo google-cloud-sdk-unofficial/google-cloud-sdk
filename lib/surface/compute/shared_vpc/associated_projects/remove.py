@@ -42,4 +42,4 @@ class Remove(base.Command):
 
   def Run(self, args):
     xpn_client = xpn_api.GetXpnClient(self.ReleaseTrack())
-    xpn_client.DisableXpnAssociatedProject(args.host_project, args.project)
+    xpn_client.DisableXpnAssociatedProject(args.host_project, args.project_id)

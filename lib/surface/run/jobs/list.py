@@ -14,8 +14,6 @@
 # limitations under the License.
 """Command for listing Jobs."""
 
-import copy
-
 from googlecloudsdk.api_lib.run import global_methods
 from googlecloudsdk.calliope import base
 from googlecloudsdk.command_lib.run import commands
@@ -27,12 +25,14 @@ from googlecloudsdk.command_lib.run import resource_args
 from googlecloudsdk.command_lib.run import serverless_operations
 from googlecloudsdk.command_lib.util.concepts import concept_parsers
 from googlecloudsdk.command_lib.util.concepts import presentation_specs
-from googlecloudsdk.core import properties
 from googlecloudsdk.core.util import regional
 
 
 @base.UniverseCompatible
-@base.ReleaseTracks(base.ReleaseTrack.GA)
+@base.ReleaseTracks(
+    base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA, base.ReleaseTrack.GA
+)
+@base.RegionalEndpointsSupported
 class List(commands.List):
   """List jobs."""
 
@@ -86,11 +86,7 @@ class List(commands.List):
     # Use the mixer for global request if there's no --region flag.
     namespace_ref = args.CONCEPTS.namespace.Parse()
     if not args.IsSpecified('region'):
-      endpoint_mode = properties.VALUES.regional.endpoint_mode.Get()
-      if (
-          regional.IsRegionalEndpointCompatible()
-          and endpoint_mode == properties.constants.regional.REGIONAL
-      ):
+      if regional.IsRegionalEndpointRequired():
         raise exceptions.ArgumentError(
             'You must specify a region using the `--region` flag when '
             'regional endpoints are enabled.'
@@ -107,11 +103,3 @@ class List(commands.List):
     with serverless_operations.Connect(conn_context) as client:
       self.SetCompleteApiEndpoint(conn_context.endpoint)
       return commands.SortByName(client.ListJobs(namespace_ref))
-
-
-@base.ReleaseTracks(base.ReleaseTrack.BETA, base.ReleaseTrack.ALPHA)
-@base.RegionalEndpointsSupported
-class BetaList(List):
-  """List jobs."""
-
-  detailed_help = copy.deepcopy(List.detailed_help)

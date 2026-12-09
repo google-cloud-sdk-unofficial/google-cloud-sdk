@@ -20,11 +20,13 @@ import textwrap
 from googlecloudsdk.api_lib.spanner import backup_operations
 from googlecloudsdk.api_lib.spanner import backups
 from googlecloudsdk.calliope import base
+from googlecloudsdk.command_lib.spanner import flags
 from googlecloudsdk.command_lib.spanner import resource_args
 from googlecloudsdk.core import log
 
 
 @base.UniverseCompatible
+@base.ReleaseTracks(base.ReleaseTrack.GA, base.ReleaseTrack.BETA)
 class Copy(base.Command):
   """Copies a backup of a Cloud Spanner database."""
 
@@ -86,3 +88,15 @@ class Copy(base.Command):
     if op.error is None:
       log.CreatedResource(op_result)
     return op_result
+
+
+@base.UniverseCompatible
+@base.ReleaseTracks(base.ReleaseTrack.ALPHA)
+class AlphaCopy(Copy):
+  """Copies a backup of a Cloud Spanner database."""
+
+  @staticmethod
+  def Args(parser):
+    """Register flags for this command."""
+    Copy.Args(parser)
+    flags.InstancePartitionMappings().AddToParser(parser)

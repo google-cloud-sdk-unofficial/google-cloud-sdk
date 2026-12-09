@@ -205,7 +205,12 @@ def _GetCmekKeyChange(args):
   )
 
 
-def _GetSecretsChanges(args, non_ingress_type=False, container_name=None):
+def _GetSecretsChanges(
+    args,
+    non_ingress_type=False,
+    container_name=None,
+    release_track=base.ReleaseTrack.GA,
+):
   """Returns the secrets changes for the given args."""
   changes = []
   updates = flags.StripKeys(
@@ -233,6 +238,7 @@ def _GetSecretsChanges(args, non_ingress_type=False, container_name=None):
             clear_others=clear_others,
             container_name=container_name,
             non_ingress_type=non_ingress_type,
+            release_track=release_track,
         )
     )
   return changes
@@ -290,7 +296,10 @@ def _GetCloudSQLChanges(args):
 
 
 def _GetContainerConfigurationChanges(
-    container_args, container_name=None, non_ingress_type=True
+    container_args,
+    container_name=None,
+    non_ingress_type=True,
+    release_track=base.ReleaseTrack.GA,
 ):
   """Returns per-container configuration changes."""
   changes = []
@@ -381,6 +390,7 @@ def _GetContainerConfigurationChanges(
             container_args,
             container_name=container_name,
             non_ingress_type=non_ingress_type,
+            release_track=release_track,
         )
     )
   if flags.FlagIsExplicitlySet(container_args, 'add_volume_mount'):
@@ -496,7 +506,13 @@ def _GetTemplateConfigurationChanges(
         )
     )
   if flags.HasSecretsChanges(args):
-    changes.extend(_GetSecretsChanges(args, non_ingress_type=non_ingress_type))
+    changes.extend(
+        _GetSecretsChanges(
+            args,
+            non_ingress_type=non_ingress_type,
+            release_track=release_track,
+        )
+    )
   if flags.FlagIsExplicitlySet(args, 'add_volume') and args.add_volume:
     # Volume names must be generated before calling AddVolumeChange
     _ValidateAndMaybeGenerateVolumeNames(args)
@@ -526,7 +542,9 @@ def _GetTemplateConfigurationChanges(
     for container_name, container_args in args.containers.items():
       changes.extend(
           _GetContainerConfigurationChanges(
-              container_args, container_name=container_name
+              container_args,
+              container_name=container_name,
+              release_track=release_track,
           )
       )
 
@@ -577,6 +595,15 @@ def _HasWorkerPoolScalingChanges(
         'add_scaling_pubsub_subscription',
         'remove_scaling_pubsub_subscription',
         'clear_scaling_pubsub_subscriptions',
+    ]
+  elif release_track == base.ReleaseTrack.BETA:
+    scaling_flags = [
+        'instances',
+        'scaling',
+        'scaling_cpu_target',
+        'clear_scaling_cpu_target',
+        'min',
+        'max',
     ]
   else:
     scaling_flags = [
@@ -662,7 +689,7 @@ def _GetWorkerPoolScalingChanges(
   has_clear_pubsub = flags.FlagIsExplicitlySet(
       args, 'clear_scaling_pubsub_subscriptions'
   )
-  if release_track == base.ReleaseTrack.ALPHA:
+  if release_track in (base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA):
     if has_instances and has_scaling:
       raise exceptions.ConfigurationError(
           'Cannot specify both --instances and --scaling.'
@@ -774,7 +801,7 @@ def _GetWorkerPoolScalingChanges(
       )
 
   else:
-    # Old behavior for GA/BETA
+    # Old behavior for GA
     has_scaling_auto = (
         'scaling' in args
         and args.scaling is not None

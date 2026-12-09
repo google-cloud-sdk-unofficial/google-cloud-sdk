@@ -516,6 +516,72 @@ class CommandCommon(object):
           self._parent_group.ai.display_info
       )
 
+  def GetRawArgs(self):
+    """Returns an ArgumentInterceptor with only the raw arguments.
+
+    The returned interceptor holds only the arguments declared in this
+    command's own Args(). Calliope-injected arguments (-h, --help, --document
+    and _Flags() defaults such as the ListCommand flags) and arguments
+    inherited from ancestor groups are omitted.
+
+    This is for CLI tree generators (gocloud's calliopedump) only. It is not
+    the interceptor the command runs with (self.ai) and must not be used to
+    parse or execute a command.
+
+    Returns:
+      parser_arguments.ArgumentInterceptor, The raw arguments.
+    """
+    parser = parser_extensions.ArgumentParser(
+        add_help=False, prog=self.dotted_name, calliope_command=self
+    )
+    ai = parser_arguments.ArgumentInterceptor(
+        parser=parser,
+        is_global=not self._parent_group,
+        cli_generator=self._cli_generator,
+        allow_positional=True,
+    )
+    # The command's own Args() only: no _Flags() defaults, no inherited
+    # arguments, no Calliope help flags.
+    self._common_type.Args(ai)
+    return ai
+
+  def GetRawHelp(self):
+    """Returns the raw help for this command or group.
+
+    Unlike short_help, long_help and the rendered help sections, the returned
+    text has no {command}-style placeholder expansion, no release track or
+    deprecation tags or notices, and no generated NOTES or REGIONAL ENDPOINTS
+    sections. Missing text is the empty string. Like GetRawArgs(), this
+    is for CLI tree generators only, not for rendering help.
+
+    Returns:
+      dict, {'brief': str, 'description': str, 'sections': {str: str}}, where
+      description is the docstring long help (the {description} placeholder
+      value that sections may reference).
+    """
+    short_help, long_help = usage_text.ExtractHelpStrings(
+        self._common_type.__doc__
+    )
+    sections = {}
+    detailed_help = getattr(self._common_type, 'detailed_help', None) or {}
+    for name, contents in detailed_help.items():
+      if callable(contents):
+        contents = contents()
+      sections[name] = str(
+          textwrap.dedent(contents) if contents else ''
+      ).strip()
+    # SetRegionalEndpointHelp() injects this section into detailed_help.
+    if self._common_type._regional_endpoint_compatibility:  # pylint: disable=protected-access
+      sections.pop('REGIONAL ENDPOINTS', None)
+    brief = sections.pop('brief', None) or short_help
+    if 'DESCRIPTION' not in sections and long_help:
+      sections['DESCRIPTION'] = long_help
+    return {
+        'brief': brief or '',
+        'description': long_help or '',
+        'sections': sections,
+    }
+
   def GetAllAvailableFlags(self, include_global=True, include_hidden=True):
     flags = self.ai.flag_args + self.ai.ancestor_flag_args
     # TODO(b/35983142): Use mutant disable decorator when its available.

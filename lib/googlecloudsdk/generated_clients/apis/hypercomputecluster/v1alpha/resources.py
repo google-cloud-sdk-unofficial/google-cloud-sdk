@@ -133,6 +133,29 @@ class Collections(enum.Enum):
       ['name'],
       True
   )
+  PROJECTS_LOCATIONS_PERFORMANCESTUDIES = (
+      'projects.locations.performanceStudies',
+      '{+name}',
+      {
+          '':
+              'projects/{projectsId}/locations/{locationsId}/'
+              'performanceStudies/{performanceStudiesId}',
+      },
+      ['name'],
+      True
+  )
+  PROJECTS_LOCATIONS_PERFORMANCESTUDIES_PERFORMANCESTUDYTASKS = (
+      'projects.locations.performanceStudies.performanceStudyTasks',
+      '{+name}',
+      {
+          '':
+              'projects/{projectsId}/locations/{locationsId}/'
+              'performanceStudies/{performanceStudiesId}/'
+              'performanceStudyTasks/{performanceStudyTasksId}',
+      },
+      ['name'],
+      True
+  )
   PROJECTS_LOCATIONS_PERFORMANCETRIALS = (
       'projects.locations.performanceTrials',
       '{+name}',

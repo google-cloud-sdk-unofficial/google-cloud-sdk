@@ -27,7 +27,10 @@
   request:
     collection: iam.projects.locations.workloadIdentityPools
     ALPHA:
-      api_version: v1beta
+      api_version: v1
+      collection:
+      - iam.projects.locations.workloadIdentityPools
+      - iam.organizations.locations.workloadIdentityPools
     BETA:
       api_version: v1beta
 
@@ -35,6 +38,8 @@
     resource:
       help_text: The location you want to list workload identity pools for.
       spec: !REF googlecloudsdk.command_lib.iam.resources:location
+      ALPHA:
+        spec: !REF googlecloudsdk.command_lib.iam.resources:organization_or_project_location
 
     params:
     - api_field: showDeleted

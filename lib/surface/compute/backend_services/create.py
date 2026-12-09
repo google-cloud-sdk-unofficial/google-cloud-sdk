@@ -132,7 +132,6 @@ class CreateHelper(object):
       support_ip_port_dynamic_forwarding,
       support_forward_proxy,
       support_allow_multinetwork,
-      support_external_passthrough,
       support_iap_alpha=False,
       support_connect_timeout=False,
       support_network_attachment=False,
@@ -166,18 +165,12 @@ class CreateHelper(object):
     flags.AddTimeout(parser)
     flags.AddMaxStreamDuration(parser)
     flags.AddPortName(parser)
-    flags.AddProtocol(
-        parser,
-        default=None,
-        include_external_passthrough=support_external_passthrough,
-    )
+    flags.AddProtocol(parser, default=None)
     flags.AddEnableCdn(parser)
     flags.AddSessionAffinity(parser, support_stateful_affinity=True)
     flags.AddAffinityCookie(parser, support_stateful_affinity=True)
     flags.AddConnectionDrainingTimeout(parser)
-    flags.AddLoadBalancingScheme(
-        parser, include_external_passthrough=support_external_passthrough
-    )
+    flags.AddLoadBalancingScheme(parser)
     flags.AddCustomRequestHeaders(parser, remove_all_flag=False)
     flags.AddCacheKeyIncludeProtocol(parser, default=True)
     flags.AddCacheKeyIncludeHost(parser, default=True)
@@ -235,7 +228,6 @@ class CreateHelper(object):
       support_ip_port_dynamic_forwarding,
       support_forward_proxy,
       support_allow_multinetwork,
-      support_external_passthrough,
       support_network_attachment=False,
   ):
     self._support_subsetting_subset_size = support_subsetting_subset_size
@@ -245,7 +237,6 @@ class CreateHelper(object):
     self._support_forward_proxy = support_forward_proxy
     self._support_allow_multinetwork = support_allow_multinetwork
     self._release_track = release_track
-    self._support_external_passthrough = support_external_passthrough
     self._support_network_attachment = support_network_attachment
 
   def _CreateGlobalRequests(self, holder, args, backend_services_ref):
@@ -323,10 +314,7 @@ class CreateHelper(object):
     backend_services_utils.ApplySubsettingArgs(
         client, args, backend_service, self._support_subsetting_subset_size
     )
-    if (
-        self._support_external_passthrough
-        and args.load_balancing_scheme == 'EXTERNAL_PASSTHROUGH'
-    ):
+    if args.load_balancing_scheme == 'EXTERNAL_PASSTHROUGH':
       # Apply connection draining and connection tracking policy settings for
       # Global External Passthrough Network Load Balancer.
       if args.connection_draining_timeout is not None:
@@ -594,10 +582,7 @@ class CreateHelper(object):
 
     default_protocol = 'HTTP'
     port_name = None
-    if (
-        self._support_external_passthrough
-        and args.load_balancing_scheme == 'EXTERNAL_PASSTHROUGH'
-    ):
+    if args.load_balancing_scheme == 'EXTERNAL_PASSTHROUGH':
       # Override default protocol for global external passthrough backend
       # service to UNSPECIFIED. Do not set a port name, as it is not supported
       # for passthrough load balancers.
@@ -715,7 +700,6 @@ class CreateGA(base.CreateCommand):
   _support_ip_port_dynamic_forwarding = False
   _support_forward_proxy = False
   _support_allow_multinetwork = False
-  _support_external_passthrough = False
   _support_iap_alpha = False
   _support_connect_timeout = False
   _support_network_attachment = False
@@ -728,7 +712,6 @@ class CreateGA(base.CreateCommand):
         support_ip_port_dynamic_forwarding=cls._support_ip_port_dynamic_forwarding,
         support_forward_proxy=cls._support_forward_proxy,
         support_allow_multinetwork=cls._support_allow_multinetwork,
-        support_external_passthrough=cls._support_external_passthrough,
         support_iap_alpha=cls._support_iap_alpha,
         support_connect_timeout=cls._support_connect_timeout,
         support_network_attachment=cls._support_network_attachment,
@@ -744,7 +727,6 @@ class CreateGA(base.CreateCommand):
         support_forward_proxy=self._support_forward_proxy,
         support_allow_multinetwork=self._support_allow_multinetwork,
         release_track=self.ReleaseTrack(),
-        support_external_passthrough=self._support_external_passthrough,
         support_network_attachment=self._support_network_attachment,
     ).Run(args, holder)
 
@@ -771,7 +753,6 @@ class CreateBeta(CreateGA):
   _support_ip_port_dynamic_forwarding = True
   _support_forward_proxy = True
   _support_allow_multinetwork = False
-  _support_external_passthrough = True
   _support_connect_timeout = True
   _support_network_attachment = False
 
@@ -798,6 +779,5 @@ class CreateAlpha(CreateBeta):
   _support_ip_port_dynamic_forwarding = True
   _support_forward_proxy = True
   _support_allow_multinetwork = True
-  _support_external_passthrough = True
   _support_iap_alpha = True
   _support_network_attachment = True

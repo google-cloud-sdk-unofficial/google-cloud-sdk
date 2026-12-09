@@ -101,6 +101,13 @@ def AwaitMemoryLayer(operation_ref, message):
   return _Await(client.projects_instances_clusters, operation_ref, message)
 
 
+def AwaitDdl(operation_ref, message):
+  """Waits for a DDL long running operation to complete."""
+  client = GetAdminClient()
+  poller = waiter.CloudOperationPollerNoResources(client.operations)
+  return waiter.WaitFor(poller, operation_ref, message)
+
+
 def GetAppProfileRef(instance, app_profile):
   """Get a resource reference to an app profile."""
   return resources.REGISTRY.Parse(

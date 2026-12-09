@@ -40,13 +40,6 @@ def is_location_parent_resource(resource_name):
   return re.match(_LOCATION_PARENT_REGEX, resource_name) is not None
 
 
-def is_bucket_operations_resource(operation_name):
-  """Returns True if the operation name is bucket-scoped."""
-  return (
-      re.match(_BUCKET_AND_ID_OPERATION_NAME_REGEX, operation_name) is not None
-  )
-
-
 def get_operation_bucket_from_name(operation_name):
   """Extracts operation ID from user input of operation name or ID."""
   m = re.match(_BUCKET_OPERATION_NAME_REGEX, operation_name)

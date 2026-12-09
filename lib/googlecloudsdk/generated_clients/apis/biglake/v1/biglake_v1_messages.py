@@ -1412,10 +1412,12 @@ class FederatedCatalogOptions(_messages.Message):
     metadata_service_directory_name: Optional. The Service Directory resource
       name used to route metadata layer traffic with the remote catalog over a
       private network connection. Format: `projects/{project_id}/locations/{lo
-      cation_id}/namespaces/{namespace_id}/services/{service_id}` This is used
-      to retrieve catalog metadata (such as Iceberg configurations,
-      namespaces, and tables) and to fetch OAuth tokens over a private network
-      connection such as Cross-Cloud Interconnect.
+      cation_id}/namespaces/{namespace_id}/services/{service_id}` Used to
+      retrieve catalog metadata (such as Iceberg configurations, namespaces,
+      and tables) over a private network connection, such as Cross-Cloud
+      Interconnect. Also used to fetch OAuth tokens when `oauth2_server_url`
+      is unset. If this field is unset, requests are sent over the public
+      internet.
     refresh_options: Optional. Refresh configuration.
     refresh_status: Output only. The status of the background metadata refresh
       operations.
@@ -1525,14 +1527,14 @@ class GenericIcebergCatalogInfo(_messages.Message):
       Workload-Identity-Provider` - `X-Amz-Date` - `X-Amz-Security-Token`
 
   Fields:
-    base_url: Required. The base URL of the Iceberg REST Catalog (e.g.,
-      `lakekeeper-url.com/catalog`). We will add prefix "https://" to the base
-      URL. Paths from the Iceberg API specification will be appended directly
-      to this URL. For example, if the URL is `lakekeeper-url.com/catalog`,
-      configuration calls will be made to `https://lakekeeper-
-      url.com/catalog/v1/config`. Apache Iceberg OpenAPI specification:
-      https://github.com/apache/iceberg/blob/main/open-api/rest-catalog-open-
-      api.yaml
+    base_url: Required. Immutable. The base URL of the Iceberg REST Catalog
+      (e.g., `https://lakekeeper-url.com/catalog`). The protocol must be
+      `https`. Paths from the Iceberg API specification will be appended
+      directly to this URL. For example, if the URL is `https://lakekeeper-
+      url.com/catalog`, configuration calls will be made to
+      `https://lakekeeper-url.com/catalog/v1/config`. Apache Iceberg OpenAPI
+      specification: https://github.com/apache/iceberg/blob/main/open-
+      api/rest-catalog-open-api.yaml
     custom_headers: Optional. Custom headers to append to the request when
       calling the remote catalog. These are appended with standard headers
       required by the system. For example: `x-project-id: ` or `Polaris-Realm:
@@ -1553,8 +1555,17 @@ class GenericIcebergCatalogInfo(_messages.Message):
       ogInfo.oidc_audience, the Google-signed OIDC ID token is exchanged at
       this URL for an access token. If omitted, the OIDC ID token is sent
       directly to the remote catalog as the Bearer token.
-    oidc_audience: Optional. The audience claim (`aud`) to include in the
-      generated OpenID Connect (OIDC) token. When specified, Lakehouse
+    oauth2_service_directory_name: Optional. The Service Directory resource
+      name used to route OAuth2 token requests to google.cloud.biglake.v1main.
+      IcebergCatalog.FederatedCatalogOptions.GenericIcebergCatalogInfo.oauth2_
+      server_url over a private network connection. Format: `projects/{project
+      _id}/locations/{location_id}/namespaces/{namespace_id}/services/{service
+      _id}` Used when the OAuth2 server is reachable over a private network
+      connection, such as a Cross-Cloud Interconnect. Should only be set if
+      `oauth2_server_url` is also set. If this field is unset, token requests
+      are sent over the public internet.
+    oidc_audience: Optional. Immutable. The audience claim (`aud`) to include
+      in the generated OpenID Connect (OIDC) token. When specified, Lakehouse
       generates a Google-signed OIDC ID token on behalf of the BigLake service
       account associated with this catalog, with this audience value. This
       token is attached to requests sent to the remote Iceberg REST catalog to
@@ -1567,9 +1578,9 @@ class GenericIcebergCatalogInfo(_messages.Message):
       4.1.3](https://tools.ietf.org/html/rfc7519#section-4.1.3). One of
       `oidc_audience` OR google.cloud.biglake.v1main.IcebergCatalog.FederatedC
       atalogOptions.secret_name must be set for a generic catalog.
-    warehouse: Required. The warehouse name in the remote Iceberg REST
-      Catalog. This is passed as a query parameter in the config request, for
-      example: `v1/config?warehouse=`. Subsequent calls to list and get
+    warehouse: Required. Immutable. The warehouse name in the remote Iceberg
+      REST Catalog. This is passed as a query parameter in the config request,
+      for example: `v1/config?warehouse=`. Subsequent calls to list and get
       namespaces/tables will use the `overrides.prefix` value returned in the
       config response.
   """
@@ -1608,8 +1619,9 @@ class GenericIcebergCatalogInfo(_messages.Message):
   base_url = _messages.StringField(1)
   custom_headers = _messages.MessageField('CustomHeadersValue', 2)
   oauth2_server_url = _messages.StringField(3)
-  oidc_audience = _messages.StringField(4)
-  warehouse = _messages.StringField(5)
+  oauth2_service_directory_name = _messages.StringField(4)
+  oidc_audience = _messages.StringField(5)
+  warehouse = _messages.StringField(6)
 
 
 class GlueCatalogInfo(_messages.Message):
@@ -3179,6 +3191,8 @@ encoding.AddCustomJsonFieldMapping(
     GenericIcebergCatalogInfo, 'custom_headers', 'custom-headers')
 encoding.AddCustomJsonFieldMapping(
     GenericIcebergCatalogInfo, 'oauth2_server_url', 'oauth2-server-url')
+encoding.AddCustomJsonFieldMapping(
+    GenericIcebergCatalogInfo, 'oauth2_service_directory_name', 'oauth2-service-directory-name')
 encoding.AddCustomJsonFieldMapping(
     GenericIcebergCatalogInfo, 'oidc_audience', 'oidc-audience')
 encoding.AddCustomJsonFieldMapping(

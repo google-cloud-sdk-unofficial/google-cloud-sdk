@@ -116,6 +116,24 @@ class ApplyDdlResponse(_messages.Message):
   r"""Response message for BigtableInstanceAdmin.ApplyDdl."""
 
 
+class Argument(_messages.Message):
+  r"""Function argument, including name and type.
+
+  Fields:
+    dataType: Optional. If empty, the type is considered ANY TYPE. Allow
+      function call to pass any argument type as long as the function body is
+      compatible with the type. The function will return a runtime error if
+      the argument type is not compatible with the function body during
+      execution. Some restrictions: - AggregateType is not supported. - Type
+      must not include encoding. The function will be rejected if encoding is
+      specified in the type.
+    name: Required. The name of the argument.
+  """
+
+  dataType = _messages.MessageField('Type', 1)
+  name = _messages.StringField(2)
+
+
 class AuditConfig(_messages.Message):
   r"""Specifies the audit configuration for a service. The configuration
   determines which permission types are logged, and what identities, if any,
@@ -886,6 +904,85 @@ class BigtableadminProjectsInstancesDeleteRequest(_messages.Message):
   """
 
   name = _messages.StringField(1, required=True)
+
+
+class BigtableadminProjectsInstancesFunctionsCreateRequest(_messages.Message):
+  r"""A BigtableadminProjectsInstancesFunctionsCreateRequest object.
+
+  Fields:
+    function: A Function resource to be passed as the request body.
+    functionId: Required. The ID to use for the function, which will become
+      the final component of the function's resource name.
+    parent: Required. The parent instance where this function will be created.
+      Format: `projects/{project}/instances/{instance}`.
+  """
+
+  function = _messages.MessageField('Function', 1)
+  functionId = _messages.StringField(2)
+  parent = _messages.StringField(3, required=True)
+
+
+class BigtableadminProjectsInstancesFunctionsDeleteRequest(_messages.Message):
+  r"""A BigtableadminProjectsInstancesFunctionsDeleteRequest object.
+
+  Fields:
+    etag: Optional. The current etag of the function. If an etag is provided
+      and does not match the current etag of the function, deletion will be
+      blocked and an ABORTED error will be returned.
+    name: Required. The unique name of the function to be deleted. Format:
+      `projects/{project}/instances/{instance}/functions/{function}`.
+  """
+
+  etag = _messages.StringField(1)
+  name = _messages.StringField(2, required=True)
+
+
+class BigtableadminProjectsInstancesFunctionsGetRequest(_messages.Message):
+  r"""A BigtableadminProjectsInstancesFunctionsGetRequest object.
+
+  Fields:
+    name: Required. The unique name of the requested function. Values are of
+      the form `projects/{project}/instances/{instance}/functions/{function}`.
+  """
+
+  name = _messages.StringField(1, required=True)
+
+
+class BigtableadminProjectsInstancesFunctionsListRequest(_messages.Message):
+  r"""A BigtableadminProjectsInstancesFunctionsListRequest object.
+
+  Fields:
+    pageSize: Optional. The maximum number of functions to return. The service
+      may return fewer than this value. The maximum value is 100; values above
+      100 will be coerced to 100. If unspecified or 0, at most 100 functions
+      will be returned.
+    pageToken: Optional. A page token, received from a previous
+      `ListFunctions` call. Provide this to retrieve the subsequent page. When
+      paginating, all other parameters provided to `ListFunctions` must match
+      the call that provided the page token.
+    parent: Required. The unique name of the instance for which the list of
+      functions is requested. Values are of the form
+      `projects/{project}/instances/{instance}`.
+  """
+
+  pageSize = _messages.IntegerField(1, variant=_messages.Variant.INT32)
+  pageToken = _messages.StringField(2)
+  parent = _messages.StringField(3, required=True)
+
+
+class BigtableadminProjectsInstancesFunctionsPatchRequest(_messages.Message):
+  r"""A BigtableadminProjectsInstancesFunctionsPatchRequest object.
+
+  Fields:
+    function: A Function resource to be passed as the request body.
+    name: Identifier. Fully qualified function name in the format of
+      projects/{project}/instances/{instance}/functions/{function_id}.
+    updateMask: Optional. The list of fields to update.
+  """
+
+  function = _messages.MessageField('Function', 1)
+  name = _messages.StringField(2, required=True)
+  updateMask = _messages.StringField(3)
 
 
 class BigtableadminProjectsInstancesGetIamPolicyRequest(_messages.Message):
@@ -2525,6 +2622,38 @@ class CreateClusterRequest(_messages.Message):
   parent = _messages.StringField(3)
 
 
+class CreateFunctionMetadata(_messages.Message):
+  r"""The metadata for the Operation returned by CreateFunction.
+
+  Fields:
+    finishTime: The time at which the operation failed or was completed
+      successfully.
+    originalRequest: The request that prompted the initiation of this
+      CreateFunction operation.
+    requestTime: The time at which the original request was received.
+  """
+
+  finishTime = _messages.StringField(1)
+  originalRequest = _messages.MessageField('CreateFunctionRequest', 2)
+  requestTime = _messages.StringField(3)
+
+
+class CreateFunctionRequest(_messages.Message):
+  r"""Request message for BigtableInstanceAdmin.CreateFunction.
+
+  Fields:
+    function: Required. The function to create.
+    functionId: Required. The ID to use for the function, which will become
+      the final component of the function's resource name.
+    parent: Required. The parent instance where this function will be created.
+      Format: `projects/{project}/instances/{instance}`.
+  """
+
+  function = _messages.MessageField('Function', 1)
+  functionId = _messages.StringField(2)
+  parent = _messages.StringField(3)
+
+
 class CreateInstanceMetadata(_messages.Message):
   r"""The metadata for the Operation returned by CreateInstance.
 
@@ -2875,6 +3004,27 @@ class Expr(_messages.Message):
   expression = _messages.StringField(2)
   location = _messages.StringField(3)
   title = _messages.StringField(4)
+
+
+class Function(_messages.Message):
+  r"""Metadata for stored function object that can be invoked with BTQL.
+
+  Fields:
+    deletionProtection: Optional. Set to true to make the Function protected
+      against deletion.
+    etag: Optional. If this is provided on update or delete, it must match the
+      server's etag. The server returns ABORTED on a mismatched etag.
+    name: Identifier. Fully qualified function name in the format of
+      projects/{project}/instances/{instance}/functions/{function_id}.
+    sqlScalarFunction: Optional. The scalar function implementation.
+    wasmFunction: Optional. WASM function implementation.
+  """
+
+  deletionProtection = _messages.BooleanField(1)
+  etag = _messages.StringField(2)
+  name = _messages.StringField(3)
+  sqlScalarFunction = _messages.MessageField('SqlScalarFunction', 4)
+  wasmFunction = _messages.MessageField('WasmFunction', 5)
 
 
 class GcRule(_messages.Message):
@@ -3812,6 +3962,19 @@ class ListClustersResponse(_messages.Message):
   nextPageToken = _messages.StringField(3)
 
 
+class ListFunctionsResponse(_messages.Message):
+  r"""Response message for BigtableInstanceAdmin.ListFunctions.
+
+  Fields:
+    functions: The list of requested functions.
+    nextPageToken: A token, which can be sent as `page_token` to retrieve the
+      next page. If this field is omitted, there are no subsequent pages.
+  """
+
+  functions = _messages.MessageField('Function', 1, repeated=True)
+  nextPageToken = _messages.StringField(2)
+
+
 class ListHotTabletsResponse(_messages.Message):
   r"""Response message for BigtableInstanceAdmin.ListHotTablets.
 
@@ -4704,6 +4867,36 @@ class Split(_messages.Message):
   key = _messages.BytesField(1)
 
 
+class SqlScalarFunction(_messages.Message):
+  r"""SQL scalar function that is stored and executed in Bigtable. A scalar
+  function returns a single value per row (as opposed to a table-valued
+  function which returns a table). The returned value can be a composite type,
+  such as a STRUCT or an ARRAY. The function is executed by the BTQL engine.
+
+  Fields:
+    arguments: Optional. Function arguments.
+    functionBody: Required. The function implementation. The function_body
+      will use arguments with name specified in `Argument`s. For example, the
+      statement ``` CREATE FUNCTION my_func(x INT64) RETURNS INT64 AS (x +
+      100) ``` has "x + 100" as its function body. The function body does not
+      support subqueries, that is, any SELECT statement that queries a table,
+      view or logical view.
+    returnType: Optional. Return type of the function. If left empty, or has
+      unset kind, the return type will be inferred from the function body. For
+      example, for the function (x,y) => x + y, the return type can be omitted
+      and will be inferred during function invocation. This allows the
+      function to work with different input types, such as INT64 or FLOAT64,
+      as long as the function body is valid for those types. Some
+      restrictions: - AggregateType is not supported. - Type must not include
+      encoding. The function will be rejected if encoding is specified in the
+      type.
+  """
+
+  arguments = _messages.MessageField('Argument', 1, repeated=True)
+  functionBody = _messages.StringField(2)
+  returnType = _messages.MessageField('Type', 3)
+
+
 class SqlSchema(_messages.Message):
   r"""Options related to the SQL schema on this table, currently empty."""
 
@@ -4818,13 +5011,11 @@ class StatementProgress(_messages.Message):
     finishTime: The time at which the statement finished processing or failed.
     startTime: The time at which the statement started processing.
     statement: The DDL statement that is being applied.
-    status: The status of the operation.
   """
 
   finishTime = _messages.StringField(1)
   startTime = _messages.StringField(2)
   statement = _messages.StringField(3)
-  status = _messages.MessageField('Status', 4)
 
 
 class Status(_messages.Message):
@@ -5354,6 +5545,36 @@ class UpdateClusterMetadata(_messages.Message):
   requestTime = _messages.StringField(3)
 
 
+class UpdateFunctionMetadata(_messages.Message):
+  r"""The metadata for the Operation returned by UpdateFunction.
+
+  Fields:
+    finishTime: The time at which the operation failed or was completed
+      successfully.
+    originalRequest: The request that prompted the initiation of this
+      UpdateFunction operation.
+    requestTime: The time at which the original request was received.
+  """
+
+  finishTime = _messages.StringField(1)
+  originalRequest = _messages.MessageField('UpdateFunctionRequest', 2)
+  requestTime = _messages.StringField(3)
+
+
+class UpdateFunctionRequest(_messages.Message):
+  r"""Request message for BigtableInstanceAdmin.UpdateFunction.
+
+  Fields:
+    function: Required. The function to update. The function's `name` field is
+      used to identify the function to update. Format:
+      `projects/{project}/instances/{instance}/functions/{function}`.
+    updateMask: Optional. The list of fields to update.
+  """
+
+  function = _messages.MessageField('Function', 1)
+  updateMask = _messages.StringField(2)
+
+
 class UpdateInstanceMetadata(_messages.Message):
   r"""The metadata for the Operation returned by UpdateInstance.
 
@@ -5501,6 +5722,32 @@ class UpdateTableMetadata(_messages.Message):
   name = _messages.StringField(3)
   requestTime = _messages.StringField(4)
   startTime = _messages.StringField(5)
+
+
+class WasmFunction(_messages.Message):
+  r"""WASM function that is uploaded as compiled WebAssembly bytecode and
+  executed in-process on Bigtable tablet servers.
+
+  Fields:
+    arguments: Required. Function arguments. At least one argument must be
+      specified. The argument types must meet the criteria below; otherwise,
+      the function will be rejected: - Type must not include encoding. - Only
+      the following types are supported: - INT32/INT64 - FLOAT32/FLOAT64 -
+      STRING - BYTES - BOOL - TIMESTAMP - ARRAY of the above types.
+    returnType: Required. Return type of the function. The return type must
+      meet the criteria below; otherwise, the function will be rejected: -
+      Type must not include encoding. - Only the following types are
+      supported: - INT32/INT64 - FLOAT32/FLOAT64 - STRING - BYTES - BOOL -
+      TIMESTAMP - ARRAY of the above types.
+    source: Required. Input only. The WASM binary in source .wasm format.
+      Maximum size: 10 MiB.
+    sourceSha256: Output only. SHA-256 hash of source. Computed server-side.
+  """
+
+  arguments = _messages.MessageField('Argument', 1, repeated=True)
+  returnType = _messages.MessageField('Type', 2)
+  source = _messages.BytesField(3)
+  sourceSha256 = _messages.BytesField(4)
 
 
 encoding.AddCustomJsonFieldMapping(

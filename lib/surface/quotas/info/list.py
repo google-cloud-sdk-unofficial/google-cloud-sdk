@@ -30,7 +30,6 @@ class ListAlpha(base.ListCommand):
   `projects/12321`, run:
 
     $ {command} --service=example.googleapis.com --project=12321
-    $ {command} --service=example.googleapis.com --project=my-project-id
 
    To list first 100 quota info ordered alphabetically for service
    `example.googleapis.com` and `folders/123`,
@@ -76,7 +75,6 @@ class ListBeta(base.ListCommand):
   `projects/12321`, run:
 
     $ {command} --service=example.googleapis.com --project=12321
-    $ {command} --service=example.googleapis.comm --project=my-project-id
 
    To list first 100 quota info ordered alphabetically for service
    `example.googleapis.com` and `folders/123`,

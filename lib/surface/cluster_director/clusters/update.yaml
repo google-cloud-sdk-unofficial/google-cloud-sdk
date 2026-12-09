@@ -27,3 +27,11 @@
       ### Using flags files
       Store reusable cluster update flags in a YAML or JSON file and pass
       `--flags-file=FILE` to apply repeatable modifications across clusters.
+
+      ### Imported clusters
+      The `--add-existing-instances` and `--remove-existing-instances` flags
+      (in `ALPHA` and `BETA`) correspond to the Imported Clusters feature of
+      Cluster Director, allowing you to attach or remove existing Compute
+      Engine instances (by project, zonal or regional managed instance group,
+      reservation, reservation block, or reservation sub-block, optionally
+      filtered by labels) on an imported cluster.

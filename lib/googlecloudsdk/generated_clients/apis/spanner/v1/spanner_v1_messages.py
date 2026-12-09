@@ -1194,6 +1194,12 @@ class CopyBackupMetadata(_messages.Message):
 class CopyBackupRequest(_messages.Message):
   r"""The request for CopyBackup.
 
+  Messages:
+    InstancePartitionMappingsValue: Optional. Maps non-default source instance
+      partition IDs to destination instance partition IDs for backups in geo-
+      partitioned instances. All non-default instance partitions referenced by
+      the source backup must be mapped.
+
   Fields:
     backupId: Required. The id of the backup copy. The `backup_id` appended to
       `parent` forms the full backup_uri of the form
@@ -1207,6 +1213,10 @@ class CopyBackupRequest(_messages.Message):
       366 days from the `create_time` of the source backup. Once the
       `expire_time` has passed, the backup is eligible to be automatically
       deleted by Cloud Spanner to free the resources used by the backup.
+    instancePartitionMappings: Optional. Maps non-default source instance
+      partition IDs to destination instance partition IDs for backups in geo-
+      partitioned instances. All non-default instance partitions referenced by
+      the source backup must be mapped.
     sourceBackup: Required. The source backup to be copied. The source backup
       needs to be in READY state for it to be copied. Once CopyBackup is in
       progress, the source backup cannot be deleted or cleaned up on
@@ -1214,10 +1224,40 @@ class CopyBackupRequest(_messages.Message):
       `projects/{project}/instances/{instance}/backups/{backup}`.
   """
 
+  @encoding.MapUnrecognizedFields('additionalProperties')
+  class InstancePartitionMappingsValue(_messages.Message):
+    r"""Optional. Maps non-default source instance partition IDs to
+    destination instance partition IDs for backups in geo-partitioned
+    instances. All non-default instance partitions referenced by the source
+    backup must be mapped.
+
+    Messages:
+      AdditionalProperty: An additional property for a
+        InstancePartitionMappingsValue object.
+
+    Fields:
+      additionalProperties: Additional properties of type
+        InstancePartitionMappingsValue
+    """
+
+    class AdditionalProperty(_messages.Message):
+      r"""An additional property for a InstancePartitionMappingsValue object.
+
+      Fields:
+        key: Name of the additional property.
+        value: A string attribute.
+      """
+
+      key = _messages.StringField(1)
+      value = _messages.StringField(2)
+
+    additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
+
   backupId = _messages.StringField(1)
   encryptionConfig = _messages.MessageField('CopyBackupEncryptionConfig', 2)
   expireTime = _messages.StringField(3)
-  sourceBackup = _messages.StringField(4)
+  instancePartitionMappings = _messages.MessageField('InstancePartitionMappingsValue', 4)
+  sourceBackup = _messages.StringField(5)
 
 
 class CreateBackupEncryptionConfig(_messages.Message):

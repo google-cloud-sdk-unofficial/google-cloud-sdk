@@ -14,8 +14,6 @@
 # limitations under the License.
 """Command for updating env vars and other configuration info."""
 
-import copy
-
 from googlecloudsdk.api_lib.run import k8s_object
 from googlecloudsdk.api_lib.run import traffic
 from googlecloudsdk.calliope import base
@@ -78,6 +76,7 @@ Container Flags
 
 @base.UniverseCompatible
 @base.ReleaseTracks(base.ReleaseTrack.GA)
+@base.RegionalEndpointsSupported
 class Update(base.Command):
   """Update Cloud Run environment variables and other configuration settings."""
 
@@ -218,6 +217,53 @@ class Update(base.Command):
       return False
     return None
 
+  def _UpdateIapUsersOnly(
+      self, args, client, service_ref, service, iap_users_change
+  ):
+    """Updates the principals with IAP access, without updating the service.
+
+    Args:
+      args: argparse.Namespace, the command arguments.
+      client: serverless_operations.ServerlessOperations, the API client.
+      service_ref: Resource, the service to update the IAP users of.
+      service: service.Service, the service, or None if it does not exist.
+      iap_users_change: iap_users.IapUsersChange, the principals to grant or
+        revoke access.
+
+    Returns:
+      service.Service, the service, which is not modified.
+    """
+    if service is None:
+      raise exceptions.ServiceNotFoundError(
+          'Service [{}] could not be found.'.format(service_ref.servicesId)
+      )
+    if getattr(args, 'dry_run', False):
+      pretty_print.Success(
+          'Service [{}] has been validated.'.format(service.name)
+      )
+      return service
+    with progress_tracker.StagedProgressTracker(
+        'Updating IAP users...',
+        stages.ServiceStages(
+            include_route=False,
+            include_create_revision=False,
+            include_iap_users=True,
+        ),
+        failure_message='Update failed',
+    ) as tracker:
+      client.UpdateIapUsers(
+          service_ref,
+          service.namespace,
+          iap_users_change,
+          tracker,
+          multiregion_regions=self._GetMultiRegionRegions([], service),
+      )
+    pretty_print.Success(
+        'IAP users of service [{{bold}}{serv}{{reset}}] have been'
+        ' updated.'.format(serv=service.name)
+    )
+    return service
+
   def Run(self, args):
     """Update the service resource.
 
@@ -231,6 +277,7 @@ class Update(base.Command):
       googlecloudsdk.api_lib.run.Service, the updated service
     """
     flags.ValidatePublicFlags(args)
+    flags.ValidateIapUsersFlags(args)
     conn_context = self._ConnectionContext(args)
     service_ref = args.CONCEPTS.service.Parse()
     flags.ValidateResource(service_ref)
@@ -251,11 +298,21 @@ class Update(base.Command):
 
     with serverless_operations.Connect(conn_context) as client:
       service = client.GetService(service_ref)
+      flags.ValidateIapEnabledForIapUsers(args, service)
+      iap_users_change = flags.GetIapUsersChange(args)
       messages_util.MaybeLogDefaultGpuTypeMessage(args, service)
       warning_msg = messages_util.GetAutoscalingAnnotationsWarning(service)
       if warning_msg:
         pretty_print.Info(f'{{bold}}[Warning]{{reset}} {warning_msg}\n')
-      changes = self._GetBaseChanges(args, service)
+      try:
+        changes = self._GetBaseChanges(args, service)
+      except exceptions.NoConfigurationChangeError:
+        if iap_users_change is None:
+          raise
+        # Only the IAP users change, so the service itself is not updated.
+        return self._UpdateIapUsersOnly(
+            args, client, service_ref, service, iap_users_change
+        )
       resource_change_validators.ValidateClearVpcConnector(service, args)
       has_latest = (
           service is None or traffic.LATEST_REVISION_KEY in service.spec_traffic
@@ -268,6 +325,7 @@ class Update(base.Command):
           include_create_revision=creates_revision,
           regions_list=multiregion_regions,
           include_iap=iap is not None,
+          include_iap_users=iap_users_change is not None,
       )
       dry_run = getattr(args, 'dry_run', False)
       if dry_run:
@@ -287,6 +345,8 @@ class Update(base.Command):
         kwargs = {}
         if dry_run:
           kwargs['dry_run'] = True
+        if iap_users_change is not None:
+          kwargs['iap_users_change'] = iap_users_change
         with progress_tracker.StagedProgressTracker(
             progress_message,
             deployment_stages,
@@ -378,11 +438,8 @@ class Update(base.Command):
 
 
 @base.ReleaseTracks(base.ReleaseTrack.BETA)
-@base.RegionalEndpointsSupported
 class BetaUpdate(Update):
   """Update Cloud Run environment variables and other configuration settings."""
-
-  detailed_help = copy.deepcopy(Update.detailed_help)
 
   input_flags = (
       '`--update-env-vars`, `--memory`, `--concurrency`, `--timeout`,'
@@ -425,6 +482,7 @@ class AlphaUpdate(BetaUpdate):
     # Flags specific to managed CR
     flags.AddRuntimeFlag(parser)
     flags.AddPublicFlag(parser)
+    flags.AddIapUsersFlags(parser)
     flags.AddDescriptionFlag(parser)
     flags.SERVICE_MESH_FLAG.AddToParser(parser)
     flags.IDENTITY_FLAG.AddToParser(parser)

@@ -43,6 +43,49 @@ def IsRegionalEndpointCompatible():
   )
 
 
+def ShouldUseRegionalEndpoint() -> bool:
+  """Returns whether the running command should use regional endpoints.
+
+  Returns:
+    True if the running command is compatible with regional endpoints and this
+    invocation uses them (`regional` or `regional-preferred` mode for
+    `@base.RegionalEndpointsSupported`, or any non-`global` mode for
+    `@base.RegionalEndpointsRequired`).
+  """
+  if not IsRegionalEndpointCompatible():
+    return False
+  endpoint_mode = properties.VALUES.regional.endpoint_mode.Get()
+  if (
+      properties.VALUES.regional.endpoint_compatibility.Get()
+      == properties.constants.regional.REQUIRED
+  ):
+    return endpoint_mode != properties.constants.regional.GLOBAL
+  return endpoint_mode in (
+      properties.constants.regional.REGIONAL,
+      properties.constants.regional.REGIONAL_PREFERRED,
+  )
+
+
+def IsRegionalEndpointRequired() -> bool:
+  """Returns whether regional endpoints are required for the running command.
+
+  Returns:
+    True if the running command is compatible with regional endpoints and
+    cannot fall back to a global endpoint (`regional` mode for
+    `@base.RegionalEndpointsSupported`, or any non-`global` mode for
+    `@base.RegionalEndpointsRequired`).
+  """
+  if not IsRegionalEndpointCompatible():
+    return False
+  endpoint_mode = properties.VALUES.regional.endpoint_mode.Get()
+  if (
+      properties.VALUES.regional.endpoint_compatibility.Get()
+      == properties.constants.regional.REQUIRED
+  ):
+    return endpoint_mode != properties.constants.regional.GLOBAL
+  return endpoint_mode == properties.constants.regional.REGIONAL
+
+
 def LocationToRegion(location):
   """Returns the region corresponding to the given location.
 

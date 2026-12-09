@@ -580,7 +580,7 @@ class IamV1(base_api.BaseApiClient):
           }
 
     def Create(self, request, global_params=None):
-      r"""Gemini Enterprise only. Creates a new WorkforcePoolProviderScimToken in a WorkforcePoolProviderScimTenant. You cannot reuse the name of a deleted SCIM token until 30 days after deletion.
+      r"""Gemini Enterprise and Looker only. Creates a new WorkforcePoolProviderScimToken in a WorkforcePoolProviderScimTenant. You cannot reuse the name of a deleted SCIM token until 30 days after deletion.
 
       Args:
         request: (IamLocationsWorkforcePoolsProvidersScimTenantsTokensCreateRequest) input message
@@ -607,7 +607,7 @@ class IamV1(base_api.BaseApiClient):
     )
 
     def Delete(self, request, global_params=None):
-      r"""Gemini Enterprise only. Deletes a WorkforcePoolProviderScimToken. You can undelete a SCIM token for 30 days. After 30 days, the SCIM token is permanently deleted. You cannot update deleted SCIM tokens, however, you can view and list them.
+      r"""Gemini Enterprise and Looker only. Deletes a WorkforcePoolProviderScimToken. You can undelete a SCIM token for 30 days. After 30 days, the SCIM token is permanently deleted. You cannot update deleted SCIM tokens, however, you can view and list them.
 
       Args:
         request: (IamLocationsWorkforcePoolsProvidersScimTenantsTokensDeleteRequest) input message
@@ -634,7 +634,7 @@ class IamV1(base_api.BaseApiClient):
     )
 
     def Get(self, request, global_params=None):
-      r"""Gemini Enterprise only. Gets an individual WorkforcePoolProviderScimToken.
+      r"""Gemini Enterprise and Looker only. Gets an individual WorkforcePoolProviderScimToken.
 
       Args:
         request: (IamLocationsWorkforcePoolsProvidersScimTenantsTokensGetRequest) input message
@@ -661,7 +661,7 @@ class IamV1(base_api.BaseApiClient):
     )
 
     def List(self, request, global_params=None):
-      r"""Gemini Enterprise only. Lists all non-deleted WorkforcePoolProviderScimTokenss in a WorkforcePoolProviderScimTenant. If `show_deleted` is set to `true`, then deleted SCIM tokens are also listed.
+      r"""Gemini Enterprise and Looker only. Lists all non-deleted WorkforcePoolProviderScimTokenss in a WorkforcePoolProviderScimTenant. If `show_deleted` is set to `true`, then deleted SCIM tokens are also listed.
 
       Args:
         request: (IamLocationsWorkforcePoolsProvidersScimTenantsTokensListRequest) input message
@@ -688,7 +688,7 @@ class IamV1(base_api.BaseApiClient):
     )
 
     def Patch(self, request, global_params=None):
-      r"""Gemini Enterprise only. Updates an existing WorkforcePoolProviderScimToken.
+      r"""Gemini Enterprise and Looker only. Updates an existing WorkforcePoolProviderScimToken.
 
       Args:
         request: (IamLocationsWorkforcePoolsProvidersScimTenantsTokensPatchRequest) input message
@@ -715,7 +715,7 @@ class IamV1(base_api.BaseApiClient):
     )
 
     def Undelete(self, request, global_params=None):
-      r"""Gemini Enterprise only. Undeletes a WorkforcePoolProviderScimToken,that was deleted fewer than 30 days ago.
+      r"""Gemini Enterprise and Looker only. Undeletes a WorkforcePoolProviderScimToken,that was deleted fewer than 30 days ago.
 
       Args:
         request: (IamLocationsWorkforcePoolsProvidersScimTenantsTokensUndeleteRequest) input message
@@ -752,7 +752,7 @@ class IamV1(base_api.BaseApiClient):
           }
 
     def Create(self, request, global_params=None):
-      r"""Gemini Enterprise only. Creates a new WorkforcePoolProviderScimTenant in a WorkforcePoolProvider. You cannot reuse the name of a deleted SCIM tenant until 30 days after deletion.
+      r"""Gemini Enterprise and Looker only. Creates a new WorkforcePoolProviderScimTenant in a WorkforcePoolProvider. You cannot reuse the name of a deleted SCIM tenant until 30 days after deletion.
 
       Args:
         request: (IamLocationsWorkforcePoolsProvidersScimTenantsCreateRequest) input message
@@ -779,7 +779,7 @@ class IamV1(base_api.BaseApiClient):
     )
 
     def Delete(self, request, global_params=None):
-      r"""Gemini Enterprise only. Deletes a WorkforcePoolProviderScimTenant. You can undelete a SCIM tenant for 30 days. After 30 days, deletion is permanent. You cannot update deleted SCIM tenants. However, you can view and list them.
+      r"""Gemini Enterprise and Looker only. Deletes a WorkforcePoolProviderScimTenant. You can undelete a SCIM tenant for 30 days. After 30 days, deletion is permanent. You cannot update deleted SCIM tenants. However, you can view and list them.
 
       Args:
         request: (IamLocationsWorkforcePoolsProvidersScimTenantsDeleteRequest) input message
@@ -806,7 +806,7 @@ class IamV1(base_api.BaseApiClient):
     )
 
     def Get(self, request, global_params=None):
-      r"""Gemini Enterprise only. Gets an individual WorkforcePoolProviderScimTenant.
+      r"""Gemini Enterprise and Looker only. Gets an individual WorkforcePoolProviderScimTenant.
 
       Args:
         request: (IamLocationsWorkforcePoolsProvidersScimTenantsGetRequest) input message
@@ -860,7 +860,7 @@ class IamV1(base_api.BaseApiClient):
     )
 
     def List(self, request, global_params=None):
-      r"""Gemini Enterprise only. Lists all non-deleted WorkforcePoolProviderScimTenants in a WorkforcePoolProvider. If `show_deleted` is set to `true`, then deleted SCIM tenants are also listed.
+      r"""Gemini Enterprise and Looker only. Lists all non-deleted WorkforcePoolProviderScimTenants in a WorkforcePoolProvider. If `show_deleted` is set to `true`, then deleted SCIM tenants are also listed.
 
       Args:
         request: (IamLocationsWorkforcePoolsProvidersScimTenantsListRequest) input message
@@ -887,7 +887,7 @@ class IamV1(base_api.BaseApiClient):
     )
 
     def Patch(self, request, global_params=None):
-      r"""Gemini Enterprise only. Updates an existing WorkforcePoolProviderScimTenant.
+      r"""Gemini Enterprise and Looker only. Updates an existing WorkforcePoolProviderScimTenant.
 
       Args:
         request: (IamLocationsWorkforcePoolsProvidersScimTenantsPatchRequest) input message
@@ -995,7 +995,7 @@ class IamV1(base_api.BaseApiClient):
     )
 
     def Undelete(self, request, global_params=None):
-      r"""Gemini Enterprise only. Undeletes a WorkforcePoolProviderScimTenant, that was deleted fewer than 30 days ago.
+      r"""Gemini Enterprise and Looker only. Undeletes a WorkforcePoolProviderScimTenant, that was deleted fewer than 30 days ago.
 
       Args:
         request: (IamLocationsWorkforcePoolsProvidersScimTenantsUndeleteRequest) input message
@@ -1709,6 +1709,33 @@ class IamV1(base_api.BaseApiClient):
         request_field='',
         request_type_name='IamOrganizationsLocationsWorkloadIdentityPoolsListRequest',
         response_type_name='ListWorkloadIdentityPoolsResponse',
+        supports_download=False,
+    )
+
+    def Patch(self, request, global_params=None):
+      r"""Updates an existing WorkloadIdentityPool.
+
+      Args:
+        request: (IamOrganizationsLocationsWorkloadIdentityPoolsPatchRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (Operation) The response message.
+      """
+      config = self.GetMethodConfig('Patch')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Patch.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1/organizations/{organizationsId}/locations/{locationsId}/workloadIdentityPools/{workloadIdentityPoolsId}',
+        http_method='PATCH',
+        method_id='iam.organizations.locations.workloadIdentityPools.patch',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=['updateMask'],
+        relative_path='v1/{+name}',
+        request_field='workloadIdentityPool',
+        request_type_name='IamOrganizationsLocationsWorkloadIdentityPoolsPatchRequest',
+        response_type_name='Operation',
         supports_download=False,
     )
 

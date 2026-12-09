@@ -18,6 +18,8 @@
 - release_tracks:
   - BETA
   auto_generated: true
+  hints:
+    read_only: true
   help_text:
     brief: Describe the details of a specific VPC Flow Logs configuration.
     description: Describes the details of a specific VPC Flow Logs configuration.

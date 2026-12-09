@@ -843,6 +843,7 @@ def AddMachineType(parser, required=False):
       'z3-highmem-22-highlssd',
       'z3-highmem-32-highlssd',
       'z3-highmem-44-highlssd',
+      'z4d-highmem-16-standardlssd',
   ]
   parser.add_argument(
       '--machine-type',

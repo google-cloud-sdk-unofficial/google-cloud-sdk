@@ -18,6 +18,8 @@
 - release_tracks:
   - ALPHA
   auto_generated: true
+  hints:
+    read_only: false
   help_text:
     brief: Export IaC for an application
     description: Exports Terraform files for an application, with options to configure module references (such as downloading modules locally).

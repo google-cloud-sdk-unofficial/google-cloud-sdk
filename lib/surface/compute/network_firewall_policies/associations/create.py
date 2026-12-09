@@ -39,7 +39,28 @@ class Create(base.CreateCommand):
   def Args(cls, parser):
     cls.NETWORK_FIREWALL_POLICY_ARG = (
         flags.NetworkFirewallPolicyAssociationArgument(
-            required=True, operation='create'
+            required=True,
+            operation='create',
+            short_help=(
+                'Name of the network firewall policy to associate with a'
+                ' target resource, such as a VPC network. This value must be'
+                ' provided as a string representing the short name of the'
+                ' policy (for example, `my-policy`).'
+            ),
+            region_help_text=(
+                'Region of the network firewall policy for which to create'
+                ' the association, specified as a string identifier (for'
+                ' example, `us-central1`). Providing this value overrides the'
+                ' default `compute/region` property value for this command'
+                ' invocation.'
+            ),
+            global_help_text=(
+                'Indicate that the associated network firewall policy is a'
+                ' global resource. When specified, the command locates the'
+                ' policy provided via the `--firewall-policy` flag within the'
+                ' global scope instead of a regional scope. This flag is'
+                ' mutually exclusive with `--firewall-policy-region`.'
+            ),
         )
     )
     cls.NETWORK_FIREWALL_POLICY_ARG.AddArgument(parser, operation_type='create')

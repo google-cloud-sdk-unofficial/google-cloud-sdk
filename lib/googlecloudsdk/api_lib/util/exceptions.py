@@ -23,6 +23,7 @@ import logging
 import string
 import urllib.parse
 
+from apitools.base.py import encoding as apitools_encoding
 from apitools.base.py import exceptions as apitools_exceptions
 from googlecloudsdk.api_lib.util import resource as resource_util
 from googlecloudsdk.core import exceptions as core_exceptions
@@ -662,6 +663,22 @@ class HttpErrorPayload(FormattableErrorPayload):
     return results
 
 
+def _DetailsFormat():
+  """Returns the HttpErrorPayload format string for an error's details."""
+  if properties.VALUES.core.parse_error_details.GetBool():
+    parsed_localized_messages = (
+        '{type_details.LocalizedMessage'
+        ':value(message.list(separator="\n"))?\n{?}}'
+    )
+    parsed_help_messages = (
+        '{type_details.Help'
+        ':value(links.flatten(show="values",separator="\n"))?\n{?}}'
+    )
+    unparsed_details = '{unparsed_details?\n{?}}'
+    return parsed_localized_messages + parsed_help_messages + unparsed_details
+  return '{details?\n{?}}'
+
+
 class HttpException(core_exceptions.Error):
   """Transforms apitools HttpError to api_lib HttpException.
 
@@ -680,25 +697,7 @@ class HttpException(core_exceptions.Error):
   def __str__(self):
     error_format = self.error_format
     if error_format is None:
-      error_prefix = '{message?}'
-      if properties.VALUES.core.parse_error_details.GetBool():
-        parsed_localized_messages = (
-            '{type_details.LocalizedMessage'
-            ':value(message.list(separator="\n"))?\n{?}}'
-        )
-        parsed_help_messages = (
-            '{type_details.Help'
-            ':value(links.flatten(show="values",separator="\n"))?\n{?}}'
-        )
-        unparsed_details = '{unparsed_details?\n{?}}'
-        error_format = (
-            error_prefix
-            + parsed_localized_messages
-            + parsed_help_messages
-            + unparsed_details
-        )
-      else:
-        error_format = error_prefix + '{details?\n{?}}'
+      error_format = '{message?}' + _DetailsFormat()
       if log.GetVerbosity() <= logging.DEBUG:
         error_format += '{.debugInfo?\n{?}}'
     return _Expand(self.payload.format(_Escape(error_format)))
@@ -714,6 +713,32 @@ class HttpException(core_exceptions.Error):
     if isinstance(other, HttpException):
       return self.message == other.message
     return False
+
+
+def FormatStatusDetails(status):
+  """Renders a google.rpc.Status's details the way HttpException renders them.
+
+  A failed request's details (LocalizedMessage, Help links, the rest as YAML)
+  are rendered by HttpErrorPayload, which reads the Status from an HTTP
+  response body. A Status that didn't come from an HTTP response, such as a
+  failed operation's `error`, is wrapped as one so it renders the same way.
+
+  Args:
+    status: An apitools google.rpc.Status message.
+
+  Returns:
+    The rendered details without the status message, or '' if there are none
+    or the status cannot be converted.
+  """
+  try:
+    content = json.dumps({'error': apitools_encoding.MessageToPyValue(status)})
+    payload = HttpErrorPayload(
+        apitools_exceptions.HttpError(response={}, content=content, url='')
+    )
+    return _Expand(payload.format(_Escape(_DetailsFormat()))).lstrip('\n')
+  except Exception:  # pylint: disable=broad-except
+    log.debug('Failed to format status details', exc_info=True)
+    return ''
 
 
 def CatchHTTPErrorRaiseHTTPException(format_str=None):

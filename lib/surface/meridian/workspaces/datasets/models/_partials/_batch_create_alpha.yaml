@@ -230,6 +230,47 @@
               help_text: |-
                 Global adstock decay rate (`alpha`) in `[0.0, 1.0]` applied to calibrated
                 channels that do not specify a per-channel `alpha`.
+          - api_field: trainingPeriod
+            help_text: |-
+              Restricts training to a date window of the dataset. If unset, the full
+              dataset is used. Immutable after creation.
+            spec:
+            - api_field: firstDate
+              help_text: |-
+                Inclusive first date. Must be a date in the dataset. If unset, the
+                dataset's first date is used.
+              spec:
+              - api_field: year
+                help_text: |-
+                  Year of the date. Must be from 1 to 9999, or 0 to specify a date without
+                  a year.
+              - api_field: month
+                help_text: |-
+                  Month of a year. Must be from 1 to 12, or 0 to specify a year without a
+                  month and day.
+              - api_field: day
+                help_text: |-
+                  Day of a month. Must be from 1 to 31 and valid for the year and month, or 0
+                  to specify a year by itself or a year and month where the day isn't
+                  significant.
+            - api_field: lastDate
+              help_text: |-
+                Inclusive last date. Must be a date in the dataset. If unset, the
+                dataset's last date is used.
+              spec:
+              - api_field: year
+                help_text: |-
+                  Year of the date. Must be from 1 to 9999, or 0 to specify a date without
+                  a year.
+              - api_field: month
+                help_text: |-
+                  Month of a year. Must be from 1 to 12, or 0 to specify a year without a
+                  month and day.
+              - api_field: day
+                help_text: |-
+                  Day of a month. Must be from 1 to 31 and valid for the year and month, or 0
+                  to specify a year by itself or a year and month where the day isn't
+                  significant.
         - api_field: isDefaultModel
           help_text: |-
             Indicates if this is the currently designated "default" or "final" model

@@ -50,39 +50,6 @@ def _HttpErrorStatusCode(error):
 @base.UniverseCompatible
 @base.ReleaseTracks(base.ReleaseTrack.GA)
 class Delete(base.DeleteCommand):
-  """Delete a task from a queue."""
-
-  detailed_help = {
-      'DESCRIPTION': (
-          """\
-          {description}
-          """
-      ),
-      'EXAMPLES': (
-          """\
-          To delete a task:
-
-              $ {command} --queue=my-queue my-task
-         """
-      ),
-  }
-
-  @staticmethod
-  def Args(parser):
-    flags.AddTaskResourceArgs(parser, 'to delete')
-    flags.AddLocationFlag(parser)
-
-  def Run(self, args):
-    tasks_client = GetApiAdapter(self.ReleaseTrack()).tasks
-    queue_ref = parsers.ParseQueue(args.queue, args.location)
-    task_ref = parsers.ParseTask(args.task, queue_ref)
-    tasks_client.Delete(task_ref)
-    log.DeletedResource(task_ref.Name(), kind='task')
-
-
-@base.UniverseCompatible
-@base.ReleaseTracks(base.ReleaseTrack.BETA)
-class BetaDelete(base.DeleteCommand):
   """Delete a task or multiple tasks from a queue."""
 
   detailed_help = {
@@ -116,6 +83,7 @@ class BetaDelete(base.DeleteCommand):
 
     if (
         len(task_refs) == 1
+        and not getattr(args, 'tasks_from_file', None)
         and not getattr(args, 'from_file', None)
         and not skipped_tasks
     ):
@@ -128,7 +96,7 @@ class BetaDelete(base.DeleteCommand):
     # even when `--queue` is omitted and tasks are given as full resource names.
     queue_ref = parsers.ResolveBatchDeleteQueue(queue_ref, task_refs)
 
-    if not args.quiet:
+    if task_refs and not args.quiet:
       count = len(task_refs)
       count_str = '1 task' if count == 1 else '{} tasks'.format(count)
       console_io.PromptContinue(
@@ -289,6 +257,13 @@ class BetaDelete(base.DeleteCommand):
 
 
 @base.UniverseCompatible
-@base.ReleaseTracks(base.ReleaseTrack.ALPHA)
-class AlphaDelete(BetaDelete):
+@base.ReleaseTracks(base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA)
+class BetaDelete(Delete):
   """Delete a task or multiple tasks from a queue."""
+
+  @staticmethod
+  def Args(parser):
+    flags.AddTaskResourceArgs(parser, 'to delete', required=False)
+    flags.AddBatchDeleteTaskFlags(parser, include_deprecated=True)
+    flags.AddLocationFlag(parser)
+

@@ -515,7 +515,7 @@ class RunV2(base_api.BaseApiClient):
     )
 
     def TestIamPermissions(self, request, global_params=None):
-      r"""Returns permissions that a caller has on the specified Project. There are no permissions required for making this API call.
+      r"""Returns permissions that a caller has on the specified Instance. There are no permissions required for making this API call.
 
       Args:
         request: (RunProjectsLocationsInstancesTestIamPermissionsRequest) input message

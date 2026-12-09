@@ -43,5 +43,5 @@ class Describe(base.DescribeCommand):
     Returns:
       An Account message.
     """
-    account_ref = args.CONCEPTS.account.Parse()
+    account_ref = args.CONCEPTS.account_id.Parse()
     return apis.Accounts.Get(account_ref.RelativeName())

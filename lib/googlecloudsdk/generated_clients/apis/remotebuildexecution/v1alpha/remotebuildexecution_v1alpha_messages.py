@@ -1336,7 +1336,10 @@ class GoogleDevtoolsRemotebuildbotCommandStatus(_messages.Message):
       BOT_PROFILER_UPLOAD_ERROR: An error occurred while uploading the
         generated bot profiler trace.
       TASK_SERVER_START_ERROR: The bot failed to start the local task server.
-        Next tag to use: 66.
+      RESOURCE_EXHAUSTED: The command failed because a quota or resource limit
+        was exhausted, e.g. the consumer exceeded its RBE API quota while the
+        bot was downloading inputs from or uploading outputs to the remote
+        CAS. Next tag to use: 67.
     """
     OK = 0
     INVALID_ARGUMENT = 1
@@ -1404,6 +1407,7 @@ class GoogleDevtoolsRemotebuildbotCommandStatus(_messages.Message):
     BOT_PROFILER_GENERATION_ERROR = 63
     BOT_PROFILER_UPLOAD_ERROR = 64
     TASK_SERVER_START_ERROR = 65
+    RESOURCE_EXHAUSTED = 66
 
   code = _messages.EnumField('CodeValueValuesEnum', 1)
   message = _messages.StringField(2)

@@ -64,10 +64,16 @@ class Create(base.Command):
     flags.add_feature_config_auto_annotate_processing_location_flag(
         auto_annotate_group, required=True
     )
+    flags.add_feature_config_gemini_enrichments_config_file_flag(
+        feature_config_type_group, hidden=True
+    )
     base.ASYNC_FLAG.AddToParser(parser)
 
   def Run(self, args):
-    if not args.auto_annotate_processing_location.strip():
+    if (
+        args.IsSpecified('auto_annotate_processing_location')
+        and not args.auto_annotate_processing_location.strip()
+    ):
       raise exceptions.InvalidArgumentException(
           '--auto-annotate-processing-location',
           'Processing location cannot be empty.',
@@ -83,6 +89,7 @@ class Create(base.Command):
         description=args.description,
         auto_annotate_models=args.auto_annotate_models,
         auto_annotate_processing_location=args.auto_annotate_processing_location,
+        gemini_enrichments_config=args.gemini_enrichments_config_file,
         include_locations=args.include_locations,
         exclude_locations=args.exclude_locations,
         include_bucket_id_regexes=args.include_bucket_id_regexes,

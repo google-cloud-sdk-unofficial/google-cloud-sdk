@@ -4279,6 +4279,43 @@ def AddClearEntraIdConfig(parser, hidden=False):
   )
 
 
+def AddSqlServerEntraIdManager(parser, hidden=True):
+  """Adds Entra ID manager application flags to the parser."""
+  parser.add_argument(
+      '--entra-id-manager-application-id',
+      required=False,
+      hidden=hidden,
+      help=(
+          'The Entra ID application ID of the certificate manager application'
+          ' used to manage certificates via Workload Identity Federation.'
+      ),
+  )
+  parser.add_argument(
+      '--clear-entra-id-manager-application-id',
+      action='store_true',
+      hidden=hidden,
+      help=(
+          'Clears the Entra ID manager application ID without'
+          ' affecting the tenant ID or application ID.'
+      ),
+  )
+
+
+def AddSqlServerEntraIdAutoRotation(parser, hidden=True):
+  """Adds Entra ID auto-rotation flag to the parser."""
+  parser.add_argument(
+      '--entra-id-auto-rotation',
+      action=arg_parsers.StoreTrueFalseAction,
+      required=False,
+      hidden=hidden,
+      help=(
+          'Enables or disables automatic Entra ID certificate rotation'
+          ' during maintenance windows. Requires a configured manager'
+          ' application.'
+      ),
+  )
+
+
 def AddPerformanceCaptureConfig(parser, hidden=False):
   """Adds --performance-capture-config argument."""
   parser.add_argument(
@@ -4622,6 +4659,65 @@ def AddClearDatabaseCenterIntegration(parser, hidden=True):
           ' that the instance uses the default Database Center integration'
           ' behavior.'
       ),
+  )
+
+
+# TODO(b/440332945): Mark the flag hidden=False once it is ready to be public.
+def AddInitialUsers(parser: Any, hidden: bool = True) -> None:
+  """Adds '--initial-users' flag to the parser.
+
+  Args:
+    parser: The current argparse parser to add this flag to.
+    hidden: Whether the flag should be hidden from help text.
+  """
+  parser.add_argument(
+      '--initial-users',
+      type=arg_parsers.ArgObject(
+          help_text=(
+              'Requires `--database-flags=cloudsql.iam_authentication=on` for'
+              ' PostgreSQL or `--database-flags=cloudsql_iam_authentication=on`'
+              ' for MySQL. A maximum of 5 initial users can be specified.'
+          ),
+          spec={
+              'name': arg_parsers.ArgObject(
+                  value_type=str,
+                  enable_file_upload=False,
+                  help_text=(
+                      'IAM principal. For a PostgreSQL service account, omit'
+                      ' the `.gserviceaccount.com` suffix. For MySQL'
+                      ' `CLOUD_IAM_USER` and `CLOUD_IAM_SERVICE_ACCOUNT`, the'
+                      ' `@` and domain are truncated when stored in the'
+                      ' database.'
+                  ),
+              ),
+              'type': arg_parsers.ArgObject(
+                  value_type=str,
+                  enable_file_upload=False,
+                  help_text=(
+                      'IAM user type: `CLOUD_IAM_USER`,'
+                      ' `CLOUD_IAM_SERVICE_ACCOUNT`, `CLOUD_IAM_GROUP`, or'
+                      ' `CLOUD_IAM_WORKFORCE_IDENTITY`.'
+                  ),
+              ),
+              'roles': arg_parsers.ArgObject(
+                  value_type=str,
+                  repeated=True,
+                  enable_file_upload=False,
+                  help_text=(
+                      'Predefined database roles to grant (up to 5 roles, such'
+                      ' as `cloudsqlsuperuser` or PostgreSQL `pg_*` roles). If'
+                      ' omitted, `cloudsqlsuperuser` is granted by default'
+                      ' (except on MySQL 5.7, where roles are not supported).'
+                  ),
+              ),
+          },
+          required_keys=['name', 'type'],
+          repeated=True,
+      ),
+      required=False,
+      help='IAM users to create on the instance during creation.',
+      hidden=hidden,
+      action=arg_parsers.FlattenAction(),
   )
 
 

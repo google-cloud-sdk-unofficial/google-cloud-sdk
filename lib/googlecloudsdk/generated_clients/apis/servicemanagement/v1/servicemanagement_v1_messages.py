@@ -2077,6 +2077,60 @@ class GoSettings(_messages.Message):
   renamedServices = _messages.MessageField('RenamedServicesValue', 2)
 
 
+class GoogleApiFieldInfo(_messages.Message):
+  r"""Rich semantic information of an API field beyond basic typing.
+
+  Enums:
+    FormatValueValuesEnum: The standard format of a field value. This does not
+      explicitly configure any API consumer, just documents the API's format
+      for the field it is applied to.
+
+  Fields:
+    format: The standard format of a field value. This does not explicitly
+      configure any API consumer, just documents the API's format for the
+      field it is applied to.
+    referencedTypes: The type(s) that the annotated, generic field may
+      represent. Currently, this must only be used on fields of type
+      `google.protobuf.Any`. Supporting other generic types may be considered
+      in the future.
+  """
+
+  class FormatValueValuesEnum(_messages.Enum):
+    r"""The standard format of a field value. This does not explicitly
+    configure any API consumer, just documents the API's format for the field
+    it is applied to.
+
+    Values:
+      FORMAT_UNSPECIFIED: Default, unspecified value.
+      UUID4: Universally Unique Identifier, version 4, value as defined by
+        https://datatracker.ietf.org/doc/html/rfc4122. The value may be
+        normalized to entirely lowercase letters. For example, the value
+        `F47AC10B-58CC-0372-8567-0E02B2C3D479` would be normalized to
+        `f47ac10b-58cc-0372-8567-0e02b2c3d479`.
+      IPV4: Internet Protocol v4 value as defined by [RFC
+        791](https://datatracker.ietf.org/doc/html/rfc791). The value may be
+        condensed, with leading zeros in each octet stripped. For example,
+        `001.022.233.040` would be condensed to `1.22.233.40`.
+      IPV6: Internet Protocol v6 value as defined by [RFC
+        2460](https://datatracker.ietf.org/doc/html/rfc2460). The value may be
+        normalized to entirely lowercase letters with zeros compressed,
+        following [RFC 5952](https://datatracker.ietf.org/doc/html/rfc5952).
+        For example, the value `2001:0DB8:0::0` would be normalized to
+        `2001:db8::`.
+      IPV4_OR_IPV6: An IP address in either v4 or v6 format as described by
+        the individual values defined herein. See the comments on the IPV4 and
+        IPV6 types for allowed normalizations of each.
+    """
+    FORMAT_UNSPECIFIED = 0
+    UUID4 = 1
+    IPV4 = 2
+    IPV6 = 3
+    IPV4_OR_IPV6 = 4
+
+  format = _messages.EnumField('FormatValueValuesEnum', 1)
+  referencedTypes = _messages.MessageField('TypeReference', 2, repeated=True)
+
+
 class Http(_messages.Message):
   r"""Defines the HTTP configuration for an API service. It contains a list of
   HttpRule, each specifying the mapping of an RPC method to one or more HTTP
@@ -5587,6 +5641,22 @@ class Type(_messages.Message):
   options = _messages.MessageField('Option', 5, repeated=True)
   sourceContext = _messages.MessageField('SourceContext', 6)
   syntax = _messages.EnumField('SyntaxValueValuesEnum', 7)
+
+
+class TypeReference(_messages.Message):
+  r"""A reference to a message type, for use in FieldInfo.
+
+  Fields:
+    typeName: The name of the type that the annotated, generic field may
+      represent. If the type is in the same protobuf package, the value can be
+      the simple message name e.g., `"MyMessage"`. Otherwise, the value must
+      be the fully-qualified message name e.g., `"google.library.v1.Book"`. If
+      the type(s) are unknown to the service (e.g. the field accepts generic
+      user input), use the wildcard `"*"` to denote this behavior. See
+      [AIP-202](https://google.aip.dev/202#type-references) for more details.
+  """
+
+  typeName = _messages.StringField(1)
 
 
 class UndeleteServiceResponse(_messages.Message):

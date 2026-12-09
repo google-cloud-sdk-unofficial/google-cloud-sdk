@@ -35,7 +35,6 @@ from six.moves import range  # pylint: disable=redefined-builtin
 def _Args(
     parser,
     support_all_protocol,
-    support_external_passthrough,
     support_network_attachment=False,
 ):
   """Add the flags to create a forwarding rule."""
@@ -44,7 +43,6 @@ def _Args(
       parser,
       include_psc_google_apis=True,
       include_target_service_attachment=True,
-      include_external_passthrough=support_external_passthrough,
   )
   if support_network_attachment:
     flags.AddNetworkAttachmentGroup(parser)
@@ -87,7 +85,6 @@ class CreateHelper(object):
       holder,
       support_all_protocol,
       support_sd_registration_for_regional,
-      support_external_passthrough,
       support_network_attachment=False,
   ):
     self._holder = holder
@@ -95,7 +92,6 @@ class CreateHelper(object):
     self._support_sd_registration_for_regional = (
         support_sd_registration_for_regional
     )
-    self._support_external_passthrough = support_external_passthrough
     self._support_network_attachment = support_network_attachment
 
   @classmethod
@@ -103,14 +99,12 @@ class CreateHelper(object):
       cls,
       parser,
       support_all_protocol,
-      support_external_passthrough,
       support_network_attachment=False,
   ):
     """Inits the class args for supported features."""
     cls.FORWARDING_RULE_ARG = _Args(
         parser,
         support_all_protocol,
-        support_external_passthrough,
         support_network_attachment=support_network_attachment,
     )
 
@@ -190,15 +184,13 @@ class CreateHelper(object):
         args,
         client.messages,
         is_psc_google_apis,
-        self._support_external_passthrough,
     )
     # Omit setting port_range for Global NetLB. _MakeSingleUnifiedPortRange does
     # not permit discontinguous port ranges, which are allowed for Global NetLB.
     port_range = None
-    if not (
-        self._support_external_passthrough
-        and load_balancing_scheme
-        == client.messages.ForwardingRule.LoadBalancingSchemeValueValuesEnum.EXTERNAL_PASSTHROUGH
+    if (
+        load_balancing_scheme
+        != client.messages.ForwardingRule.LoadBalancingSchemeValueValuesEnum.EXTERNAL_PASSTHROUGH
     ):
       port_range = _MakeSingleUnifiedPortRange(args.port_range, range_list)
     if (load_balancing_scheme == client.messages.ForwardingRule
@@ -255,14 +247,11 @@ class CreateHelper(object):
             'The valid values for target-google-apis-bundle are: ' +
             bundles_list)
     else:
-      target_ref = utils.GetGlobalTarget(
-          resources, args, self._support_external_passthrough
-      )
+      target_ref = utils.GetGlobalTarget(resources, args)
       target_as_str = target_ref.SelfLink()
 
       if (
-          self._support_external_passthrough
-          and load_balancing_scheme
+          load_balancing_scheme
           == client.messages.ForwardingRule.LoadBalancingSchemeValueValuesEnum.EXTERNAL_PASSTHROUGH
       ):
         # This is a Global NetLB forwarding rule using a backend service.
@@ -329,8 +318,7 @@ class CreateHelper(object):
       forwarding_rule.allowGlobalAccess = args.allow_global_access
 
     if (
-        self._support_external_passthrough
-        and load_balancing_scheme
+        load_balancing_scheme
         == client.messages.ForwardingRule.LoadBalancingSchemeValueValuesEnum.EXTERNAL_PASSTHROUGH
     ):
       # This is a Global NetLB forwarding rule using a backend service.
@@ -346,7 +334,7 @@ class CreateHelper(object):
       # The ipCollection field must be set if provided (for BYOIP PDP).
       if args.IsSpecified('ip_collection'):
         forwarding_rule.ipCollection = (
-            flags.GetIpCollectionArg(self._support_external_passthrough)
+            flags.GetIpCollectionArg()
             .ResolveAsResource(
                 args,
                 resources,
@@ -382,7 +370,7 @@ class CreateHelper(object):
                                    forwarding_rule_ref)
 
     load_balancing_scheme = _GetLoadBalancingScheme(
-        args, client.messages, is_psc_ilb, self._support_external_passthrough
+        args, client.messages, is_psc_ilb
     )
 
     if is_psc_ilb and load_balancing_scheme:
@@ -540,7 +528,7 @@ class CreateHelper(object):
 
     if args.IsSpecified('ip_collection'):
       forwarding_rule.ipCollection = (
-          flags.GetIpCollectionArg(self._support_external_passthrough)
+          flags.GetIpCollectionArg()
           .ResolveAsResource(args, resources)
           .SelfLink()
       )
@@ -630,9 +618,9 @@ class CreateHelper(object):
           if not args.global_address and not args.address_region:
             if forwarding_rule_ref.Collection() == 'compute.forwardingRules':
               args.address_region = forwarding_rule_ref.region
-        address_ref = flags.AddressArg(
-            self._support_external_passthrough
-        ).ResolveAsResource(args, resources, default_scope=scope)
+        address_ref = flags.AddressArg().ResolveAsResource(
+            args, resources, default_scope=scope
+        )
         address = address_ref.SelfLink()
 
     return address
@@ -700,7 +688,6 @@ class Create(base.CreateCommand):
   """Create a forwarding rule to direct network traffic to a load balancer."""
   _support_all_protocol = False
   _support_sd_registration_for_regional = False
-  _support_external_passthrough = False
   _support_network_attachment = False
 
   @classmethod
@@ -708,7 +695,6 @@ class Create(base.CreateCommand):
     CreateHelper.Args(
         parser,
         cls._support_all_protocol,
-        cls._support_external_passthrough,
         support_network_attachment=cls._support_network_attachment,
     )
 
@@ -718,7 +704,6 @@ class Create(base.CreateCommand):
         holder,
         self._support_all_protocol,
         self._support_sd_registration_for_regional,
-        self._support_external_passthrough,
         support_network_attachment=self._support_network_attachment,
     ).Run(args)
 
@@ -728,7 +713,6 @@ class CreateBeta(Create):
   """Create a forwarding rule to direct network traffic to a load balancer."""
   _support_all_protocol = False
   _support_sd_registration_for_regional = True
-  _support_external_passthrough = True
   _support_network_attachment = False
 
 
@@ -737,7 +721,6 @@ class CreateAlpha(CreateBeta):
   """Create a forwarding rule to direct network traffic to a load balancer."""
   _support_all_protocol = True
   _support_sd_registration_for_regional = True
-  _support_external_passthrough = True
   _support_network_attachment = True
 
 
@@ -845,9 +828,7 @@ def _SetForwardingRulePortsForNetLbBackendService(
     )
 
 
-def _GetLoadBalancingScheme(
-    args, messages, is_psc, include_external_passthrough
-):
+def _GetLoadBalancingScheme(args, messages, is_psc):
   """Get load balancing scheme."""
   if not args.load_balancing_scheme:
     # The default is EXTERNAL for non-PSC forwarding rules.
@@ -864,10 +845,7 @@ def _GetLoadBalancingScheme(
   elif args.load_balancing_scheme == 'INTERNAL_MANAGED':
     return (messages.ForwardingRule.LoadBalancingSchemeValueValuesEnum
             .INTERNAL_MANAGED)
-  elif (
-      include_external_passthrough
-      and args.load_balancing_scheme == 'EXTERNAL_PASSTHROUGH'
-  ):
+  elif args.load_balancing_scheme == 'EXTERNAL_PASSTHROUGH':
     return (
         messages.ForwardingRule.LoadBalancingSchemeValueValuesEnum.EXTERNAL_PASSTHROUGH
     )

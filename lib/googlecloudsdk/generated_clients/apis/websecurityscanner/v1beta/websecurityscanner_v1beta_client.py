@@ -392,7 +392,7 @@ class WebsecurityscannerV1beta(base_api.BaseApiClient):
     )
 
     def Patch(self, request, global_params=None):
-      r"""Updates a ScanConfig. This method support partial update of a ScanConfig.
+      r"""Updates a ScanConfig. This method supports partial update of a ScanConfig. Authorization requires the following [IAM](https://cloud.google.com/iam/docs/) permission on the specified resource `scan_config.name`: - `cloudsecurityscanner.scans.update`.
 
       Args:
         request: (WebsecurityscannerProjectsScanConfigsPatchRequest) input message

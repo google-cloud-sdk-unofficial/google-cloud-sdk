@@ -34,6 +34,17 @@ class _BaseRotateCert(object):
     base.ASYNC_FLAG.AddToParser(parser)
     flags.AddInstance(parser)
     parser.display_info.AddFormat(flags.ENTRAID_CERTS_FORMAT)
+    parser.add_argument(
+        '--verify',
+        action='store_true',
+        default=False,
+        hidden=True,
+        help=(
+            'If true, pre-validates certificate permissions against'
+            ' Entra ID before rotation. If validation fails, the rotation will'
+            ' not proceed.'
+        ),
+    )
 
   def Run(self, args):
     """Rotate in the upcoming Entra ID certificate for a Cloud SQL instance.
@@ -66,11 +77,13 @@ class _BaseRotateCert(object):
           'No upcoming Entra ID Certificate exists.'
       )
 
-    result_operation = sql_client.instances.RotateEntraIdCertificate(
-        sql_messages.SqlInstancesRotateEntraIdCertificateRequest(
-            project=instance_ref.project, instance=instance_ref.instance
-        )
+    request = sql_messages.SqlInstancesRotateEntraIdCertificateRequest(
+        project=instance_ref.project, instance=instance_ref.instance
     )
+    if args.IsSpecified('verify'):
+      request.verify = args.verify
+
+    result_operation = sql_client.instances.RotateEntraIdCertificate(request)
 
     operation_ref = client.resource_parser.Create(
         'sql.operations',

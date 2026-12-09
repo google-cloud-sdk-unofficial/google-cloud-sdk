@@ -33,7 +33,7 @@ class Acl(_messages.Message):
 
   Fields:
     aclEntries: Required. The ACL entries that apply to the resource pattern.
-      The maximum number of allowed entries 100.
+      The maximum number of allowed entries is 1000.
     etag: Optional. `etag` is used for concurrency control. An `etag` is
       returned in the response to `GetAcl` and `CreateAcl`. Callers are
       required to put that etag in the request to `UpdateAcl` to ensure that
@@ -3137,16 +3137,22 @@ class RebalanceConfig(_messages.Message):
 
   Enums:
     ModeValueValuesEnum: Optional. The rebalance behavior for the cluster.
-      When not specified, defaults to `NO_REBALANCE`.
+      When not specified, defaults to `AUTO_REBALANCE_ON_SCALE_UP`. Clusters
+      created before July 2026 defaulted to `NO_REBALANCE` if created without
+      a gcloud, Terraform, or Cloud Console client.
 
   Fields:
     mode: Optional. The rebalance behavior for the cluster. When not
-      specified, defaults to `NO_REBALANCE`.
+      specified, defaults to `AUTO_REBALANCE_ON_SCALE_UP`. Clusters created
+      before July 2026 defaulted to `NO_REBALANCE` if created without a
+      gcloud, Terraform, or Cloud Console client.
   """
 
   class ModeValueValuesEnum(_messages.Enum):
     r"""Optional. The rebalance behavior for the cluster. When not specified,
-    defaults to `NO_REBALANCE`.
+    defaults to `AUTO_REBALANCE_ON_SCALE_UP`. Clusters created before July
+    2026 defaulted to `NO_REBALANCE` if created without a gcloud, Terraform,
+    or Cloud Console client.
 
     Values:
       MODE_UNSPECIFIED: A mode was not specified. Do not use.

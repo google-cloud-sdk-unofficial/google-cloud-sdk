@@ -15,10 +15,12 @@
 """Cloud Storage client for uploading packaged pipeline artifacts."""
 
 from collections.abc import Sequence
+import concurrent.futures
 import dataclasses
 import http
 import mimetypes
 import pathlib
+import threading
 from typing import Any
 
 from apitools.base.py import exceptions as api_exceptions
@@ -34,6 +36,12 @@ _READ_CHUNK_SIZE = 64 * 1024
 # Directory, next to the deployed versions of a pipeline, where its runs write
 # their output artifacts.
 _OUTPUT_ARTIFACTS_DIRECTORY = "outputs"
+# Directory, under a deployed version of a pipeline, where its human-readable
+# source and configuration files are uploaded for inspection.
+_SOURCE_DIRECTORY = "source"
+# Matches `googlecloudsdk.command_lib.storage.storage_parallel` default thread
+# count to overlap HTTP round-trip latency when uploading many small files.
+DEFAULT_MAX_UPLOAD_WORKERS = 16
 
 
 @dataclasses.dataclass(frozen=True)
@@ -70,6 +78,25 @@ def BuildVersionedArtifactPrefix(
   return _BuildPipelineObjectPrefix(pipeline_id, version_id, path_prefix)
 
 
+def BuildSourceDirectoryPrefix(
+    pipeline_id: str, version_id: str, path_prefix: str = ""
+) -> str:
+  """Returns the GCS object prefix where source files of a version are stored.
+
+  Args:
+    pipeline_id: The pipeline identifier.
+    version_id: The deployment version identifier.
+    path_prefix: Optional leading object prefix from `deployment.yaml`.
+
+  Returns:
+    The joined GCS object prefix without leading or trailing slashes.
+  """
+  version_prefix = BuildVersionedArtifactPrefix(
+      pipeline_id, version_id, path_prefix
+  )
+  return f"{version_prefix}/{_SOURCE_DIRECTORY}"
+
+
 def BuildOutputArtifactPrefix(pipeline_id: str, path_prefix: str = "") -> str:
   """Returns the GCS object prefix where runs of `pipeline_id` write outputs.
 
@@ -88,14 +115,34 @@ def BuildOutputArtifactPrefix(pipeline_id: str, path_prefix: str = "") -> str:
 class GcsClient:
   """Uploads staged artifacts to Cloud Storage without overwriting objects."""
 
-  def __init__(self, storage_client: storage_api.StorageClient | None = None):
+  def __init__(
+      self,
+      storage_client: storage_api.StorageClient | None = None,
+      *,
+      max_workers: int = DEFAULT_MAX_UPLOAD_WORKERS,
+  ):
     """Initializes the instance.
 
     Args:
-      storage_client: Optional Cloud Storage API client; created lazily using
-        default credentials if None.
+      storage_client: Optional Cloud Storage API client; created lazily per
+        thread using default credentials if None. Supplying `storage_client`
+        forces single-threaded uploads regardless of `max_workers`.
+      max_workers: Maximum number of worker threads used when uploading multiple
+        files with default thread-local clients.
+
+    Raises:
+      ValueError: If `max_workers` is less than 1.
     """
+    if max_workers < 1:
+      raise ValueError(f"max_workers must be >= 1, got {max_workers}.")
+    # Initialize on the main thread so worker threads do not race in guess_type.
+    if not mimetypes.inited:
+      mimetypes.init()
     self._storage_client = storage_client
+    self._max_workers = max_workers
+    self._thread_local = threading.local()
+    self._client_lock = threading.Lock()
+    self._created_clients: list[storage_api.StorageClient] = []
 
   def UploadWithPrefix(
       self,
@@ -114,28 +161,78 @@ class GcsClient:
       One `UploadedArtifact` per entry, in input order.
 
     Raises:
-      errors.UploadError: If the destination URI is invalid, an existing object
-        has different content, or an upload fails.
+      errors.UploadError: If the destination URI is invalid, duplicate
+        destinations are present, an existing object has different content, or
+        an upload fails.
     """
     bucket_name = bucket.strip().removeprefix("gs://").strip("/")
     clean_prefix = prefix.strip("/")
-    uploaded = []
+    targets: list[tuple[models.StagedFile, storage_util.ObjectReference]] = []
+    seen_urls: set[str] = set()
     for entry in entries:
       relative_path = entry.relative_path.lstrip("/")
       object_name = (
           f"{clean_prefix}/{relative_path}" if clean_prefix else relative_path
       )
       object_ref = _ParseGcsUri(f"gs://{bucket_name}/{object_name}")
-      gcs_object = self._UploadIfAbsent(entry.local_path, object_ref)
-      uploaded.append(
-          UploadedArtifact(
-              relative_path=entry.relative_path,
-              gcs_uri=object_ref.ToUrl(),
-              sha256=entry.sha256,
-              crc32c=gcs_object.crc32c,
-          )
+      target_url = object_ref.ToUrl()
+      if target_url in seen_urls:
+        raise errors.UploadError(
+            f"Duplicate destination Cloud Storage URI '{target_url}'."
+        )
+      seen_urls.add(target_url)
+      targets.append((entry, object_ref))
+
+    if not targets:
+      return ()
+    if (
+        len(targets) == 1
+        or self._max_workers == 1
+        or self._storage_client is not None
+    ):
+      return tuple(
+          self._UploadEntry(entry, object_ref) for entry, object_ref in targets
       )
-    return tuple(uploaded)
+
+    # Warm default credentials on the main thread before spawning workers so
+    # worker threads do not race on SQLite credential store initialization.
+    self._GetStorageClient()
+    cancel_event = threading.Event()
+
+    def _UploadTarget(
+        target: tuple[models.StagedFile, storage_util.ObjectReference],
+    ) -> UploadedArtifact | None:
+      if cancel_event.is_set():
+        return None
+      entry, object_ref = target
+      try:
+        return self._UploadEntry(entry, object_ref)
+      except Exception:
+        cancel_event.set()
+        raise
+
+    worker_count = min(self._max_workers, len(targets))
+    try:
+      with concurrent.futures.ThreadPoolExecutor(worker_count) as executor:
+        uploaded = list(executor.map(_UploadTarget, targets))
+    finally:
+      self._CloseCreatedClients()
+    # Entries only return None after another entry failed, which raises above.
+    return tuple(artifact for artifact in uploaded if artifact is not None)
+
+  def _UploadEntry(
+      self,
+      entry: models.StagedFile,
+      object_ref: storage_util.ObjectReference,
+  ) -> UploadedArtifact:
+    """Uploads one `entry` to `object_ref` and returns its artifact metadata."""
+    gcs_object = self._UploadIfAbsent(entry.local_path, object_ref)
+    return UploadedArtifact(
+        relative_path=entry.relative_path,
+        gcs_uri=object_ref.ToUrl(),
+        sha256=entry.sha256,
+        crc32c=gcs_object.crc32c,
+    )
 
   def _UploadIfAbsent(
       self,
@@ -144,13 +241,12 @@ class GcsClient:
   ) -> Any:
     """Uploads `local_path` with `ifGenerationMatch=0` or checks existing."""
     gcs_uri = object_ref.ToUrl()
-    request = _BuildCreateOnlyObjectInsertRequest(
-        self._storage.messages, object_ref
-    )
+    storage = self._GetStorageClient()
+    request = _BuildCreateOnlyObjectInsertRequest(storage.messages, object_ref)
     upload = _OpenFileForUpload(local_path)
     log.info("Uploading '%s' to %s", local_path, gcs_uri)
     try:
-      return self._storage.client.objects.Insert(request, upload=upload)
+      return storage.client.objects.Insert(request, upload=upload)
     except api_exceptions.HttpError as e:
       if e.status_code != http.HTTPStatus.PRECONDITION_FAILED:
         raise errors.UploadError(
@@ -161,11 +257,28 @@ class GcsClient:
 
     return self._VerifyExistingObject(local_path, object_ref)
 
-  @property
-  def _storage(self) -> storage_api.StorageClient:
-    if self._storage_client is None:
-      self._storage_client = storage_api.StorageClient()
-    return self._storage_client
+  def _GetStorageClient(self) -> storage_api.StorageClient:
+    """Returns the configured or per-thread `StorageClient` instance."""
+    if self._storage_client is not None:
+      return self._storage_client
+    client = getattr(self._thread_local, "storage_client", None)
+    if client is None:
+      with self._client_lock:
+        client = storage_api.StorageClient()
+        self._created_clients.append(client)
+      self._thread_local.storage_client = client
+    return client
+
+  def _CloseCreatedClients(self) -> None:
+    """Closes HTTP sessions for thread-local `StorageClient` instances."""
+    with self._client_lock:
+      clients = list(self._created_clients)
+      self._created_clients.clear()
+      # Replace the container on self so no thread reuses a closed client.
+      self._thread_local = threading.local()
+    for client in clients:
+      # StorageClient and apitools BaseApiClient have no public close() API.
+      client.client.http.session.close()
 
   def _VerifyExistingObject(
       self,
@@ -176,7 +289,7 @@ class GcsClient:
     gcs_uri = object_ref.ToUrl()
     expected_crc32c = _ComputeFileCrc32c(local_path)
     try:
-      existing = self._storage.GetObject(object_ref)
+      existing = self._GetStorageClient().GetObject(object_ref)
     except api_exceptions.HttpError as e:
       raise errors.UploadError(
           f"{gcs_uri} already exists and could not be read: {e}"

@@ -755,10 +755,22 @@ class GoogleCloudGsuiteaddonsV1AddOns(_messages.Message):
   slides = _messages.MessageField('GoogleAppsScriptTypeSlidesSlidesAddOnManifest', 9)
 
 
+class GoogleCloudGsuiteaddonsV1AgenticConfig(_messages.Message):
+  r"""Configuration for agentic features of the Chat app. [Developer
+  Preview](https://developers.google.com/workspace/preview).
+
+  Fields:
+    isAgentic: Optional. Whether the app is declared as an agentic app.
+      Defaults to `false` if not specified. [Developer
+      Preview](https://developers.google.com/workspace/preview).
+  """
+
+  isAgentic = _messages.BooleanField(1)
+
+
 class GoogleCloudGsuiteaddonsV1AppCommand(_messages.Message):
   r"""Configuration for an [app
-  command](https://developers.google.com/workspace/chat/commands). [Developer
-  Preview](https://developers.google.com/workspace/preview).
+  command](https://developers.google.com/workspace/chat/commands).
 
   Enums:
     CommandTypeValueValuesEnum: Required. The type of this command.
@@ -807,8 +819,7 @@ class GoogleCloudGsuiteaddonsV1AppCommand(_messages.Message):
 
 
 class GoogleCloudGsuiteaddonsV1AppsScriptEndpointConfig(_messages.Message):
-  r"""Apps Script endpoint configuration. [Developer
-  Preview](https://developers.google.com/workspace/preview).
+  r"""Apps Script endpoint configuration.
 
   Fields:
     deploymentId: Required. The Apps Script deployment ID.
@@ -822,8 +833,7 @@ class GoogleCloudGsuiteaddonsV1AppsScriptEndpointConfig(_messages.Message):
 
 
 class GoogleCloudGsuiteaddonsV1AppsScriptPerEventEndpointConfig(_messages.Message):
-  r"""Apps Script endpoint configuration for specific event types. [Developer
-  Preview](https://developers.google.com/workspace/preview).
+  r"""Apps Script endpoint configuration for specific event types.
 
   Fields:
     addedToSpaceEndpoint: Optional. Function name for added to space events.
@@ -863,8 +873,7 @@ class GoogleCloudGsuiteaddonsV1Authorization(_messages.Message):
 
 class GoogleCloudGsuiteaddonsV1ChatAppConfig(_messages.Message):
   r"""Represents the configuration of a Google Chat app built as a Google
-  Workspace add-on. [Developer
-  Preview](https://developers.google.com/workspace/preview).
+  Workspace add-on.
 
   Enums:
     MarkupSyntaxValueValuesEnum: Optional. The default markup syntax for
@@ -944,8 +953,7 @@ class GoogleCloudGsuiteaddonsV1ChatAppConfig(_messages.Message):
 
 
 class GoogleCloudGsuiteaddonsV1CloudPubSubEndpointConfig(_messages.Message):
-  r"""Pub/Sub endpoint configuration. [Developer
-  Preview](https://developers.google.com/workspace/preview).
+  r"""Pub/Sub endpoint configuration.
 
   Fields:
     topic: Required. The Pub/Sub topic to which Google Chat publishes all
@@ -960,8 +968,7 @@ class GoogleCloudGsuiteaddonsV1CloudPubSubEndpointConfig(_messages.Message):
 
 
 class GoogleCloudGsuiteaddonsV1ConnectionConfig(_messages.Message):
-  r"""How the app receives events. [Developer
-  Preview](https://developers.google.com/workspace/preview).
+  r"""How the app receives events.
 
   Fields:
     appsScriptEndpointConfig: Apps Script deployment configuration.
@@ -997,8 +1004,7 @@ class GoogleCloudGsuiteaddonsV1Deployment(_messages.Message):
 
 
 class GoogleCloudGsuiteaddonsV1DialogflowEndpointConfig(_messages.Message):
-  r"""Dialogflow endpoint configuration. [Developer
-  Preview](https://developers.google.com/workspace/preview).
+  r"""Dialogflow endpoint configuration.
 
   Enums:
     DialogflowEditionValueValuesEnum: Required. The Dialogflow edition.
@@ -1033,8 +1039,7 @@ class GoogleCloudGsuiteaddonsV1DialogflowEndpointConfig(_messages.Message):
 
 
 class GoogleCloudGsuiteaddonsV1HttpEndpointConfig(_messages.Message):
-  r"""HTTP endpoint configuration. [Developer
-  Preview](https://developers.google.com/workspace/preview).
+  r"""HTTP endpoint configuration.
 
   Fields:
     commonUrl: Optional. The HTTPS URL to which Google Chat sends all
@@ -1048,8 +1053,7 @@ class GoogleCloudGsuiteaddonsV1HttpEndpointConfig(_messages.Message):
 
 
 class GoogleCloudGsuiteaddonsV1HttpPerEventEndpointConfig(_messages.Message):
-  r"""HTTP endpoint configuration for specific event types. [Developer
-  Preview](https://developers.google.com/workspace/preview).
+  r"""HTTP endpoint configuration for specific event types.
 
   Fields:
     addedToSpaceEndpoint: Required. HTTPS URL endpoint for added to space
@@ -1086,10 +1090,12 @@ class GoogleCloudGsuiteaddonsV1InstallStatus(_messages.Message):
 class GoogleCloudGsuiteaddonsV1InteractiveFeatureConfig(_messages.Message):
   r"""Settings for the [interactive
   features](https://developers.google.com/workspace/chat/interact-users-
-  overview) of the app. [Developer
-  Preview](https://developers.google.com/workspace/preview).
+  overview) of the app.
 
   Fields:
+    agenticConfig: Optional. Configuration for agentic features of the Chat
+      app. [Developer
+      Preview](https://developers.google.com/workspace/preview).
     allowlistedTestingPrincipals: Optional. The email addresses of users and
       groups in your Google Workspace domain who can find and use the app.
     appCommands: Optional. Configuration for app commands.
@@ -1099,11 +1105,12 @@ class GoogleCloudGsuiteaddonsV1InteractiveFeatureConfig(_messages.Message):
     urlPatterns: Optional. Configuration for link previews.
   """
 
-  allowlistedTestingPrincipals = _messages.StringField(1, repeated=True)
-  appCommands = _messages.MessageField('GoogleCloudGsuiteaddonsV1AppCommand', 2, repeated=True)
-  connectionConfig = _messages.MessageField('GoogleCloudGsuiteaddonsV1ConnectionConfig', 3)
-  supportsMultiuserSpaces = _messages.BooleanField(4)
-  urlPatterns = _messages.MessageField('GoogleCloudGsuiteaddonsV1UrlPattern', 5, repeated=True)
+  agenticConfig = _messages.MessageField('GoogleCloudGsuiteaddonsV1AgenticConfig', 1)
+  allowlistedTestingPrincipals = _messages.StringField(2, repeated=True)
+  appCommands = _messages.MessageField('GoogleCloudGsuiteaddonsV1AppCommand', 3, repeated=True)
+  connectionConfig = _messages.MessageField('GoogleCloudGsuiteaddonsV1ConnectionConfig', 4)
+  supportsMultiuserSpaces = _messages.BooleanField(5)
+  urlPatterns = _messages.MessageField('GoogleCloudGsuiteaddonsV1UrlPattern', 6, repeated=True)
 
 
 class GoogleCloudGsuiteaddonsV1ListDeploymentsResponse(_messages.Message):
@@ -1126,7 +1133,6 @@ class GoogleCloudGsuiteaddonsV1UninstallDeploymentRequest(_messages.Message):
 class GoogleCloudGsuiteaddonsV1UrlPattern(_messages.Message):
   r"""Configuration for a [link
   preview](https://developers.google.com/workspace/chat/preview-links).
-  [Developer Preview](https://developers.google.com/workspace/preview).
 
   Fields:
     hostPattern: Required. The domain to match. Match a specific subdomain,

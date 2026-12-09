@@ -125,15 +125,6 @@ def RunV2(args, release_track):
     parent = message_util.CreateAssuredParent(
         organization_id=args.organization, location=args.location
     )
-    cmek_config = None
-    if args.cmek_key_ring or args.cmek_dedicated_project_config:
-      is_folder_target = bool(args.target_folder or args.new_folder_config)
-      cmek_config = message_util.BuildCmekConfig(
-          key_ring_id=args.cmek_key_ring,
-          dedicated_project_dict=args.cmek_dedicated_project_config,
-          is_folder_target=is_folder_target,
-          release_track=release_track,
-      )
     resource_config = message_util.BuildResourceConfig(
         target_project=args.target_project,
         target_folder=args.target_folder,
@@ -159,12 +150,11 @@ def RunV2(args, release_track):
         resource_config=resource_config,
         framework=framework,
         cloud_control_configs=cloud_control_configs,
-        cmek_config=cmek_config,
         description=args.description,
         release_track=release_track,
     )
     workload_id = (
-        args.workload_id or args.flag_workload_id or args.external_identifier
+        args.workload or args.flag_workload_id or args.external_identifier
     )
     client = apis.WorkloadsClient(release_track=release_track, api_version='v2')
     is_async = args.async_

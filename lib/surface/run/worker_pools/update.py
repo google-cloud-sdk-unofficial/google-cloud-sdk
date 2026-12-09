@@ -63,6 +63,7 @@ Container Flags
 
 @base.UniverseCompatible
 @base.ReleaseTracks(base.ReleaseTrack.GA)
+@base.RegionalEndpointsSupported
 class Update(base.Command):
   """Update Cloud Run environment variables and other configuration settings."""
 
@@ -257,7 +258,6 @@ class Update(base.Command):
           )
 
 
-@base.RegionalEndpointsSupported
 @base.ReleaseTracks(base.ReleaseTrack.BETA)
 class BetaUpdate(Update):
   """Update a Cloud Run worker-pool."""
@@ -265,6 +265,10 @@ class BetaUpdate(Update):
   @classmethod
   def Args(cls, parser) -> None:
     cls.CommonArgs(parser)
+    flags.AddWorkerPoolCpuUtilizationFlag(parser)
+    flags.AddWorkerPoolClearCpuUtilizationFlag(parser)
+    flags.AddWorkerPoolMinInstancesFlag(parser)
+    flags.AddWorkerPoolMaxInstancesFlag(parser)
     container_args = ContainerArgGroup(cls.ReleaseTrack())
     container_parser.AddContainerFlags(
         parser, container_args, cls.ReleaseTrack()
@@ -282,10 +286,6 @@ class AlphaUpdate(BetaUpdate):
   def Args(cls, parser) -> None:
     super(AlphaUpdate, cls).Args(parser)
     flags.AddGracePeriodFlag(parser, object_to_shutdown='worker pool instances')
-    flags.AddWorkerPoolCpuUtilizationFlag(parser)
-    flags.AddWorkerPoolClearCpuUtilizationFlag(parser)
-    flags.AddWorkerPoolMinInstancesFlag(parser)
-    flags.AddWorkerPoolMaxInstancesFlag(parser)
     flags.AddWorkerPoolAddPubsubSubscriptionFlag(parser)
     flags.AddWorkerPoolRemovePubsubSubscriptionFlag(parser)
     flags.AddWorkerPoolClearPubsubSubscriptionsFlag(parser)

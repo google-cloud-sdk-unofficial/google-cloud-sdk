@@ -353,10 +353,7 @@ class Client:
           wildfire_analysis_action_str=wildfire_analysis_action,
           enable_wildfire_analysis_logging=enable_wildfire_analysis_logging,
       )
-    if (
-        self.release_track in (base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA)
-        and kms_key
-    ):
+    if kms_key:
       endpoint.kmsKey = kms_key
     if self.release_track == base.ReleaseTrack.ALPHA and enable_scm is not None:
       endpoint.scmSettings = self._ParseScmSettings(

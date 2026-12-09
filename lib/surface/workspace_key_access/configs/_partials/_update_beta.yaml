@@ -24,9 +24,25 @@
     brief: Update a Workspace Key Access config.
     description: Update a Workspace Key Access config.
     examples: |-
-      To replace the admin emails of config `my-config`, run:
+      To update only the Primary IdP (or to remove an existing Guest IdP), run:
 
-      $ {command} my-config --location=us --admin-emails=admin2@example.com
+      $ {command} my-config \
+          --location=us \
+          --idp-configs=issuer=https://new-idp.example.com,audience=my-audience,jwksUri=https://new-idp.example.com/.well-known/jwks.json,idpType=PRIMARY_IDP
+
+      To update the IdP configurations when both a Primary IdP and a Guest IdP are configured, run:
+
+      $ {command} my-config \
+          --location=us \
+          --idp-configs=issuer=https://idp.example.com,audience=new-primary-audience,jwksUri=https://idp.example.com/.well-known/jwks.json,idpType=PRIMARY_IDP \
+          --idp-configs=issuer=https://guest-idp.example.com,audience=new-guest-audience,jwksUri=https://guest-idp.example.com/.well-known/jwks.json,idpType=GUEST_IDP
+
+      To update settings such as admin emails or allowed KACLS owner domains without modifying IdP configurations, run:
+
+      $ {command} my-config \
+          --location=us \
+          --admin-emails=admin1@example.com,admin2@example.com \
+          --kacls-owner-domains=example.com,partner.example.com
   arguments:
     params:
     - help_text: |-

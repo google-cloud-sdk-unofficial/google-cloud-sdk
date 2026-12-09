@@ -84,14 +84,32 @@
     collection: iam.projects.locations.workloadIdentityPools
     method: patch
     api_version: v1beta
+    ALPHA:
+      collection:
+      - iam.projects.locations.workloadIdentityPools
+      - iam.organizations.locations.workloadIdentityPools
+      api_version: v1
 
   arguments:
     resource:
       help_text: The workload identity pool to update.
       spec: !REF googlecloudsdk.command_lib.iam.resources:workload_identity_pool
+      ALPHA:
+        spec: !REF googlecloudsdk.command_lib.iam.resources:organization_or_project_workload_identity_pool
       is_positional: true
 
     params:
     - _REF_: googlecloudsdk.command_lib.iam.flags:workload_identity_pool.display_name
+      ALPHA:
+        api_field: workloadIdentityPool.displayName
     - _REF_: googlecloudsdk.command_lib.iam.flags:workload_identity_pool.description
+      ALPHA:
+        api_field: workloadIdentityPool.description
     - _REF_: googlecloudsdk.command_lib.iam.flags:workload_identity_pool.disabled
+      ALPHA:
+        api_field: workloadIdentityPool.disabled
+    - group:
+        release_tracks: [ALPHA]
+        mutex: true
+        params:
+        - _REF_: googlecloudsdk.command_lib.iam.flags:workload_identity_pool.inline_trust_config_file

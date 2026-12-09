@@ -138,6 +138,14 @@ def CopyBackup(source_backup_ref,
     copy_backup_request.encryptionConfig = msgs.CopyBackupEncryptionConfig(
         encryptionType=encryption_type,
     )
+  if args.IsKnownAndSpecified('instance_partition_mappings'):
+    mappings_value = msgs.CopyBackupRequest.InstancePartitionMappingsValue
+    copy_backup_request.instancePartitionMappings = mappings_value(
+        additionalProperties=[
+            mappings_value.AdditionalProperty(key=key, value=value)
+            for key, value in sorted(args.instance_partition_mappings.items())
+        ]
+    )
 
   req = msgs.SpannerProjectsInstancesBackupsCopyRequest(
       parent=destination_backup_ref.Parent().RelativeName(),

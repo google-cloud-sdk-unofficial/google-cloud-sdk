@@ -2244,7 +2244,7 @@ class Frontmatter(_messages.Message):
       authors, and version parameters.
 
   Fields:
-    compatibility: Optional. Environmental dependencies or local sidecars.
+    compatibility: Optional. Environmental dependencies or companion services.
     description: Required. Functional description.
     license: Optional. License.
     metadata: Optional. Extensible flattened map mapping custom tags, authors,

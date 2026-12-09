@@ -45,6 +45,8 @@ class HypercomputeclusterV1alpha(base_api.BaseApiClient):
     self.projects_locations_machineLearningRuns_profilerTargets = self.ProjectsLocationsMachineLearningRunsProfilerTargetsService(self)
     self.projects_locations_machineLearningRuns = self.ProjectsLocationsMachineLearningRunsService(self)
     self.projects_locations_operations = self.ProjectsLocationsOperationsService(self)
+    self.projects_locations_performanceStudies_performanceStudyTasks = self.ProjectsLocationsPerformanceStudiesPerformanceStudyTasksService(self)
+    self.projects_locations_performanceStudies = self.ProjectsLocationsPerformanceStudiesService(self)
     self.projects_locations_performanceTrials = self.ProjectsLocationsPerformanceTrialsService(self)
     self.projects_locations = self.ProjectsLocationsService(self)
     self.projects = self.ProjectsService(self)
@@ -1044,6 +1046,242 @@ class HypercomputeclusterV1alpha(base_api.BaseApiClient):
         request_field='',
         request_type_name='HypercomputeclusterProjectsLocationsOperationsListRequest',
         response_type_name='ListOperationsResponse',
+        supports_download=False,
+    )
+
+  class ProjectsLocationsPerformanceStudiesPerformanceStudyTasksService(base_api.BaseApiService):
+    """Service class for the projects_locations_performanceStudies_performanceStudyTasks resource."""
+
+    _NAME = 'projects_locations_performanceStudies_performanceStudyTasks'
+
+    def __init__(self, client):
+      super(HypercomputeclusterV1alpha.ProjectsLocationsPerformanceStudiesPerformanceStudyTasksService, self).__init__(client)
+      self._upload_configs = {
+          }
+
+    def Create(self, request, global_params=None):
+      r"""Creates a PerformanceStudyTask.
+
+      Args:
+        request: (HypercomputeclusterProjectsLocationsPerformanceStudiesPerformanceStudyTasksCreateRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (Operation) The response message.
+      """
+      config = self.GetMethodConfig('Create')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Create.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1alpha/projects/{projectsId}/locations/{locationsId}/performanceStudies/{performanceStudiesId}/performanceStudyTasks',
+        http_method='POST',
+        method_id='hypercomputecluster.projects.locations.performanceStudies.performanceStudyTasks.create',
+        ordered_params=['parent'],
+        path_params=['parent'],
+        query_params=['performanceStudyTaskId'],
+        relative_path='v1alpha/{+parent}/performanceStudyTasks',
+        request_field='performanceStudyTask',
+        request_type_name='HypercomputeclusterProjectsLocationsPerformanceStudiesPerformanceStudyTasksCreateRequest',
+        response_type_name='Operation',
+        supports_download=False,
+    )
+
+    def Delete(self, request, global_params=None):
+      r"""Deletes a PerformanceStudyTask.
+
+      Args:
+        request: (HypercomputeclusterProjectsLocationsPerformanceStudiesPerformanceStudyTasksDeleteRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (Operation) The response message.
+      """
+      config = self.GetMethodConfig('Delete')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Delete.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1alpha/projects/{projectsId}/locations/{locationsId}/performanceStudies/{performanceStudiesId}/performanceStudyTasks/{performanceStudyTasksId}',
+        http_method='DELETE',
+        method_id='hypercomputecluster.projects.locations.performanceStudies.performanceStudyTasks.delete',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=[],
+        relative_path='v1alpha/{+name}',
+        request_field='',
+        request_type_name='HypercomputeclusterProjectsLocationsPerformanceStudiesPerformanceStudyTasksDeleteRequest',
+        response_type_name='Operation',
+        supports_download=False,
+    )
+
+    def Get(self, request, global_params=None):
+      r"""Gets a PerformanceStudyTask.
+
+      Args:
+        request: (HypercomputeclusterProjectsLocationsPerformanceStudiesPerformanceStudyTasksGetRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (PerformanceStudyTask) The response message.
+      """
+      config = self.GetMethodConfig('Get')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Get.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1alpha/projects/{projectsId}/locations/{locationsId}/performanceStudies/{performanceStudiesId}/performanceStudyTasks/{performanceStudyTasksId}',
+        http_method='GET',
+        method_id='hypercomputecluster.projects.locations.performanceStudies.performanceStudyTasks.get',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=[],
+        relative_path='v1alpha/{+name}',
+        request_field='',
+        request_type_name='HypercomputeclusterProjectsLocationsPerformanceStudiesPerformanceStudyTasksGetRequest',
+        response_type_name='PerformanceStudyTask',
+        supports_download=False,
+    )
+
+    def List(self, request, global_params=None):
+      r"""Lists PerformanceStudyTasks.
+
+      Args:
+        request: (HypercomputeclusterProjectsLocationsPerformanceStudiesPerformanceStudyTasksListRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (ListPerformanceStudyTasksResponse) The response message.
+      """
+      config = self.GetMethodConfig('List')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    List.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1alpha/projects/{projectsId}/locations/{locationsId}/performanceStudies/{performanceStudiesId}/performanceStudyTasks',
+        http_method='GET',
+        method_id='hypercomputecluster.projects.locations.performanceStudies.performanceStudyTasks.list',
+        ordered_params=['parent'],
+        path_params=['parent'],
+        query_params=['filter', 'orderBy', 'pageSize', 'pageToken'],
+        relative_path='v1alpha/{+parent}/performanceStudyTasks',
+        request_field='',
+        request_type_name='HypercomputeclusterProjectsLocationsPerformanceStudiesPerformanceStudyTasksListRequest',
+        response_type_name='ListPerformanceStudyTasksResponse',
+        supports_download=False,
+    )
+
+  class ProjectsLocationsPerformanceStudiesService(base_api.BaseApiService):
+    """Service class for the projects_locations_performanceStudies resource."""
+
+    _NAME = 'projects_locations_performanceStudies'
+
+    def __init__(self, client):
+      super(HypercomputeclusterV1alpha.ProjectsLocationsPerformanceStudiesService, self).__init__(client)
+      self._upload_configs = {
+          }
+
+    def Create(self, request, global_params=None):
+      r"""Creates a PerformanceStudy.
+
+      Args:
+        request: (HypercomputeclusterProjectsLocationsPerformanceStudiesCreateRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (Operation) The response message.
+      """
+      config = self.GetMethodConfig('Create')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Create.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1alpha/projects/{projectsId}/locations/{locationsId}/performanceStudies',
+        http_method='POST',
+        method_id='hypercomputecluster.projects.locations.performanceStudies.create',
+        ordered_params=['parent'],
+        path_params=['parent'],
+        query_params=['performanceStudyId'],
+        relative_path='v1alpha/{+parent}/performanceStudies',
+        request_field='performanceStudy',
+        request_type_name='HypercomputeclusterProjectsLocationsPerformanceStudiesCreateRequest',
+        response_type_name='Operation',
+        supports_download=False,
+    )
+
+    def Delete(self, request, global_params=None):
+      r"""Deletes a PerformanceStudy.
+
+      Args:
+        request: (HypercomputeclusterProjectsLocationsPerformanceStudiesDeleteRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (Operation) The response message.
+      """
+      config = self.GetMethodConfig('Delete')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Delete.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1alpha/projects/{projectsId}/locations/{locationsId}/performanceStudies/{performanceStudiesId}',
+        http_method='DELETE',
+        method_id='hypercomputecluster.projects.locations.performanceStudies.delete',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=['force'],
+        relative_path='v1alpha/{+name}',
+        request_field='',
+        request_type_name='HypercomputeclusterProjectsLocationsPerformanceStudiesDeleteRequest',
+        response_type_name='Operation',
+        supports_download=False,
+    )
+
+    def Get(self, request, global_params=None):
+      r"""Gets a PerformanceStudy.
+
+      Args:
+        request: (HypercomputeclusterProjectsLocationsPerformanceStudiesGetRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (PerformanceStudy) The response message.
+      """
+      config = self.GetMethodConfig('Get')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Get.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1alpha/projects/{projectsId}/locations/{locationsId}/performanceStudies/{performanceStudiesId}',
+        http_method='GET',
+        method_id='hypercomputecluster.projects.locations.performanceStudies.get',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=[],
+        relative_path='v1alpha/{+name}',
+        request_field='',
+        request_type_name='HypercomputeclusterProjectsLocationsPerformanceStudiesGetRequest',
+        response_type_name='PerformanceStudy',
+        supports_download=False,
+    )
+
+    def List(self, request, global_params=None):
+      r"""Lists PerformanceStudies.
+
+      Args:
+        request: (HypercomputeclusterProjectsLocationsPerformanceStudiesListRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (ListPerformanceStudiesResponse) The response message.
+      """
+      config = self.GetMethodConfig('List')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    List.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1alpha/projects/{projectsId}/locations/{locationsId}/performanceStudies',
+        http_method='GET',
+        method_id='hypercomputecluster.projects.locations.performanceStudies.list',
+        ordered_params=['parent'],
+        path_params=['parent'],
+        query_params=['filter', 'orderBy', 'pageSize', 'pageToken'],
+        relative_path='v1alpha/{+parent}/performanceStudies',
+        request_field='',
+        request_type_name='HypercomputeclusterProjectsLocationsPerformanceStudiesListRequest',
+        response_type_name='ListPerformanceStudiesResponse',
         supports_download=False,
     )
 

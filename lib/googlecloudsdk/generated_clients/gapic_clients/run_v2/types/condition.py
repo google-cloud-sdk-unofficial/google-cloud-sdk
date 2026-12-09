@@ -42,23 +42,23 @@ class Condition(proto.Message):
 
     Attributes:
         type_ (str):
-            type is used to communicate the status of the reconciliation
-            process. See also:
+            Output only. type is used to communicate the status of the
+            reconciliation process. See also:
             https://github.com/knative/serving/blob/main/docs/spec/errors.md#error-conditions-and-reporting
             Types common to all resources include:
 
             - "Ready": True when the Resource is ready.
         state (googlecloudsdk.generated_clients.gapic_clients.run_v2.types.Condition.State):
-            State of the condition.
+            Output only. State of the condition.
         message (str):
-            Human readable message indicating details
-            about the current status.
+            Output only. Human readable message
+            indicating details about the current status.
         last_transition_time (google.protobuf.timestamp_pb2.Timestamp):
-            Last time the condition transitioned from one
-            status to another.
+            Output only. Last time the condition
+            transitioned from one status to another.
         severity (googlecloudsdk.generated_clients.gapic_clients.run_v2.types.Condition.Severity):
-            How to interpret failures of this condition,
-            one of Error, Warning, Info
+            Output only. How to interpret failures of
+            this condition, one of Error, Warning, Info
         reason (googlecloudsdk.generated_clients.gapic_clients.run_v2.types.Condition.CommonReason):
             Output only. A common (service-level) reason
             for this condition.

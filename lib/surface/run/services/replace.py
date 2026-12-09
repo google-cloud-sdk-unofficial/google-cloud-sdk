@@ -14,7 +14,6 @@
 # limitations under the License.
 """Command for updating env vars and other configuration info."""
 
-import copy
 import os
 
 from googlecloudsdk.api_lib.run import global_methods
@@ -43,7 +42,8 @@ from googlecloudsdk.core.util import regional
 
 
 @base.UniverseCompatible
-@base.ReleaseTracks(base.ReleaseTrack.GA)
+@base.ReleaseTracks(base.ReleaseTrack.BETA, base.ReleaseTrack.GA)
+@base.RegionalEndpointsSupported
 class Replace(base.Command):
   """Create or replace a service from a YAML service specification."""
 
@@ -62,6 +62,12 @@ class Replace(base.Command):
          """
       ),
   }
+
+  @classmethod
+  def RegionalEndpointCompatibility(cls):
+    if cls.__name__ in ('Replace', 'AlphaReplace'):
+      return super().RegionalEndpointCompatibility()
+    return None
 
   @classmethod
   def CommonArgs(cls, parser):
@@ -203,11 +209,7 @@ class Replace(base.Command):
       namespace = new_service.metadata.namespace
       if platforms.GetPlatform() == platforms.PLATFORM_MANAGED:
         project = properties.VALUES.core.project.Get()
-        endpoint_mode = properties.VALUES.regional.endpoint_mode.Get()
-        if (
-            regional.IsRegionalEndpointCompatible()
-            and endpoint_mode == properties.constants.regional.REGIONAL
-        ):
+        if regional.IsRegionalEndpointRequired():
           if namespace != project:
             raise exceptions.ConfigurationError(
                 'Namespace must be project ID [{}] for Cloud Run with regional'
@@ -275,16 +277,8 @@ class Replace(base.Command):
       return service_obj
 
 
-@base.ReleaseTracks(base.ReleaseTrack.BETA)
-@base.RegionalEndpointsSupported
-class BetaReplace(Replace):
-  """Create or replace a service from a YAML service specification."""
-
-  detailed_help = copy.deepcopy(Replace.detailed_help)
-
-
 @base.ReleaseTracks(base.ReleaseTrack.ALPHA)
-class AlphaReplace(BetaReplace):
+class AlphaReplace(Replace):
 
   @classmethod
   def Args(cls, parser):

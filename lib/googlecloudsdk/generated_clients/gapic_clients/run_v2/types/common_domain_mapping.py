@@ -33,15 +33,15 @@ class ResourceRecord(proto.Message):
 
     Attributes:
         name (str):
-            Name of the resource record relative to its apex domain,
-            e.g. ``www`` for ``www.example.com``. Omitted for apex
-            records.
+            Output only. Name of the resource record relative to its
+            apex domain, e.g. ``www`` for ``www.example.com``. Omitted
+            for apex records.
         data (str):
-            Data for this record. Values vary by record
-            type, as defined in RFC 1035 (section 5) and RFC
-            1034 (section 3.6.1).
+            Output only. Data for this record. Values
+            vary by record type, as defined in RFC 1035
+            (section 5) and RFC 1034 (section 3.6.1).
         type_ (googlecloudsdk.generated_clients.gapic_clients.run_v2.types.ResourceRecord.RecordType):
-            Resource record type. Example: ``AAAA``.
+            Output only. Resource record type. Example: ``AAAA``.
     """
     class RecordType(proto.Enum):
         r"""A resource record type.

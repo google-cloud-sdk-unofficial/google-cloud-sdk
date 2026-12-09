@@ -117,13 +117,13 @@ def AddRecognizeRequestFlagsToParser(parser, add_async_flag=False):
       metavar='PHRASE',
       type=arg_parsers.ArgList(),
       help="""\
-        A list of strings containing word and phrase "hints" so that the '
-        'speech recognition is more likely to recognize them. This can be '
-        'used to improve the accuracy for specific words and phrases, '
-        'for example, if specific commands are typically spoken by '
-        'the user. This can also be used to add additional words to the '
-        'vocabulary of the recognizer. '
-        'See https://cloud.google.com/speech/limits#content.
+        List of strings containing word and phrase "hints" so that the
+        speech recognition is more likely to recognize them. This can be
+        used to improve the accuracy for specific words and phrases,
+        for example, if specific commands are typically spoken by
+        the user. This can also be used to add additional words to the
+        vocabulary of the recognizer.
+        See https://cloud.google.com/speech/limits#content.
       """,
   )
   parser.add_argument(
@@ -131,14 +131,14 @@ def AddRecognizeRequestFlagsToParser(parser, add_async_flag=False):
       metavar='PHRASE_SET',
       type=arg_parsers.ArgList(),
       help="""\
-        A list of phrase set resource names to use for speech recognition.
+        List of phrase set resource names to use for speech recognition.
       """,
   )
   parser.add_argument(
       '--hint-boost',
       type=arg_parsers.BoundedFloat(1, 20),
       help="""\
-        Boost value for the phrases passed to --phrases.
+        Boost value for the phrases passed to --hint-phrases.
         Can have a value between 1 and 20.
       """,
   )

@@ -28,6 +28,7 @@ from surface.run.services import replace
 @base.ReleaseTracks(
     base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA, base.ReleaseTrack.GA
 )
+@base.RegionalEndpointsNotSupported
 class MultiRegionReplace(replace.Replace):
   """Create or Update multi-region service from YAML."""
 

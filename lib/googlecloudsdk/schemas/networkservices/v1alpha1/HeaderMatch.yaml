@@ -30,8 +30,8 @@ properties:
   exactMatch:
     description: |-
       The value of the header must exactly match contents of `exact_match`. Only
-      one of `exact_match`, prefix_match, suffix_match, or present_match must be
-      set.
+      one of `exact_match`, `prefix_match`, `suffix_match`, `regex_match`, or
+      `present_match` must be set.
     type: string
   headerName:
     description: |-
@@ -47,18 +47,31 @@ properties:
   prefixMatch:
     description: |-
       The value of the header must start with the contents of `prefix_match`.
-      Only one of exact_match, `prefix_match`, suffix_match, or present_match
-      must be set.
+      Only one of `exact_match`, `prefix_match`, `suffix_match`, `regex_match`,
+      or `present_match` must be set.
     type: string
   presentMatch:
     description: |-
-      A header with the contents of header_name must exist. The match takes
+      A header with the contents of `header_name` must exist. The match takes
       place whether or not the request's header has a value. Only one of
-      exact_match, prefix_match, suffix_match, or `present_match` must be set.
+      `exact_match`, `prefix_match`, `suffix_match`, `regex_match`, or
+      `present_match` must be set.
     type: boolean
+  regexMatch:
+    description: |-
+      The value of the header (not the header name) must match the regular
+      expression specified in `regex_match`. `regex_match` must match the entire
+      header value. The value must be between 1 and 1024 characters (inclusive)
+      and must conform to RE2 specifications. Capture groups cannot be nested or
+      repeated, contain `.*`, `.+`, or `.?`, or be combined with `.*`, `.+`, or
+      `.?` in the same sequence. Repetitions cannot be nested. Character classes
+      cannot contain `/` or non-ASCII characters. Only one of `exact_match`,
+      `prefix_match`, `suffix_match`, `regex_match`, or `present_match` must be
+      set.
+    type: string
   suffixMatch:
     description: |-
       The value of the header must end with the contents of `suffix_match`. Only
-      one of exact_match, prefix_match, `suffix_match`, or present_match must be
-      set.
+      one of `exact_match`, `prefix_match`, `suffix_match`, `regex_match`, or
+      `present_match` must be set.
     type: string

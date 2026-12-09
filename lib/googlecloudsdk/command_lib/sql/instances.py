@@ -956,6 +956,11 @@ class _BaseInstances(object):
       if performance_capture_config is not None:
         settings.performanceCaptureConfig = performance_capture_config
 
+    if args.IsKnownAndSpecified('initial_users'):
+      settings.initialUsersConfig = reducers.InitialUsersConfig(
+          sql_messages, initial_users=args.initial_users
+      )
+
     # BETA args.
     if IsBetaOrNewer(release_track):
       settings.userLabels = labels_util.ParseCreateArgs(
@@ -1154,13 +1159,23 @@ class _BaseInstances(object):
     if (
         args.IsKnownAndSpecified('entra_id_tenant_id')
         or args.IsKnownAndSpecified('entra_id_application_id')
+        or args.IsKnownAndSpecified('entra_id_manager_application_id')
+        or args.IsKnownAndSpecified('entra_id_auto_rotation')
         or args.IsKnownAndSpecified('clear_entra_id_config')
+        or args.IsKnownAndSpecified('clear_entra_id_manager_application_id')
     ):
       settings.entraidConfig = reducers.SqlServerEntraIdConfig(
           sql_messages,
-          args.entra_id_tenant_id,
-          args.entra_id_application_id,
-          args.clear_entra_id_config,
+          tenant_id=getattr(args, 'entra_id_tenant_id', None),
+          application_id=getattr(args, 'entra_id_application_id', None),
+          manager_application_id=getattr(
+              args, 'entra_id_manager_application_id', None
+          ),
+          auto_rotation=getattr(args, 'entra_id_auto_rotation', None),
+          clear_entraid_config=getattr(args, 'clear_entra_id_config', False),
+          clear_manager_application_id=getattr(
+              args, 'clear_entra_id_manager_application_id', False
+          ),
       )
 
     final_backup_configuration = reducers.FinalBackupConfiguration(

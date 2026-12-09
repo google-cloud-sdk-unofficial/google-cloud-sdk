@@ -1100,13 +1100,27 @@ class InstancePolicyOrTemplate(_messages.Message):
     instanceTemplate: An instance template used to create VMs. Batch supports
       global and regional instance templates from the same project as the job.
       In case of a regional instance template, the job and the instance
-      template must be in the same region. You can specify the instance
-      template as only its name (not unique), only its ID, or a partial or
-      full URL. Acceptable formats: *
-      "projects/{project}/global/instanceTemplates/{instance_template}" * "pro
-      jects/{project}/regions/{region}/instanceTemplates/{instance_template}"
-      * "{instance_template}" If you specify only its name, Batch checks for a
-      global instance template first.
+      template must be in the same region. As shown in the following examples,
+      you can specify the instance template as either only its ID, only its
+      name (not unique), or a partial or full URL. If you specify only its
+      name, then Batch checks for a global instance template first. The
+      following formats are valid for global instance templates: *
+      `{instance_template_id_number}` * `{instance_template_name}` (not
+      unique) * `projects/{project}/global/instanceTemplates/{instance_templat
+      e_id_number}` *
+      `projects/{project}/global/instanceTemplates/{instance_template_name}` *
+      `https://www.googleapis.com/compute/v1/projects/{project}/global/instanc
+      eTemplates/{instance_template_id_number}` * `https://www.googleapis.com/
+      compute/v1/projects/{project}/global/instanceTemplates/{instance_templat
+      e_name}` The following formats are valid for regional instance
+      templates: * `{instance_template_id_number}` *
+      `{instance_template_name}` (not unique) * `projects/{project}/regions/{r
+      egion}/instanceTemplates/{instance_template_id_number}` * `projects/{pro
+      ject}/regions/{region}/instanceTemplates/{instance_template_name}` * `ht
+      tps://www.googleapis.com/compute/v1/projects/{project}/regions/{region}/
+      instanceTemplates/{instance_template_id_number}` * `https://www.googleap
+      is.com/compute/v1/projects/{project}/regions/{region}/instanceTemplates/
+      {instance_template_name}`
     policy: InstancePolicy.
   """
 

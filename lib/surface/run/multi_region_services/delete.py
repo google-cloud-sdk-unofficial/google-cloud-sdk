@@ -25,6 +25,7 @@ from surface.run.services import delete
 @base.ReleaseTracks(
     base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA, base.ReleaseTrack.GA
 )
+@base.RegionalEndpointsNotSupported
 class MultiRegionReplace(delete.Delete):
   """Deletes a multi-region service."""
 

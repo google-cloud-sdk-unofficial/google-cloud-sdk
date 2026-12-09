@@ -166,34 +166,8 @@ class StorageV1(base_api.BaseApiClient):
         supports_download=False,
     )
 
-    def Pause(self, request, global_params=None):
-      r"""Pauses an Anywhere Cache instance.
-
-      Args:
-        request: (StorageAnywhereCachesPauseRequest) input message
-        global_params: (StandardQueryParameters, default: None) global arguments
-      Returns:
-        (AnywhereCache) The response message.
-      """
-      config = self.GetMethodConfig('Pause')
-      return self._RunMethod(
-          config, request, global_params=global_params)
-
-    Pause.method_config = lambda: base_api.ApiMethodInfo(
-        http_method='POST',
-        method_id='storage.anywhereCaches.pause',
-        ordered_params=['bucket', 'anywhereCacheId'],
-        path_params=['anywhereCacheId', 'bucket'],
-        query_params=[],
-        relative_path='b/{bucket}/anywhereCaches/{anywhereCacheId}/pause',
-        request_field='',
-        request_type_name='StorageAnywhereCachesPauseRequest',
-        response_type_name='AnywhereCache',
-        supports_download=False,
-    )
-
     def Resume(self, request, global_params=None):
-      r"""Resumes a paused or disabled Anywhere Cache instance.
+      r"""Resumes a disabled Anywhere Cache instance.
 
       Args:
         request: (StorageAnywhereCachesResumeRequest) input message

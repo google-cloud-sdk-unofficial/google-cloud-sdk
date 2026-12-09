@@ -214,13 +214,11 @@ def BackendServiceArgumentForTargetTcpProxy(required=True,
         """)
 
 
-def AddLoadBalancingScheme(parser, include_external_passthrough=False):
+def AddLoadBalancingScheme(parser):
   """Add flags related to load balancing scheme.
 
   Args:
     parser: The parser that parses args from user input.
-    include_external_passthrough: Whether to include the external passthrough
-      load balancing scheme.
   """
   choices = [
       'INTERNAL',
@@ -228,7 +226,10 @@ def AddLoadBalancingScheme(parser, include_external_passthrough=False):
       'INTERNAL_SELF_MANAGED',
       'EXTERNAL_MANAGED',
       'INTERNAL_MANAGED',
+      'EXTERNAL_PASSTHROUGH',
   ]
+  # Keep a leading space on the final line after dedent so Calliope's
+  # _AppendExtraHelp places a blank line before the auto-generated choices list.
   help_text = """\
       Specifies the load balancer type. Choose EXTERNAL for the classic
       Application Load Balancers, the external passthrough Network Load
@@ -239,19 +240,10 @@ def AddLoadBalancingScheme(parser, include_external_passthrough=False):
       Balancers. Choose INTERNAL_MANAGED for Envoy-based internal load balancers
       such as the internal Application Load Balancers and the internal proxy
       Network Load Balancers. Choose INTERNAL_SELF_MANAGED for Traffic Director.
+      Choose EXTERNAL_PASSTHROUGH for the global external passthrough
+      Network Load Balancers. For more information, refer to this guide:
+       https://cloud.google.com/load-balancing/docs/choosing-load-balancer.
       """
-
-  if include_external_passthrough:
-    choices.append('EXTERNAL_PASSTHROUGH')
-    help_text += (
-        ' Choose EXTERNAL_PASSTHROUGH for the global external passthrough'
-        ' Network Load Balancers.'
-    )
-
-  help_text += (
-      ' For more information, refer to this guide:'
-      ' https://cloud.google.com/load-balancing/docs/choosing-load-balancer.'
-  )
 
   parser.add_argument(
       '--load-balancing-scheme',
@@ -1176,14 +1168,12 @@ def AddPortName(parser):
       """)
 
 
-def AddProtocol(parser, default='HTTP', include_external_passthrough=False):
+def AddProtocol(parser, default='HTTP'):
   """Adds --protocol flag to the argparse.
 
   Args:
     parser: An argparse.ArgumentParser instance.
     default: The default protocol if this flag is unspecified.
-    include_external_passthrough: Whether to include EXTERNAL_PASSTHROUGH
-      network load balancers in the help text.
   """
   ilb_protocols = 'TCP, UDP, UNSPECIFIED'
   td_protocols = 'HTTP, HTTPS, HTTP2, GRPC, H2C'
@@ -1223,15 +1213,11 @@ def AddProtocol(parser, default='HTTP', include_external_passthrough=False):
       If the `load-balancing-scheme` is `EXTERNAL_MANAGED`
       (Regional external proxy Network Load Balancer), the protocol
       must be only TCP.
-      """
-
-  if include_external_passthrough:
-    help_text += """\
 
       If the `load-balancing-scheme` is `EXTERNAL_PASSTHROUGH`
       (Global external passthrough Network Load Balancer), the protocol
       must be only UNSPECIFIED.
-    """
+      """
 
   parser.add_argument(
       '--protocol', default=default, type=lambda x: x.upper(), help=help_text

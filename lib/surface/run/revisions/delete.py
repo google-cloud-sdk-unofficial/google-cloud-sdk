@@ -14,8 +14,6 @@
 # limitations under the License.
 """Command for deleting revisions."""
 
-import copy
-
 from googlecloudsdk.calliope import base
 from googlecloudsdk.command_lib.run import connection_context
 from googlecloudsdk.command_lib.run import deletion
@@ -30,7 +28,8 @@ from googlecloudsdk.core.console import console_io
 
 
 @base.UniverseCompatible
-@base.ReleaseTracks(base.ReleaseTrack.GA)
+@base.ReleaseTracks(base.ReleaseTrack.BETA, base.ReleaseTrack.GA)
+@base.RegionalEndpointsSupported
 class Delete(base.Command):
   """Delete a revision."""
 
@@ -93,16 +92,8 @@ class Delete(base.Command):
       log.DeletedResource(revision_ref.revisionsId, 'revision')
 
 
-@base.ReleaseTracks(base.ReleaseTrack.BETA)
-@base.RegionalEndpointsSupported
-class BetaDelete(Delete):
-  """Delete a revision."""
-
-  detailed_help = copy.deepcopy(Delete.detailed_help)
-
-
 @base.ReleaseTracks(base.ReleaseTrack.ALPHA)
-class AlphaDelete(BetaDelete):
+class AlphaDelete(Delete):
   """Delete a revision."""
 
   @staticmethod

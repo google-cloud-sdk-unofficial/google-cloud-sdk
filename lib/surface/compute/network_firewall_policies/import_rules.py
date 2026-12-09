@@ -74,7 +74,15 @@ class Import(base.Command):
   @classmethod
   def Args(cls, parser):
     cls.NETWORK_FIREWALL_POLICY_ARG = flags.NetworkFirewallPolicyArgument(
-        required=True, operation='import rules to'
+        required=True,
+        operation='import rules to',
+        short_help=(
+            'Name or fully qualified URI of the network firewall policy to'
+            ' which the rules are imported. This positional argument accepts a'
+            ' single string identifier referencing an existing policy,'
+            ' explicitly distinguishing it from a file path or complex'
+            ' configuration map.'
+        ),
     )
     cls.NETWORK_FIREWALL_POLICY_ARG.AddArgument(
         parser, operation_type='import-rules'

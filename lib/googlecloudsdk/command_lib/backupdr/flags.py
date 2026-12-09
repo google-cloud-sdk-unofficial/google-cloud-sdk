@@ -350,7 +350,8 @@ def AddCreateBackupPlanAssociationFlags(parser):
 
       For example:
       * `compute.<UNIVERSE_DOMAIN>/Instance` for Compute Engine instances.
-      * `file.<UNIVERSE_DOMAIN>/Instance` for Filestore instances."""),
+      * `file.<UNIVERSE_DOMAIN>/Instance` for Filestore instances.
+      * `netapp.<UNIVERSE_DOMAIN>/Volume` for NetApp Volumes."""),
   )
 
 

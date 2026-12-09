@@ -41,7 +41,19 @@ class AbortWaitError(exceptions.Error):
 
 
 class OperationError(exceptions.Error):
-  pass
+  """An operation finished with an error.
+
+  Attributes:
+    error_status: The failed operation's `error`, a google.rpc.Status, or None.
+      It carries the error details that the message alone omits. See
+      https://google.aip.dev/151.
+  """
+
+  def __init__(self, message=None, *args, error_status=None, **kwargs):
+    super(OperationError, self).__init__(
+        message or 'Operation failed.', *args, **kwargs
+    )
+    self.error_status = error_status
 
 
 class OperationPoller(six.with_metaclass(abc.ABCMeta, object)):
@@ -116,7 +128,9 @@ class CloudOperationPoller(OperationPoller):
     """Overrides."""
     if operation.done:
       if operation.error:
-        raise OperationError(operation.error.message)
+        raise OperationError(
+            operation.error.message, error_status=operation.error
+        )
       return True
     return False
 
@@ -176,7 +190,9 @@ class CloudOperationPollerNoResources(OperationPoller):
     """Overrides."""
     if operation.done:
       if operation.error:
-        raise OperationError(operation.error.message)
+        raise OperationError(
+            operation.error.message, error_status=operation.error
+        )
       return True
     return False
 

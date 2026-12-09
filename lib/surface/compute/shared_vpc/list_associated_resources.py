@@ -49,4 +49,4 @@ class ListAssociatedResources(base.ListCommand):
 
   def Run(self, args):
     xpn_client = xpn_api.GetXpnClient(self.ReleaseTrack())
-    return xpn_client.ListEnabledResources(args.project)
+    return xpn_client.ListEnabledResources(args.project_id)

@@ -36,7 +36,13 @@
 
   arguments:
     resource:
-      help_text: Location to create the OS policy assignment in.
+      help_text: |
+        Unique ID or fully qualified resource identifier for the OS policy
+        assignment to create. A short ID consists of lowercase letters,
+        numbers, and hyphens (for example, `my-policy-assignment`). A fully
+        qualified identifier is structured as a complete resource path (for
+        example,
+        `projects/my-project/locations/us-central1-a/osPolicyAssignments/my-policy-assignment`).
       spec: !REF googlecloudsdk.command_lib.compute.os_config.resources:create_os_policy_assignment
     params:
     - _REF_: googlecloudsdk.command_lib.compute.os_config.flags:file

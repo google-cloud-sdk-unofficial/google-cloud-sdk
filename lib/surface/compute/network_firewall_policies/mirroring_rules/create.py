@@ -42,7 +42,15 @@ class Create(base.CreateCommand):
   def Args(cls, parser):
     cls.NETWORK_FIREWALL_POLICY_ARG = (
         flags.NetworkFirewallPolicyPacketMirroringRuleArgument(
-            required=True, operation='create'
+            required=True,
+            operation='create',
+            short_help=(
+                'Name of the existing network firewall policy where the new'
+                ' mirroring rule is created (for example, `my-policy`). This'
+                ' flag requires a single text string identifying the target'
+                ' policy and does not accept a list, map, configuration'
+                ' object, or file path.'
+            ),
         )
     )
     cls.NETWORK_FIREWALL_POLICY_ARG.AddArgument(parser, operation_type='create')
@@ -50,12 +58,42 @@ class Create(base.CreateCommand):
     flags.AddRulePriority(parser, operation='inserted')
     flags.AddSrcIpRanges(parser)
     flags.AddDestIpRanges(parser)
-    flags.AddLayer4Configs(parser, required=True)
+    flags.AddLayer4Configs(
+        parser,
+        required=True,
+        help_text=(
+            'Comma-separated list of destination protocols and optional port'
+            ' ranges to which the firewall rule applies. Each entry specifies a'
+            ' network protocol (such as `tcp`, `udp`, or `icmp`) and an'
+            ' optional port or continuous port range separated by a colon (for'
+            ' example, `tcp:80,udp,sctp:1000-2000`).'
+        ),
+    )
     flags.AddDirection(parser)
     flags.AddDisabled(parser)
     flags.AddDescription(parser)
-    flags.AddGlobalFirewallPolicy(parser)
-    flags.AddMirroringSecurityProfileGroup(parser)
+    flags.AddGlobalFirewallPolicy(
+        parser,
+        help_text=(
+            'Indicate that the targeted network firewall policy operates at'
+            ' the global scope. When specified, this flag directs the'
+            ' command to create the mirroring rule within the global'
+            ' network firewall policy specified by `--firewall-policy`.'
+        ),
+    )
+    flags.AddMirroringSecurityProfileGroup(
+        parser,
+        help_text=(
+            'Relative resource name or full URL of the security profile'
+            ' group to be used with the `mirror` action. This flag'
+            ' specifies the threat inspection or packet mirroring'
+            ' configuration that processes the mirrored traffic (for'
+            ' example,'
+            ' `organizations/123456789/locations/global/securityProfileGroups/my-profile-group`'
+            ' or'
+            ' `//networksecurity.googleapis.com/organizations/123456789/locations/global/securityProfileGroups/my-profile-group`).'
+        ),
+    )
     flags.AddTargetSecureTags(parser)
 
     parser.display_info.AddCacheUpdater(flags.NetworkFirewallPoliciesCompleter)

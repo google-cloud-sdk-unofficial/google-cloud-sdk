@@ -461,9 +461,7 @@ def _ToHttpException(
       error.content = json.dumps(payload)
     except (ValueError, KeyError, TypeError):
       pass
-  return api_exceptions.HttpException(
-      error, 'ResponseError: code={status_code}, message={status_message}'
-  )
+  return api_exceptions.HttpException(error)
 
 
 def WrapHttpErrors(
@@ -545,7 +543,7 @@ def WaitForOperation(
         pass
     if cmd_args is not None:
       error_msg = TranslateBackendErrorMessage(error_msg, cmd_args)
-    raise waiter.OperationError(error_msg) from e
+    raise waiter.OperationError(error_msg, error_status=e.error_status) from e
   return response, op_ref
 
 

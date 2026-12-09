@@ -89,7 +89,19 @@ class RemovePreconfigWafExclusionHelper(object):
     cls.ORG_SECURITY_POLICY_ARG = flags.OrgSecurityPolicyRuleArgument(
         required=True, operation='remove preconfig WAF exclusion')
     cls.ORG_SECURITY_POLICY_ARG.AddArgument(parser)
-    flags.AddSecurityPolicyId(parser, operation='updated')
+    flags.AddSecurityPolicyId(
+        parser,
+        operation='updated',
+        help_text=(
+            'Short name or numeric ID of the organization security policy'
+            ' containing the WAF exclusion rule to update. This value must be'
+            ' a plain text string representing either the numeric policy ID'
+            ' (for example, `1234567890`) or the short name (for example,'
+            ' `corp-defense-policy`, which requires `--organization`), rather'
+            ' than a full resource URI, file path, or complex configuration'
+            ' object.'
+        ),
+    )
     rule_flags.AddTargetRuleSet(parser=parser, is_add=False)
     rule_flags.AddTargetRuleIds(parser=parser, is_add=False)
     rule_flags.AddRequestHeader(parser=parser, is_add=False)

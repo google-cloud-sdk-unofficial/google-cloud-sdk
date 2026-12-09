@@ -149,15 +149,21 @@ def _add_common_args(parser):
   update_labels = labels.add_group()
   update_labels.add_argument(
       '--update-labels',
+      action=arg_parsers.UpdateAction,
       metavar='LABEL_KEYS_AND_VALUES',
       type=arg_parsers.ArgDict(),
-      help='Add or update labels. Example:'
-      ' --update-labels=key1=value1,key2=value2')
+      help=(
+          'Add or update labels. Example:'
+          ' --update-labels=key1=value1,key2=value2'
+      ),
+  )
   update_labels.add_argument(
       '--remove-labels',
+      action=arg_parsers.UpdateAction,
       metavar='LABEL_KEYS',
       type=arg_parsers.ArgList(),
-      help='Remove labels by their key names.')
+      help='Remove labels by their key names.',
+  )
   labels.add_argument(
       '--clear-labels',
       action='store_true',
@@ -331,7 +337,6 @@ def _add_alpha_args(parser):
           ' deletes, and hard deletes cannot be unpaused within 24 hours of'
           ' being paused.'
       ),
-      hidden=True,
   )
 
 

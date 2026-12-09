@@ -19,8 +19,6 @@
 from googlecloudsdk.calliope import base
 
 
-# Hidden until the chat-app-config beta launch (go/gcp-cli-for-chatappconfig).
-@base.Hidden
 @base.ReleaseTracks(base.ReleaseTrack.BETA)
 @base.DefaultUniverseOnly
 class ChatAppConfig(base.Group):

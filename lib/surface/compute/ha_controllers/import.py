@@ -76,10 +76,10 @@ def _ReadResourceFromYaml(yaml_data, release_track):
   """Reads, validates and fixes structure of the YAML data."""
   data = console_io.ReadFromFileOrStdin(yaml_data, binary=False)
   yaml_data = yaml.load(data)
+  yaml_data = utils.FixImportStructure(yaml_data)
   export_util.ValidateYAML(
       yaml_data, _GetSchemaPath(release_track)
   )
-  yaml_data = utils.FixImportStructure(yaml_data)
   return yaml_data
 
 

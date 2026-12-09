@@ -38,11 +38,19 @@ class CommandData(object):
         base.ReleaseTrack.FromId(i) for i in data.get('release_tracks', [])
     ]
     self.command_type = CommandType.ForName(data.get('command_type', name))
+    self.regional_endpoint_compatibility = RegionalEndpointsType.FromString(
+        data.get('regional_endpoint_compatibility')
+    )
     self.help_text = data['help_text']
     self.request = None
     self.response = None
     request_data = None
     if CommandType.HasRequestMethod(self.command_type):
+      if self.regional_endpoint_compatibility is not None:
+        raise util.InvalidSchemaError(
+            'regional_endpoint_compatibility must be specified under request'
+            ' for commands with a request section.'
+        )
       request_data = data.get('request')
       self.request = Request(self.command_type, request_data)
       self.response = Response(data.get('response', {}))
@@ -128,6 +136,7 @@ class RegionalEndpointsType(Enum):
   """A holder object for regional endpoints information specified in yaml command."""
   REQUIRED = 'REQUIRED'
   SUPPORTED = 'SUPPORTED'
+  NOT_SUPPORTED = 'NOT_SUPPORTED'
 
   @classmethod
   def FromString(cls, name):
@@ -159,6 +168,17 @@ class Request(object):
     self.add_regional_endpoint_flag = data.get(
         'add_regional_endpoint_flag', False
     )
+    if (
+        self.add_regional_endpoint_flag
+        and self.regional_endpoint_compatibility not in (
+            RegionalEndpointsType.REQUIRED,
+            RegionalEndpointsType.SUPPORTED,
+        )
+    ):
+      raise util.InvalidSchemaError(
+          'request.add_regional_endpoint_flag cannot be true unless'
+          ' request.regional_endpoint_compatibility is REQUIRED or SUPPORTED.'
+      )
     self.disable_pagination = data.get('disable_pagination', False)
     self.static_fields = data.get('static_fields', {})
     self.modify_request_hooks = [

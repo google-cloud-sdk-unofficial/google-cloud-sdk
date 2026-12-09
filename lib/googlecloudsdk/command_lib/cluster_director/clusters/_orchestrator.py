@@ -117,6 +117,12 @@ _MIG_ALREADY_EXISTS_ERROR = (
     "Managed instance group with id={0} already exists."
 )
 _MIG_NOT_FOUND_ERROR = "Managed instance group with id={0} not found."
+_EXISTING_INSTANCES_ALREADY_EXISTS_ERROR = (
+    "Existing instances with id={0} already exist."
+)
+_EXISTING_INSTANCES_NOT_FOUND_ERROR = (
+    "Existing instances with id={0} not found."
+)
 _UPDATE_GCE_FIELDS_ON_GKE_NODE_SET_ERROR = (
     "Cannot update compute instance fields for a GKE node set."
 )
@@ -522,6 +528,11 @@ def _MakeSlurmNodeSet(
         )
     )
 
+  if node_set.get("enablePublicIps") is not None and hasattr(
+      slurm_node_set, "enablePublicIps"
+  ):
+    slurm_node_set.enablePublicIps = node_set.get("enablePublicIps")
+
   return slurm_node_set
 
 
@@ -795,6 +806,8 @@ def MakeClusterSlurmOrchestratorPatch(
         existing_node_set.maxDynamicNodeCount = node_set.get(
             "maxDynamicNodeCount"
         )
+      if "enablePublicIps" in node_set:
+        existing_node_set.enablePublicIps = node_set.get("enablePublicIps")
       conf = {**node_set, **(node_set.get("computeInstance") or {})}
       if "startupScript" in conf:
         _GetOrCreateComputeInstance(message_module, existing_node_set)
@@ -1275,6 +1288,10 @@ def MakeClusterSlurmOrchestratorPatch(
         not args.enable_slurm_health_check
     )
     update_mask.add("orchestrator.slurm.disable_health_check_program")
+  if args.IsKnownAndSpecified("controller_version"):
+    _validator.ValidateControllerVersion(args.controller_version)
+    slurm.controllerVersion = args.controller_version
+    update_mask.add("orchestrator.slurm.controller_version")
 
   # Validate that all slurm node sets have identical storage configurations
   final_node_sets = None
@@ -1472,6 +1489,32 @@ def _MakeManagedInstanceGroup(
   return mig_msg
 
 
+def _MakeExistingInstances(
+    message_module,
+    existing_instance: Mapping[str, Any],
+    cluster_ref=None,
+):
+  """Makes an ExistingInstances message from a dict."""
+  ei_id = existing_instance.get("id")
+  source_key = _validator.ValidateExistingInstancesSource(
+      ei_id, dict(existing_instance)
+  )
+  source_value = existing_instance.get(source_key)
+  if source_key == "project":
+    full_source = f"projects/{source_value}"
+  else:
+    project = cluster_ref.Parent().projectsId
+    full_source = f"projects/{project}/{source_value}"
+  ei_msg = message_module.ExistingInstances()
+  setattr(ei_msg, source_key, full_source)
+  if existing_instance.get("labels"):
+    ei_msg.labels = MakeLabels(
+        existing_instance.get("labels"),
+        message_module.ExistingInstances.LabelsValue,
+    )
+  return ei_msg
+
+
 def MakeClusterComputeEngineOrchestrator(
     args, message_module, cluster, cluster_ref=None
 ):
@@ -1513,6 +1556,30 @@ def MakeClusterComputeEngineOrchestrator(
             for k, v in sorted(migs_dict.items())
         ]
     )
+  if _validator.IsFlagSpecified(args, "existing_instances"):
+    existing_instances_cls = (
+        message_module.ComputeEngineOrchestrator.ExistingInstancesValue
+    )
+    existing_instances_dict = {}
+    for ei in args.existing_instances:
+      ei_id = ei.get("id")
+      _validator.ValidateResourceID(ei_id)
+      ei_msg = _MakeExistingInstances(
+          message_module, ei, cluster_ref=cluster_ref
+      )
+      _AddKeyToDictSpec(
+          ei_id,
+          existing_instances_dict,
+          ei_msg,
+          _EXISTING_INSTANCES_ALREADY_EXISTS_ERROR,
+      )
+    if existing_instances_dict:
+      compute_engine.existingInstances = existing_instances_cls(
+          additionalProperties=[
+              existing_instances_cls.AdditionalProperty(key=k, value=v)
+              for k, v in sorted(existing_instances_dict.items())
+          ]
+      )
   return compute_engine
 
 
@@ -1747,5 +1814,45 @@ def MakeClusterComputeEngineOrchestratorPatch(
         ]
     )
     update_mask.add("orchestrator.compute_engine.managed_instance_groups")
+
+  existing_ei_msg = None
+  if (
+      existing_cluster
+      and existing_cluster.orchestrator
+      and getattr(existing_cluster.orchestrator, "computeEngine", None)
+  ):
+    existing_ei_msg = getattr(
+        existing_cluster.orchestrator.computeEngine, "existingInstances", None
+    )
+  ei_dict = _ConvertMessageToDict(existing_ei_msg)
+  is_ei_updated = False
+  if _validator.IsFlagSpecified(args, "remove_existing_instances"):
+    for ei_id in args.remove_existing_instances:
+      _RemoveKeyFromDictSpec(
+          ei_id, ei_dict, _EXISTING_INSTANCES_NOT_FOUND_ERROR
+      )
+      is_ei_updated = True
+
+  if _validator.IsFlagSpecified(args, "add_existing_instances"):
+    for ei in args.add_existing_instances:
+      ei_id = ei.get("id")
+      _validator.ValidateResourceID(ei_id)
+      ei_msg = _MakeExistingInstances(
+          message_module, ei, cluster_ref=cluster_ref
+      )
+      _AddKeyToDictSpec(
+          ei_id, ei_dict, ei_msg, _EXISTING_INSTANCES_ALREADY_EXISTS_ERROR
+      )
+      is_ei_updated = True
+
+  if is_ei_updated:
+    ei_cls = message_module.ComputeEngineOrchestrator.ExistingInstancesValue
+    compute_engine.existingInstances = ei_cls(
+        additionalProperties=[
+            ei_cls.AdditionalProperty(key=k, value=v)
+            for k, v in sorted(ei_dict.items())
+        ]
+    )
+    update_mask.add("orchestrator.compute_engine.existing_instances")
 
   return compute_engine

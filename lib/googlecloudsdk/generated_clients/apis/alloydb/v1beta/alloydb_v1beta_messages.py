@@ -100,15 +100,18 @@ class AgentModeInfo(_messages.Message):
     Values:
       STATE_UNSPECIFIED: Unspecified.
       DISABLED: Agent mode is disabled.
+      AWAITING_PRIMARY_INSTANCE: Agent mode is enabled, and provisioning will
+        start when the cluster has a primary instance.
       PROVISIONING: Agent mode is being enabled/provisioned.
       ACTIVE: Agent mode is enabled and active. Requires a primary instance.
       FAILED: Agent mode enablement failed.
     """
     STATE_UNSPECIFIED = 0
     DISABLED = 1
-    PROVISIONING = 2
-    ACTIVE = 3
-    FAILED = 4
+    AWAITING_PRIMARY_INSTANCE = 2
+    PROVISIONING = 3
+    ACTIVE = 4
+    FAILED = 5
 
   state = _messages.EnumField('StateValueValuesEnum', 1)
 
@@ -249,7 +252,10 @@ class AlloydbProjectsLocationsBackupsListRequest(_messages.Message):
     pageSize: Requested page size. Server may return fewer items than
       requested. If unspecified, server will pick an appropriate default.
     pageToken: A token identifying a page of results the server should return.
-    parent: Required. Parent value for ListBackupsRequest
+    parent: Required. The name of the parent resource. For the required
+      format, see the comment on the `Backup.name` field. Additionally, you
+      can perform an aggregated list operation by specifying a value with the
+      following format: * `projects/{project}/locations/-`
     view: Optional. The view of the backup to return.
   """
 

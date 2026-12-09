@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 from collections.abc import Collection, Sequence
+import enum
 import re
 
 from googlecloudsdk.api_lib.storage import api_factory
@@ -25,6 +26,8 @@ from googlecloudsdk.api_lib.storage import errors as api_errors
 from googlecloudsdk.calliope import arg_parsers
 from googlecloudsdk.command_lib.storage import errors as command_errors
 from googlecloudsdk.command_lib.storage import storage_url
+from googlecloudsdk.command_lib.storage.resources import gcs_resource_reference
+from googlecloudsdk.core import exceptions as core_exceptions
 from googlecloudsdk.core import log
 from googlecloudsdk.core.util import files
 
@@ -33,6 +36,19 @@ MAX_FOLDER_DEPTH = 15
 MAX_MANAGED_FOLDERS_SCAN_LIMIT = 5000
 _DISALLOWED_CHARS_PATTERN = re.compile(r'[\uFFFE\uFFFF\r\n]')
 _ACME_CHALLENGE_PATH = '.well-known/acme-challenge'
+
+
+class IngestOnWriteMode(enum.Enum):
+  """Mode at which ingest-on-write is enabled for an Anywhere Cache.
+
+  Attributes:
+    BUCKET_LEVEL: Ingest-on-write is enabled for the entire bucket.
+    PREFIX_LEVEL: Ingest-on-write is enabled on specific Managed Folder
+      prefixes.
+  """
+
+  BUCKET_LEVEL = 'BUCKET_LEVEL'
+  PREFIX_LEVEL = 'PREFIX_LEVEL'
 
 
 def normalize_and_validate_prefix(raw_prefix: str) -> str:
@@ -195,7 +211,7 @@ def validate_ubla_for_bucket(bucket_name: str) -> None:
 def get_enabled_managed_folder_prefixes(
     bucket_name: str,
     cache_ids: Collection[str],
-    short_circuit: bool = False,
+    first_match_only: bool = False,
     max_folders: int = MAX_MANAGED_FOLDERS_SCAN_LIMIT,
 ) -> dict[str, list[str]]:
   """Scans Managed Folders in a bucket to find IOW-enabled prefixes per cache.
@@ -203,7 +219,7 @@ def get_enabled_managed_folder_prefixes(
   Args:
     bucket_name: Name of the GCS bucket to scan.
     cache_ids: Collection of Anywhere Cache IDs (zones) to inspect.
-    short_circuit: If True, stops scanning as soon as every cache_id in
+    first_match_only: If True, stops scanning as soon as every cache_id in
       `cache_ids` has at least one enabled prefix discovered.
     max_folders: Maximum number of managed folders to scan (default 5,000).
 
@@ -246,7 +262,82 @@ def get_enabled_managed_folder_prefixes(
           )
           unresolved_cache_ids.discard(prop.key)
 
-    if short_circuit and not unresolved_cache_ids:
+    if first_match_only and not unresolved_cache_ids:
       break
 
   return enabled_by_cache
+
+
+def populate_ingest_on_write_fields(
+    bucket_name: str,
+    cache_resources: Sequence[gcs_resource_reference.GcsAnywhereCacheResource],
+    show_prefixes: bool = False,
+) -> None:
+  """Populates synthesized ingest_on_write fields on Anywhere Cache resources.
+
+  Sets `ingest_on_write_mode` to `'BUCKET_LEVEL'` when bucket-level
+  `ingest_on_write` is already True, or `'PREFIX_LEVEL'` (along with setting
+  `ingest_on_write = True`) when at least one Managed Folder prefix has
+  ingest-on-write enabled for the cache. Leaves `ingest_on_write_mode` as
+  `None` when `ingest_on_write` is False or None.
+
+  Args:
+    bucket_name: Name of the GCS bucket.
+    cache_resources: Sequence of `GcsAnywhereCacheResource` objects to enrich
+      in-place.
+    show_prefixes: If True, performs a full Managed Folder scan and populates
+      `ingest_on_write_prefixes` on each resource where bucket-level
+      `ingest_on_write` is not already True.
+  """
+  cache_ids_to_scan = []
+  for cache_resource in cache_resources:
+    if cache_resource.ingest_on_write:
+      cache_resource.ingest_on_write_mode = (
+          IngestOnWriteMode.BUCKET_LEVEL.value
+      )
+    elif cache_resource.anywhere_cache_id:
+      cache_ids_to_scan.append(cache_resource.anywhere_cache_id)
+
+  if not cache_ids_to_scan:
+    return
+
+  try:
+    enabled_map = get_enabled_managed_folder_prefixes(
+        bucket_name,
+        cache_ids_to_scan,
+        first_match_only=not show_prefixes,
+    )
+  except api_errors.GcsApiError as e:
+    status_code = getattr(e, 'status_code', None) or getattr(
+        getattr(e, 'payload', None), 'status_code', None
+    )
+    if status_code == 403:
+      if show_prefixes:
+        raise core_exceptions.Error(
+            'HTTPError 403: Caller does not have required permission'
+            " 'storage.managedFolders.list' on bucket [gs://{}].".format(
+                bucket_name
+            )
+        ) from e
+      log.warning(
+          'Unable to check prefix-level ingest-on-write configurations:'
+          " caller lacks 'storage.managedFolders.list' permission on bucket"
+          ' [gs://%s].',
+          bucket_name,
+      )
+      return
+    raise
+
+  for cache_resource in cache_resources:
+    if cache_resource.ingest_on_write:
+      continue
+    cache_id = cache_resource.anywhere_cache_id
+    prefixes = enabled_map.get(cache_id, [])
+    if prefixes:
+      cache_resource.ingest_on_write = True
+      cache_resource.ingest_on_write_mode = (
+          IngestOnWriteMode.PREFIX_LEVEL.value
+      )
+    if show_prefixes:
+      cache_resource.ingest_on_write_prefixes = prefixes
+

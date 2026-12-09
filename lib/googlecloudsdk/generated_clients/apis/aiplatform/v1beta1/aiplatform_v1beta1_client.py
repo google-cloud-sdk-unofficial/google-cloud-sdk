@@ -13,7 +13,7 @@ class AiplatformV1beta1(base_api.BaseApiClient):
   MTLS_BASE_URL = 'https://aiplatform.mtls.googleapis.com/'
 
   _PACKAGE = 'aiplatform'
-  _SCOPES = ['https://www.googleapis.com/auth/aiplatform', 'https://www.googleapis.com/auth/cloud-platform', 'https://www.googleapis.com/auth/cloud-platform.read-only']
+  _SCOPES = ['https://www.googleapis.com/auth/aiplatform', 'https://www.googleapis.com/auth/cloud-platform', 'https://www.googleapis.com/auth/cloud-platform.read-only', 'https://www.googleapis.com/auth/discoveryengine.assist.readwrite', 'https://www.googleapis.com/auth/discoveryengine.serving.readwrite']
   _VERSION = 'v1beta1'
   _CLIENT_ID = 'CLIENT_ID'
   _CLIENT_SECRET = 'CLIENT_SECRET'
@@ -183,12 +183,14 @@ class AiplatformV1beta1(base_api.BaseApiClient):
     self.projects_locations_endpoints = self.ProjectsLocationsEndpointsService(self)
     self.projects_locations_evaluationExperiments = self.ProjectsLocationsEvaluationExperimentsService(self)
     self.projects_locations_evaluationItems_operations = self.ProjectsLocationsEvaluationItemsOperationsService(self)
+    self.projects_locations_evaluationItems_revisions = self.ProjectsLocationsEvaluationItemsRevisionsService(self)
     self.projects_locations_evaluationItems = self.ProjectsLocationsEvaluationItemsService(self)
     self.projects_locations_evaluationMetrics_operations = self.ProjectsLocationsEvaluationMetricsOperationsService(self)
     self.projects_locations_evaluationMetrics = self.ProjectsLocationsEvaluationMetricsService(self)
     self.projects_locations_evaluationRuns_operations = self.ProjectsLocationsEvaluationRunsOperationsService(self)
     self.projects_locations_evaluationRuns = self.ProjectsLocationsEvaluationRunsService(self)
     self.projects_locations_evaluationSets_operations = self.ProjectsLocationsEvaluationSetsOperationsService(self)
+    self.projects_locations_evaluationSets_revisions = self.ProjectsLocationsEvaluationSetsRevisionsService(self)
     self.projects_locations_evaluationSets = self.ProjectsLocationsEvaluationSetsService(self)
     self.projects_locations_exampleStores_operations = self.ProjectsLocationsExampleStoresOperationsService(self)
     self.projects_locations_exampleStores = self.ProjectsLocationsExampleStoresService(self)
@@ -14158,6 +14160,43 @@ class AiplatformV1beta1(base_api.BaseApiClient):
         supports_download=False,
     )
 
+  class ProjectsLocationsEvaluationItemsRevisionsService(base_api.BaseApiService):
+    """Service class for the projects_locations_evaluationItems_revisions resource."""
+
+    _NAME = 'projects_locations_evaluationItems_revisions'
+
+    def __init__(self, client):
+      super(AiplatformV1beta1.ProjectsLocationsEvaluationItemsRevisionsService, self).__init__(client)
+      self._upload_configs = {
+          }
+
+    def Get(self, request, global_params=None):
+      r"""Gets an Evaluation Item Revision.
+
+      Args:
+        request: (AiplatformProjectsLocationsEvaluationItemsRevisionsGetRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (GoogleCloudAiplatformV1beta1EvaluationItemRevision) The response message.
+      """
+      config = self.GetMethodConfig('Get')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Get.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1beta1/projects/{projectsId}/locations/{locationsId}/evaluationItems/{evaluationItemsId}/revisions/{revisionsId}',
+        http_method='GET',
+        method_id='aiplatform.projects.locations.evaluationItems.revisions.get',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=[],
+        relative_path='v1beta1/{+name}',
+        request_field='',
+        request_type_name='AiplatformProjectsLocationsEvaluationItemsRevisionsGetRequest',
+        response_type_name='GoogleCloudAiplatformV1beta1EvaluationItemRevision',
+        supports_download=False,
+    )
+
   class ProjectsLocationsEvaluationItemsService(base_api.BaseApiService):
     """Service class for the projects_locations_evaluationItems resource."""
 
@@ -14214,7 +14253,7 @@ class AiplatformV1beta1(base_api.BaseApiClient):
         method_id='aiplatform.projects.locations.evaluationItems.delete',
         ordered_params=['name'],
         path_params=['name'],
-        query_params=[],
+        query_params=['force'],
         relative_path='v1beta1/{+name}',
         request_field='',
         request_type_name='AiplatformProjectsLocationsEvaluationItemsDeleteRequest',
@@ -14866,6 +14905,124 @@ class AiplatformV1beta1(base_api.BaseApiClient):
         supports_download=False,
     )
 
+  class ProjectsLocationsEvaluationSetsRevisionsService(base_api.BaseApiService):
+    """Service class for the projects_locations_evaluationSets_revisions resource."""
+
+    _NAME = 'projects_locations_evaluationSets_revisions'
+
+    def __init__(self, client):
+      super(AiplatformV1beta1.ProjectsLocationsEvaluationSetsRevisionsService, self).__init__(client)
+      self._upload_configs = {
+          }
+
+    def Create(self, request, global_params=None):
+      r"""Creates an Evaluation Set Revision: an immutable snapshot of the Evaluation Set and its Evaluation Items. Each entry in the set's `evaluation_items` is replaced by an Evaluation Item Revision of that item. Every Evaluation Item in the set must be of type `HARBOR_TASK`. It must not contain duplicate items. Currently this always creates a new Evaluation Item Revision for every item. Clients must not rely on this: a future version may reuse an item's latest Evaluation Item Revision when the item has not changed since that revision was created.
+
+      Args:
+        request: (AiplatformProjectsLocationsEvaluationSetsRevisionsCreateRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (GoogleLongrunningOperation) The response message.
+      """
+      config = self.GetMethodConfig('Create')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Create.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1beta1/projects/{projectsId}/locations/{locationsId}/evaluationSets/{evaluationSetsId}/revisions',
+        http_method='POST',
+        method_id='aiplatform.projects.locations.evaluationSets.revisions.create',
+        ordered_params=['parent'],
+        path_params=['parent'],
+        query_params=[],
+        relative_path='v1beta1/{+parent}/revisions',
+        request_field='googleCloudAiplatformV1beta1EvaluationSetRevision',
+        request_type_name='AiplatformProjectsLocationsEvaluationSetsRevisionsCreateRequest',
+        response_type_name='GoogleLongrunningOperation',
+        supports_download=False,
+    )
+
+    def Delete(self, request, global_params=None):
+      r"""Deletes an Evaluation Set Revision, then deletes each of its Evaluation Item Revisions that no other Evaluation Set Revision references. Evaluation Runs on the revision and their results are not deleted.
+
+      Args:
+        request: (AiplatformProjectsLocationsEvaluationSetsRevisionsDeleteRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (GoogleLongrunningOperation) The response message.
+      """
+      config = self.GetMethodConfig('Delete')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Delete.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1beta1/projects/{projectsId}/locations/{locationsId}/evaluationSets/{evaluationSetsId}/revisions/{revisionsId}',
+        http_method='DELETE',
+        method_id='aiplatform.projects.locations.evaluationSets.revisions.delete',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=[],
+        relative_path='v1beta1/{+name}',
+        request_field='',
+        request_type_name='AiplatformProjectsLocationsEvaluationSetsRevisionsDeleteRequest',
+        response_type_name='GoogleLongrunningOperation',
+        supports_download=False,
+    )
+
+    def Get(self, request, global_params=None):
+      r"""Gets an Evaluation Set Revision.
+
+      Args:
+        request: (AiplatformProjectsLocationsEvaluationSetsRevisionsGetRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (GoogleCloudAiplatformV1beta1EvaluationSetRevision) The response message.
+      """
+      config = self.GetMethodConfig('Get')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Get.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1beta1/projects/{projectsId}/locations/{locationsId}/evaluationSets/{evaluationSetsId}/revisions/{revisionsId}',
+        http_method='GET',
+        method_id='aiplatform.projects.locations.evaluationSets.revisions.get',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=[],
+        relative_path='v1beta1/{+name}',
+        request_field='',
+        request_type_name='AiplatformProjectsLocationsEvaluationSetsRevisionsGetRequest',
+        response_type_name='GoogleCloudAiplatformV1beta1EvaluationSetRevision',
+        supports_download=False,
+    )
+
+    def List(self, request, global_params=None):
+      r"""Lists the revisions of an Evaluation Set, newest first.
+
+      Args:
+        request: (AiplatformProjectsLocationsEvaluationSetsRevisionsListRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (GoogleCloudAiplatformV1beta1ListEvaluationSetRevisionsResponse) The response message.
+      """
+      config = self.GetMethodConfig('List')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    List.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1beta1/projects/{projectsId}/locations/{locationsId}/evaluationSets/{evaluationSetsId}/revisions',
+        http_method='GET',
+        method_id='aiplatform.projects.locations.evaluationSets.revisions.list',
+        ordered_params=['parent'],
+        path_params=['parent'],
+        query_params=['pageSize', 'pageToken'],
+        relative_path='v1beta1/{+parent}/revisions',
+        request_field='',
+        request_type_name='AiplatformProjectsLocationsEvaluationSetsRevisionsListRequest',
+        response_type_name='GoogleCloudAiplatformV1beta1ListEvaluationSetRevisionsResponse',
+        supports_download=False,
+    )
+
   class ProjectsLocationsEvaluationSetsService(base_api.BaseApiService):
     """Service class for the projects_locations_evaluationSets resource."""
 
@@ -14922,7 +15079,7 @@ class AiplatformV1beta1(base_api.BaseApiClient):
         method_id='aiplatform.projects.locations.evaluationSets.delete',
         ordered_params=['name'],
         path_params=['name'],
-        query_params=[],
+        query_params=['force'],
         relative_path='v1beta1/{+name}',
         request_field='',
         request_type_name='AiplatformProjectsLocationsEvaluationSetsDeleteRequest',

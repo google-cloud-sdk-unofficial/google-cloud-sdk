@@ -63,6 +63,11 @@ def _FormatVolume(volume: k8s_min.Volume) -> cp.Table:
         ('type', 'cloudsql'),
         ('instances', volume.cloud_sql_instance.instances),
     ])
+  elif volume.filestore:
+    return cp.Labeled([
+        ('type', 'filestore'),
+        ('volume', volume.filestore.volume),
+    ])
   else:
     return cp.Labeled([('type', 'unknown')])
 

@@ -14,7 +14,6 @@
 # limitations under the License.
 """'logging operations list' command."""
 
-
 from googlecloudsdk.api_lib.logging import util
 from googlecloudsdk.calliope import arg_parsers
 from googlecloudsdk.calliope import base
@@ -33,7 +32,8 @@ class List(base.ListCommand):
   def Args(parser):
     """Register flags for this command."""
     parser.add_argument(
-        '--location', required=True, help='Location of the operations.')
+        '--location', required=True, help='Location of the operations.'
+    )
     parser.add_argument(
         '--operation-filter',
         required=True,
@@ -68,7 +68,8 @@ class List(base.ListCommand):
       A list of operations.
     """
     operation_name = util.CreateResourceName(
-        util.GetParentFromArgs(args), 'locations', args.location)
+        util.GetParentFromArgs(args), 'locations', args.location
+    )
 
     request = util.GetMessages().LoggingProjectsLocationsOperationsListRequest(
         name=operation_name,
@@ -84,7 +85,8 @@ class List(base.ListCommand):
       if not self._cancellation_requested:
         serialize_op = resource_projector.MakeSerializable(operation)
         self._cancellation_requested = serialize_op.get('metadata', {}).get(
-            'cancellationRequested', '')
+            'cancellationRequested', ''
+        )
     if result.nextPageToken:
       yield result.nextPageToken
 
@@ -92,11 +94,13 @@ class List(base.ListCommand):
     if self._cancellation_requested:
       log.status.Print(
           'Note: Cancellation happens asynchronously. It may take up to 10 '
-          "minutes for the operation's status to change to cancelled.")
+          "minutes for the operation's status to change to cancelled."
+      )
 
 
 List.detailed_help = {
-    'DESCRIPTION': """
+    'DESCRIPTION': (
+        """
         Return a list of long running operations in the given LOCATION. The
         operations were scheduled by other gcloud commands.
 
@@ -104,8 +108,9 @@ List.detailed_help = {
         `gcloud logging copy BUCKET_ID DESTINATION --location=LOCATION`.
 
         The `--operation-filter` flag is required and must specify the
-        `request_type`. Supported request types include but are not limited to:
-        `CopyLogEntries`, `CreateBucket` and `UpdateBucket`.
+        `request_type`. Supported request types are: `CopyLogEntries`,
+        `CreateBucket`, `UpdateBucket`, `MoveBucket`, `CreateLink`,
+        `DeleteLink`, and `SelectiveRedaction`.
 
         Additional supported filter expressions include: `operation_start_time`,
         `operation_finish_time` and `operation_state`. These can be combined
@@ -128,8 +133,10 @@ List.detailed_help = {
         For `operation_state`, the operators = and != are supported.
 
         Other filter options are not supported.
-        """,
-    'EXAMPLES': """\
+        """
+    ),
+    'EXAMPLES': (
+        """\
         To list CopyLogEntries operations, run:
 
             $ {command} --location=LOCATION --operation-filter='request_type=CopyLogEntries'
@@ -149,5 +156,6 @@ List.detailed_help = {
         To list CopyLogEntries operations that have not failed, run:
 
             $ {command} --location=LOCATION --operation-filter='request_type=CopyLogEntries AND operation_state!=FAILURE'
-        """,
+        """
+    ),
 }

@@ -14,8 +14,6 @@
 # limitations under the License.
 """Command for deleting a service."""
 
-import copy
-
 from googlecloudsdk.calliope import base
 from googlecloudsdk.command_lib.run import connection_context
 from googlecloudsdk.command_lib.run import deletion
@@ -30,7 +28,8 @@ from googlecloudsdk.core.console import console_io
 
 
 @base.UniverseCompatible
-@base.ReleaseTracks(base.ReleaseTrack.GA)
+@base.ReleaseTracks(base.ReleaseTrack.BETA, base.ReleaseTrack.GA)
+@base.RegionalEndpointsSupported
 class Delete(base.Command):
   """Delete a service."""
 
@@ -106,16 +105,8 @@ class Delete(base.Command):
       log.DeletedResource(service_ref.servicesId, 'service')
 
 
-@base.ReleaseTracks(base.ReleaseTrack.BETA)
-@base.RegionalEndpointsSupported
-class BetaDelete(Delete):
-  """Delete a service."""
-
-  detailed_help = copy.deepcopy(Delete.detailed_help)
-
-
 @base.ReleaseTracks(base.ReleaseTrack.ALPHA)
-class AlphaDelete(BetaDelete):
+class AlphaDelete(Delete):
   """Delete a service."""
 
   @classmethod

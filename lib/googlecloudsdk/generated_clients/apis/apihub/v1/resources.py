@@ -195,6 +195,17 @@ class Collections(enum.Enum):
       ['name'],
       True
   )
+  PROJECTS_LOCATIONS_GENERATEDSPECAPIS = (
+      'projects.locations.generatedSpecApis',
+      '{+name}',
+      {
+          '':
+              'projects/{projectsId}/locations/{locationsId}/'
+              'generatedSpecApis/{generatedSpecApisId}',
+      },
+      ['name'],
+      True
+  )
   PROJECTS_LOCATIONS_HOSTPROJECTREGISTRATIONS = (
       'projects.locations.hostProjectRegistrations',
       '{+name}',

@@ -263,7 +263,7 @@ class UpdateAlpha(Update):
       try:
         existing_enabled_by_bucket[bucket_name] = (
             anywhere_caches_util.get_enabled_managed_folder_prefixes(
-                bucket_name, cache_ids, short_circuit=False
+                bucket_name, cache_ids, first_match_only=False
             )
         )
       except api_errors.GcsApiError as e:
@@ -276,7 +276,7 @@ class UpdateAlpha(Update):
               " 'storage.managedFolders.list' permission on bucket"
               ' [gs://{}] required to overwrite or clear prefix-level'
               ' ingest-on-write configurations.'.format(bucket_name)
-          )
+          ) from e
         raise
     return existing_enabled_by_bucket
 

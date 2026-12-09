@@ -23,6 +23,7 @@ from googlecloudsdk.command_lib.compute.security_policies import (
     flags as security_policy_flags)
 
 
+@base.UniverseCompatible
 class Create(base.CreateCommand):
   r"""Create a Compute Engine network edge security service.
 
@@ -55,7 +56,22 @@ class Create(base.CreateCommand):
         parser, operation_type='create')
     cls.SECURITY_POLICY_ARG = (
         security_policy_flags.SecurityPolicyRegionalArgumentForTargetResource(
-            resource='network edge security service'))
+            resource='network edge security service',
+            short_help=(
+                'Name or URI of an existing Google Cloud Armor security'
+                ' policy to associate with this network edge security service.'
+                ' This value must be provided as a standard string referencing'
+                ' the policy resource, rather than a complex configuration file'
+                ' or inline policy definition.'
+            ),
+            region_help_text=(
+                'Google Cloud region of the security policy to operate on,'
+                ' formatted as a plain string (for example, `us-central1`).'
+                ' This value overrides the default `compute/region` property'
+                ' value for this command invocation.'
+            ),
+        )
+    )
     cls.SECURITY_POLICY_ARG.AddArgument(parser)
 
     parser.add_argument(
