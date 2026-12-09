@@ -333,9 +333,20 @@ class Login(base.Command):
                      args.update_adc, args.add_quota_project_to_adc)
 
     # 3. Try the 1P web flow.
+    auth_proxy_redirect_uri = 'https://sdk.cloud.google.com/authcode.html'
+    if (
+        not properties.IsDefaultUniverse()
+        and properties.VALUES.auth.auth_host.IsExplicitlySet()
+    ):
+      if flow_params.get('no_launch_browser'):
+        raise auth_util.Error(
+            'Cannot run `--no-launch-browser` login flow with a custom'
+            ' `auth/auth_host` outside the default universe domain.'
+        )
+      auth_proxy_redirect_uri = None
     creds = auth_util.DoInstalledAppBrowserFlowGoogleAuth(
         scopes,
-        auth_proxy_redirect_uri='https://sdk.cloud.google.com/authcode.html',
+        auth_proxy_redirect_uri=auth_proxy_redirect_uri,
         **flow_params)
     if not creds:
       return

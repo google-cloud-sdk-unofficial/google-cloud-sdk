@@ -35,6 +35,7 @@ from googlecloudsdk.api_lib.containeranalysis import requests
 from googlecloudsdk.api_lib.util import apis
 from googlecloudsdk.core import exceptions
 from googlecloudsdk.core import log
+from googlecloudsdk.core import properties
 from googlecloudsdk.core import resources
 from googlecloudsdk.core import transports
 from googlecloudsdk.core.credentials import store as c_store
@@ -107,7 +108,10 @@ def ValidateRepositoryPath(repository_path):
       repository = docker_name.Registry(repository_path)
     else:
       repository = docker_name.Repository(repository_path)
-    if IsInvalidRegistry(repository.registry):
+    if (
+        IsInvalidRegistry(repository.registry)
+        or not properties.IsDefaultUniverse()
+    ):
       raise docker.UnsupportedRegistryError(repository_path)
     return repository
   except docker_name.BadNameException as e:
@@ -125,6 +129,11 @@ class CredentialProvider(docker_creds.Basic):
 
   @property
   def password(self):
+    if not properties.IsDefaultUniverse():
+      raise UtilError(
+          'Container Registry credentials are only supported in the default'
+          ' universe domain.'
+      )
     return c_store.GetAccessTokenIfEnabled()
 
 

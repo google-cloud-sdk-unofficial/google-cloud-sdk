@@ -1036,9 +1036,31 @@ def GetUserCredential():
 
   Returns:
     Text version of the user's application default credential.
+
+  Raises:
+    exceptions.Error: If called outside the default universe domain.
   """
+  if not properties.IsDefaultUniverse():
+    raise exceptions.Error(
+        'Injecting Application Default Credentials into local dev containers is'
+        ' only supported in the default universe domain.'
+    )
   auth_util.AssertADCExists()
-  return json.dumps(auth_util.GetADCAsJson())
+  adc_json = auth_util.GetADCAsJson()
+  adc_universe = adc_json.get('universe_domain') or (
+      adc_json.get('source_credentials', {}).get('universe_domain')
+      if isinstance(adc_json.get('source_credentials'), dict)
+      else None
+  )
+  if (
+      adc_universe
+      and adc_universe != properties.VALUES.core.universe_domain.default
+  ):
+    raise exceptions.Error(
+        'Injecting non-default universe Application Default Credentials into'
+        ' local dev containers is not supported.'
+    )
+  return json.dumps(adc_json)
 
 
 class CredentialGenerator(KubeConfigGenerator):

@@ -19,10 +19,20 @@ import os
 
 from googlecloudsdk.command_lib.util.anthos import binary_operations
 from googlecloudsdk.core import exceptions as c_except
+from googlecloudsdk.core import properties
 
 
 def GetEnvArgsForCommand(extra_vars=None, exclude_vars=None):
   """Return an env dict to be passed on command invocation."""
+  if (
+      extra_vars
+      and extra_vars.get('GCLOUD_AUTH_ACCESS_TOKEN')
+      and not properties.IsDefaultUniverse()
+  ):
+    raise SpannerMigrationException(
+        'Passing gcloud credentials to spanner-migration-tool is only supported'
+        ' in the default universe domain.'
+    )
   env = copy.deepcopy(os.environ)
   if extra_vars:
     env.update(extra_vars)

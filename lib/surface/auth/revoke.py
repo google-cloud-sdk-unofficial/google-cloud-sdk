@@ -136,6 +136,17 @@ class Revoke(base.Command):
               '[{}] appears to be an external account user. External account '
               'user tokens cannot be revoked, but they will expire '
               'automatically.'.format(account))
+        elif (
+            creds
+            and c_creds.IsUserAccountCredentials(creds)
+            and (
+                not properties.IsDefaultUniverse()
+                or not c_creds.HasDefaultUniverseDomain(creds)
+            )
+        ):
+          # Server-side revocation was skipped outside the default universe;
+          # store.Revoke already logged a warning.
+          pass
         else:
           log.warning(
               '[{}] already inactive (previously revoked?)'.format(account))

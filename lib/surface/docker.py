@@ -25,9 +25,12 @@ import argparse
 from googlecloudsdk.calliope import arg_parsers
 from googlecloudsdk.calliope import base
 from googlecloudsdk.calliope import exceptions
+from googlecloudsdk.core import exceptions as core_exceptions
 from googlecloudsdk.core import log
+from googlecloudsdk.core import properties
 from googlecloudsdk.core.docker import client_lib as docker_client_utils
 from googlecloudsdk.core.docker import constants
+from googlecloudsdk.core.docker import credential_utils
 from googlecloudsdk.core.docker import docker
 
 
@@ -48,6 +51,7 @@ See: https://cloud.google.com/container-registry/docs/support/deprecation-notice
 """
 
 
+@base.DefaultUniverseOnly
 @base.ReleaseTracks(base.ReleaseTrack.GA)
 @base.Deprecate(is_removed=False, warning=_DEPRECATION_WARNING)
 class Docker(base.Command):
@@ -128,7 +132,23 @@ class Docker(base.Command):
 
     Raises:
       exceptions.ExitCodeNoError: The docker command execution failed.
+      core_exceptions.Error: If called outside the default universe domain for
+        default-universe registries.
     """
+    if not properties.IsDefaultUniverse():
+      gdu_servers = [
+          s
+          for s in args.server
+          if credential_utils.IsDefaultUniverseRegistry(s)
+      ]
+      if gdu_servers:
+        raise core_exceptions.Error(
+            'Authenticating Docker to default-universe registries [{}] is not'
+            ' supported in universe domain [{}].'.format(
+                ', '.join(gdu_servers),
+                properties.VALUES.core.universe_domain.Get(),
+            )
+        )
     if args.account:
       # Since the docker binary invokes `gcloud auth docker-helper` through
       # `docker-credential-gcloud`, it cannot forward the command line

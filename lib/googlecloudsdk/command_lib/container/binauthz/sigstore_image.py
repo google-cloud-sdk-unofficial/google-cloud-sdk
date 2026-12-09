@@ -30,6 +30,7 @@ from containerregistry.client.v2_2 import docker_session
 from containerregistry.transform.v2_2 import metadata
 from googlecloudsdk.api_lib.container.images import util
 from googlecloudsdk.command_lib.container.binauthz import util as binauthz_util
+from googlecloudsdk.core import properties
 from googlecloudsdk.core import requests as core_requests
 from googlecloudsdk.core.exceptions import Error
 
@@ -93,7 +94,15 @@ def UploadAttestationToRegistry(
     use_docker_creds: Whether to use the Docker configuration file for
       authenticating to the registry.
     docker_config_dir: Directory where Docker saves authentication settings.
+
+  Raises:
+    Error: If called outside the default universe domain.
   """
+  if not properties.IsDefaultUniverse():
+    raise Error(
+        'Uploading Sigstore attestations to a container registry is only'
+        ' supported in the default universe domain.'
+    )
   http_obj = core_requests.GetApitoolsRequests(core_requests.GetSession())
   # The registry name is deduced by splitting on the first '/' char. This will
   # not work properly if the image url has a scheme.

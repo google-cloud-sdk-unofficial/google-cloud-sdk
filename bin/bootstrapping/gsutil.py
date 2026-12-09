@@ -81,9 +81,24 @@ def main():
   args = []
 
   project, account = bootstrapping.GetActiveProjectAndAccount()
+  pass_creds_prop = properties.VALUES.core.pass_credentials_to_gsutil
   pass_credentials = (
-      properties.VALUES.core.pass_credentials_to_gsutil.GetBool() and
-      not properties.VALUES.auth.disable_credentials.GetBool())
+      pass_creds_prop.GetBool()
+      and not properties.VALUES.auth.disable_credentials.GetBool()
+  )
+  if (
+      pass_credentials
+      and not properties.IsDefaultUniverse()
+      and not pass_creds_prop.IsExplicitlySet()
+  ):
+    log.warning(
+        'Not passing gcloud credentials to gsutil in non-default universe'
+        ' domain [%s]. Use `gcloud storage` instead, or explicitly set'
+        ' `core/pass_credentials_to_gsutil=true` if your boto config targets'
+        ' your universe.',
+        properties.VALUES.core.universe_domain.Get(),
+    )
+    pass_credentials = False
 
   _MaybeAddBotoOption(args, 'GSUtil', 'default_project_id', project)
 

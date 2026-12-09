@@ -68,8 +68,17 @@ def _GetRequiredLocationValue(args):
   return ar_util.GetLocation(args)
 
 
+def _ValidateDefaultUniverse():
+  if not properties.IsDefaultUniverse():
+    raise ar_exceptions.ArtifactRegistryError(
+        "Printing Artifact Registry settings is only supported in the default"
+        " universe domain."
+    )
+
+
 def _GetLocationAndRepoPath(args, repo_format):
   """Get resource values and validate user input."""
+  _ValidateDefaultUniverse()
   repo = _GetRequiredRepoValue(args)
   project = _GetRequiredProjectValue(args)
   location = _GetRequiredLocationValue(args)
@@ -86,6 +95,7 @@ def _GetLocationAndRepoPath(args, repo_format):
 
 def _GetLocationRepoPathAndMavenConfig(args, repo_format):
   """Get resource values and validate user input."""
+  _ValidateDefaultUniverse()
   repo = _GetRequiredRepoValue(args)
   project = _GetRequiredProjectValue(args)
   location = _GetRequiredLocationValue(args)

@@ -18,6 +18,7 @@ import os.path
 
 from googlecloudsdk.calliope import base
 from googlecloudsdk.command_lib.util.anthos import binary_operations
+from googlecloudsdk.core import exceptions as core_exceptions
 from googlecloudsdk.core import log
 from googlecloudsdk.core import metrics
 from googlecloudsdk.core import properties
@@ -100,6 +101,7 @@ class TerraformToolsValidateOperation(binary_operations.BinaryBackedOperation):
     return args
 
 
+@base.DefaultUniverseOnly
 @base.ReleaseTracks(base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA)
 class Vet(base.Command):
   """Validate that a terraform plan complies with policies."""
@@ -139,6 +141,11 @@ class Vet(base.Command):
     )
 
   def Run(self, args):
+    if not properties.IsDefaultUniverse():
+      raise core_exceptions.Error(
+          'Passing credentials to terraform-tools is only supported in the'
+          ' default universe domain.'
+      )
     tfplan_to_cai_operation = TerraformToolsTfplanToCaiOperation()
     validate_cai_operation = TerraformToolsValidateOperation()
     validate_tfplan_operation = TerraformToolsValidateOperation()

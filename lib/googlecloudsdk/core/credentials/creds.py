@@ -981,9 +981,30 @@ def MaybeAttachAccessTokenCacheStoreGoogleAuth(
   return credentials
 
 
+# Note (markgm): Remove this guard once google-auth is bumped to 2.63+.
+def DisableRegionalAccessBoundaryIfNonDefaultUniverse(credentials):
+  """Suppresses google-auth RAB lookups outside the default universe domain."""
+  if not isinstance(
+      credentials, google_auth_creds.CredentialsWithRegionalAccessBoundary
+  ):
+    return
+
+  orig_check = type(credentials)._is_regional_access_boundary_lookup_required  # pylint: disable=protected-access
+
+  def _GuardedCheck():
+    if not properties.IsDefaultUniverse() or not HasDefaultUniverseDomain(
+        credentials
+    ):
+      return False
+    return orig_check(credentials)
+
+  credentials._is_regional_access_boundary_lookup_required = _GuardedCheck  # pylint: disable=protected-access
+
+
 def _WrapBeforeRequestWithRabAutoCaching(credentials, store):
   """Attaches the access token store and wraps before_request for RAB caching."""
   credentials._access_token_store = store  # pylint: disable=protected-access
+  DisableRegionalAccessBoundaryIfNonDefaultUniverse(credentials)
   if hasattr(credentials, 'before_request'):
     orig_before_request = credentials.before_request
 
@@ -994,7 +1015,9 @@ def _WrapBeforeRequestWithRabAutoCaching(credentials, store):
           credentials, 'regional_access_boundary_expiry', None
       )
 
-      if hasattr(credentials, '_set_blocking_regional_access_boundary_lookup'):
+      if properties.IsDefaultUniverse() and hasattr(
+          credentials, '_set_blocking_regional_access_boundary_lookup'
+      ):
         credentials._set_blocking_regional_access_boundary_lookup()  # pylint: disable=protected-access
 
       orig_before_request(request, method, url, headers)
@@ -1048,6 +1071,8 @@ def RefreshRegionalAccessBoundary(credentials, request=None):
       lookup. If omitted, a GoogleAuthRequest transport is lazily constructed
       only if an HTTP lookup is actually performed.
   """
+  if not properties.IsDefaultUniverse():
+    return
   if not (
       hasattr(credentials, 'regional_access_boundary')
       and hasattr(credentials, '_maybe_start_regional_access_boundary_refresh')
@@ -1491,7 +1516,12 @@ def FromJsonGoogleAuth(json_value):
         json_key['password'],
         service_account_email=json_key['client_email'],
         token_uri=json_key['token_uri'],
-        scopes=config.CLOUDSDK_SCOPES)
+        scopes=config.CLOUDSDK_SCOPES,
+        universe_domain=(
+            json_key.get('universe_domain')
+            or properties.VALUES.core.universe_domain.default
+        ),
+    )
   elif cred_type == CredentialTypeGoogleAuth.EXTERNAL_ACCOUNT:
     # token_uri is not applicable to external account credentials.
     # A different endpoint is used for token exchange (GCP STS).

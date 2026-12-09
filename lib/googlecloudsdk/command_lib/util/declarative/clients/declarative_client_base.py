@@ -331,6 +331,12 @@ class DeclarativeClientBase(object):
     self._account = gcp_account
 
   def _GetToken(self):
+    """Returns a fresh access token for the declarative export binary."""
+    if not properties.IsDefaultUniverse():
+      raise ClientException(
+          'Declarative export binary (config-connector) is only supported in'
+          ' the default universe domain.'
+      )
     # pylint: disable=g-import-not-at-top
     from googlecloudsdk.core.credentials import store
     # pylint: enable=g-import-not-at-top

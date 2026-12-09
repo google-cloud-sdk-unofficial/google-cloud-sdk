@@ -22,6 +22,7 @@ from googlecloudsdk.api_lib.artifacts import exceptions as ar_exceptions
 from googlecloudsdk.command_lib.artifacts.print_settings import credentials
 from googlecloudsdk.command_lib.util.anthos import binary_operations
 from googlecloudsdk.core import exceptions as core_exceptions
+from googlecloudsdk.core import properties
 from googlecloudsdk.core import requests
 from googlecloudsdk.core.credentials import creds as c_creds
 from googlecloudsdk.core.credentials import store
@@ -47,12 +48,23 @@ class PackOperation(binary_operations.BinaryBackedOperation):
 def _GetAdcToken():
   """Returns the ADC token."""
   creds, _ = c_creds.GetGoogleAuthDefault().default()
+  if not c_creds.HasDefaultUniverseDomain(creds):
+    raise ar_exceptions.ArtifactRegistryError(
+        'Application default credentials from a non-default universe domain'
+        ' are not supported for default-universe Artifact Registry Go'
+        ' authentication.'
+    )
   creds.refresh(requests.GoogleAuthRequest())
   return creds.token
 
 
 def AuthorizationHeader(json_key):
   """Returns the authorization header."""
+  if not properties.IsDefaultUniverse():
+    raise ar_exceptions.ArtifactRegistryError(
+        'Artifact Registry Go authentication is only supported in the default'
+        ' universe domain.'
+    )
   # Try --json-key first.
   try:
     creds = credentials.GetServiceAccountCreds(json_key)
@@ -65,6 +77,8 @@ def AuthorizationHeader(json_key):
       json_key_err = ar_exceptions.NoJsonKeyCredentialsError(
           '--json-key unspecified'
       )
+  except ar_exceptions.ArtifactRegistryError:
+    raise
   except core_exceptions.Error as e:
     json_key_err = ar_exceptions.NoJsonKeyCredentialsError(e)
 
@@ -72,6 +86,8 @@ def AuthorizationHeader(json_key):
   try:
     token = _GetAdcToken()
     return _BearerAuthHeader(token)
+  except ar_exceptions.ArtifactRegistryError:
+    raise
   except (ga_exceptions.DefaultCredentialsError, core_exceptions.Error) as e:
     default_creds_err = ar_exceptions.NoDefaultCredentialsError(e)
 

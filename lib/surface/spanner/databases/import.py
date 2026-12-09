@@ -21,10 +21,11 @@ from googlecloudsdk.calliope import base
 from googlecloudsdk.command_lib.spanner import flags
 from googlecloudsdk.command_lib.spanner import migration_backend
 from googlecloudsdk.command_lib.util.apis import arg_utils
+from googlecloudsdk.core import properties
 from googlecloudsdk.core.credentials import store
 
 
-@base.UniverseCompatible
+@base.DefaultUniverseOnly
 @base.ReleaseTracks(base.ReleaseTrack.ALPHA)
 class Import(base.BinaryBackedCommand):
   """Import data from various source files to Cloud Spanner."""
@@ -60,6 +61,11 @@ class Import(base.BinaryBackedCommand):
 
   def Run(self, args):
     """Run the import command."""
+    if not properties.IsDefaultUniverse():
+      raise migration_backend.SpannerMigrationException(
+          'Spanner database import is only supported in the default universe'
+          ' domain.'
+      )
     auth_token = store.GetFreshAccessTokenIfEnabled(min_expiry_duration='1h')
     command_executor = migration_backend.SpannerMigrationWrapper()
     env_vars = migration_backend.GetEnvArgsForCommand(

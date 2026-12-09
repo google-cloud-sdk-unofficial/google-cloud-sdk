@@ -163,6 +163,10 @@ class Dev(base.Command):
         'set, a random port is selected.')
 
   def Run(self, args):
+    if not properties.IsDefaultUniverse():
+      raise exceptions.Error(
+          '`gcloud code dev` is only supported in the default universe domain.'
+      )
     _EnsureComponentsInstalled(args)
     if _IsDebug():
       _PrintDependencyVersions(args)

@@ -84,7 +84,15 @@ def CheckGCRUsage(repo: docker_name.Repository) -> GCRUsage:
 
   Returns:
     A GCRUsage object.
+
+  Raises:
+    util.UtilError: If called outside the default universe domain.
   """
+  if not properties.IsDefaultUniverse():
+    raise util.UtilError(
+        'Checking Container Registry (gcr.io) usage is only supported in the'
+        ' default universe domain.'
+    )
 
   try:
     with docker_image.FromRegistry(

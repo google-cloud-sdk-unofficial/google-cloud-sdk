@@ -25,6 +25,7 @@ from googlecloudsdk.command_lib.anthos.common import messages
 from googlecloudsdk.command_lib.util.anthos import binary_operations
 from googlecloudsdk.core import exceptions as c_except
 from googlecloudsdk.core import log
+from googlecloudsdk.core import properties
 from googlecloudsdk.core.console import console_io
 from googlecloudsdk.core.credentials import store as c_store
 from googlecloudsdk.core.util import files
@@ -185,6 +186,11 @@ class AnthosCliWrapper(binary_operations.StreamingBinaryBackedOperation):
 
 def GetAuthToken(account, operation, impersonated=False):
   """Generate a JSON object containing the current gcloud auth token."""
+  if not properties.IsDefaultUniverse():
+    raise AnthosAuthException(
+        'Passing gcloud credentials to anthoscli is only supported in the'
+        ' default universe domain.'
+    )
   try:
     access_token = c_store.GetFreshAccessToken(
         account, allow_account_impersonation=impersonated)

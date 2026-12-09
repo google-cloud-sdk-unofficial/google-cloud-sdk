@@ -345,7 +345,9 @@ def _GetGapicClientInstance(
       credentials,
       address_override_func=AddressOverride,
       mtls_enabled=_MtlsEnabled(api_name, api_version),
-      attempt_direct_path=attempt_direct_path,
+      attempt_direct_path=(
+          attempt_direct_path and properties.IsDefaultUniverse()
+      ),
       redact_request_body_reason=redact_request_body_reason,
       custom_interceptors=(custom_interceptors or []) + region_interceptors,
       channel_options=channel_options,
@@ -453,6 +455,17 @@ def _ShouldUseRegionalEndpoints(api_name, api_version, region):
     raise UnsupportedEndpointModeError(
         f'The regional/endpoint_mode property is currently set to [{mode}], but'
         ' this command only supports regional endpoints.')
+
+  if not properties.IsDefaultUniverse():
+    if (
+        mode == properties.constants.regional.REGIONAL
+        or compatibility == properties.constants.regional.REQUIRED
+    ):
+      raise UnsupportedEndpointModeError(
+          'Regional endpoints are not supported for non-default universe domain'
+          f' [{properties.VALUES.core.universe_domain.Get()}].'
+      )
+    return False
 
   # Global.
   if (

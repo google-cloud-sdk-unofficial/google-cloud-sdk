@@ -28,6 +28,7 @@ from google.oauth2 import reauth as google_auth_reauth
 from googlecloudsdk.core import context_aware
 from googlecloudsdk.core import exceptions
 from googlecloudsdk.core import log
+from googlecloudsdk.core import properties
 from googlecloudsdk.core.console import console_io
 from googlecloudsdk.core.util import retry
 from pyu2f import errors as pyu2f_errors
@@ -171,6 +172,16 @@ class Credentials(credentials.Credentials):
                 ', '.join(scopes_requested_but_not_granted)))
 
   def revoke(self, request):
+    default_universe = properties.VALUES.core.universe_domain.default
+    if (
+        not properties.IsDefaultUniverse()
+        or self.universe_domain != default_universe
+    ):
+      raise TokenRevokeError(
+          'unsupported_universe',
+          'Revoking user credentials against the default OAuth2 revoke endpoint'
+          ' is only supported in the default universe domain.',
+      )
     query_params = {'token': self.refresh_token or self.token}
     token_revoke_uri = _helpers.update_query(GOOGLE_REVOKE_URI, query_params)
     headers = {
@@ -205,7 +216,9 @@ class Credentials(credentials.Credentials):
           client_id=creds.client_id,
           client_secret=creds.client_secret,
           scopes=creds.scopes,
-          quota_project_id=creds.quota_project_id)
+          quota_project_id=creds.quota_project_id,
+          universe_domain=creds.universe_domain,
+      )
       res.expiry = creds.expiry
       return res
 
@@ -219,7 +232,9 @@ class Credentials(credentials.Credentials):
           client_id=creds.client_id,
           client_secret=creds.client_secret,
           scopes=creds.scopes,
-          quota_project_id=creds.quota_project_id)
+          quota_project_id=creds.quota_project_id,
+          universe_domain=creds.universe_domain,
+      )
 
     raise exceptions.InvalidCredentials('Invalid Credentials')
 

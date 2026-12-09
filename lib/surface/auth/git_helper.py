@@ -63,6 +63,13 @@ def _GetAccessTokenFromAdc():
   """
   try:
     creds, _ = c_creds.GetGoogleAuthDefault().default()
+    if not c_creds.HasDefaultUniverseDomain(creds):
+      sys.stderr.write(textwrap.dedent("""\
+          ERROR: Application default credentials from a non-default universe
+          domain are not supported by gcloud auth git-helper.
+          """))
+      return None
+    c_creds.DisableRegionalAccessBoundaryIfNonDefaultUniverse(creds)
     creds.refresh(requests.GoogleAuthRequest())
   except google_auth_exceptions.DefaultCredentialsError as e:
     sys.stderr.write(textwrap.dedent(f"""\
@@ -100,6 +107,11 @@ class GitHelper(base.Command):
                              google_auth_exceptions.GoogleAuthError)
   def Run(self, args):
     """Run the helper command."""
+    if not properties.IsDefaultUniverse():
+      raise auth_exceptions.GitCredentialHelperError(
+          'The git credential helper is only supported in the default universe'
+          ' domain.'
+      )
 
     # Disable self signed jwt for this command.
     properties.VALUES.auth.service_account_use_self_signed_jwt.Set(False)
@@ -215,6 +227,12 @@ class GitHelper(base.Command):
     account = properties.VALUES.core.account.Get()
     try:
       cred = c_store.Load(account)
+      if not c_creds.HasDefaultUniverseDomain(cred):
+        sys.stderr.write(textwrap.dedent("""\
+            ERROR: Credentials from a non-default universe domain are not
+            supported by gcloud auth git-helper.
+            """))
+        return None
       c_store.Refresh(cred)
     except creds_exceptions.Error as e:
       sys.stderr.write(textwrap.dedent(f"""\

@@ -831,6 +831,7 @@ def Load(
         cache_only_rapt=cache_only_rapt,
     )
 
+  c_creds.DisableRegionalAccessBoundaryIfNonDefaultUniverse(cred)
   return cred
 
 
@@ -857,6 +858,19 @@ def _LoadFromFileOverride(cred_file_override, scopes):
   except google_auth_exceptions.DefaultCredentialsError as e:
     raise InvalidCredentialFileException(cred_file_override, e)
 
+  configured_universe_domain = properties.VALUES.core.universe_domain.Get()
+  if (
+      isinstance(cred, google_auth_creds.Credentials)
+      and cred.universe_domain != configured_universe_domain
+  ):
+    raise InvalidCredentialFileException(
+        cred_file_override,
+        'The credential universe domain [{}] does not match the configured'
+        ' [core/universe_domain] property [{}].'.format(
+            cred.universe_domain, configured_universe_domain
+        ),
+    )
+
   if scopes is None:
     scopes = config.CLOUDSDK_SCOPES
   cred = google_auth_creds.with_scopes_if_required(cred, scopes)
@@ -882,13 +896,17 @@ def _LoadFromFileOverride(cred_file_override, scopes):
   # preserved when scopes are applied.
   cred_type = c_creds.CredentialTypeGoogleAuth.FromCredentials(cred)
   if cred_type == c_creds.CredentialTypeGoogleAuth.SERVICE_ACCOUNT:
-    token_uri_override = properties.VALUES.auth.token_host.Get()
-
-    if token_uri_override:
+    if properties.VALUES.auth.token_host.IsExplicitlySet():
       # pylint: disable=protected-access
-      cred._token_uri = token_uri_override
+      cred._token_uri = properties.VALUES.auth.token_host.Get()
       # pylint: enable=protected-access
   elif cred_type == c_creds.CredentialTypeGoogleAuth.USER_ACCOUNT:
+    if not properties.IsDefaultUniverse():
+      raise InvalidCredentialFileException(
+          cred_file_override,
+          'User account credentials are not supported in non-default universe'
+          ' domain [{}].'.format(configured_universe_domain),
+      )
     token_uri_override = c_creds.GetDefaultTokenUri()
     # pylint: disable=protected-access
     cred._token_uri = token_uri_override
@@ -1427,6 +1445,15 @@ def RevokeCredentials(credentials):
     except google_auth_exceptions.OAuthError as e:
       raise c_google_auth.TokenRevokeError(six.text_type(e))
   else:
+    if (
+        not properties.IsDefaultUniverse()
+        or not c_creds.HasDefaultUniverseDomain(credentials)
+    ):
+      raise RevokeError(
+          'The token cannot be revoked from server because revoking user'
+          ' account credentials is only supported in the default universe'
+          ' domain.'
+      )
     from googlecloudsdk.core import requests  # pylint: disable=g-import-not-at-top
 
     credentials.revoke(requests.GoogleAuthRequest())
@@ -1472,6 +1499,13 @@ def Revoke(account=None):
     if c_creds.IsRevocable(credentials):
       RevokeCredentials(credentials)
       rv = True
+  except RevokeError as e:
+    log.warning(
+        'Cannot revoke credentials for [%s] from server: %s. Removing local'
+        ' credentials only.',
+        account,
+        e,
+    )
   except c_google_auth.TokenRevokeError as e:
     if e.args[0] == 'invalid_token':
       # Malformed or already revoked

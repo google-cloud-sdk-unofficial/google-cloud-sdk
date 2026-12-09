@@ -168,8 +168,11 @@ def MakeRequest(url, command_path):
   try:
     return _RawRequest(url, headers=headers, timeout=timeout)
   except requests.exceptions.HTTPError as e:
-    if e.response.status_code != 403 or not e.response.url.startswith(
-        ComponentInstaller.GCS_API_DL_URL
+    if (
+        e.response.status_code != 403
+        or not properties.IsDefaultUniverse()
+        or not url.startswith(ComponentInstaller.GCS_API_DL_URL)
+        or not e.response.url.startswith(ComponentInstaller.GCS_API_DL_URL)
     ):
       raise e
     try:

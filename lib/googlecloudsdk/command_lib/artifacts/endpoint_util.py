@@ -144,6 +144,11 @@ def ArtifactRegistryDomainEndpoint(
     location, repo_format, protocol="", rep=False,
 ):
   """Returns the Artifact Registry domain endpoint for the given region."""
+  if not properties.IsDefaultUniverse():
+    raise ar_exceptions.ArtifactRegistryError(
+        "Artifact Registry domain endpoints are only supported in the default"
+        " universe domain."
+    )
   # TODO(b/399155579): read from universe descriptor once AR is added.
   domain = "pkg.dev"
   prefix = properties.VALUES.artifacts.registry_endpoint_prefix.Get()

@@ -306,12 +306,22 @@ class ExportLogs(base_classes.BaseCommand):
     signature = six.ensure_binary(signed_blob)
     encoded_sig = base64.b64encode(signature)
 
-    url = ('https://storage.googleapis.com/'
-           '{0}/{1}?GoogleAccessId={2}&Expires={3}&Signature={4}')
+    universe_domain = properties.VALUES.core.universe_domain.Get()
+    url = (
+        'https://storage.{0}/'
+        '{1}/{2}?GoogleAccessId={3}&Expires={4}&Signature={5}'
+    )
 
     url_suffix = six.moves.urllib.parse.quote_plus(encoded_sig)
 
-    return url.format(bucket, filepath, service_account, expiration, url_suffix)
+    return url.format(
+        universe_domain,
+        bucket,
+        filepath,
+        service_account,
+        expiration,
+        url_suffix,
+    )
 
   def _GetDiagnosticsServiceAccount(self, project):
     """Locates or creates a service account with the correct permissions.

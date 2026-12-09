@@ -39,6 +39,11 @@ class EnvironmentVariables:
   def _ExtractEnvironmentVariables(self):
     """ExtractEnvironmentVariables can be used to extract environment variables required for binary operations.
     """
+    if not properties.IsDefaultUniverse():
+      raise exceptions.Error(
+          'Passing credentials to Terraform binary tools is only supported in'
+          ' the default universe domain.'
+      )
     self.env_vars = {
         'GOOGLE_OAUTH_ACCESS_TOKEN':
             GetFreshAccessToken(account=properties.VALUES.core.account.Get()),

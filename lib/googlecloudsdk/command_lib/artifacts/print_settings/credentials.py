@@ -18,6 +18,7 @@
 import base64
 import json
 
+from googlecloudsdk.api_lib.artifacts import exceptions as ar_exceptions
 from googlecloudsdk.api_lib.auth import service_account
 from googlecloudsdk.core import config
 from googlecloudsdk.core import properties
@@ -40,14 +41,24 @@ def _LoadJsonFile(filename):
   """
   content = console_io.ReadFromFileOrStdin(filename, binary=True)
   try:
-    json.loads(encoding.Decode(content))
-    return content
+    parsed = json.loads(encoding.Decode(content))
   except ValueError as e:
     if filename.endswith(".json"):
       raise service_account.BadCredentialFileException(
           "Could not read JSON file {0}: {1}".format(filename, e))
-  raise service_account.BadCredentialFileException(
-      "Unsupported credential file: {0}".format(filename))
+    raise service_account.BadCredentialFileException(
+        "Unsupported credential file: {0}".format(filename))
+  if isinstance(parsed, dict):
+    key_universe = parsed.get("universe_domain")
+    if (
+        key_universe
+        and key_universe != properties.VALUES.core.universe_domain.default
+    ):
+      raise ar_exceptions.ArtifactRegistryError(
+          "Service account key files from non-default universe domains are not"
+          " supported for default-universe Artifact Registry endpoints."
+      )
+  return content
 
 
 def GetServiceAccountCreds(json_key):
@@ -71,6 +82,11 @@ def GetServiceAccountCreds(json_key):
     raise store.NoCredentialsForAccountException(account)
 
   if _IsServiceAccountCredentials(cred):
+    if not creds.HasDefaultUniverseDomain(cred):
+      raise ar_exceptions.ArtifactRegistryError(
+          "Service account credentials from non-default universe domains are"
+          " not supported for default-universe Artifact Registry endpoints."
+      )
     paths = config.Paths()
     json_content = files.ReadFileContents(
         paths.LegacyCredentialsAdcPath(account))

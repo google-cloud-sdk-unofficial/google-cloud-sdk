@@ -25,6 +25,7 @@ from googlecloudsdk.api_lib.auth import util as auth_util
 from googlecloudsdk.calliope import arg_parsers
 from googlecloudsdk.calliope import base
 from googlecloudsdk.calliope import exceptions as c_exc
+from googlecloudsdk.core import exceptions as core_exceptions
 from googlecloudsdk.core import log
 from googlecloudsdk.core import properties
 from googlecloudsdk.core import requests
@@ -34,6 +35,35 @@ from googlecloudsdk.core.credentials import google_auth_credentials as c_google_
 from googlecloudsdk.core.credentials import store as c_store
 
 _DEFAULT_TOKEN_LIFETIME_SECS = 3600  # 1 hour in seconds
+
+
+def _PrepareAdcCredentials(cred):
+  """Prepares an ADC credential for refresh and guards non-default universes."""
+  # pylint: disable=protected-access
+  is_default_universe = (
+      properties.IsDefaultUniverse() and c_creds.HasDefaultUniverseDomain(cred)
+  )
+  if isinstance(cred, google_auth_creds.Credentials):
+    if (
+        not is_default_universe
+        and not properties.VALUES.auth.token_host.IsExplicitlySet()
+        and cred.token_uri == properties.VALUES.auth.token_host.default
+    ):
+      raise core_exceptions.Error(
+          'Refreshing user account Application Default Credentials against the'
+          ' default OAuth2 token endpoint is not supported outside the default'
+          ' universe domain.'
+      )
+    cred = c_google_auth.Credentials.FromGoogleAuthUserCredentials(cred)
+
+  if is_default_universe:
+    cred._token_uri = c_creds.GetDefaultTokenUri()
+  elif properties.VALUES.auth.token_host.IsExplicitlySet():
+    cred._token_uri = properties.VALUES.auth.token_host.Get()
+
+  c_creds.DisableRegionalAccessBoundaryIfNonDefaultUniverse(cred)
+  # pylint: enable=protected-access
+  return cred
 
 
 @base.UniverseCompatible
@@ -181,21 +211,20 @@ class PrintAccessToken(base.Command):
     # - if it's impersonated cred, override the target principal and delegates
     # if impersonated service account flag/property is provided, and set
     # lifetime if lifetime flag is provided.
-    if isinstance(creds, google_auth_creds.Credentials):
-      creds = c_google_auth.Credentials.FromGoogleAuthUserCredentials(
-          creds)
     if is_adc_cred_impersonated:
       if impersonation_service_accounts:
         creds._target_principal = target_principal  # pylint: disable=protected-access
         creds._delegates = delegates  # pylint: disable=protected-access
       if args.lifetime:
         creds._lifetime = args.lifetime  # pylint: disable=protected-access
-
-    # The token URI needs to be overridden in case
-    # context aware access is enabled.
-    # pylint: disable=protected-access
-    creds._token_uri = c_creds.GetDefaultTokenUri()
-    # pylint: enable=protected-access
+      # pylint: disable=protected-access
+      creds._source_credentials = _PrepareAdcCredentials(
+          creds._source_credentials
+      )
+      # pylint: enable=protected-access
+      c_creds.DisableRegionalAccessBoundaryIfNonDefaultUniverse(creds)
+    else:
+      creds = _PrepareAdcCredentials(creds)
 
     # Refresh the ADC cred.
     req = requests.GoogleAuthRequest()
@@ -226,6 +255,9 @@ class PrintAccessToken(base.Command):
         delegates=delegates,
         target_scopes=args.scopes or [auth_util.CLOUD_PLATFORM_SCOPE],
         lifetime=args.lifetime or _DEFAULT_TOKEN_LIFETIME_SECS,
+    )
+    c_creds.DisableRegionalAccessBoundaryIfNonDefaultUniverse(
+        impersonated_creds
     )
     impersonated_creds.refresh(req)
     return impersonated_creds

@@ -120,6 +120,21 @@ class IntrospectionClient(oauth2_utils.OAuthClientAuthHandler):
       raise InactiveCredentialsError(response_body)
 
 
+def _GetDefaultTokenIntrospectionEndpoint(creds=None):
+  """Returns the default token introspection endpoint for the credential."""
+  universe_domain_property = properties.VALUES.core.universe_domain
+  cred_universe = getattr(creds, 'universe_domain', None)
+  if isinstance(cred_universe, str) and cred_universe:
+    universe_domain = cred_universe
+  else:
+    universe_domain = universe_domain_property.Get()
+  if universe_domain != universe_domain_property.default:
+    return _EXTERNAL_ACCT_TOKEN_INTROSPECT_ENDPOINT.replace(
+        universe_domain_property.default, universe_domain, 1
+    )
+  return _EXTERNAL_ACCT_TOKEN_INTROSPECT_ENDPOINT
+
+
 def GetExternalAccountId(creds):
   """Returns the external account credentials' identifier.
 
@@ -150,9 +165,9 @@ def GetExternalAccountId(creds):
   )
 
   # Check if the introspection endpoint has been overridden,
-  # otherwise use default endpoint. Prioritize property override first then
-  # credential config.
-  token_introspection_endpoint = _EXTERNAL_ACCT_TOKEN_INTROSPECT_ENDPOINT
+  # otherwise use default endpoint for the credential's universe domain.
+  # Prioritize property override first then credential config.
+  token_introspection_endpoint = _GetDefaultTokenIntrospectionEndpoint(creds)
 
   endpoint_override = properties.VALUES.auth.token_introspection_endpoint.Get()
   property_override = creds.token_info_url

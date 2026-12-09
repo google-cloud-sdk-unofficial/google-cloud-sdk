@@ -280,12 +280,23 @@ class Login(base.Command):
             '{} scope is required but not requested. Please include it in the'
             ' --scopes flag.'.format(auth_util.CLOUD_PLATFORM_SCOPE),
         )
+      auth_proxy_redirect_uri = (
+          'https://sdk.cloud.google.com/applicationdefaultauthcode.html'
+      )
+      if (
+          not properties.IsDefaultUniverse()
+          and properties.VALUES.auth.auth_host.IsExplicitlySet()
+      ):
+        if flow_params.get('no_launch_browser'):
+          raise auth_util.Error(
+              'Cannot run `--no-launch-browser` login flow with a custom'
+              ' `auth/auth_host` outside the default universe domain.'
+          )
+        auth_proxy_redirect_uri = None
       creds = auth_util.DoInstalledAppBrowserFlowGoogleAuth(
           scopes,
           client_id_file=args.client_id_file,
-          auth_proxy_redirect_uri=(
-              'https://sdk.cloud.google.com/applicationdefaultauthcode.html'
-          ),
+          auth_proxy_redirect_uri=auth_proxy_redirect_uri,
           **flow_params
       )
     if not creds:

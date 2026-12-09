@@ -175,6 +175,22 @@ def SupportedRegistries():
   return constants.ALL_SUPPORTED_REGISTRIES
 
 
+def IsDefaultUniverseRegistry(url):
+  """Returns True if url refers to a default-universe Google Docker registry."""
+  host = (
+      (client_utils.GetNormalizedURL(url.strip()).hostname or '')
+      .rstrip('.')
+      .lower()
+  )
+  return (
+      host in constants.ALL_SUPPORTED_REGISTRIES
+      or host == 'gcr.io'
+      or host.endswith('.gcr.io')
+      or host == 'pkg.dev'
+      or host.endswith('.pkg.dev')
+  )
+
+
 def BuildOrderedCredentialHelperRegistries(registries):
   """Returns dict of gcloud helper mappings for the supplied repositories.
 

@@ -33,10 +33,14 @@ def IsRegionalEndpointCompatible():
   `@base.RegionalEndpointsRequired` annotations. Prefer this helper over reading
   the property directly.
 
+  Regional endpoints are only supported in the default universe domain.
+
   Returns:
     bool, True if the running command or group is annotated as supporting or
-    requiring regional endpoints.
+    requiring regional endpoints in the default universe domain.
   """
+  if not properties.IsDefaultUniverse():
+    return False
   return properties.VALUES.regional.endpoint_compatibility.Get() in (
       properties.constants.regional.SUPPORTED,
       properties.constants.regional.REQUIRED,

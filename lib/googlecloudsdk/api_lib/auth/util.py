@@ -285,6 +285,10 @@ def DoInstalledAppBrowserFlowGoogleAuth(scopes,
   Returns:
     core.credentials.google_auth_credentials.Credentials, The credentials
       obtained from the flow.
+
+  Raises:
+    Error: If `--no-launch-browser` is requested without an auth proxy redirect
+      URI.
   """
   # pylint: disable=g-import-not-at-top
   from google.auth import external_account_authorized_user
@@ -310,14 +314,22 @@ def DoInstalledAppBrowserFlowGoogleAuth(scopes,
     user_creds = NoBrowserHelperRunner(scopes, client_config).Run(
         partial_auth_url=remote_bootstrap, **query_params)
   elif no_launch_browser:
+    if not auth_proxy_redirect_uri:
+      raise Error(
+          'An auth proxy redirect URI is required for `--no-launch-browser`.'
+      )
     user_creds = RemoteLoginWithAuthProxyFlowRunner(
         scopes, client_config, auth_proxy_redirect_uri
     ).Run(**query_params)
   elif not can_launch_browser:
     # RemoteLoginWithAuthProxyFlowrunner uses redirect_uri for https://sdk.cloud.google.com
     # which is intended for google-owned client only.
-    # Non-google-owned clients can only use NoBrowserFlowRunner.
-    if client_id_file and not _IsGoogleOwnedClientID(client_config):
+    # Non-google-owned clients or callers without an auth_proxy_redirect_uri
+    # fall back to NoBrowserFlowRunner.
+    if (
+        (client_id_file and not _IsGoogleOwnedClientID(client_config))
+        or not auth_proxy_redirect_uri
+    ):
       user_creds = NoBrowserFlowRunner(scopes, client_config).Run(
           **query_params
       )

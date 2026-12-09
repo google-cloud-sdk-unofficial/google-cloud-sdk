@@ -20,6 +20,7 @@ import collections
 from urllib import parse
 
 from googlecloudsdk.core import exceptions
+from googlecloudsdk.core import properties
 from googlecloudsdk.core.util import http_proxy_types
 import socks
 
@@ -94,6 +95,12 @@ def ValidateParameters(target_info):
 
 
 def GetProxyHostPort(url):
+  """Returns (proxy_host, proxy_port) for Security Gateway."""
+  if not url and not properties.IsDefaultUniverse():
+    raise exceptions.Error(
+        'Security Gateway default proxy endpoint is only supported in the'
+        ' default universe domain. Specify an explicit URL override.'
+    )
   proxy_host = SECURITY_GATEWAY_PROXY_HOST
   proxy_port = SECURITY_GATEWAY_PROXY_PORT
   if url:

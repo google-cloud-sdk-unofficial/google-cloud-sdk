@@ -1044,6 +1044,41 @@ def _GetAddress(client_class, address_override_func, mtls_enabled):
   return address
 
 
+_DIRECT_PATH_PREFIXES = (
+    'google-c2p:',
+    'google-c2p-experimental:',
+)
+
+
+def _ResolveDirectPath(attempt_direct_path, address):
+  """Gates DirectPath to the default universe domain.
+
+  DirectPath C2P xDS resolution hardcodes the GDU Traffic Director endpoint and
+  is not supported outside the default universe domain.
+
+  Args:
+    attempt_direct_path: bool, Whether the caller requested DirectPath.
+    address: str | None, The target gRPC endpoint address.
+
+  Returns:
+    bool, Effective attempt_direct_path flag.
+
+  Raises:
+    Error: If an explicit DirectPath target address is configured outside the
+      default universe domain.
+  """
+  if not properties.IsDefaultUniverse():
+    if isinstance(address, str) and address.lower().startswith(
+        _DIRECT_PATH_PREFIXES
+    ):
+      raise Error(
+          f'DirectPath address [{address}] is only supported in the default'
+          ' universe domain.'
+      )
+    return False
+  return attempt_direct_path
+
+
 def MakeTransport(
     client_class,
     credentials,
@@ -1057,6 +1092,7 @@ def MakeTransport(
   """Instantiates a grpc transport."""
   transport_class = client_class.get_transport_class()
   address = _GetAddress(client_class, address_override_func, mtls_enabled)
+  attempt_direct_path = _ResolveDirectPath(attempt_direct_path, address)
 
   channel = transport_class.create_channel(
       host=address,
@@ -1099,6 +1135,7 @@ def MakeAsyncTransport(
   """Instantiates a grpc transport."""
   transport_class = client_class.get_transport_class('grpc_asyncio')
   address = _GetAddress(client_class, address_override_func, mtls_enabled)
+  attempt_direct_path = _ResolveDirectPath(attempt_direct_path, address)
 
   interceptors = []
   interceptors.append(AsyncRequestReasonInterceptor())

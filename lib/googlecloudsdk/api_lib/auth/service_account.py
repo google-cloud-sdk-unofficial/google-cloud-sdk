@@ -17,6 +17,7 @@
 
 from googlecloudsdk.core import config
 from googlecloudsdk.core import exceptions
+from googlecloudsdk.core import properties
 from googlecloudsdk.core.credentials import creds as c_creds
 from googlecloudsdk.core.credentials import p12_service_account
 
@@ -83,4 +84,5 @@ def CredentialsFromP12Key(private_key, account, password=None):
       service_account_email=account,
       token_uri=c_creds.GetEffectiveTokenUriFromCreds({}),
       scopes=config.CLOUDSDK_SCOPES,
+      universe_domain=properties.VALUES.core.universe_domain.Get(),
   )

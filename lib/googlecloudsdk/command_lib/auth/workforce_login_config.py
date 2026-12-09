@@ -70,6 +70,12 @@ def DoWorkforceHeadfulLogin(login_config_file, is_adc=False, **kwargs):
     provider_name = audience[path_start + 1:]
 
   # Figure out the correct auth_proxy_redirect_uri if not provided by the user.
+  config_universe = login_config_data.get('universe_domain')
+  is_default_universe = (
+      config_universe == properties.VALUES.core.universe_domain.default
+      if config_universe
+      else properties.IsDefaultUniverse()
+  )
   auth_proxy_redirect_uri = kwargs.get('auth_proxy_redirect_uri', None)
   if not auth_proxy_redirect_uri:
     universe_cloud_web_domain = login_config_data.get(
@@ -79,10 +85,19 @@ def DoWorkforceHeadfulLogin(login_config_file, is_adc=False, **kwargs):
         not universe_cloud_web_domain
         or universe_cloud_web_domain == GOOGLE_DEFAULT_CLOUD_WEB_DOMAIN
     ):
-      if is_adc:
-        kwargs['auth_proxy_redirect_uri'] = ADC_AUTH_PROXY_URL_GDU
+      if is_default_universe:
+        if is_adc:
+          kwargs['auth_proxy_redirect_uri'] = ADC_AUTH_PROXY_URL_GDU
+        else:
+          kwargs['auth_proxy_redirect_uri'] = AUTH_PROXY_URL_GDU
+      elif kwargs.get('no_launch_browser'):
+        raise auth_util.Error(
+            'Cannot run `--no-launch-browser` login flow outside the default'
+            ' universe domain without `universe_cloud_web_domain` configured'
+            ' in the login config file.'
+        )
       else:
-        kwargs['auth_proxy_redirect_uri'] = AUTH_PROXY_URL_GDU
+        kwargs['auth_proxy_redirect_uri'] = None
     else:
       if is_adc:
         template = ADC_AUTH_PROXY_URL_TEMPLATE_NON_GDU

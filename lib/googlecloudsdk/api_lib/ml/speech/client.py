@@ -53,7 +53,8 @@ class SpeechV2Client(object):
 
   def __init__(self):
     client_class = apis.GetClientClass(_API_NAME, _API_VERSION)
-    self._net_loc = urllib.parse.urlsplit(client_class.BASE_URL).netloc
+    base_url = apis.UniversifyAddress(client_class.BASE_URL)
+    self._net_loc = urllib.parse.urlsplit(base_url).netloc
     messages = apis.GetMessagesModule(_API_NAME, _API_VERSION)
 
     self._resource_parser = resources.Registry()

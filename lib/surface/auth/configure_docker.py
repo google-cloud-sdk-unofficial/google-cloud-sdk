@@ -141,6 +141,20 @@ class ConfigureDocker(base.Command):
     if args.registries:
       log.status.Print('Adding credentials for: {0}'.format(args.registries))
       registries_list = args.registries.split(',')
+      if not properties.IsDefaultUniverse():
+        gdu_registries = [
+            r
+            for r in registries_list
+            if cred_utils.IsDefaultUniverseRegistry(r)
+        ]
+        if gdu_registries:
+          raise ConfigureDockerError(
+              'Default-universe Docker registries [{}] are not supported in'
+              ' universe domain [{}].'.format(
+                  ', '.join(gdu_registries),
+                  properties.VALUES.core.universe_domain.Get(),
+              )
+          )
       if properties.VALUES.artifacts.allow_unrecognized_registry.GetBool():
         new_helpers = cred_utils.GetGcloudCredentialHelperConfig(
             registries_list
@@ -149,6 +163,14 @@ class ConfigureDocker(base.Command):
         registries = filter(self.CheckValidRegistry, registries_list)
         new_helpers = cred_utils.GetGcloudCredentialHelperConfig(registries)
     else:
+      if not properties.IsDefaultUniverse():
+        raise ConfigureDockerError(
+            'Configuring default Docker registries is not supported in universe'
+            ' domain [{}]. Specify a registry explicitly with'
+            ' artifacts/allow_unrecognized_registry enabled.'.format(
+                properties.VALUES.core.universe_domain.Get()
+            )
+        )
       # If include-artifact-registry is set, add all GCR and AR repos, otherwise
       # just GCR repos.
       if args.include_artifact_registry:

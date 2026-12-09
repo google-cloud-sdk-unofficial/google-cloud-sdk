@@ -20,6 +20,7 @@ import os
 from googlecloudsdk.command_lib.anthos.common import messages
 from googlecloudsdk.command_lib.util.anthos import binary_operations
 from googlecloudsdk.core import exceptions as c_except
+from googlecloudsdk.core import properties
 from googlecloudsdk.core.credentials import store as c_store
 
 
@@ -36,6 +37,11 @@ def GetEnvArgsForCommand(extra_vars=None, exclude_vars=None):
 
 def GetAuthToken(account, operation, impersonated=False):
   """Generate a JSON object containing the current gcloud auth token."""
+  if not properties.IsDefaultUniverse():
+    raise c_except.Error(
+        'Passing gcloud credentials to istioctl is only supported in the'
+        ' default universe domain.'
+    )
   try:
     access_token = c_store.GetFreshAccessToken(
         account, allow_account_impersonation=impersonated)

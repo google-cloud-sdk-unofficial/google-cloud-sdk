@@ -50,6 +50,10 @@ class DockerHelper(base.Command):
     """Run the helper command."""
 
     if args.method == DockerHelper.LIST:
+      if not properties.IsDefaultUniverse():
+        args.GetDisplayInfo().AddFormat('none')
+        log.out.Print('{}')
+        return None
       return {
           # This tells Docker that the secret will be an access token, not a
           # username/password.
@@ -59,6 +63,17 @@ class DockerHelper(base.Command):
       }
 
     elif args.method == DockerHelper.GET:
+      url = sys.stdin.read().strip()
+      if (
+          not properties.IsDefaultUniverse()
+          and credential_utils.IsDefaultUniverseRegistry(url)
+      ):
+        raise exceptions.Error(
+            'Repository url [{url}] is not supported in universe domain'
+            ' [{domain}]'.format(
+                url=url, domain=properties.VALUES.core.universe_domain.Get()
+            )
+        )
       # docker credential helper protocol expects that error is printed to
       # stdout.
       try:
@@ -70,7 +85,6 @@ class DockerHelper(base.Command):
         sys.exit(1)
 
       c_store.RefreshIfExpireWithinWindow(cred, window=TOKEN_MIN_LIFETIME)
-      url = sys.stdin.read().strip()
       if not properties.VALUES.artifacts.allow_unrecognized_registry.GetBool():
         if (url.replace('https://', '',
                         1) not in credential_utils.SupportedRegistries()):

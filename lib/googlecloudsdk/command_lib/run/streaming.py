@@ -16,6 +16,8 @@
 
 
 from googlecloudsdk.command_lib.util.anthos import binary_operations
+from googlecloudsdk.core import exceptions as core_exceptions
+from googlecloudsdk.core import properties
 
 MISSING_BINARY = ('Could not locate executable log-streaming'
                   ' on the system PATH. '
@@ -30,6 +32,11 @@ class LogStreamingWrapper(binary_operations.StreamingBinaryBackedOperation):
   """Binary operation wrapper for log-streaming commands."""
 
   def __init__(self, **kwargs):
+    if not properties.IsDefaultUniverse():
+      raise core_exceptions.Error(
+          'The log-streaming binary is only supported in the default universe'
+          ' domain.'
+      )
     super(LogStreamingWrapper, self).__init__(
         binary='log-streaming',
         custom_errors={'MISSING_EXEC': MISSING_BINARY},
@@ -55,6 +62,11 @@ class LogStreamingWrapper(binary_operations.StreamingBinaryBackedOperation):
     return exec_args
 
   def _Execute(self, cmd, stdin=None, env=None, token=None, **kwargs):
+    if not properties.IsDefaultUniverse():
+      raise core_exceptions.Error(
+          'The log-streaming binary is only supported in the default universe'
+          ' domain.'
+      )
     show_exec_error = kwargs.pop('show_exec_error', False)
     if token and stdin is None:
       stdin = token
