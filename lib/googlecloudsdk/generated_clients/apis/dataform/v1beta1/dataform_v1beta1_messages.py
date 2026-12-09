@@ -2916,8 +2916,14 @@ class InvocationConfig(_messages.Message):
   included.
 
   Enums:
+    EffectiveLineageEmissionModeValueValuesEnum: Output only. Indicates
+      whether OpenLineage events are emitted for actions in this workflow
+      invocation. Reflects the resolved emission state (from
+      `workflow_settings.yaml` and `lineage_emission_mode`).
     ExecutionModeValueValuesEnum: Optional. Specifies the execution mode for
       the workflow invocation.
+    LineageEmissionModeValueValuesEnum: Optional. Per-invocation override for
+      OpenLineage emission.
     QueryPriorityValueValuesEnum: Optional. Specifies the priority for query
       execution in BigQuery. More information can be found at
       https://cloud.google.com/bigquery/docs/running-queries#queries.
@@ -2925,6 +2931,10 @@ class InvocationConfig(_messages.Message):
   Fields:
     concurrentActionsLimit: Optional. Maximum number of actions that can be
       executed concurrently.
+    effectiveLineageEmissionMode: Output only. Indicates whether OpenLineage
+      events are emitted for actions in this workflow invocation. Reflects the
+      resolved emission state (from `workflow_settings.yaml` and
+      `lineage_emission_mode`).
     endUserAuthConfig: Optional. Configuration for end user authentication. Do
       not set if `service_account` is used.
     executionMode: Optional. Specifies the execution mode for the workflow
@@ -2933,6 +2943,8 @@ class InvocationConfig(_messages.Message):
       incremental tables will be fully refreshed.
     includedTags: Optional. The set of tags to include.
     includedTargets: Optional. The set of action identifiers to include.
+    lineageEmissionMode: Optional. Per-invocation override for OpenLineage
+      emission.
     queryPriority: Optional. Specifies the priority for query execution in
       BigQuery. More information can be found at
       https://cloud.google.com/bigquery/docs/running-queries#queries.
@@ -2943,6 +2955,21 @@ class InvocationConfig(_messages.Message):
     transitiveDependentsIncluded: Optional. When set to true, transitive
       dependents of included actions will be executed.
   """
+
+  class EffectiveLineageEmissionModeValueValuesEnum(_messages.Enum):
+    r"""Output only. Indicates whether OpenLineage events are emitted for
+    actions in this workflow invocation. Reflects the resolved emission state
+    (from `workflow_settings.yaml` and `lineage_emission_mode`).
+
+    Values:
+      LINEAGE_EMISSION_MODE_UNSPECIFIED: Default. Yaml value from
+        `workflow_settings.yaml` is used.
+      ENABLED: Emit OpenLineage events for this invocation.
+      DISABLED: Suppress OpenLineage events for this invocation.
+    """
+    LINEAGE_EMISSION_MODE_UNSPECIFIED = 0
+    ENABLED = 1
+    DISABLED = 2
 
   class ExecutionModeValueValuesEnum(_messages.Enum):
     r"""Optional. Specifies the execution mode for the workflow invocation.
@@ -2958,6 +2985,19 @@ class InvocationConfig(_messages.Message):
     DEFAULT = 1
     ALL_EXCEPT_UNIT_TESTS = 2
     UNIT_TESTS_ONLY = 3
+
+  class LineageEmissionModeValueValuesEnum(_messages.Enum):
+    r"""Optional. Per-invocation override for OpenLineage emission.
+
+    Values:
+      LINEAGE_EMISSION_MODE_UNSPECIFIED: Default. Yaml value from
+        `workflow_settings.yaml` is used.
+      ENABLED: Emit OpenLineage events for this invocation.
+      DISABLED: Suppress OpenLineage events for this invocation.
+    """
+    LINEAGE_EMISSION_MODE_UNSPECIFIED = 0
+    ENABLED = 1
+    DISABLED = 2
 
   class QueryPriorityValueValuesEnum(_messages.Enum):
     r"""Optional. Specifies the priority for query execution in BigQuery. More
@@ -2978,15 +3018,17 @@ class InvocationConfig(_messages.Message):
     BATCH = 2
 
   concurrentActionsLimit = _messages.IntegerField(1, variant=_messages.Variant.INT32)
-  endUserAuthConfig = _messages.MessageField('EndUserAuthenticationConfig', 2)
-  executionMode = _messages.EnumField('ExecutionModeValueValuesEnum', 3)
-  fullyRefreshIncrementalTablesEnabled = _messages.BooleanField(4)
-  includedTags = _messages.StringField(5, repeated=True)
-  includedTargets = _messages.MessageField('Target', 6, repeated=True)
-  queryPriority = _messages.EnumField('QueryPriorityValueValuesEnum', 7)
-  serviceAccount = _messages.StringField(8)
-  transitiveDependenciesIncluded = _messages.BooleanField(9)
-  transitiveDependentsIncluded = _messages.BooleanField(10)
+  effectiveLineageEmissionMode = _messages.EnumField('EffectiveLineageEmissionModeValueValuesEnum', 2)
+  endUserAuthConfig = _messages.MessageField('EndUserAuthenticationConfig', 3)
+  executionMode = _messages.EnumField('ExecutionModeValueValuesEnum', 4)
+  fullyRefreshIncrementalTablesEnabled = _messages.BooleanField(5)
+  includedTags = _messages.StringField(6, repeated=True)
+  includedTargets = _messages.MessageField('Target', 7, repeated=True)
+  lineageEmissionMode = _messages.EnumField('LineageEmissionModeValueValuesEnum', 8)
+  queryPriority = _messages.EnumField('QueryPriorityValueValuesEnum', 9)
+  serviceAccount = _messages.StringField(10)
+  transitiveDependenciesIncluded = _messages.BooleanField(11)
+  transitiveDependentsIncluded = _messages.BooleanField(12)
 
 
 class ListCompilationResultsResponse(_messages.Message):

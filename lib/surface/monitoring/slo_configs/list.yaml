@@ -1,0 +1,30 @@
+- release_tracks: [ALPHA]
+  hints:
+    read_only: true
+
+  help_text:
+    brief: List Cloud Monitoring SLO configurations.
+    description: List Cloud Monitoring SLO configurations in a project.
+    examples: |
+      To list SLO configurations in the current project, run:
+
+        $ {command}
+
+      To list SLO configurations in a specific project, run:
+
+        $ {command} --project=my-project
+
+  arguments:
+    resource:
+      help_text: Location from which to list SLO configurations.
+      is_positional: false
+      spec: !REF googlecloudsdk.command_lib.monitoring.resources:location
+      removed_flags: [location]
+
+  request:
+    collection: monitoring.projects.locations.sloConfigs
+    api_version: v3
+    regional_endpoint_compatibility: NOT_SUPPORTED
+
+  response:
+    id_field: name

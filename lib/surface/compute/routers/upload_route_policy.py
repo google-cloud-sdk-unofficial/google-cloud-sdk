@@ -16,7 +16,6 @@
 """Command for uploading a route policy into a Compute Engine router."""
 
 
-import base64
 import json
 import os
 
@@ -106,8 +105,6 @@ class UploadRoutePolicy(base.SilentCommand):
     route_policy = messages_util.DictToMessageWithErrorCheck(
         resource, messages.RoutePolicy
     )
-    if 'fingerprint' in resource:
-      route_policy.fingerprint = base64.b64decode(resource['fingerprint'])
     return route_policy
 
   def ParseFile(self, input_file, file_format):

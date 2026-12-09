@@ -90,7 +90,11 @@ def RouterArgumentForVpnTunnel(required=True):
       plural=False,
       required=required,
       regional_collection='compute.routers',
-      short_help='Router to use for dynamic routing.',
+      short_help=(
+          'Name or URI of the Cloud Router to use for dynamic BGP routing over'
+          ' the VPN tunnel. Must exist in the same region and VPC network as'
+          ' the VPN gateway.'
+      ),
       region_explanation=compute_flags.REGION_PROPERTY_EXPLANATION,
   )
 

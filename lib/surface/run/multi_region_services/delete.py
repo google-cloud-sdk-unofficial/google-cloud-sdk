@@ -43,4 +43,4 @@ class MultiRegionReplace(delete.Delete):
           '--platform',
           'Multi-region Services are only supported on managed platform.',
       )
-    return super().Run(args)
+    return self._RunDelete(args)

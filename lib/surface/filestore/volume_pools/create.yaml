@@ -1,0 +1,84 @@
+- release_tracks: [BETA]
+  hints:
+    read_only: false
+  help_text:
+    brief: Create a Filestore volume pool.
+    description: |
+      Create a Filestore volume pool. A volume pool hosts lightweight NFS
+      volumes that are attached to a VPC network through Private Service
+      Connect.
+
+      This command can fail for the following reasons:
+        * A volume pool with the same name already exists.
+        * The active account does not have permission to create volume pools.
+    examples: |
+      To create a volume pool named `my-pool` in `us-central1` on the
+      `default` network, run:
+
+        $ {command} my-pool --location=us-central1 --network=default
+
+      To create a volume pool with a default volume quota of 2 GiB and a
+      3-day auto-freeze delay, run:
+
+        $ {command} my-pool --location=us-central1 --network=default \
+            --default-volume-quota=2GiB --auto-freeze-delay=3d
+
+  arguments:
+    resource:
+      help_text: The Filestore volume pool to create.
+      spec: !REF googlecloudsdk.command_lib.filestore.resources:volume_pool
+    params:
+    - arg_name: network
+      api_field: volumePool.network
+      required: true
+      help_text: |
+        VPC network to attach the volume pool to through Private Service
+        Connect. Accepts a network name, such as `default`, or a full network
+        resource name.
+    - arg_name: description
+      api_field: volumePool.description
+      help_text: |
+        Description of the volume pool. Limit: 2048 characters.
+    - arg_name: default-volume-quota
+      api_field: volumePool.defaultVolumeQuotaMib
+      type: 'googlecloudsdk.calliope.arg_parsers:BinarySize:lower_bound=100MiB,upper_bound=100GiB,default_unit=MiB,target_unit=MiB'
+      help_text: |
+        Default quota for each volume in the pool, for example `512MiB` or
+        `1GiB`. If no unit is given, MiB is assumed. Must be between 100 MiB
+        and 100 GiB. If omitted, the service default of 1 GiB is used.
+    - arg_name: active-volume-iops
+      api_field: volumePool.activeVolumeIops
+      type: googlecloudsdk.command_lib.filestore.volume_pools.util:ACTIVE_VOLUME_IOPS_TYPE
+      help_text: |
+        Number of IOPS provisioned for each active volume in the pool. Must be
+        at least 1.
+    - arg_name: auto-freeze-delay
+      api_field: volumePool.autoFreezeDelay
+      type: 'googlecloudsdk.calliope.arg_parsers:Duration:lower_bound=1s'
+      processor: googlecloudsdk.command_lib.filestore.volume_pools.util:FormatDuration
+      help_text: |
+        How long a volume stays `WARM` after it is deactivated before it is
+        automatically frozen (moved to `COLD`), for example `12h` or `3d`.
+        Must be at least 1 second (`1s`). See $ gcloud topic datetimes for
+        information on duration formats. If omitted, the service default of
+        7 days is used.
+    - arg_name: labels
+      api_field: volumePool.labels.additionalProperties
+      metavar: KEY=VALUE
+      help_text: |
+        List of label KEY=VALUE pairs to add.
+      type:
+        arg_dict:
+          flatten: true
+          spec:
+          - api_field: key
+          - api_field: value
+
+  async:
+    collection: file.projects.locations.operations
+
+  request:
+    api_version: v1beta1
+    display_resource_type: volume pool
+    collection: file.projects.locations.volumePools
+    regional_endpoint_compatibility: SUPPORTED

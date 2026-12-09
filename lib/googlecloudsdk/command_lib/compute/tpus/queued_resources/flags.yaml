@@ -46,7 +46,9 @@ accelerator_type:
   arg_name: accelerator-type
   type: googlecloudsdk.command_lib.util.hooks.types:LowerCaseType
   help_text: |
-    Accelerator type for the TPU.
+    Hardware configuration and topology type for the Tensor Processing Unit
+    (TPU), which determines the TPU version and the number of tensor cores or
+    chips to allocate (for example, `v2-8`, `v3-8`, or `v4-128`).
 
 runtime_version:
   arg_name: runtime-version

@@ -1120,6 +1120,8 @@ def AddEraseVssSignature(parser, resource):
 class QuotedArgDict(arg_parsers.ArgDict):
   """ArgObject that handles JSON values."""
 
+  cli_tree_arg_dict_spec = {'quoted_json': True}
+
   def __call__(self, value):
     if not value:
       return super(QuotedArgDict, self).__call__(value)

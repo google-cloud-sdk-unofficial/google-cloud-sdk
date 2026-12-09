@@ -133,6 +133,23 @@ SKAFFOLD_DEPRECATION_WARNING = (
     'https://skaffold.dev/docs/install/.\n'
 )
 
+_GSUTIL_COMPONENT_ID = 'gsutil'
+_GSUTIL_COMPONENT_IDS = frozenset([
+    _GSUTIL_COMPONENT_ID,
+    'gsutil-nix',
+    'gsutil-win',
+])
+
+GSUTIL_UNBUNDLING_WARNING = (
+    'Action Required: After March 2027, gsutil will no longer be included in '
+    'the default Google Cloud CLI installation package. We strongly '
+    'recommend migrating your scripts and workloads to gcloud storage '
+    '(https://docs.cloud.google.com/storage/docs/gsutil-transition-to-gcloud).'
+    ' If you wish to continue using gsutil, you will need to install it '
+    'separately via PyPI '
+    '(https://docs.cloud.google.com/storage/docs/gsutil_install).\n'
+)
+
 _DONT_CANCEL_MESSAGE = (
     'Once started, canceling this operation may leave your SDK '
     'installation in an inconsistent state.'
@@ -1103,6 +1120,11 @@ version [{1}].  To clear your fixed version setting, run:
       log.warning(MINIKUBE_DEPRECATION_WARNING)
     if _SKAFFOLD_COMPONENT_ID in to_install:
       log.warning(SKAFFOLD_DEPRECATION_WARNING)
+    if _GSUTIL_COMPONENT_IDS & to_install or (
+        not original_update_seed
+        and _GSUTIL_COMPONENT_IDS & set(diff.current.components)
+    ):
+      log.warning(GSUTIL_UNBUNDLING_WARNING)
 
     # If explicitly listing components, you are probably installing and not
     # doing a full update, change the message to be more clear.

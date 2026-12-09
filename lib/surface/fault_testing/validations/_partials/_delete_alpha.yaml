@@ -52,3 +52,4 @@
     api_version: v1alpha
     collection:
     - faulttesting.projects.locations.validations
+    regional_endpoint_compatibility: NOT_SUPPORTED

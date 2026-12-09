@@ -39,9 +39,10 @@ class Collector(_messages.Message):
       `namespace_name`, and `pod_name` for `k8s_container`).
 
   Fields:
-    fleetId: Optional. The fleet_id the collector is reporting. For example:
-      `my-fleet` Note: There is no guarantee that this fleet exists as a
-      resource.
+    fleetId: Optional. The fleet_id the collector is reporting. The fleet is
+      in the same project and location as this `Collector` (`name`). For
+      example: `my-fleet` Note: There is no guarantee that this fleet exists
+      as a resource.
     health: Output only. Point-in-time summary of the collector's self-
       observability health metrics. Populated by GetCollector only; never
       populated by ListCollectors.
@@ -56,9 +57,10 @@ class Collector(_messages.Message):
       data point received from this collector.
     name: Identifier. The name of the Collector. For example: `projects/my-
       project/locations/us-east1/collectors/${collector}`
-    policySetId: Optional. The PolicySet id the collector is reporting. For
-      example: `my-policy-set` Note: There is no guarantee that this policy
-      set actually exists
+    policySetId: Optional. The PolicySet id the collector is reporting. The
+      policy set is in the same project and location as this `Collector`
+      (`name`). For example: `my-policy-set` Note: There is no guarantee that
+      this policy set actually exists
     policySetRevision: Optional. The PolicySet revision the collector is
       reporting. For example: `1234` Note: There is no guarantee that this
       policy set revision actually exists
@@ -1634,8 +1636,10 @@ class TelemetrymanagementProjectsLocationsCollectorsListRequest(_messages.Messag
       `ListCollectors` call. Provide this to retrieve the subsequent page.
       When paginating, all other parameters provided to `ListCollectors`
       (except `page_size`) must match the call that provided the page token.
-    parent: Required. Location in which to list collectors. Example:
-      projects/my-project/locations/us-east1
+    parent: Required. Location in which to list collectors. For example:
+      `projects/my-project/locations/us-east1`. `-` can be specified as the
+      location ID (for example, `projects/my-project/locations/-`) to list
+      collectors across all locations in the project.
   """
 
   filter = _messages.StringField(1)
@@ -1674,6 +1678,9 @@ class TelemetrymanagementProjectsLocationsFleetsDeleteRequest(_messages.Message)
   r"""A TelemetrymanagementProjectsLocationsFleetsDeleteRequest object.
 
   Fields:
+    force: Optional. If set to `true`, any rollouts of this `Fleet` are also
+      deleted. Otherwise, deleting a `Fleet` that has rollouts fails with
+      `FAILED_PRECONDITION`.
     name: Required. Name of the resource. For example: `projects/my-
       project/locations/us-east1/fleets/my-fleet`.
     requestId: Optional. An optional request ID to identify requests. Specify
@@ -1684,8 +1691,9 @@ class TelemetrymanagementProjectsLocationsFleetsDeleteRequest(_messages.Message)
       zero UUID is not supported (00000000-0000-0000-0000-000000000000).
   """
 
-  name = _messages.StringField(1, required=True)
-  requestId = _messages.StringField(2)
+  force = _messages.BooleanField(1)
+  name = _messages.StringField(2, required=True)
+  requestId = _messages.StringField(3)
 
 
 class TelemetrymanagementProjectsLocationsFleetsGetRequest(_messages.Message):

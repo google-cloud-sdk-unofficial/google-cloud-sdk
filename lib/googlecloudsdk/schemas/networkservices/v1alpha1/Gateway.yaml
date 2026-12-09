@@ -94,6 +94,11 @@ properties:
   labels:
     description: Set of label tags associated with the Gateway resource.
     $ref: LabelsValue.yaml
+  managedIdentity:
+    description: |-
+      Immutable. Configuration for managed workload identity. Applicable only to
+      gateways of type SECURE_WEB_GATEWAY.
+    $ref: GatewayManagedIdentity.yaml
   name:
     description: |-
       Identifier. Name of the Gateway resource. It matches pattern

@@ -506,11 +506,11 @@ _LIST_INSTANCES_FORMAT_BETA = """\
               currentAction.colorizedAction():label=ACTION,
               version.instanceTemplate.basename():label=INSTANCE_TEMPLATE,
               version.name:label=VERSION_NAME,
+              scheduling.gracefulShutdownTimestamp:label=GRACEFUL_SHUTDOWN_TIMESTAMP,
+              scheduling.terminationTimestamp:label=TERMINATION_TIMESTAMP,
               lastAttempt.errors.errors.map().format(
                 "Error {0}: {1}", code, message).list(separator=", ")
-                :label=LAST_ERROR,
-              scheduling.gracefulShutdownTimestamp:label=GRACEFUL_SHUTDOWN_TIMESTAMP,
-              scheduling.terminationTimestamp:label=TERMINATION_TIMESTAMP
+                :label=LAST_ERROR
         )"""
 
 _LIST_INSTANCES_FORMAT_ALPHA = """\
@@ -548,7 +548,18 @@ _LIST_INSTANCES_FIELDS_GA = (
     DynamicField('GRACEFUL_SHUTDOWN_TIMESTAMP'),
     DynamicField('TERMINATION_TIMESTAMP'),
 )
-_LIST_INSTANCES_FIELDS_BETA = _LIST_INSTANCES_FIELDS_GA
+_LIST_INSTANCES_FIELDS_BETA = (
+    'NAME',
+    'ZONE',
+    'STATUS',
+    DynamicField('HEALTH_STATE'),
+    DynamicField('ACTION'),
+    'INSTANCE_TEMPLATE',
+    DynamicField('VERSION_NAME'),
+    DynamicField('GRACEFUL_SHUTDOWN_TIMESTAMP'),
+    DynamicField('TERMINATION_TIMESTAMP'),
+    DynamicField('LAST_ERROR'),
+)
 _LIST_INSTANCES_FIELDS_ALPHA = (
     'NAME',
     'ZONE',
@@ -1085,13 +1096,18 @@ def AddCreateInstancesFlags(parser):
       '--instance',
       required=True,
       help="""\
-      Name of the new instance to create.
+          Unique short name or partial URI of the new Compute Engine instance to
+          create within the managed instance group.
 
-      For regional managed instance groups, if only the name is provided, the
-      instance will be created in the default zone (REGION-a) of the region.
-      To specify a different zone, use the partial URI (e.g.
-      'zones/ZONE/instances/INSTANCE_NAME').
-      """)
+          For regional managed instance groups, if only the name is provided, the
+          instance will be created in the default zone (REGION-a) of the region.
+          To specify a different zone, use the partial URI (e.g.,
+          `zones/ZONE/instances/INSTANCE_NAME`).
+
+          Example:
+
+            $ {command} web-servers-group --instance=web-server-1 --zone=us-central1-a
+          """)
   parser.add_argument(
       '--stateful-disk',
       type=arg_parsers.ArgDict(

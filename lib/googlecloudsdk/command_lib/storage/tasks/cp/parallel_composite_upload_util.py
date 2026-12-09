@@ -20,6 +20,7 @@ import textwrap
 from googlecloudsdk.api_lib.storage import api_factory
 from googlecloudsdk.api_lib.storage import cloud_api
 from googlecloudsdk.api_lib.storage import errors
+from googlecloudsdk.command_lib.storage import bucket_detection_util
 from googlecloudsdk.command_lib.storage.resources import resource_reference
 from googlecloudsdk.core import log
 from googlecloudsdk.core import properties
@@ -27,6 +28,16 @@ from googlecloudsdk.core.util import scaled_integer
 
 
 _STANDARD_STORAGE_CLASS = 'STANDARD'
+_STANDARD_ENTERPRISE_STORAGE_CLASS = 'STANDARD_ENTERPRISE'
+_LR_STANDARD_ENTERPRISE_STORAGE_CLASS = 'LR_STANDARD_ENTERPRISE'
+_STANDARD_FLEXBACKUP_STORAGE_CLASS = 'STANDARD_FLEXBACKUP_ENTERPRISE'
+
+_PCU_COMPATIBLE_STORAGE_CLASSES = [
+    _STANDARD_STORAGE_CLASS,
+    _STANDARD_ENTERPRISE_STORAGE_CLASS,
+    _LR_STANDARD_ENTERPRISE_STORAGE_CLASS,
+    _STANDARD_FLEXBACKUP_STORAGE_CLASS,
+]
 
 
 def is_destination_composite_upload_compatible(destination_resource,
@@ -72,10 +83,16 @@ def is_destination_composite_upload_compatible(destination_resource,
     reason = 'Object will be created with event-based hold'
   elif getattr(resource_args, 'temporary_hold', None):
     reason = 'Object will be created with temporary hold'
-  elif (bucket_resource.default_storage_class != _STANDARD_STORAGE_CLASS and
-        object_storage_class != _STANDARD_STORAGE_CLASS):
+  elif (
+      bucket_resource.default_storage_class
+      not in _PCU_COMPATIBLE_STORAGE_CLASSES
+      and object_storage_class not in _PCU_COMPATIBLE_STORAGE_CLASSES
+  ):
     reason = 'Destination has a default storage class other than "STANDARD"'
-  elif object_storage_class not in (None, _STANDARD_STORAGE_CLASS):
+  elif (
+      object_storage_class is not None
+      and object_storage_class not in _PCU_COMPATIBLE_STORAGE_CLASSES
+  ):
     reason = 'Object will be created with a storage class other than "STANDARD"'
   else:
     return True
@@ -143,13 +160,16 @@ def is_composite_upload_eligible(source_resource,
   if composite_upload_enabled and not compatibility_check_required:
     return True
 
+  resource_args = getattr(user_request_args, 'resource_args', None)
+  storage_class = getattr(resource_args, 'storage_class', None)
+  use_bidi_streaming = bucket_detection_util.is_bidi_upload_eligible(
+      provider=destination_resource.storage_url.scheme,
+      bucket_name=destination_resource.storage_url.bucket_name,
+      destination_storage_class=storage_class,
+  )
   api_capabilities = api_factory.get_capabilities(
       destination_resource.storage_url.scheme,
-      bucket_name=(
-          destination_resource.storage_url.bucket_name
-          if properties.VALUES.storage.enable_zonal_buckets_bidi_streaming.GetBool()
-          else None
-      ),
+      use_bidi_streaming=use_bidi_streaming,
   )
   if cloud_api.Capability.COMPOSE_OBJECTS not in api_capabilities:
     # We can silently disable parallel composite upload because the destination

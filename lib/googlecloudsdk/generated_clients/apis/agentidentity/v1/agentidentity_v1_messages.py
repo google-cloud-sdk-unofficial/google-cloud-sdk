@@ -614,9 +614,13 @@ class ApiKeyParams(_messages.Message):
 
   Fields:
     apiKey: Optional. Input only. The API key for this auth provider.
+    apiKeySecretVersion: Optional. Secret Manager secret version for the API
+      key. This field is mutually exclusive with `api_key`. If both are
+      provided, the request will fail.
   """
 
   apiKey = _messages.StringField(1)
+  apiKeySecretVersion = _messages.StringField(2)
 
 
 class AuditConfig(_messages.Message):
@@ -713,6 +717,9 @@ class AuthProvider(_messages.Message):
     labels: Optional. Labels as key-value pairs.
     name: Identifier. The full resource name of the auth provider. Format:
       projects/{project}/locations/{location}/authProviders/{auth_provider}
+    policyMember: Output only. The IAM principal identifiers for this auth
+      provider's resource identity, used to represent this resource in IAM
+      policies.
     state: Output only. The state of the auth provider.
     updateTime: Output only. The update timestamp.
     workloadIds: Optional. Input only. Identifiers for the agents that will
@@ -767,9 +774,10 @@ class AuthProvider(_messages.Message):
   expireTime = _messages.StringField(7)
   labels = _messages.MessageField('LabelsValue', 8)
   name = _messages.StringField(9)
-  state = _messages.EnumField('StateValueValuesEnum', 10)
-  updateTime = _messages.StringField(11)
-  workloadIds = _messages.StringField(12, repeated=True)
+  policyMember = _messages.MessageField('ResourcePolicyMember', 10)
+  state = _messages.EnumField('StateValueValuesEnum', 11)
+  updateTime = _messages.StringField(12)
+  workloadIds = _messages.StringField(13, repeated=True)
 
 
 class AuthProviderTypeParams(_messages.Message):
@@ -952,7 +960,11 @@ class ConnectorReferenceAuthProvider(_messages.Message):
     authorizationDetails: Optional. Rich Authorization Requests (RFC 9396)
       detailing targeted OAuth resources/scopes, formatted as a JSON array of
       JSON objects.
-    connector: Required. The name of the referenced connector.
+    connector: Required. The name of the referenced connector. For Gemini
+      Enterprise, this is either a Data Connector name (`projects/{project}/lo
+      cations/{location}/collections/{collection}/dataConnector`) or an
+      Authorization name (`projects/{project}/locations/{location}/authorizati
+      ons/{authorization}`).
   """
 
   @encoding.MapUnrecognizedFields('additionalProperties')
@@ -1462,6 +1474,29 @@ class ResolveAuthorizationResponse(_messages.Message):
   authorization = _messages.StringField(1)
 
 
+class ResourcePolicyMember(_messages.Message):
+  r"""Output-only policy member strings of a Google Cloud resource's built-in
+  identity.
+
+  Fields:
+    iamPolicyNamePrincipal: Output only. IAM policy binding member referring
+      to a Google Cloud resource by user-assigned name
+      (https://google.aip.dev/122). If a resource is deleted and recreated
+      with the same name, the binding will be applicable to the new resource.
+      Example: `principal://parametermanager.googleapis.com/projects/12345/nam
+      e/locations/us-central1-a/parameters/my-parameter`
+    iamPolicyUidPrincipal: Output only. IAM policy binding member referring to
+      a Google Cloud resource by system-assigned unique identifier
+      (https://google.aip.dev/148#uid). If a resource is deleted and recreated
+      with the same name, the binding will not be applicable to the new
+      resource Example: `principal://parametermanager.googleapis.com/projects/
+      12345/uid/locations/us-central1-a/parameters/a918fed5`
+  """
+
+  iamPolicyNamePrincipal = _messages.StringField(1)
+  iamPolicyUidPrincipal = _messages.StringField(2)
+
+
 class RevokeAuthorizationRequest(_messages.Message):
   r"""Request message for `RevokeAuthorization`.
 
@@ -1589,6 +1624,9 @@ class ThreeLeggedOAuth(_messages.Message):
       "https://auth.atlassian.com/authorize".
     clientId: Optional. The client ID of the OAuth client.
     clientSecret: Optional. Input only. The client secret of the OAuth client.
+    clientSecretSecretVersion: Optional. Secret Manager secret version for the
+      client secret. This field is mutually exclusive with `client_secret`. If
+      both are provided, the request will fail.
     defaultContinueUri: Optional. The default continue URI for the 3LO flow,
       used when no continue URI is provided in the RetrieveCredentials
       request.
@@ -1604,10 +1642,11 @@ class ThreeLeggedOAuth(_messages.Message):
   authorizationUrl = _messages.StringField(1)
   clientId = _messages.StringField(2)
   clientSecret = _messages.StringField(3)
-  defaultContinueUri = _messages.StringField(4)
-  enablePkce = _messages.BooleanField(5)
-  redirectUrl = _messages.StringField(6)
-  tokenUrl = _messages.StringField(7)
+  clientSecretSecretVersion = _messages.StringField(4)
+  defaultContinueUri = _messages.StringField(5)
+  enablePkce = _messages.BooleanField(6)
+  redirectUrl = _messages.StringField(7)
+  tokenUrl = _messages.StringField(8)
 
 
 class TwoLeggedOAuth(_messages.Message):
@@ -1616,12 +1655,16 @@ class TwoLeggedOAuth(_messages.Message):
   Fields:
     clientId: Optional. The client ID of the OAuth client.
     clientSecret: Optional. Input only. The client secret of the OAuth client.
+    clientSecretSecretVersion: Optional. Secret Manager secret version for the
+      client secret. This field is mutually exclusive with `client_secret`. If
+      both are provided, the request will fail.
     tokenUrl: Optional. The token endpoint of the OAuth client.
   """
 
   clientId = _messages.StringField(1)
   clientSecret = _messages.StringField(2)
-  tokenUrl = _messages.StringField(3)
+  clientSecretSecretVersion = _messages.StringField(3)
+  tokenUrl = _messages.StringField(4)
 
 
 class UndeleteAuthProviderRequest(_messages.Message):

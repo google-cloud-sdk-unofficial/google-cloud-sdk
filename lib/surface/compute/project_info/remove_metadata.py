@@ -26,6 +26,7 @@ from googlecloudsdk.core import log
 from googlecloudsdk.core import properties
 
 
+@base.UniverseCompatible
 class RemoveMetadata(base.UpdateCommand):
   """Remove project-wide metadata entries.
 
@@ -39,12 +40,23 @@ class RemoveMetadata(base.UpdateCommand):
         '--all',
         action='store_true',
         default=False,
-        help='If provided, all metadata entries are removed.')
+        help="""\
+        If set, permanently removes all custom project-wide metadata entries
+        from the Compute Engine project. This flag is mutually exclusive with
+        `--keys`. *Warning*: Deleting project-wide metadata can disrupt virtual
+        machines that rely on global configurations such as SSH keys or OS
+        Login.
+        """)
     group.add_argument(
         '--keys',
         type=arg_parsers.ArgList(min_length=1),
         metavar='KEY',
-        help='The keys of the entries to remove.')
+        help="""\
+        Project-wide custom metadata keys to remove, specified as a
+        comma-separated list (for example, `ssh-keys,startup-script`). If a
+        specified key does not exist in the project metadata, then the command
+        ignores that key and removes the remaining valid keys.
+        """)
 
   def CreateReference(self, resources):
     return resources.Parse(
@@ -105,3 +117,17 @@ class RemoveMetadata(base.UpdateCommand):
 
     return client.MakeRequests(
         [self.GetSetRequest(client, project_ref, new_object)])
+
+
+RemoveMetadata.detailed_help = {
+    'EXAMPLES': """\
+    To remove the project-wide metadata entries with the keys `ssh-keys` and
+    `startup-script`, run:
+
+      $ {command} --keys=ssh-keys,startup-script
+
+    To remove all custom project-wide metadata entries from the project, run:
+
+      $ {command} --all
+    """,
+}

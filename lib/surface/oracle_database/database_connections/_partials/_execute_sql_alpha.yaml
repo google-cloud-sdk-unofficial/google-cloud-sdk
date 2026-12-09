@@ -74,5 +74,6 @@
     api_version: v1alpha
     collection:
     - oracledatabase.projects.locations.databaseConnections
+    regional_endpoint_compatibility: NOT_SUPPORTED
     method: executeSql
   command_type: GENERIC

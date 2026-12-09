@@ -14,6 +14,7 @@
   request:
     api_version: v1alpha
     collection: agentidentity.projects.locations.authProviders
+    regional_endpoint_compatibility: SUPPORTED
 
   arguments:
     resource:
@@ -36,6 +37,7 @@
   request:
     api_version: v1
     collection: agentidentity.projects.locations.authProviders
+    regional_endpoint_compatibility: SUPPORTED
 
   arguments:
     resource:

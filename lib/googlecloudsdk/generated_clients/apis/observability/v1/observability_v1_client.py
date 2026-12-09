@@ -48,6 +48,7 @@ class ObservabilityV1(base_api.BaseApiClient):
     self.projects_locations_buckets_datasets = self.ProjectsLocationsBucketsDatasetsService(self)
     self.projects_locations_buckets = self.ProjectsLocationsBucketsService(self)
     self.projects_locations_operations = self.ProjectsLocationsOperationsService(self)
+    self.projects_locations_reports = self.ProjectsLocationsReportsService(self)
     self.projects_locations_scopes = self.ProjectsLocationsScopesService(self)
     self.projects_locations_traceScopes = self.ProjectsLocationsTraceScopesService(self)
     self.projects_locations = self.ProjectsLocationsService(self)
@@ -1078,6 +1079,178 @@ class ObservabilityV1(base_api.BaseApiClient):
         request_field='',
         request_type_name='ObservabilityProjectsLocationsOperationsListRequest',
         response_type_name='ListOperationsResponse',
+        supports_download=False,
+    )
+
+  class ProjectsLocationsReportsService(base_api.BaseApiService):
+    """Service class for the projects_locations_reports resource."""
+
+    _NAME = 'projects_locations_reports'
+
+    def __init__(self, client):
+      super(ObservabilityV1.ProjectsLocationsReportsService, self).__init__(client)
+      self._upload_configs = {
+          }
+
+    def Create(self, request, global_params=None):
+      r"""Create a Report.
+
+      Args:
+        request: (ObservabilityProjectsLocationsReportsCreateRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (Operation) The response message.
+      """
+      config = self.GetMethodConfig('Create')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Create.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1/projects/{projectsId}/locations/{locationsId}/reports',
+        http_method='POST',
+        method_id='observability.projects.locations.reports.create',
+        ordered_params=['parent'],
+        path_params=['parent'],
+        query_params=['reportId'],
+        relative_path='v1/{+parent}/reports',
+        request_field='report',
+        request_type_name='ObservabilityProjectsLocationsReportsCreateRequest',
+        response_type_name='Operation',
+        supports_download=False,
+    )
+
+    def Delete(self, request, global_params=None):
+      r"""Deletes a Report resource.
+
+      Args:
+        request: (ObservabilityProjectsLocationsReportsDeleteRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (Operation) The response message.
+      """
+      config = self.GetMethodConfig('Delete')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Delete.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1/projects/{projectsId}/locations/{locationsId}/reports/{reportsId}',
+        http_method='DELETE',
+        method_id='observability.projects.locations.reports.delete',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=[],
+        relative_path='v1/{+name}',
+        request_field='',
+        request_type_name='ObservabilityProjectsLocationsReportsDeleteRequest',
+        response_type_name='Operation',
+        supports_download=False,
+    )
+
+    def Get(self, request, global_params=None):
+      r"""Report Endpoints Gets a Report resource.
+
+      Args:
+        request: (ObservabilityProjectsLocationsReportsGetRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (Report) The response message.
+      """
+      config = self.GetMethodConfig('Get')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Get.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1/projects/{projectsId}/locations/{locationsId}/reports/{reportsId}',
+        http_method='GET',
+        method_id='observability.projects.locations.reports.get',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=[],
+        relative_path='v1/{+name}',
+        request_field='',
+        request_type_name='ObservabilityProjectsLocationsReportsGetRequest',
+        response_type_name='Report',
+        supports_download=False,
+    )
+
+    def List(self, request, global_params=None):
+      r"""Lists Report resources.
+
+      Args:
+        request: (ObservabilityProjectsLocationsReportsListRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (ListReportsResponse) The response message.
+      """
+      config = self.GetMethodConfig('List')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    List.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1/projects/{projectsId}/locations/{locationsId}/reports',
+        http_method='GET',
+        method_id='observability.projects.locations.reports.list',
+        ordered_params=['parent'],
+        path_params=['parent'],
+        query_params=['pageSize', 'pageToken'],
+        relative_path='v1/{+parent}/reports',
+        request_field='',
+        request_type_name='ObservabilityProjectsLocationsReportsListRequest',
+        response_type_name='ListReportsResponse',
+        supports_download=False,
+    )
+
+    def Patch(self, request, global_params=None):
+      r"""Updates a Report resource.
+
+      Args:
+        request: (ObservabilityProjectsLocationsReportsPatchRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (Operation) The response message.
+      """
+      config = self.GetMethodConfig('Patch')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Patch.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1/projects/{projectsId}/locations/{locationsId}/reports/{reportsId}',
+        http_method='PATCH',
+        method_id='observability.projects.locations.reports.patch',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=['updateMask'],
+        relative_path='v1/{+name}',
+        request_field='report',
+        request_type_name='ObservabilityProjectsLocationsReportsPatchRequest',
+        response_type_name='Operation',
+        supports_download=False,
+    )
+
+    def Send(self, request, global_params=None):
+      r"""Sends a Report resource via email.
+
+      Args:
+        request: (ObservabilityProjectsLocationsReportsSendRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (Operation) The response message.
+      """
+      config = self.GetMethodConfig('Send')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Send.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1/projects/{projectsId}/locations/{locationsId}/reports/{reportsId}:send',
+        http_method='POST',
+        method_id='observability.projects.locations.reports.send',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=[],
+        relative_path='v1/{+name}:send',
+        request_field='sendReportRequest',
+        request_type_name='ObservabilityProjectsLocationsReportsSendRequest',
+        response_type_name='Operation',
         supports_download=False,
     )
 

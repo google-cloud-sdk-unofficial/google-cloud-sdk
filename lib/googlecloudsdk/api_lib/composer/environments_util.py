@@ -820,7 +820,7 @@ def Create(environment_ref, flags, is_composer_v1):
         e,
         error_format=(
             'Creation operation failed because of lack of proper '
-            'permissions. Please, refer to '
+            'permissions.\n{status_message?{?}\n}Please, refer to '
             'https://cloud.google.com/composer/docs/how-to/managing/creating '
             'and Composer Creation Troubleshooting pages to resolve this issue.'
         ))
@@ -1256,7 +1256,7 @@ def Patch(environment_ref,
         e,
         error_format=(
             'Update operation failed because of lack of proper '
-            'permissions. Please, refer to '
+            'permissions.\n{status_message?{?}\n}Please, refer to '
             'https://cloud.google.com/composer/docs/how-to/managing/updating '
             'and Composer Update Troubleshooting pages to resolve this issue.'))
 

@@ -151,7 +151,10 @@ class UpdateAlpha(Update):
     overwrite_group = prefixes_group.add_mutually_exclusive_group(hidden=True)
     overwrite_group.add_argument(
         '--ingest-on-write-prefixes',
-        type=arg_parsers.ArgList(min_length=1),
+        type=arg_parsers.ArgList(
+            element_type=anywhere_caches_util.normalize_and_validate_prefix,
+            min_length=1,
+        ),
         metavar='PREFIX',
         hidden=True,
         help='Comma-separated list of prefixes to ingest on write.',
@@ -177,14 +180,20 @@ class UpdateAlpha(Update):
     incremental_group = prefixes_group.add_group(hidden=True)
     incremental_group.add_argument(
         '--add-ingest-on-write-prefixes',
-        type=arg_parsers.ArgList(min_length=1),
+        type=arg_parsers.ArgList(
+            element_type=anywhere_caches_util.normalize_and_validate_prefix,
+            min_length=1,
+        ),
         metavar='PREFIX',
         hidden=True,
         help='Comma-separated list of prefixes to add to ingest on write.',
     )
     incremental_group.add_argument(
         '--remove-ingest-on-write-prefixes',
-        type=arg_parsers.ArgList(min_length=1),
+        type=arg_parsers.ArgList(
+            element_type=anywhere_caches_util.normalize_and_validate_prefix,
+            min_length=1,
+        ),
         metavar='PREFIX',
         hidden=True,
         help='Comma-separated list of prefixes to remove from ingest on write.',
@@ -238,15 +247,19 @@ class UpdateAlpha(Update):
           args.remove_ingest_on_write_prefixes
       )
 
-    if (
-        add_prefixes
-        and remove_prefixes
-        and not set(add_prefixes).isdisjoint(remove_prefixes)
-    ):
-      raise calliope_exceptions.ConflictingArgumentsException(
-          '--add-ingest-on-write-prefixes',
-          '--remove-ingest-on-write-prefixes',
+    if add_prefixes and remove_prefixes:
+      overlapping_prefixes = sorted(
+          set(add_prefixes).intersection(remove_prefixes)
       )
+      if overlapping_prefixes:
+        raise calliope_exceptions.InvalidArgumentException(
+            '--add-ingest-on-write-prefixes',
+            'Cannot specify the same prefix in both'
+            ' --add-ingest-on-write-prefixes and'
+            ' --remove-ingest-on-write-prefixes: {}'.format(
+                ', '.join(overlapping_prefixes)
+            ),
+        )
 
     return overwrite_prefixes, add_prefixes, remove_prefixes
 

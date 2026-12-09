@@ -1337,6 +1337,8 @@ class KeyVersionSpec(_messages.Message):
     AlgorithmValueValuesEnum: The algorithm to use for creating a managed
       Cloud KMS key for a for a simplified experience. All managed keys will
       be have their ProtectionLevel as `HSM`.
+    ProtectionLevelValueValuesEnum: Output only. The protection level of the
+      CA's KMS key.
 
   Fields:
     algorithm: The algorithm to use for creating a managed Cloud KMS key for a
@@ -1347,6 +1349,7 @@ class KeyVersionSpec(_messages.Message):
       `projects/*/locations/*/keyRings/*/cryptoKeys/*/cryptoKeyVersions/*`.
       This option enables full flexibility in the key's capabilities and
       properties.
+    protectionLevel: Output only. The protection level of the CA's KMS key.
   """
 
   class AlgorithmValueValuesEnum(_messages.Enum):
@@ -1387,8 +1390,26 @@ class KeyVersionSpec(_messages.Message):
     PQ_ML_DSA_65 = 10
     PQ_ML_DSA_87 = 11
 
+  class ProtectionLevelValueValuesEnum(_messages.Enum):
+    r"""Output only. The protection level of the CA's KMS key.
+
+    Values:
+      PROTECTION_LEVEL_UNSPECIFIED: Not specified.
+      SOFTWARE: Crypto operations are performed in software.
+      HSM: Crypto operations are performed in a Hardware Security Module.
+      EXTERNAL: Crypto operations are performed by an external key manager.
+      EXTERNAL_VPC: Crypto operations are performed in an EKM-over-VPC
+        backend.
+    """
+    PROTECTION_LEVEL_UNSPECIFIED = 0
+    SOFTWARE = 1
+    HSM = 2
+    EXTERNAL = 3
+    EXTERNAL_VPC = 4
+
   algorithm = _messages.EnumField('AlgorithmValueValuesEnum', 1)
   cloudKmsKeyVersion = _messages.StringField(2)
+  protectionLevel = _messages.EnumField('ProtectionLevelValueValuesEnum', 3)
 
 
 class ListCaPoolsResponse(_messages.Message):

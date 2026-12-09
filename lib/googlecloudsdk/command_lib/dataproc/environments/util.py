@@ -17,6 +17,7 @@
 from googlecloudsdk.api_lib.dataproc import dataproc as dp
 from googlecloudsdk.api_lib.dataproc import exceptions
 from googlecloudsdk.api_lib.dataproc import util as dataproc_util
+from googlecloudsdk.calliope import arg_parsers
 from googlecloudsdk.calliope import parser_arguments
 from googlecloudsdk.calliope import parser_extensions
 from googlecloudsdk.command_lib.export import util as export_util
@@ -68,6 +69,46 @@ _PYTHON_PACKAGES_REPOSITORY_HELP = (
     'If not specified, packages are downloaded from the public PyPI index.'
 )
 
+_SERVICE_ACCOUNT_HELP = (
+    'IAM service account used to run the environment build workload (for '
+    'example, to pull packages from private Artifact Registry repositories). '
+    'Specify either a service account email '
+    '(`ACCOUNT@PROJECT.iam.gserviceaccount.com`) or full resource name '
+    '(`projects/PROJECT/serviceAccounts/EMAIL`).'
+)
+
+_SUBNETWORK_HELP = (
+    'VPC subnetwork in which the environment build workload runs. Must be in '
+    'the same region as the environment. Specify either a subnetwork ID (for '
+    'example, `my-subnetwork`), which resolves in the project and region of '
+    'the environment, or a full resource name '
+    '(`projects/PROJECT/regions/REGION/subnetworks/SUBNETWORK`).'
+)
+
+_NETWORK_TAGS_HELP = (
+    'Comma-separated list of Compute Engine network tags to attach to the VM '
+    'instances that run the environment build workload, for applying firewall '
+    'rules and network routing.'
+)
+
+_ETAG_HELP = (
+    'Current etag of the environment. If specified, the request is performed '
+    'only if the etag matches the current etag of the environment, avoiding '
+    'race conditions with concurrent updates.'
+)
+
+
+def AddEtagFlag(parser: parser_arguments.ArgumentInterceptor) -> None:
+  """Adds the `--etag` flag to the given parser.
+
+  Args:
+    parser: The argparse parser to add the flag to.
+  """
+  parser.add_argument(
+      '--etag',
+      help=_ETAG_HELP,
+  )
+
 
 def AddCommonEnvironmentFlags(
     parser: parser_arguments.ArgumentInterceptor,
@@ -86,7 +127,7 @@ def AddCommonEnvironmentFlags(
       '--base-version',
       help=(
           'Predefined base environment version to build upon '
-          '(for example, `1.0`).'
+          '(for example, `3.0`).'
       ),
   )
   base_group.add_argument(
@@ -117,6 +158,28 @@ def AddCreateEnvironmentFlags(
       '--python-packages-repository',
       metavar='URI',
       help=_PYTHON_PACKAGES_REPOSITORY_HELP,
+  )
+  parser.add_argument(
+      '--service-account',
+      help=(
+          _SERVICE_ACCOUNT_HELP
+          + ' If not specified, the environment build runs using the Dataproc'
+          ' Environment Build Service Agent for the project.'
+      ),
+  )
+  parser.add_argument(
+      '--subnetwork',
+      help=(
+          _SUBNETWORK_HELP
+          + ' If not specified, Dataproc attempts to use the default subnetwork'
+          ' in the project and region of the environment.'
+      ),
+  )
+  parser.add_argument(
+      '--network-tags',
+      type=arg_parsers.ArgList(min_length=1),
+      metavar='TAG',
+      help=_NETWORK_TAGS_HELP,
   )
   labels_util.AddCreateLabelsFlags(parser)
 
@@ -162,6 +225,56 @@ def AddUpdateEnvironmentFlags(
           'the Python packages are downloaded from the public PyPI index.'
       ),
   )
+  service_account_group = parser.add_mutually_exclusive_group()
+  service_account_group.add_argument(
+      '--service-account',
+      help=(
+          _SERVICE_ACCOUNT_HELP
+          + ' The specified service account replaces the existing one.'
+      ),
+  )
+  service_account_group.add_argument(
+      '--clear-service-account',
+      action='store_true',
+      help=(
+          'Remove the custom IAM service account from the environment, so that '
+          'the environment build runs using the Dataproc Environment Build '
+          'Service Agent for the project.'
+      ),
+  )
+  subnetwork_group = parser.add_mutually_exclusive_group()
+  subnetwork_group.add_argument(
+      '--subnetwork',
+      help=(
+          _SUBNETWORK_HELP
+          + ' The specified subnetwork replaces the existing one.'
+      ),
+  )
+  subnetwork_group.add_argument(
+      '--clear-subnetwork',
+      action='store_true',
+      help=(
+          'Remove the custom VPC subnetwork from the environment, so that '
+          'Dataproc attempts to use the default subnetwork in the project and '
+          'region of the environment.'
+      ),
+  )
+  network_tags_group = parser.add_mutually_exclusive_group()
+  network_tags_group.add_argument(
+      '--network-tags',
+      type=arg_parsers.ArgList(min_length=1),
+      metavar='TAG',
+      help=(
+          _NETWORK_TAGS_HELP
+          + ' The specified tags replace the existing network tags.'
+      ),
+  )
+  network_tags_group.add_argument(
+      '--clear-network-tags',
+      action='store_true',
+      help='Clear all Compute Engine network tags from the environment.',
+  )
+  AddEtagFlag(parser)
   labels_util.AddUpdateLabelsFlags(parser)
 
 
@@ -218,6 +331,13 @@ def BuildEnvironmentForCreate(
     _GetOrCreatePythonPackagesConfig(dataproc, environment).repository = (
         messages.PackageRepository(uri=args.python_packages_repository)
     )
+
+  if args.IsSpecified('service_account'):
+    environment.serviceAccount = args.service_account
+  if args.IsSpecified('subnetwork'):
+    environment.subnetwork = args.subnetwork
+  if args.IsSpecified('network_tags'):
+    environment.networkTags = args.network_tags
 
   environment.labels = labels_util.ParseCreateArgs(
       args, messages.Environment.LabelsValue
@@ -280,6 +400,27 @@ def BuildEnvironmentForUpdate(
     _GetOrCreatePythonPackagesConfig(dataproc, environment)
     changed_fields.append('python_packages_config.repository')
 
+  if args.IsSpecified('service_account'):
+    environment.serviceAccount = args.service_account
+    changed_fields.append('service_account')
+  elif args.clear_service_account:
+    # The field path in the mask with no service account set clears it.
+    changed_fields.append('service_account')
+
+  if args.IsSpecified('subnetwork'):
+    environment.subnetwork = args.subnetwork
+    changed_fields.append('subnetwork')
+  elif args.clear_subnetwork:
+    # The field path in the mask with no subnetwork set clears it.
+    changed_fields.append('subnetwork')
+
+  if args.IsSpecified('network_tags'):
+    environment.networkTags = args.network_tags
+    changed_fields.append('network_tags')
+  elif args.clear_network_tags:
+    environment.networkTags = []
+    changed_fields.append('network_tags')
+
   def _GetCurrentLabels():
     get_request = messages.DataprocProjectsLocationsEnvironmentsGetRequest(
         name=environment_ref.RelativeName()
@@ -301,6 +442,11 @@ def BuildEnvironmentForUpdate(
     raise exceptions.ArgumentError(
         'Must specify at least one environment parameter to update.'
     )
+
+  if args.IsSpecified('etag'):
+    # `etag` is a concurrency precondition (AIP-154), not a mutable field in
+    # `updateMask`.
+    environment.etag = args.etag
 
   return environment, changed_fields
 
@@ -371,6 +517,9 @@ def GetImportUpdateMask(
   update_mask.extend([
       'python_packages_config.packages',
       'python_packages_config.repository',
+      'service_account',
+      'subnetwork',
+      'network_tags',
       'labels',
   ])
   return update_mask

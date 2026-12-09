@@ -23,6 +23,7 @@ from googlecloudsdk.api_lib.composer import util
 from googlecloudsdk.api_lib.storage import storage_api
 from googlecloudsdk.api_lib.storage import storage_util
 from googlecloudsdk.calliope import base as calliope_base
+from googlecloudsdk.command_lib.orchestration_pipelines.serverless_orchestration import operations as serverless_operations
 from googlecloudsdk.command_lib.orchestration_pipelines.tools import composer_utils
 from googlecloudsdk.command_lib.orchestration_pipelines.tools import gcs_utils
 from googlecloudsdk.command_lib.orchestration_pipelines.tools import yaml_processor
@@ -96,6 +97,8 @@ class Delete(calliope_base.DeleteCommand):
     )
 
   def Run(self, args):
+    if serverless_operations.IsServerlessCommand(args):
+      return serverless_operations.DeletePipeline(args)
     api_version = util.GetApiVersion(self.ReleaseTrack())
 
     if args.runner:

@@ -52,12 +52,6 @@ properties:
       addresses](https://cloud.google.com/compute/docs/ip-
       addresses#externaladdresses).
     type: boolean
-  healthChecks:
-    description: |-
-      Health checks on this nodeset. If specified, it overrides the cluster-
-      level health checks. If not specified, the nodeset will inherit the
-      cluster-level health checks.
-    $ref: HealthChecks.yaml
   id:
     description: |-
       The ID for the nodeset, which allows it to be referenced by cluster

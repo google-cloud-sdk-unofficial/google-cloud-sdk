@@ -29,17 +29,6 @@ properties:
     description: |-
       The size of the disk in gigabytes (GB), which must be at least 40 GB.
     type: integer
-  storagePools:
-    description: |-
-      The [storage
-      pools](https://docs.cloud.google.com/compute/docs/disks/storage-pools)
-      used for creating the boot disk, in the format:
-      `projects/{project}/zones/{zone}/storagePools/{storage_pool}`. Currently,
-      only one Hyperdisk Balanced storage pool is supported. The storage pool
-      must reside in the same zone as the compute instance.
-    type: array
-    items:
-      type: string
   type:
     description: |-
       [Persistent disk

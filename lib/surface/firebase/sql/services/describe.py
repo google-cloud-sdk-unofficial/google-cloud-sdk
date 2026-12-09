@@ -27,11 +27,30 @@ class Describe(base.DescribeCommand):
   """Describe a Firebase SQL Connect service."""
 
   detailed_help = {
+      'DESCRIPTION': (
+          """\
+          Describe a Firebase SQL Connect service, returning service metadata,
+          linked Cloud SQL instance and database identifiers (`csqlInstanceId`
+          and `databaseId`), introspected database schema DDL (`schemaDdl`),
+          applied migration history (`migrations`), and schema security and
+          performance lints (`lints`).
+
+          Each entry in `migrations` includes `version`, `name`, `appliedAt`,
+          and `statements`, which can be used to inspect applied history or
+          reconstruct `VERSION_NAME.sql` files under `migrations/` before
+          running `gcloud alpha firebase sql services update
+          --sql-source-dir`.
+      """
+      ),
       'EXAMPLES': (
           """\
           To describe a Firebase SQL Connect service:
 
             $ {command} my-service --location=us-central1
+
+          To inspect applied migrations and schema lints as JSON:
+
+            $ {command} my-service --location=us-central1 --format="json(migrations,lints)"
       """
       ),
   }

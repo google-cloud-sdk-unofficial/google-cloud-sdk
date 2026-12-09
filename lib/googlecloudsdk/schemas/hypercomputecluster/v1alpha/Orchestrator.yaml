@@ -30,11 +30,6 @@ properties:
       If set, indicates that the cluster should use Compute Engine as the
       orchestrator.
     $ref: ComputeEngineOrchestrator.yaml
-  existingContainerCluster:
-    description: |-
-      If set, indicates that the cluster should use an existing container
-      cluster as the orchestrator.
-    $ref: ExistingContainerClusterOrchestrator.yaml
   slurm:
     description: |-
       If set, indicates that the cluster should use Slurm as the orchestrator.

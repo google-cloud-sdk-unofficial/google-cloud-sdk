@@ -2584,6 +2584,7 @@ class PackageData(_messages.Message):
     patchedCve: CVEs that this package is no longer vulnerable to
     sourceVersion: DEPRECATED
     unused: A string attribute.
+    vendor: The vendor of the package, used to disambiguate CPE matches.
     version: The version of the package being analysed
   """
 
@@ -2635,7 +2636,8 @@ class PackageData(_messages.Message):
   patchedCve = _messages.StringField(16, repeated=True)
   sourceVersion = _messages.MessageField('PackageVersion', 17)
   unused = _messages.StringField(18)
-  version = _messages.StringField(19)
+  vendor = _messages.StringField(19)
+  version = _messages.StringField(20)
 
 
 class PackageIssue(_messages.Message):

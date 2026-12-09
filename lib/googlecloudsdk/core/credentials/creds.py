@@ -140,9 +140,9 @@ def IsRevocable(creds):
     return False
   if IsExternalAccountUserCredentials(creds):
     return False
-  if (
-      IsExternalAccountAuthorizedUserCredentials(creds)
-      and not properties.VALUES.auth.enable_sts_revoke_workforce_token.GetBool()
+  if IsExternalAccountAuthorizedUserCredentials(creds) and not (
+      properties.VALUES.auth.enable_sts_revoke_workforce_token.GetBool()
+      and getattr(creds, 'revoke_url', None)
   ):
     return False
   return True
@@ -400,7 +400,7 @@ class SqliteCredentialStore(CredentialStore):
         '(account_id TEXT PRIMARY KEY, value BLOB)'
         .format(_CREDENTIAL_TABLE_NAME))
     config_store = config_sqlite_store.GetConfigStore()
-    if not config_store.Get('cred_token_store_formatted'):
+    if config_store and not config_store.Get('cred_token_store_formatted'):
       self.FormatAccountIdColumn()
 
   def _Execute(self, *args):
@@ -444,7 +444,8 @@ class SqliteCredentialStore(CredentialStore):
             )
 
       config_store = config_sqlite_store.GetConfigStore()
-      config_store.Set('cred_token_store_formatted', True)
+      if config_store:
+        config_store.Set('cred_token_store_formatted', True)
 
   def GetAccounts(self):
     """Get all accounts.
@@ -598,14 +599,35 @@ class AccessTokenCache(object):
   )
 
   def __init__(self, store_file, cache_only_rapt=False):
+    self._store_file = store_file
     self._cache_only_rapt = cache_only_rapt
     self._cursor = _SqlCursor(store_file)
     try:
       self._InitializeSchema()
     except sqlite3.OperationalError as e:
       log.warning(
-          'Could not initialize access token cache schema: {}'.format(str(e))
+          'Could not initialize access token cache schema: %s', str(e)
       )
+    except sqlite3.DatabaseError as e:
+      log.warning(
+          'Access token cache database [%s] is corrupted (%s); recreating it.',
+          store_file,
+          str(e),
+      )
+      try:
+        if os.path.exists(self._store_file):
+          os.remove(self._store_file)
+      except OSError as rm_err:
+        log.warning(
+            'Could not remove corrupted access token cache: %s', str(rm_err)
+        )
+      try:
+        self._InitializeSchema()
+      except sqlite3.DatabaseError as retry_err:
+        log.warning(
+            'Could not initialize access token cache schema: %s',
+            str(retry_err),
+        )
 
   def _InitializeSchema(self) -> None:
     """Creates the access token table and migrates any missing columns."""
@@ -669,7 +691,7 @@ class AccessTokenCache(object):
             'FROM "{}" WHERE account_id = ?'.format(_ACCESS_TOKEN_TABLE),
             (formatted_account_id,),
         ).fetchone()
-    except sqlite3.OperationalError as e:
+    except sqlite3.DatabaseError as e:
       log.warning('Could not load access token from cache: {}'.format(str(e)))
       return None
 
@@ -734,7 +756,7 @@ class AccessTokenCache(object):
               regional_access_boundary_expiry,
           ),
       )
-    except sqlite3.OperationalError as e:
+    except sqlite3.DatabaseError as e:
       log.warning('Could not store access token in cache: {}'.format(str(e)))
 
   def StoreRegionalAccessBoundary(
@@ -767,7 +789,7 @@ class AccessTokenCache(object):
               regional_access_boundary_expiry,
           ),
       )
-    except sqlite3.OperationalError as e:
+    except sqlite3.DatabaseError as e:
       log.warning(
           'Could not store regional access boundary in cache: {}'.format(str(e))
       )
@@ -783,7 +805,7 @@ class AccessTokenCache(object):
           'DELETE FROM "{}" WHERE account_id = ?'.format(_ACCESS_TOKEN_TABLE),
           (formatted_account_id,),
       )
-    except sqlite3.OperationalError as e:
+    except sqlite3.DatabaseError as e:
       log.warning('Could not delete access token from cache: {}'.format(str(e)))
 
 
@@ -981,30 +1003,9 @@ def MaybeAttachAccessTokenCacheStoreGoogleAuth(
   return credentials
 
 
-# Note (markgm): Remove this guard once google-auth is bumped to 2.63+.
-def DisableRegionalAccessBoundaryIfNonDefaultUniverse(credentials):
-  """Suppresses google-auth RAB lookups outside the default universe domain."""
-  if not isinstance(
-      credentials, google_auth_creds.CredentialsWithRegionalAccessBoundary
-  ):
-    return
-
-  orig_check = type(credentials)._is_regional_access_boundary_lookup_required  # pylint: disable=protected-access
-
-  def _GuardedCheck():
-    if not properties.IsDefaultUniverse() or not HasDefaultUniverseDomain(
-        credentials
-    ):
-      return False
-    return orig_check(credentials)
-
-  credentials._is_regional_access_boundary_lookup_required = _GuardedCheck  # pylint: disable=protected-access
-
-
 def _WrapBeforeRequestWithRabAutoCaching(credentials, store):
   """Attaches the access token store and wraps before_request for RAB caching."""
   credentials._access_token_store = store  # pylint: disable=protected-access
-  DisableRegionalAccessBoundaryIfNonDefaultUniverse(credentials)
   if hasattr(credentials, 'before_request'):
     orig_before_request = credentials.before_request
 
@@ -1648,7 +1649,13 @@ def WrapGoogleAuthExternalAccountRefresh(cred):
         google_auth_exceptions.RefreshError,
         google_auth_exceptions.OAuthError,
     ) as e:
-      raise c_exceptions.TokenRefreshError(e) from e
+      # Import only when necessary to decrease the startup time.
+      # pylint: disable=g-import-not-at-top
+      from googlecloudsdk.core.credentials import google_auth_credentials as c_google_auth
+      # pylint: enable=g-import-not-at-top
+      raise c_exceptions.TokenRefreshError(
+          e, retryable=not c_google_auth.IsNonRetryableRefreshError(e)
+      ) from e
 
   cred.refresh = _WrappedRefresh
   return cred

@@ -15,9 +15,11 @@
 """Command for deleting a service."""
 
 from googlecloudsdk.calliope import base
+from googlecloudsdk.command_lib.express import hooks as express_hooks
 from googlecloudsdk.command_lib.run import connection_context
 from googlecloudsdk.command_lib.run import deletion
 from googlecloudsdk.command_lib.run import flags
+from googlecloudsdk.command_lib.run import platforms
 from googlecloudsdk.command_lib.run import pretty_print
 from googlecloudsdk.command_lib.run import resource_args
 from googlecloudsdk.command_lib.run import serverless_operations
@@ -25,6 +27,30 @@ from googlecloudsdk.command_lib.util.concepts import concept_parsers
 from googlecloudsdk.command_lib.util.concepts import presentation_specs
 from googlecloudsdk.core import log
 from googlecloudsdk.core.console import console_io
+
+
+def _IsSingleRegionManagedRun(args):
+  """Returns whether `args` targets a single-region managed Cloud Run delete."""
+  if platforms.GetPlatform() != platforms.PLATFORM_MANAGED:
+    return False
+  if flags.GetMultiRegion(args):
+    return False
+  region = flags.GetRegion(args, prompt=False)
+  return not (region and ',' in region)
+
+
+def _ExtractExpressServiceNames(args, unused_result, project_id):
+  """Extracts the canonical Cloud Run service name for Express tracking."""
+  service_ref = args.CONCEPTS.service.Parse()
+  region = flags.GetRegion(args, prompt=False)
+  if not service_ref or not region or ',' in region:
+    return []
+  if service_ref.namespacesId != project_id:
+    return []
+  return [
+      f'projects/{project_id}/locations/{region}/services/'
+      f'{service_ref.servicesId}'
+  ]
 
 
 @base.UniverseCompatible
@@ -71,8 +97,16 @@ class Delete(base.Command):
         args, flags.Product.RUN, self.ReleaseTrack()
     )
 
+  @express_hooks.TrackCommand(
+      'run.services.delete',
+      should_track=_IsSingleRegionManagedRun,
+      extract_resources=_ExtractExpressServiceNames,
+  )
   def Run(self, args):
     """Delete a service."""
+    return self._RunDelete(args)
+
+  def _RunDelete(self, args):
     conn_context = self._ConnectionContext(args)
     service_ref = args.CONCEPTS.service.Parse()
     flags.ValidateResource(service_ref)

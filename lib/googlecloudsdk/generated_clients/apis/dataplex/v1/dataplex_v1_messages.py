@@ -1574,6 +1574,51 @@ class DataplexProjectsLocationsDataTaxonomiesTestIamPermissionsRequest(_messages
   resource = _messages.StringField(2, required=True)
 
 
+class DataplexProjectsLocationsEntryGroupsChangeEventsGetRequest(_messages.Message):
+  r"""A DataplexProjectsLocationsEntryGroupsChangeEventsGetRequest object.
+
+  Fields:
+    name: Required. The resource name of the ChangeEvent, in the format: proje
+      cts/{project_id_or_number}/locations/{location_id}/entryGroups/{entry_gr
+      oup_id}/changeEvents/{change_event_id}.
+  """
+
+  name = _messages.StringField(1, required=True)
+
+
+class DataplexProjectsLocationsEntryGroupsChangeEventsListRequest(_messages.Message):
+  r"""A DataplexProjectsLocationsEntryGroupsChangeEventsListRequest object.
+
+  Fields:
+    filter: Optional. Filter expression to restrict the returned change
+      events. Supported filter fields and operators: - resource: Exact match
+      (=) or prefix match (:). - resource_type: Exact match (=). -
+      action_type: Exact match (=). - author: Exact match (=). -
+      change_set_id: Exact match (=). - event_time: Relational operators (>,
+      >=, <, <=). - aspect_keys: Has element operator (:). Filters by modified
+      aspect keys.
+    orderBy: Optional. Specifies the ordering of results. Currently supported
+      fields: event_time. Default ordering is event_time desc (reverse
+      chronological).
+    pageSize: Optional. Maximum number of ChangeEvents to return. The service
+      may return fewer than this value. If unspecified, at most 10 events will
+      be returned. The maximum value is 100; values above 100 will be coerced
+      to 100.
+    pageToken: Optional. A page token, received from a previous
+      ListChangeEvents call. Provide this to retrieve the subsequent page.
+    parent: Required. The parent entry group name, in the format: projects/{pr
+      oject_id_or_number}/locations/{location_id}/entryGroups/{entry_group_id}
+      . Use - as the entry_group_id to list change events across all entry
+      groups.
+  """
+
+  filter = _messages.StringField(1)
+  orderBy = _messages.StringField(2)
+  pageSize = _messages.IntegerField(3, variant=_messages.Variant.INT32)
+  pageToken = _messages.StringField(4)
+  parent = _messages.StringField(5, required=True)
+
+
 class DataplexProjectsLocationsEntryGroupsCreateRequest(_messages.Message):
   r"""A DataplexProjectsLocationsEntryGroupsCreateRequest object.
 
@@ -5019,8 +5064,8 @@ class GoogleCloudDataplexV1BatchChangeMetadataRequestDescriptionJob(_messages.Me
 
   Fields:
     name: Optional. The name of the job that created the batch change. For
-      example: projects/{project_number}/locations/{location_id}/enrichmentTas
-      ks/{enrichment_task_id}/runs/{enrichment_run_id}
+      example: projects/{project_number}/locations/{location_id}/agentTasks/{a
+      gent_task_id}/runs/{agent_run_id}
     runTime: Optional. The start time of the job run that created the batch
       change.
   """
@@ -5194,6 +5239,108 @@ class GoogleCloudDataplexV1CancelJobRequest(_messages.Message):
 
 class GoogleCloudDataplexV1CancelMetadataJobRequest(_messages.Message):
   r"""Cancel metadata job request."""
+
+
+class GoogleCloudDataplexV1ChangeEvent(_messages.Message):
+  r"""A change event represents a single change to a resource in the Knowledge
+  Catalog.The old_state and new_state fields (of type ResourceState) represent
+  the state of the resource before and after the change, respectively. For
+  CREATE events, old_state is not set. For DELETE events, new_state is not
+  set.These states are not full copies of the resource, but are stripped down
+  to contain only: The fields that were actually modified in this change, as
+  specified in the change_mask. Resource identifiers and required fields
+  necessary to identify and interpret the resource: For EntryGroup: name
+  (Identifier). For Entry: entry_type (Required). name is omitted as it is
+  already present in ChangeEvent.resource. For EntryLink: name (Identifier),
+  entry_link_type (Required), and entry_references (Required). For modified
+  aspects (contained within Entry or EntryLink), the entire aspect value is
+  included (containing aspect_type, data, and path). Aspects are treated as
+  complete and indivisible units of change. The modified aspect keys are
+  listed in aspect_keys.Output-only metadata fields of the resource,
+  create_time and update_time, are excluded from old_state and new_state as
+  they are redundant with the ChangeEvent's own event_time.
+
+  Enums:
+    ActionTypeValueValuesEnum: Output only. The type of action that triggered
+      this change event.
+    ResourceTypeValueValuesEnum: Output only. The type of resource that was
+      changed.
+
+  Fields:
+    actionType: Output only. The type of action that triggered this change
+      event.
+    aspectKeys: Output only. The keys of the Aspects that were modified in
+      this change. Only populated if the changed resource is an Entry or
+      EntryLink.
+    author: Output only. The email address of the user or service account that
+      initiated the change.
+    changeMask: Output only. The field mask containing the paths of the fields
+      modified in this change. For CREATE and DELETE actions, this mask
+      contains a single path '*' representing a full change of all fields in
+      the resource.
+    changeSetId: Output only. A unique identifier grouping a set of related
+      changes applied in a single batch or logical operation (e.g. ingestion
+      run or bulk metadata import).
+    eventTime: Output only. The time when the change was applied to the
+      catalog.
+    name: Output only. Identifier. The relative resource name of the change
+      event, in the format: projects/{project_id_or_number}/locations/{locatio
+      n_id}/entryGroups/{entry_group_id}/changeEvents/{change_event_id}.
+    newState: Output only. The state of the resource after this change was
+      applied. In case of DELETE, this field is not set. This sub-message is
+      populated ONLY with the fields specified in the change_mask and ONLY
+      with the aspects specified in aspect_keys. This field is omitted in
+      ListChangeEvents and only returned in GetChangeEvent.
+    oldState: Output only. The state of the resource before this change was
+      applied. In case of CREATE, this field is not set. This sub-message is
+      populated ONLY with the fields specified in the change_mask and ONLY
+      with the aspects specified in aspect_keys. This field is omitted in
+      ListChangeEvents and only returned in GetChangeEvent.
+    resource: Output only. The relative resource name of the resource that was
+      changed, e.g.: projects/{project_id}/locations/{location_id}/entryGroups
+      /{entry_group_id}/entries/{entry_id}.
+    resourceType: Output only. The type of resource that was changed.
+  """
+
+  class ActionTypeValueValuesEnum(_messages.Enum):
+    r"""Output only. The type of action that triggered this change event.
+
+    Values:
+      ACTION_TYPE_UNSPECIFIED: Action type is unspecified.
+      CREATE: The resource was created.
+      UPDATE: The resource was updated.
+      DELETE: The resource was deleted.
+    """
+    ACTION_TYPE_UNSPECIFIED = 0
+    CREATE = 1
+    UPDATE = 2
+    DELETE = 3
+
+  class ResourceTypeValueValuesEnum(_messages.Enum):
+    r"""Output only. The type of resource that was changed.
+
+    Values:
+      RESOURCE_TYPE_UNSPECIFIED: Resource type is unspecified.
+      ENTRY_GROUP: The resource is an EntryGroup.
+      ENTRY: The resource is an Entry.
+      ENTRY_LINK: The resource is an EntryLink.
+    """
+    RESOURCE_TYPE_UNSPECIFIED = 0
+    ENTRY_GROUP = 1
+    ENTRY = 2
+    ENTRY_LINK = 3
+
+  actionType = _messages.EnumField('ActionTypeValueValuesEnum', 1)
+  aspectKeys = _messages.StringField(2, repeated=True)
+  author = _messages.StringField(3)
+  changeMask = _messages.StringField(4)
+  changeSetId = _messages.StringField(5)
+  eventTime = _messages.StringField(6)
+  name = _messages.StringField(7)
+  newState = _messages.MessageField('GoogleCloudDataplexV1ResourceState', 8)
+  oldState = _messages.MessageField('GoogleCloudDataplexV1ResourceState', 9)
+  resource = _messages.StringField(10)
+  resourceType = _messages.EnumField('ResourceTypeValueValuesEnum', 11)
 
 
 class GoogleCloudDataplexV1ChangeRequest(_messages.Message):
@@ -10142,6 +10289,19 @@ class GoogleCloudDataplexV1ListAssetsResponse(_messages.Message):
   nextPageToken = _messages.StringField(2)
 
 
+class GoogleCloudDataplexV1ListChangeEventsResponse(_messages.Message):
+  r"""Response message for ListChangeEvents.
+
+  Fields:
+    changeEvents: The list of ChangeEvents.
+    nextPageToken: A token, which can be sent as page_token to retrieve the
+      next page. If this field is omitted, there are no subsequent pages.
+  """
+
+  changeEvents = _messages.MessageField('GoogleCloudDataplexV1ChangeEvent', 1, repeated=True)
+  nextPageToken = _messages.StringField(2)
+
+
 class GoogleCloudDataplexV1ListChangeRequestsResponse(_messages.Message):
   r"""Response message for ListChangeRequests.
 
@@ -11164,8 +11324,9 @@ class GoogleCloudDataplexV1QueryCatalogRequest(_messages.Message):
 
   Fields:
     maxResults: Optional. The maximum number of rows of data to return per
-      page of results. Defaults to 1000. In addition to this limit, responses
-      are also limited to 10 MB.
+      page of results. In addition to this limit, responses are also limited
+      to 10 MB. By default, there is no maximum row count, and only the byte
+      limit applies.
     query: GoogleSQL query to execute.
     scopes: Optional. One "organizations/" or multiple "projects/". Providing
       a mixture, or more than one org is an error.Defaults to the project in
@@ -11331,6 +11492,22 @@ class GoogleCloudDataplexV1RequestDataProductAccessResponse(_messages.Message):
   """
 
   changeRequestName = _messages.StringField(1)
+
+
+class GoogleCloudDataplexV1ResourceState(_messages.Message):
+  r"""Wrapper for polymorphic resource payloads. Represents a partial state of
+  a resource in a ChangeEvent. See the ChangeEvent documentation for details
+  on which fields are populated in this message.
+
+  Fields:
+    entry: Output only. The state of the Entry.
+    entryGroup: Output only. The state of the EntryGroup.
+    entryLink: Output only. The state of the EntryLink.
+  """
+
+  entry = _messages.MessageField('GoogleCloudDataplexV1Entry', 1)
+  entryGroup = _messages.MessageField('GoogleCloudDataplexV1EntryGroup', 2)
+  entryLink = _messages.MessageField('GoogleCloudDataplexV1EntryLink', 3)
 
 
 class GoogleCloudDataplexV1RunDataScanRequest(_messages.Message):

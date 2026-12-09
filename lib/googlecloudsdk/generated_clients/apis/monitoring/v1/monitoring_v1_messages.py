@@ -442,6 +442,23 @@ class Breakdown(_messages.Message):
   sortOrder = _messages.EnumField('SortOrderValueValuesEnum', 4)
 
 
+class BucketSpan(_messages.Message):
+  r"""A BucketSpan defines a number of consecutive buckets with their offset.
+  Logically, it would be more straightforward to include the bucket counts in
+  the Span. However, the protobuf representation is more compact in the way
+  the data is structured here (with all the buckets in a single array separate
+  from the Spans).
+
+  Fields:
+    length: Length of consecutive buckets.
+    offset: Gap to previous span, or starting point for 1st span (which can be
+      negative).
+  """
+
+  length = _messages.IntegerField(1, variant=_messages.Variant.UINT32)
+  offset = _messages.IntegerField(2, variant=_messages.Variant.INT32)
+
+
 class ChartOptions(_messages.Message):
   r"""Options to control visual rendering of a chart.
 
@@ -1080,6 +1097,30 @@ class EventAnnotation(_messages.Message):
   resourceNames = _messages.StringField(5, repeated=True)
 
 
+class Exemplar(_messages.Message):
+  r"""Exemplar is an additional information attached to some series' samples.
+  It is typically used to attach an example trace or request ID associated
+  with the metric changes.
+
+  Fields:
+    labelsRefs: labels_refs is an optional list of label name-value pair
+      references, encoded as indices to the Request.symbols array. This list's
+      len is always a multiple of 2, and the underlying labels should be
+      sorted lexicographically. If the exemplar references a trace it should
+      use the trace_id label name, as a best practice.
+    timestamp: timestamp represents the timestamp of the exemplar in ms.For
+      Go, see github.com/prometheus/prometheus/model/timestamp/timestamp.go
+      for conversion from/to time.Time to Prometheus timestamp.
+    value: value represents an exact example value. This can be useful when
+      the exemplar is attached to a histogram, which only gives an estimated
+      value through buckets.
+  """
+
+  labelsRefs = _messages.IntegerField(1, repeated=True, variant=_messages.Variant.UINT32)
+  timestamp = _messages.IntegerField(2)
+  value = _messages.FloatField(3)
+
+
 class Field(_messages.Message):
   r"""A single field of a message type.New usages of this message as an
   alternative to FieldDescriptorProto are strongly discouraged. This message
@@ -1219,6 +1260,122 @@ class GridLayout(_messages.Message):
 
   columns = _messages.IntegerField(1)
   widgets = _messages.MessageField('Widget', 2, repeated=True)
+
+
+class Histogram(_messages.Message):
+  r"""A native histogram message, supporting * sparse exponential bucketing,
+  custom bucketing. * float or integer histograms.See the full spec:
+  https://prometheus.io/docs/specs/native_histograms/
+
+  Enums:
+    ResetHintValueValuesEnum:
+
+  Fields:
+    countFloat: A number attribute.
+    countInt: A string attribute.
+    customValues: custom_values is an additional field used by non-exponential
+      bucketing layouts.For custom buckets (-53 schema value) custom_values
+      specify monotonically increasing upper inclusive boundaries for the
+      bucket counts with arbitrary widths for this histogram. In other words,
+      custom_values represents custom, explicit bucketing that could have been
+      converted from the classic histograms.Those bounds are then referenced
+      by spans in positive_spans with corresponding positive counts of deltas
+      (refer to positive_spans for more details). This way we can have encode
+      sparse histograms with custom bucketing (many buckets are often not
+      used).Note that for custom bounds, even negative observations are placed
+      in the positive counts to simplify the implementation and avoid
+      ambiguity of where to place an underflow bucket, e.g. (-2, 1]. Therefore
+      negative buckets and the zero bucket are unused, if the schema indicates
+      custom bucketing.For each upper boundary the previous boundary represent
+      the lower exclusive boundary for that bucket. The first element is the
+      upper inclusive boundary for the first bucket, which implicitly has a
+      lower inclusive bound of -Inf. This is similar to "le" label semantics
+      on classic histograms. You may add a bucket with an upper bound of 0 to
+      make sure that you really have no negative observations, but in
+      practice, native histogram rendering will show both with or without
+      first upper boundary 0 and no negative counts as the same case.The last
+      element is not only the upper inclusive bound of the last regular
+      bucket, but implicitly the lower exclusive bound of the +Inf bucket.
+    negativeCounts: Absolute count of each bucket.
+    negativeDeltas: Use either "negative_deltas" or "negative_counts", the
+      former for regular histograms with integer counts, the latter for float
+      histograms. Count delta of each bucket compared to previous one (or to
+      zero for 1st bucket).
+    negativeSpans: Negative Buckets.
+    positiveCounts: Absolute count of each bucket.
+    positiveDeltas: Use either "positive_deltas" or "positive_counts", the
+      former for regular histograms with integer counts, the latter for float
+      histograms. Count delta of each bucket compared to previous one (or to
+      zero for 1st bucket).
+    positiveSpans: Positive Buckets.In case of custom buckets (-53 schema
+      value) the positive buckets are interpreted as follows: * The span
+      offset+length points to an the index of the custom_values array or +Inf
+      if pointing to the len of the array. * The counts and deltas have the
+      same meaning as for exponential histograms.
+    resetHint: A ResetHintValueValuesEnum attribute.
+    schema: The schema defines the bucket schema. Currently, valid numbers are
+      -53 and numbers in range of -4 <= n <= 8. More valid numbers might be
+      added in future for new bucketing layouts.The schema equal to -53 means
+      custom buckets. See custom_values field description for more
+      details.Values between -4 and 8 represent base-2 bucket schema, where 1
+      is a bucket boundary in each case, and then each power of two is divided
+      into 2^n (n is schema value) logarithmic buckets. Or in other words,
+      each bucket boundary is the previous boundary times 2^(2^-n).
+    startTimestamp: start_timestamp represents an optional start timestamp for
+      the histogram sample, in ms format. The start timestamp represents the
+      time when the histogram started counting, which can increase the
+      accuracy of certain processing and query semantics (e.g. rates).Note: *
+      That some receivers might require start timestamps for certain metric
+      types; rejecting such samples within the Request as a result. * start
+      timestamp is the same as "created timestamp" name Prometheus used in the
+      past.For Go, see
+      github.com/prometheus/prometheus/model/timestamp/timestamp.go for
+      conversion from/to time.Time to Prometheus timestamp.Note that the
+      "optional" keyword is omitted due to efficiency and consistency. Zero
+      value means value not set. If you need to use exactly zero value for the
+      timestamp, use 1 millisecond before or after.
+    sum: Sum of observations in the histogram.
+    timestamp: timestamp represents timestamp of the sample in ms.For Go, see
+      github.com/prometheus/prometheus/model/timestamp/timestamp.go for
+      conversion from/to time.Time to Prometheus timestamp.
+    zeroCountFloat: A number attribute.
+    zeroCountInt: A string attribute.
+    zeroThreshold: Breadth of the zero bucket.
+  """
+
+  class ResetHintValueValuesEnum(_messages.Enum):
+    r"""ResetHintValueValuesEnum enum type.
+
+    Values:
+      RESET_HINT_UNSPECIFIED: Need to test for a counter reset explicitly.
+      RESET_HINT_YES: This is the 1st histogram after a counter reset.
+      RESET_HINT_NO: There was no counter reset between this and the previous
+        Histogram.
+      RESET_HINT_GAUGE: This is a gauge histogram where counter resets don't
+        happen.
+    """
+    RESET_HINT_UNSPECIFIED = 0
+    RESET_HINT_YES = 1
+    RESET_HINT_NO = 2
+    RESET_HINT_GAUGE = 3
+
+  countFloat = _messages.FloatField(1)
+  countInt = _messages.IntegerField(2, variant=_messages.Variant.UINT64)
+  customValues = _messages.FloatField(3, repeated=True)
+  negativeCounts = _messages.FloatField(4, repeated=True)
+  negativeDeltas = _messages.IntegerField(5, repeated=True)
+  negativeSpans = _messages.MessageField('BucketSpan', 6, repeated=True)
+  positiveCounts = _messages.FloatField(7, repeated=True)
+  positiveDeltas = _messages.IntegerField(8, repeated=True)
+  positiveSpans = _messages.MessageField('BucketSpan', 9, repeated=True)
+  resetHint = _messages.EnumField('ResetHintValueValuesEnum', 10)
+  schema = _messages.IntegerField(11, variant=_messages.Variant.INT32)
+  startTimestamp = _messages.IntegerField(12)
+  sum = _messages.FloatField(13)
+  timestamp = _messages.IntegerField(14)
+  zeroCountFloat = _messages.FloatField(15)
+  zeroCountInt = _messages.IntegerField(16, variant=_messages.Variant.UINT64)
+  zeroThreshold = _messages.FloatField(17)
 
 
 class HttpBody(_messages.Message):
@@ -1374,6 +1531,50 @@ class Measure(_messages.Message):
 
   aggregationFunction = _messages.MessageField('AggregationFunction', 1)
   column = _messages.StringField(2)
+
+
+class Metadata(_messages.Message):
+  r"""Metadata represents the metadata associated with the given series'
+  samples.
+
+  Enums:
+    TypeValueValuesEnum:
+
+  Fields:
+    helpRef: help_ref is a reference to the Request.symbols array representing
+      help text for the metric. Help is optional, reference should point to an
+      empty string in such a case.
+    type: A TypeValueValuesEnum attribute.
+    unitRef: unit_ref is a reference to the Request.symbols array representing
+      a unit for the metric. Unit is optional, reference should point to an
+      empty string in such a case.
+  """
+
+  class TypeValueValuesEnum(_messages.Enum):
+    r"""TypeValueValuesEnum enum type.
+
+    Values:
+      METRIC_TYPE_UNSPECIFIED: <no description>
+      METRIC_TYPE_COUNTER: <no description>
+      METRIC_TYPE_GAUGE: <no description>
+      METRIC_TYPE_HISTOGRAM: <no description>
+      METRIC_TYPE_GAUGEHISTOGRAM: <no description>
+      METRIC_TYPE_SUMMARY: <no description>
+      METRIC_TYPE_INFO: <no description>
+      METRIC_TYPE_STATESET: <no description>
+    """
+    METRIC_TYPE_UNSPECIFIED = 0
+    METRIC_TYPE_COUNTER = 1
+    METRIC_TYPE_GAUGE = 2
+    METRIC_TYPE_HISTOGRAM = 3
+    METRIC_TYPE_GAUGEHISTOGRAM = 4
+    METRIC_TYPE_SUMMARY = 5
+    METRIC_TYPE_INFO = 6
+    METRIC_TYPE_STATESET = 7
+
+  helpRef = _messages.IntegerField(1, variant=_messages.Variant.UINT32)
+  type = _messages.EnumField('TypeValueValuesEnum', 2)
+  unitRef = _messages.IntegerField(3, variant=_messages.Variant.UINT32)
 
 
 class MetricsScope(_messages.Message):
@@ -2250,6 +2451,26 @@ class RatioPart(_messages.Message):
   filter = _messages.StringField(2)
 
 
+class Request(_messages.Message):
+  r"""A Request object.
+
+  Fields:
+    symbols: symbols contains a de-duplicated array of string elements used
+      for various items in a Request message, like labels and metadata items.
+      For the sender's convenience around empty values for optional fields
+      like unit_ref, symbols array MUST start with empty string.To decode each
+      of the symbolized strings, referenced, by "ref(s)" suffix, you need to
+      lookup the actual string by index from symbols array. The order of
+      strings is up to the sender. The receiver should not assume any
+      particular encoding.
+    timeseries: timeseries represents an array of distinct series with 0 or
+      more samples.
+  """
+
+  symbols = _messages.StringField(1, repeated=True)
+  timeseries = _messages.MessageField('TimeSeries', 2, repeated=True)
+
+
 class Row(_messages.Message):
   r"""Defines the layout properties and content for a row.
 
@@ -2274,6 +2495,36 @@ class RowLayout(_messages.Message):
   """
 
   rows = _messages.MessageField('Row', 1, repeated=True)
+
+
+class Sample(_messages.Message):
+  r"""Sample represents series sample.
+
+  Fields:
+    startTimestamp: start_timestamp represents an optional start timestamp for
+      the sample, in ms format. This information is typically used for
+      counter, histogram (cumulative) or delta type metrics.For cumulative
+      metrics, the start timestamp represents the time when the counter
+      started counting (sometimes referred to as start timestamp), which can
+      increase the accuracy of certain processing and query semantics (e.g.
+      rates).Note: * That some receivers might require start timestamps for
+      certain metric types; rejecting such samples within the Request as a
+      result. * start timestamp is the same as "created timestamp" name
+      Prometheus used in the past.For Go, see
+      github.com/prometheus/prometheus/model/timestamp/timestamp.go for
+      conversion from/to time.Time to Prometheus timestamp.Note that the
+      "optional" keyword is omitted due to efficiency and consistency. Zero
+      value means value not set. If you need to use exactly zero value for the
+      timestamp, use 1 millisecond before or after.
+    timestamp: timestamp represents timestamp of the sample in ms.For Go, see
+      github.com/prometheus/prometheus/model/timestamp/timestamp.go for
+      conversion from/to time.Time to Prometheus timestamp.
+    value: value of the sample.
+  """
+
+  startTimestamp = _messages.IntegerField(1)
+  timestamp = _messages.IntegerField(2)
+  value = _messages.FloatField(3)
 
 
 class Scorecard(_messages.Message):
@@ -3009,6 +3260,35 @@ class TimeRange(_messages.Message):
 
   absoluteWindow = _messages.MessageField('Interval', 1)
   relativeDuration = _messages.StringField(2)
+
+
+class TimeSeries(_messages.Message):
+  r"""TimeSeries represents a single series.
+
+  Fields:
+    exemplars: exemplars represents an optional set of exemplars attached to
+      this series' samples.
+    histograms: A Histogram attribute.
+    labelsRefs: labels_refs is a list of label name-value pair references,
+      encoded as indices to the Request.symbols array. This list's length is
+      always a multiple of two, and the underlying labels should be sorted
+      lexicographically.Note that there might be multiple TimeSeries objects
+      in the same Requests with the same labels e.g. for different exemplars,
+      metadata or start timestamp.
+    metadata: metadata represents the metadata associated with the given
+      series' samples.
+    samples: Timeseries messages can either specify samples or (native)
+      histogram samples (histogram field), but not both. For a typical sender
+      (real-time metric streaming), in healthy cases, there will be only one
+      sample or histogram.Samples and histograms are sorted by timestamp
+      (older first).
+  """
+
+  exemplars = _messages.MessageField('Exemplar', 1, repeated=True)
+  histograms = _messages.MessageField('Histogram', 2, repeated=True)
+  labelsRefs = _messages.IntegerField(3, repeated=True, variant=_messages.Variant.UINT32)
+  metadata = _messages.MessageField('Metadata', 4)
+  samples = _messages.MessageField('Sample', 5, repeated=True)
 
 
 class TimeSeriesFilter(_messages.Message):

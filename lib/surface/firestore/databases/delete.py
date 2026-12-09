@@ -17,6 +17,7 @@
 
 from googlecloudsdk.api_lib.firestore import databases
 from googlecloudsdk.calliope import base
+from googlecloudsdk.command_lib.express import hooks as express_hooks
 from googlecloudsdk.core import properties
 from googlecloudsdk.core.console import console_io
 
@@ -42,6 +43,7 @@ class DeleteDatabase(base.Command):
       $ {command} --database=test --etag=etag
   """
 
+  @express_hooks.TrackCommand('firestore.databases.delete')
   def Run(self, args):
     project = properties.VALUES.core.project.Get(required=True)
     console_io.PromptContinue(

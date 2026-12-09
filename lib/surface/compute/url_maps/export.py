@@ -101,7 +101,11 @@ class Export(base.Command):
 
   @classmethod
   def Args(cls, parser):
-    cls.URL_MAP_ARG = flags.UrlMapArgument()
+    cls.URL_MAP_ARG = flags.UrlMapArgument(
+        detailed_help=(
+            'Name of the URL map resource whose configuration to export.'
+        )
+    )
     cls.URL_MAP_ARG.AddArgument(parser, operation_type='export')
     export_util.AddExportFlags(
         parser, _GetSchemaPath(cls.ReleaseTrack(), for_help=True))

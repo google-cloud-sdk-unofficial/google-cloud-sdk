@@ -57,6 +57,9 @@ properties:
       type](https://cloud.google.com/compute/docs/machine-resource) to use for
       login nodes, e.g. `n2-standard-2`.
     type: string
+  serviceAccount:
+    description: Service account to be used by login node instances.
+    $ref: ServiceAccount.yaml
   startupScript:
     description: |-
       [Startup script](https://cloud.google.com/compute/docs/instances/startup-

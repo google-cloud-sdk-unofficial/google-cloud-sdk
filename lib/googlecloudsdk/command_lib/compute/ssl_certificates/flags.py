@@ -97,6 +97,10 @@ def SslCertificatesArgumentForOtherResource(
       plural=True,
       required=required,
       global_collection='compute.sslCertificates',
+      global_help_text=(
+          'If set, the SSL certificates specified by `--ssl-certificates` are'
+          ' global resources rather than regional ones.'
+      ),
       regional_collection='compute.regionSslCertificates'
       if include_regional_ssl_certificates else None,
       region_explanation=compute_flags.REGION_PROPERTY_EXPLANATION

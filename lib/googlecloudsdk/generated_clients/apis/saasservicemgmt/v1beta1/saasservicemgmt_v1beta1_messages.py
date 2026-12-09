@@ -2020,7 +2020,7 @@ class Saas(_messages.Message):
     conditions: Output only. A set of conditions which indicate the various
       conditions this resource can have.
     createTime: Output only. The timestamp when the resource was created.
-    error: Output only. If the state is FAILED, the corresponding error code
+    error: Output only. If the state is `FAILED`, the corresponding error code
       and message. Defaults to code=OK for all other states.
     etag: Output only. An opaque value that uniquely identifies a version or
       generation of a resource. It can be used to confirm that the client and
@@ -4829,7 +4829,7 @@ class UnitOperation(_messages.Message):
   will be allowed to execute at a time (that can change in the future for non-
   mutating operations). UnitOperations allow different actors interacting with
   the same unit to focus only on the change they have requested. This is a
-  base object that contains the common fields in all unit operations. Next: 22
+  base object that contains the common fields in all unit operations.
 
   Enums:
     ErrorCategoryValueValuesEnum: Optional. Output only.
@@ -4867,6 +4867,8 @@ class UnitOperation(_messages.Message):
       values for unit_operation_timeout.
     engineState: Optional. Output only. The engine state for on-going
       deployment engine operation(s). This field is opaque for external usage.
+    error: Optional. Output only. If the state is `FAILED`, the corresponding
+      error code, message, and details. Unset when there is no error.
     errorCategory: Optional. Output only. UnitOperationErrorCategory describe
       the error category.
     etag: Output only. An opaque value that uniquely identifies a version or
@@ -5009,20 +5011,21 @@ class UnitOperation(_messages.Message):
   deprovision = _messages.MessageField('Deprovision', 6)
   durationLimits = _messages.MessageField('DurationLimits', 7)
   engineState = _messages.StringField(8)
-  errorCategory = _messages.EnumField('ErrorCategoryValueValuesEnum', 9)
-  etag = _messages.StringField(10)
-  flagUpdate = _messages.MessageField('FlagUpdate', 11)
-  labels = _messages.MessageField('LabelsValue', 12)
-  name = _messages.StringField(13)
-  parentUnitOperation = _messages.StringField(14)
-  provision = _messages.MessageField('Provision', 15)
-  rollout = _messages.StringField(16)
-  schedule = _messages.MessageField('Schedule', 17)
-  state = _messages.EnumField('StateValueValuesEnum', 18)
-  uid = _messages.StringField(19)
-  unit = _messages.StringField(20)
-  updateTime = _messages.StringField(21)
-  upgrade = _messages.MessageField('Upgrade', 22)
+  error = _messages.MessageField('Status', 9)
+  errorCategory = _messages.EnumField('ErrorCategoryValueValuesEnum', 10)
+  etag = _messages.StringField(11)
+  flagUpdate = _messages.MessageField('FlagUpdate', 12)
+  labels = _messages.MessageField('LabelsValue', 13)
+  name = _messages.StringField(14)
+  parentUnitOperation = _messages.StringField(15)
+  provision = _messages.MessageField('Provision', 16)
+  rollout = _messages.StringField(17)
+  schedule = _messages.MessageField('Schedule', 18)
+  state = _messages.EnumField('StateValueValuesEnum', 19)
+  uid = _messages.StringField(20)
+  unit = _messages.StringField(21)
+  updateTime = _messages.StringField(22)
+  upgrade = _messages.MessageField('Upgrade', 23)
 
 
 class UnitOperationCondition(_messages.Message):

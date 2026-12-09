@@ -35,8 +35,11 @@ class Describe(base.DescribeCommand):
 
   @staticmethod
   def Args(parser):
-    Describe.ReservationArg = (
-        resource_args.GetReservationResourceArg()
+    Describe.ReservationArg = resource_args.GetReservationResourceArg(
+        help_text=(
+            'The name or URI of the existing Compute Engine reservation that'
+            ' contains the sub-block that you want to describe.'
+        )
     )
     Describe.ReservationArg.AddArgument(parser, operation_type='describe')
     flags.AddDescribeFlags(parser)

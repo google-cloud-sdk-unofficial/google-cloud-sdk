@@ -244,6 +244,20 @@ FLAG_INTERNAL_FLAG_FILE_LINE = calliope_base.Argument(
 )
 
 
+class _LazyYamlCommandTranslator(command_loading.YamlCommandTranslator):
+  """Lazily imports and instantiates yaml_command_translator.Translator."""
+
+  def __init__(self):
+    self._translator = None
+
+  def Translate(self, path, command_data):
+    if self._translator is None:
+      # pylint: disable=g-import-not-at-top
+      from googlecloudsdk.command_lib.util.apis import yaml_command_translator
+      self._translator = yaml_command_translator.Translator()
+    return self._translator.Translate(path, command_data)
+
+
 class CLILoader(object):
   """A class to encapsulate loading the CLI and bootstrapping the REPL."""
 
@@ -306,6 +320,8 @@ class CLILoader(object):
 
   @property
   def yaml_command_translator(self):
+    if not self.__yaml_command_translator:
+      self.__yaml_command_translator = _LazyYamlCommandTranslator()
     return self.__yaml_command_translator
 
   def AddReleaseTrack(self, release_track, path, component=None):
@@ -1100,7 +1116,11 @@ class CLI(object):
           'Command not found: {}'.format('.'.join(parsed_payload.command_path))
       )
 
-    named_configs.FLAG_OVERRIDE_STACK.PushFromArgs([])
+    config_flag = None
+    for flag in parsed_payload.flags:
+      if flag.dest == 'configuration' and flag.is_set:
+        config_flag = flag.value
+    named_configs.FLAG_OVERRIDE_STACK.Push(config_flag)
     properties.VALUES.PushInvocationValues()
 
     command_path_string = '.'.join(calliope_command.GetPath())

@@ -80,6 +80,13 @@ class Collections(enum.Enum):
       ['name'],
       True
   )
+  PROJECTS_LOCATIONS_GLOBAL = (
+      'projects.locations.global',
+      'projects/{projectsId}/locations/global',
+      {},
+      ['projectsId'],
+      False
+  )
   PROJECTS_LOCATIONS_GLOBAL_CONNECTIVITYTESTS = (
       'projects.locations.global.connectivityTests',
       '{+name}',

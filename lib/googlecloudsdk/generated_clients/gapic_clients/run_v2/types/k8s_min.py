@@ -999,8 +999,12 @@ class BuildConfiguration(proto.Message):
 
     Attributes:
         image_repository_uri (str):
-            Required. Artifact Registry URI to store the
-            built image.
+            Optional. Stores the built image in the given
+            Artifact Registry repository. When not
+            specified, Cloud Run will generate an Artifact
+            Registry repository. The user is responsible for
+            managing the repository, cleaning up images, and
+            setting deletion policy.
         buildpacks_build (googlecloudsdk.generated_clients.gapic_clients.run_v2.types.BuildConfiguration.BuildpacksBuild):
             Optional. Builds the source using Buildpacks.
 
@@ -1165,6 +1169,12 @@ class SourceCode(proto.Message):
             only supported in Cloud Run Service.
 
             This field is a member of `oneof`_ ``source_type``.
+        developer_connect_config (googlecloudsdk.generated_clients.gapic_clients.run_v2.types.SourceCode.DeveloperConnectConfig):
+            Optional. Build source fetched via Developer Connect from a
+            Git repository. Supported only when container
+            ``build_config`` is set.
+
+            This field is a member of `oneof`_ ``source_type``.
     """
 
     class CloudStorageSource(proto.Message):
@@ -1236,6 +1246,40 @@ class SourceCode(proto.Message):
             message='SourceCode.SourceFile',
         )
 
+    class DeveloperConnectConfig(proto.Message):
+        r"""Configuration for fetching source code from a Git repository
+        via Developer Connect.
+
+        Attributes:
+            git_repository_link (str):
+                Required. The Developer Connect GitRepositoryLink resource
+                name, formatted as
+                ``projects/{project}/locations/{location}/connections/{connection}/gitRepositoryLinks/{git_repository_link}``.
+                ``{location}`` must match the Cloud Run service region, and
+                the parent connection must be a GitHub connection.
+            dir_ (str):
+                Optional. Directory, relative to the
+                repository root, in which to run the build. Must
+                be a clean relative path if specified.
+            revision (str):
+                Required. The revision to fetch from the Git repository,
+                such as a branch name, tag, commit SHA, or full Git ref (for
+                example, ``main``, ``v1.2.0``, ``refs/heads/main``).
+        """
+
+        git_repository_link: str = proto.Field(
+            proto.STRING,
+            number=1,
+        )
+        dir_: str = proto.Field(
+            proto.STRING,
+            number=2,
+        )
+        revision: str = proto.Field(
+            proto.STRING,
+            number=3,
+        )
+
     cloud_storage_source: CloudStorageSource = proto.Field(
         proto.MESSAGE,
         number=1,
@@ -1247,6 +1291,12 @@ class SourceCode(proto.Message):
         number=2,
         oneof='source_type',
         message=InlinedSource,
+    )
+    developer_connect_config: DeveloperConnectConfig = proto.Field(
+        proto.MESSAGE,
+        number=3,
+        oneof='source_type',
+        message=DeveloperConnectConfig,
     )
 
 

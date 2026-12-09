@@ -274,10 +274,8 @@ def _CreateAndUploadTarball(
   size_str = resource_transform.TransformSize(source_snapshot.uncompressed_size)
   if not hide_logs:
     log.status.Print(
-        'Creating temporary archive of %s file(s)'
-        ' totalling %s before compression.',
-        len(source_snapshot.files),
-        size_str,
+        f'Creating temporary archive of {len(source_snapshot.files)} file(s)'
+        f' totalling {size_str} before compression.'
     )
   # This makes a tarball of the snapshot and then copies to GCS.
   staged_source_obj = source_snapshot.CopyArchiveToGCS(
@@ -573,10 +571,8 @@ def _StageGcsObject(
     elif os.path.isfile(actual_source):
       if not hide_logs:
         log.status.Print(
-            'Uploading local file [%s] to [gs://%s/%s].',
-            actual_source,
-            gcs_source_staging.bucket,
-            gcs_source_staging.object,
+            f'Uploading local file [{actual_source}] to'
+            f' [gs://{gcs_source_staging.bucket}/{gcs_source_staging.object}].',
         )
       staged_source_obj = gcs_client.CopyFileToGCS(
           actual_source, gcs_source_staging

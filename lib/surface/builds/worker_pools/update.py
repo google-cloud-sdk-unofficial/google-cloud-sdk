@@ -245,6 +245,17 @@ def _UpdateWorkerPoolFirstGen(args, release_track):
       )
       wp.privatePoolV1Config.networkConfig = nc
 
+    if args.kms_key is not None:
+      wp.privatePoolV1Config.kmsKeyName = args.kms_key
+    elif args.clear_kms_key:
+      wp.privatePoolV1Config.kmsKeyName = ''
+
+  if wp.privatePoolV1Config and wp.privatePoolV1Config.kmsKeyName:
+    cloudbuild_util.ValidateKmsKey(
+        wp.privatePoolV1Config.kmsKeyName,
+        wp_region,
+    )
+
   # Get the workerpool ref
   wp_resource = resources.REGISTRY.Parse(
       None,

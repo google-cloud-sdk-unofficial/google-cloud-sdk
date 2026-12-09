@@ -25,29 +25,10 @@ from googlecloudsdk.calliope import base
 from googlecloudsdk.calliope import exceptions as calliope_exceptions
 from googlecloudsdk.command_lib.device_run import resource_args
 from googlecloudsdk.command_lib.device_run import session_submit_ops
+from googlecloudsdk.core import config
 from googlecloudsdk.core import exceptions
 from googlecloudsdk.core import log
 from googlecloudsdk.core import properties
-
-
-def _ValidateAppPath(path):
-  """Validates that the path ends with an allowed application file extension."""
-  valid_extensions = ('.apk', '.aab', '.apks')
-  if not path.lower().endswith(valid_extensions):
-    raise arg_parsers.ArgumentTypeError(
-        f'App file [{path}] must have one of the following extensions:'
-        f' {", ".join(valid_extensions)}.'
-    )
-  return path
-
-
-def _ValidateTestPath(path):
-  """Validates that the path ends with .apk extension."""
-  if not path.lower().endswith('.apk'):
-    raise arg_parsers.ArgumentTypeError(
-        f'Test file [{path}] must have .apk extension.'
-    )
-  return path
 
 
 def _ParseLatLng(val):
@@ -98,6 +79,8 @@ _TEST_TARGET_KEYS = frozenset({
 })
 
 _VALID_TEST_SIZES = ('small', 'medium', 'large')
+
+_APP_EXTENSIONS = ('.apk', '.aab', '.apks')
 
 
 def _AppendTestTarget(arg_dict, key, value):
@@ -220,7 +203,7 @@ class Instrumentation(base.Command):
     parser.add_argument(
         '--test',
         required=True,
-        type=_ValidateTestPath,
+        type=session_submit_ops.LocalOrGcsFile(('.apk',)),
         metavar='TEST_PATH',
         help=(
             'The path to the APK file containing instrumentation tests.'
@@ -239,7 +222,7 @@ class Instrumentation(base.Command):
     app_group.add_argument(
         '--apps',
         metavar='APP_PATH',
-        type=arg_parsers.ArgList(element_type=_ValidateAppPath),
+        type=session_submit_ops.LocalOrGcsFileList(_APP_EXTENSIONS),
         default=[],
         action=actions.DeprecationAction(
             '--apps',
@@ -269,7 +252,7 @@ class Instrumentation(base.Command):
     target_app_group.add_argument(
         '--pre-target-apps',
         metavar='APP_PATH',
-        type=arg_parsers.ArgList(element_type=_ValidateAppPath),
+        type=session_submit_ops.LocalOrGcsFileList(_APP_EXTENSIONS),
         default=[],
         help=(
             'A list of application binary files (.apk, .aab, or .apks) to'
@@ -284,7 +267,7 @@ class Instrumentation(base.Command):
     target_app_group.add_argument(
         '--target-app',
         metavar='APP_PATH',
-        type=_ValidateAppPath,
+        type=session_submit_ops.LocalOrGcsFile(_APP_EXTENSIONS),
         help=(
             'The application binary file (.apk, .aab, or .apks) of the primary'
             ' Android package to install, i.e., the application under test. It'
@@ -300,7 +283,7 @@ class Instrumentation(base.Command):
     target_app_group.add_argument(
         '--post-target-apps',
         metavar='APP_PATH',
-        type=arg_parsers.ArgList(element_type=_ValidateAppPath),
+        type=session_submit_ops.LocalOrGcsFileList(_APP_EXTENSIONS),
         default=[],
         help=(
             'A list of application binary files (.apk, .aab, or .apks) to'
@@ -395,7 +378,9 @@ empty, all targets in the module will be run.
     parser.add_argument(
         '--other-files-to-push',
         metavar='SOURCE=DEST',
-        type=arg_parsers.ArgDict(operators={'=': None, ' ': None}),
+        type=session_submit_ops.LocalOrGcsFileDict(
+            operators={'=': None, ' ': None}
+        ),
         action=arg_parsers.UpdateAction,
         default={},
         help=(
@@ -550,6 +535,7 @@ empty, all targets in the module will be run.
             'Use --test-targets instead.',
         )
 
+    session_submit_ops.ValidateFileArgs(args)
     session_submit_ops.ValidateShardingArgs(args)
     if (
         args.flaky_test_parallel_retry is not None
@@ -839,6 +825,10 @@ empty, all targets in the module will be run.
         displayName='instrumentation-session',
         jobConfigs=job_configs,
         outputDirectoryConfig=output_directory_config,
+        clientInfo=messages.ClientInfo(
+            client='gcloud',
+            version=config.CLOUD_SDK_VERSION,
+        ),
     )
 
     session = messages.Session(sessionConfig=session_config)

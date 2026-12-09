@@ -25,7 +25,7 @@ from googlecloudsdk.command_lib.compute.routers import flags
 
 @base.UniverseCompatible
 class AddRoutePolicyTerm(base.UpdateCommand):
-  """Adds a new term to an existing route policy of a Comute Engine router."""
+  """Adds a new term to an existing route policy of a Compute Engine router."""
 
   ROUTER_ARG = None
 
@@ -40,13 +40,27 @@ class AddRoutePolicyTerm(base.UpdateCommand):
     )
     parser.add_argument(
         '--priority',
-        help="""Order of the term within the policy.""",
+        help=(
+            'Evaluation priority for the term within the route policy. Specify'
+            ' a unique integer from `0` to `2147483647`, inclusive. Cloud'
+            ' Router evaluates terms in ascending numerical order, starting'
+            ' with the lowest value (for example, `0` before `10`).'
+        ),
         required=True,
         type=arg_parsers.BoundedInt(lower_bound=0, upper_bound=2147483647),
     )
     parser.add_argument(
         '--match',
-        help="""CEL expression for matching a route.""",
+        help=(
+            'Common Expression Language (CEL) boolean expression that Cloud'
+            ' Router evaluates against a BGP route to determine whether the'
+            " term's actions apply (for example,"
+            " `destination == '192.168.0.0/16'`). Match expressions support"
+            ' the `destination` and `communities` attributes. For supported'
+            ' operators and attributes, see '
+            'https://docs.cloud.google.com/network-connectivity/docs/'
+            'router/reference/bgp-route-policy-reference#policy-language.'
+        ),
         required=True,
     )
     parser.add_argument(

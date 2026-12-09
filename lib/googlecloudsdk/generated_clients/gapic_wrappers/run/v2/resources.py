@@ -39,8 +39,8 @@ class Collections(enum.Enum):
       True
   )
   PROJECTS_LOCATIONS_DOMAINMAPPINGS = (
-      'projects.locations.domainMappings',
-      'projects/{project}/locations/{location}/domainMappings/'
+      'projects.locations.domainmappings',
+      'projects/{project}/locations/{location}/domainmappings/'
       '{domain_mapping}',
       {},
       ['project', 'location', 'domain_mapping'],

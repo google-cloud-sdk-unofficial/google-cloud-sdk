@@ -1,0 +1,26 @@
+- release_tracks: [BETA]
+  hints:
+    read_only: true
+  help_text:
+    brief: Describe a Filestore volume pool.
+    description: |
+      Display all data associated with a Filestore volume pool.
+
+      This command can fail for the following reasons:
+        * The volume pool specified does not exist.
+        * The active account does not have permission to access the given
+          volume pool.
+    examples: |
+      To describe the volume pool `my-pool` in `us-central1`, run:
+
+        $ {command} my-pool --location=us-central1
+
+  arguments:
+    resource:
+      help_text: The Filestore volume pool to describe.
+      spec: !REF googlecloudsdk.command_lib.filestore.resources:volume_pool
+
+  request:
+    api_version: v1beta1
+    collection: file.projects.locations.volumePools
+    regional_endpoint_compatibility: SUPPORTED

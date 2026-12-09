@@ -129,6 +129,8 @@ def AddAutoFlags(parser, release_track):
   flags.AddEnableLustreCSIDriverFlag(parser, hidden=False)
   flags.AddEnableRayOperatorFlag(parser, hidden=False)
   flags.AddEnableSlurmOperatorFlag(parser)
+  # TODO(b/588030240): Unhide with the other Wiz Sensor flags.
+  flags.AddEnableWizSensorFlag(parser, hidden=True)
   flags.AddEnableRayClusterMonitoring(parser, hidden=False)
   flags.AddEnableRayClusterLogging(parser, hidden=False)
   flags.AddEnableKueueLogging(parser)

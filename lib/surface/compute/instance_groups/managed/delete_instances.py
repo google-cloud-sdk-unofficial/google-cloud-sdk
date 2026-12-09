@@ -34,7 +34,15 @@ def _AddCommonDeleteInstancesArgs(parser):
       type=arg_parsers.ArgList(min_length=1),
       metavar='INSTANCE',
       required=True,
-      help='Names of instances to delete.')
+      help="""
+      Comma-separated list of VM instance names or fully-qualified URIs to
+      permanently remove and delete from the managed instance group. The
+      specified instances must currently exist within the target group.
+
+      Example:
+
+        $ {command} web-group --zone=us-central1-a --instances=web-node-1,web-node-2
+      """)
   instance_groups_flags.MULTISCOPE_INSTANCE_GROUP_MANAGER_ARG.AddArgument(
       parser)
   mig_flags.AddGracefulValidationArg(parser)

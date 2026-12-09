@@ -560,13 +560,13 @@ class BaseSSHHelper(object):
         action='store_true',
         default=None,
         help="""\
-        If enabled, the gcloud command-line tool will regenerate and overwrite
-        the files associated with a broken SSH key without asking for
-        confirmation in both interactive and non-interactive environments.
+        If set, regenerates and overwrites the files associated with a broken
+        SSH key without asking for confirmation in both interactive and
+        non-interactive environments.
 
-        If disabled, the files associated with a broken SSH key will not be
-        regenerated and will fail in both interactive and non-interactive
-        environments.""",
+        If disabled using `--no-force-key-file-overwrite`, the files associated
+        with a broken SSH key are not regenerated and the command fails in both
+        interactive and non-interactive environments.""",
     )
 
     # Last line empty to preserve spacing between last paragraph and calliope
@@ -850,11 +850,6 @@ class BaseSSHHelper(object):
     )
     has_new_metadata = new_metadata != instance.metadata
     if has_new_metadata:
-      if self.keys:
-        log.status.Print(
-            f'Uploading public SSH key [{self.keys.public_key_file}] to'
-            ' instance metadata.'
-        )
       self.SetInstanceMetadata(
           client, instance, new_metadata, project=project
       )
@@ -889,11 +884,6 @@ class BaseSSHHelper(object):
         expiration=expiration,
     )
     if new_metadata != existing_metadata:
-      if self.keys:
-        log.status.Print(
-            f'Uploading public SSH key [{self.keys.public_key_file}] to'
-            ' project metadata.'
-        )
       self.SetProjectMetadata(client, new_metadata, project=project)
       return True
     else:

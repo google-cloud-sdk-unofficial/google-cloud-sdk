@@ -41,6 +41,45 @@ class AirflowMetadataRetentionPolicyConfig(_messages.Message):
   retentionMode = _messages.EnumField('RetentionModeValueValuesEnum', 2)
 
 
+class AirflowRbacBinding(_messages.Message):
+  r"""A binding for identities to a specific Airflow role.
+
+  Fields:
+    members: Required. Specifies the identities to which the role is granted.
+      Each identity has one of the following forms: * `user:{email}`: the
+      email address of a user account. For example, `user:alice@example.com`.
+      * `group:{email}`: the email address of a group. For example,
+      `group:admins@example.com`. * `serviceAccount:{email}`: the email
+      address of a service account. For example, `serviceAccount:my-sa@my-
+      project.iam.gserviceaccount.com`. * `principal://iam.googleapis.com/loca
+      tions/global/workforcePools/{pool_id}/subject/{subject_attribute_value}`
+      : a single identity in a workforce identity pool. Each `user:`,
+      `group:`, or `serviceAccount:` identity must exist when it is added, and
+      its prefix must match its type. All bindings together can list at most
+      1000 members, counting repetitions, and at most 50 distinct groups.
+    role: Required. Specifies the name of the Airflow role.
+  """
+
+  members = _messages.StringField(1, repeated=True)
+  role = _messages.StringField(2)
+
+
+class AirflowRbacConfig(_messages.Message):
+  r"""Declarative configuration for Airflow RBAC. The following example: ``` {
+  "bindings": [ { "role":"Admin", "members": ["group:example-
+  group@example.com"] }, { "role":"Viewer", "members": ["user:example-
+  user@example.com", "group:example-group@example.com"] } ] } ``` would define
+  an Airflow RBAC configuration with 2 bindings.
+
+  Fields:
+    bindings: Required. Binds the identities (users, groups, service accounts,
+      and workforce identity pool principals) to the Airflow roles. Must
+      contain at least one binding.
+  """
+
+  bindings = _messages.MessageField('AirflowRbacBinding', 1, repeated=True)
+
+
 class AllowedIpRange(_messages.Message):
   r"""Allowed IP range with user-provided description.
 
@@ -1448,6 +1487,8 @@ class LoadSnapshotRequest(_messages.Message):
   Fields:
     skipAirflowOverridesSetting: Whether or not to skip setting Airflow
       overrides when loading the environment's state.
+    skipAirflowRbacConfigSetting: Optional. Whether or not to skip setting
+      Airflow RBAC configuration when loading the environment's state.
     skipEnvironmentVariablesSetting: Whether or not to skip setting
       environment variables when loading the environment's state.
     skipGcsDataCopying: Whether or not to skip copying Cloud Storage data when
@@ -1459,10 +1500,11 @@ class LoadSnapshotRequest(_messages.Message):
   """
 
   skipAirflowOverridesSetting = _messages.BooleanField(1)
-  skipEnvironmentVariablesSetting = _messages.BooleanField(2)
-  skipGcsDataCopying = _messages.BooleanField(3)
-  skipPypiPackagesInstallation = _messages.BooleanField(4)
-  snapshotPath = _messages.StringField(5)
+  skipAirflowRbacConfigSetting = _messages.BooleanField(2)
+  skipEnvironmentVariablesSetting = _messages.BooleanField(3)
+  skipGcsDataCopying = _messages.BooleanField(4)
+  skipPypiPackagesInstallation = _messages.BooleanField(5)
+  snapshotPath = _messages.StringField(6)
 
 
 class LoadSnapshotResponse(_messages.Message):
@@ -2120,6 +2162,8 @@ class SoftwareConfig(_messages.Message):
       format. Certain Apache Airflow configuration property values are
       [blocked](/composer/docs/concepts/airflow-configurations), and cannot be
       overridden.
+    airflowRbacConfig: Optional. The Airflow Role-Based Access Control (RBAC)
+      configuration.
     auditLogsReplicationMode: Optional. The selected mode of audit logs
       replication. This field is supported for Cloud Composer environments in
       versions composer-3-airflow-*.*.*-build.* and newer.
@@ -2315,15 +2359,16 @@ class SoftwareConfig(_messages.Message):
     additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
 
   airflowConfigOverrides = _messages.MessageField('AirflowConfigOverridesValue', 1)
-  auditLogsReplicationMode = _messages.EnumField('AuditLogsReplicationModeValueValuesEnum', 2)
-  cloudDataLineageIntegration = _messages.MessageField('CloudDataLineageIntegration', 3)
-  envVariables = _messages.MessageField('EnvVariablesValue', 4)
-  imageVersion = _messages.StringField(5)
-  imageVersionRollbackTargets = _messages.MessageField('ImageVersionRollbackTarget', 6, repeated=True)
-  pypiPackages = _messages.MessageField('PypiPackagesValue', 7)
-  pythonVersion = _messages.StringField(8)
-  schedulerCount = _messages.IntegerField(9, variant=_messages.Variant.INT32)
-  webServerPluginsMode = _messages.EnumField('WebServerPluginsModeValueValuesEnum', 10)
+  airflowRbacConfig = _messages.MessageField('AirflowRbacConfig', 2)
+  auditLogsReplicationMode = _messages.EnumField('AuditLogsReplicationModeValueValuesEnum', 3)
+  cloudDataLineageIntegration = _messages.MessageField('CloudDataLineageIntegration', 4)
+  envVariables = _messages.MessageField('EnvVariablesValue', 5)
+  imageVersion = _messages.StringField(6)
+  imageVersionRollbackTargets = _messages.MessageField('ImageVersionRollbackTarget', 7, repeated=True)
+  pypiPackages = _messages.MessageField('PypiPackagesValue', 8)
+  pythonVersion = _messages.StringField(9)
+  schedulerCount = _messages.IntegerField(10, variant=_messages.Variant.INT32)
+  webServerPluginsMode = _messages.EnumField('WebServerPluginsModeValueValuesEnum', 11)
 
 
 class StandardQueryParameters(_messages.Message):

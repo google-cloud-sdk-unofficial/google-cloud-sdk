@@ -75,7 +75,17 @@ def FirewallPolicyAssociationsArgument(required=False, plural=False):
       plural=plural,
       required=required,
       short_help=(
-          'Short name or ID of the firewall policy ID of the association.'
+          'Short name or ID of the firewall policy that contains the'
+          ' association.'
+      ),
+      detailed_help=(
+          """
+          Short name or numeric ID of the firewall policy that contains
+          the association targeted for deletion. Acceptable formats include a
+          user-defined string representing the policy's short name (for
+          example, `my-policy`) or a numeric string representing its globally
+          unique ID (for example, `123456789`).
+          """
       ),
       global_collection='compute.firewallPolicies',
   )
@@ -139,7 +149,13 @@ def AddArgsCloneRules(parser):
   parser.add_argument(
       '--source-firewall-policy',
       required=True,
-      help='The URL of the source firewall policy to copy the rules from.',
+      help="""\
+          Numeric ID or resource URL of the source firewall policy from which
+          rules are copied. This value specifies the origin policy that supplies
+          the rules to be cloned into the target policy. Accepted formats
+          include a bare numeric ID (for example, `987654321`) or a resource URL
+          (for example, `locations/global/firewallPolicies/987654321`).
+          """,
   )
 
   parser.add_argument(
@@ -168,11 +184,23 @@ def AddArgsListFirewallPolicy(parser):
 
   group.add_argument(
       '--organization',
-      help='Organization in which firewall policies are listed',
+      help="""\
+          Numeric Google Cloud organization ID for which to list
+          hierarchical firewall policies. This value must be a valid,
+          numerical organization ID (for example, `123456789012`). When
+          specified, the command retrieves all firewall policies associated
+          directly with this organization.
+      """,
   )
 
   group.add_argument(
-      '--folder', help='Folder in which firewall policies are listed'
+      '--folder', help="""\
+          Numeric ID of the folder from which to list firewall policies.
+          This value must be a valid Google Cloud folder ID string (for
+          example, `123456789012`). When specified, the command restricts the
+          returned output to include only the firewall policies directly
+          associated with this specific folder.
+      """
   )
 
 
@@ -302,8 +330,16 @@ def AddLayer4Configs(parser, required=False):
       required=required,
       metavar='LAYER4_CONFIG',
       help=(
-          'A list of destination protocols and ports to which the firewall '
-          'rule will apply.'
+          """
+          Comma-separated list of destination protocols and optional ports
+          or port ranges to which the firewall rule applies (for example,
+          `tcp:80,tcp:443,udp:8080-8090`). Each element in the list must
+          specify a supported protocol (such as `tcp`, `udp`, `sctp`, or
+          `icmp`), optionally followed by a colon and a specific destination
+          port or continuous range of ports. If a protocol is specified
+          without an explicit port or range, the rule applies to all ports for
+          that protocol.
+          """
       ),
   )
 
@@ -419,7 +455,13 @@ def AddArgsCreateAssociation(parser):
   parser.add_argument(
       '--firewall-policy',
       required=True,
-      help='Security policy ID of the association.',
+      help="""\
+      Unique security policy ID or short name of the hierarchical
+      firewall policy to associate with the target resource. This value must
+      be formatted either as a numeric string or a valid resource name,
+      corresponding to an existing, active firewall policy within the
+      organization or folder.
+      """,
   )
   parser.add_argument(
       '--organization',

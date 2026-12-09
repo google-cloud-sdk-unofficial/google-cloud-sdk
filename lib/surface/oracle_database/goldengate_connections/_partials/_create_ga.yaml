@@ -2826,6 +2826,7 @@
     api_version: v1
     collection:
     - oracledatabase.projects.locations.goldengateConnections
+    regional_endpoint_compatibility: NOT_SUPPORTED
   async:
     collection:
     - oracledatabase.projects.locations.operations

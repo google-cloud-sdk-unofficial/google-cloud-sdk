@@ -270,6 +270,15 @@ def _CreateWorkerPoolFirstGen(args, release_track):
       worker_config.workerRelease = args.worker_release
     wp.privatePoolV1Config.workerConfig = worker_config
 
+    if args.kms_key is not None:
+      wp.privatePoolV1Config.kmsKeyName = args.kms_key
+
+  if wp.privatePoolV1Config and wp.privatePoolV1Config.kmsKeyName:
+    cloudbuild_util.ValidateKmsKey(
+        wp.privatePoolV1Config.kmsKeyName,
+        wp_region,
+    )
+
   parent = properties.VALUES.core.project.Get(required=True)
 
   # Get the parent project.location ref

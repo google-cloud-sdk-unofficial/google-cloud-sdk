@@ -54,7 +54,8 @@
       help_text: |-
         The length of time the exclusion window remains active once
         started. While active, new experiments are blocked in the region.
-        Specified as a duration (for example, "86400s" for 24 hours).
+        Specified as a duration (for example, "86400s" for 24 hours). Min duration
+        is 1 minute, max is 10 days.
     - arg_name: tags
       api_field: exclusionWindow.tags
       required: false
@@ -75,3 +76,4 @@
     api_version: v1alpha
     collection:
     - faulttesting.projects.locations.exclusionWindows
+    regional_endpoint_compatibility: NOT_SUPPORTED

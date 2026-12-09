@@ -126,7 +126,16 @@ class Update(base.UpdateCommand):
         ) from e
 
     template_ref = args.CONCEPTS.restore_template.Parse()
-    current_template = client.Get(template_ref)
+    needs_get = (
+        labels_util.Diff.FromUpdateArgs(args).MayHaveUpdates()
+        or args.IsSpecified('pre_restore_cloud_run_job')
+        or args.IsSpecified('pre_restore_timeout')
+        or args.IsSpecified('post_restore_cloud_run_job')
+        or args.IsSpecified('post_restore_timeout')
+        or args.IsSpecified('verification_cloud_run_job')
+        or args.IsSpecified('verification_timeout')
+    )
+    current_template = client.Get(template_ref) if needs_get else None
 
     labels_update = labels_util.ProcessUpdateArgsLazy(
         args,
@@ -194,11 +203,11 @@ class Update(base.UpdateCommand):
       )
       update_mask.append('verification_config')
 
-    update_mask_str = ','.join(update_mask)
+    update_mask_string = ','.join(update_mask)
 
     try:
       operation = client.Update(
-          template_ref, template, update_mask=update_mask_str
+          template_ref, template, update_mask=update_mask_string
       )
     except apitools_exceptions.HttpError as e:
       raise exceptions.HttpException(e, util.HTTP_ERROR_FORMAT) from e

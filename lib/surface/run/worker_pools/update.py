@@ -289,6 +289,7 @@ class AlphaUpdate(BetaUpdate):
     flags.AddWorkerPoolAddPubsubSubscriptionFlag(parser)
     flags.AddWorkerPoolRemovePubsubSubscriptionFlag(parser)
     flags.AddWorkerPoolClearPubsubSubscriptionsFlag(parser)
+    flags.AddSshFlag(parser, hidden=True)
 
 
 AlphaUpdate.__doc__ = Update.__doc__

@@ -56,6 +56,9 @@ properties:
   resourcePolicyConfig:
     description: Resource policy configuration for the nodeset.
     $ref: ResourcePolicyConfig.yaml
+  serviceAccount:
+    description: Service account to be used by instances in the nodeset.
+    $ref: ServiceAccount.yaml
   staticNodeCount:
     description: |-
       Number of nodes to be statically created for this nodeset. The cluster

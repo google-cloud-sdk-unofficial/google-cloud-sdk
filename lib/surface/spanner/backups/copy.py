@@ -100,3 +100,4 @@ class AlphaCopy(Copy):
     """Register flags for this command."""
     Copy.Args(parser)
     flags.InstancePartitionMappings().AddToParser(parser)
+    flags.AutoMatchPartitions().AddToParser(parser)

@@ -102,7 +102,7 @@ def _FormatDuration(max_wait_ms):
   return '{}ms'.format(max_wait_ms)
 
 
-@base.ReleaseTracks(base.ReleaseTrack.ALPHA)
+@base.ReleaseTracks(base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA)
 @base.UniverseCompatible
 @base.RegionalEndpointsSupported
 class WaitForReencryption(base.Command):

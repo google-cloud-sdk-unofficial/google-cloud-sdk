@@ -81,3 +81,25 @@ uptime_check:
 uptime_check_ip:
   name: uptime_check_ip
   collection: monitoring.uptimeCheckIps
+
+location:
+  name: location
+  collection: monitoring.projects.locations
+  attributes:
+  - &location
+    parameter_name: locationsId
+    attribute_name: location
+    help: Location for the {resource}. Currently, only `global` is supported.
+    fallthroughs:
+    - value: "global"
+      hint: "global is the only supported location"
+
+slo_config:
+  name: slo config
+  collection: monitoring.projects.locations.sloConfigs
+  request_id_field: name
+  attributes:
+  - *location
+  - parameter_name: sloConfigsId
+    attribute_name: slo_config
+    help: ID of the SLO configuration.

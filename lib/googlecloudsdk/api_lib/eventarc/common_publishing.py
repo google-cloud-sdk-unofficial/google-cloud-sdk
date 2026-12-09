@@ -48,19 +48,18 @@ def TransformEventsForPublishing(events_value_list_entry, cloud_event):
 
 def CreateCloudEvent(event_id, event_type, event_source, event_data,
                      event_attributes):
-  """Transform args to a valid cloud event.
+  """Transforms args into a CloudEvent dict representation.
 
   Args:
-    event_id: The id of a published event.
-    event_type: The event type of a published event.
-    event_source: The event source of a published event.
-    event_data: The event data of a published event.
-    event_attributes: The event attributes of a published event. It can be
-      repeated to add more attributes.
+    event_id: ID of the published event.
+    event_type: Event type of the published event.
+    event_source: Event source of the published event.
+    event_data: Event data of the published event.
+    event_attributes: Dict of additional event attributes for the published
+      event, or None.
 
   Returns:
-    valid CloudEvent.
-
+    A CloudEvent dict representation.
   """
   cloud_event = {
       "@type": "type.googleapis.com/io.cloudevents.v1.CloudEvent",

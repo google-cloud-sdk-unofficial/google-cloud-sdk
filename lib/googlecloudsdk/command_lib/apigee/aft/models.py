@@ -105,6 +105,27 @@ class AftSchemaError(ValueError):
 SUPPORTED_GATEWAYS = frozenset({"apigee"})
 SUPPORTED_SCHEMA_VERSIONS = frozenset({"1.0.0"})
 
+# Accepted `<ProxyOperationMode>` values, matched case-insensitively (mirrors
+# normalizeProxyOperationMode in
+# edge/configstore/bundle/proxy_operation_mode.go).
+SUPPORTED_PROXY_OPERATION_MODES = frozenset({"LLM", "MCP"})
+
+# Accepted `defaultLlmProvider` attribute values, matched case-SENSITIVELY
+# (see validDefaultLlmProviderValues in
+# edge/configstore/bundle/default_llm_provider.go). MCP is intentionally
+# excluded: it has its own ProxyOperationMode discriminator and never
+# participates in the LLM URL-classifier fallback.
+#
+# This is intentionally a subset of the server-side vocabulary for now: only
+# GEMINI, OPENAI, and VERTEX_GOOGLE are accepted here. The remaining providers
+# (ANTHROPIC, VERTEX_ANTHROPIC, VERTEX_META, VERTEX_MISTRAL) will be enabled in
+# gcloud once they are ready to be surfaced to end users.
+SUPPORTED_DEFAULT_LLM_PROVIDERS = frozenset({
+    "GEMINI",
+    "OPENAI",
+    "VERTEX_GOOGLE",
+})
+
 
 def _validate_supported_field(
     field_name: str, value: str, supported_values: frozenset[str]
@@ -140,6 +161,65 @@ def validate_schema_version(value: str) -> None:
     AftSchemaError: If `value` is empty/missing or not a supported version.
   """
   _validate_supported_field("schemaVersion", value, SUPPORTED_SCHEMA_VERSIONS)
+
+
+def validate_proxy_operation_mode(value: Optional[str]) -> str:
+  """Validates and normalizes a `<ProxyOperationMode>` text value.
+
+  Matching is case-insensitive and leading/trailing whitespace is trimmed,
+  matching the server-side `normalizeProxyOperationMode` contract. An empty or
+  whitespace-only value means "unspecified" and is accepted.
+
+  Args:
+    value: The raw proxyOperationMode value. None, "", and whitespace-only
+      values are all treated as "unspecified".
+
+  Returns:
+    The canonical upper-case value ("LLM"/"MCP"), or "" when unspecified.
+
+  Raises:
+    AftSchemaError: If `value` is non-empty and not a supported mode.
+  """
+  normalized = (value or "").strip().upper()
+  if not normalized:
+    return ""
+  if normalized not in SUPPORTED_PROXY_OPERATION_MODES:
+    supported = ", ".join(sorted(SUPPORTED_PROXY_OPERATION_MODES))
+    raise AftSchemaError(
+        f"unsupported proxyOperationMode {value!r}; supported "
+        f"(case-insensitive): {supported}"
+    )
+  return normalized
+
+
+def validate_default_llm_provider(value: Optional[str]) -> None:
+  """Validates a `defaultLlmProvider` attribute value.
+
+  Matching is case-SENSITIVE (unlike proxyOperationMode) and no whitespace is
+  trimmed, matching the server-side `ValidateDefaultLlmProvider` contract. An
+  empty/None value means the attribute is absent and is accepted. `MCP` is
+  rejected specifically because it has its own proxyOperationMode discriminator.
+
+  Args:
+    value: The raw defaultLlmProvider value, or None/"" when absent.
+
+  Raises:
+    AftSchemaError: If `value` is non-empty and not a supported provider.
+  """
+  if not value:
+    return
+  supported = ", ".join(sorted(SUPPORTED_DEFAULT_LLM_PROVIDERS))
+  if value == "MCP":
+    raise AftSchemaError(
+        "unsupported defaultLlmProvider 'MCP'; MCP has its own "
+        "proxyOperationMode discriminator and is not a valid provider "
+        f"(supported: {supported})"
+    )
+  if value not in SUPPORTED_DEFAULT_LLM_PROVIDERS:
+    raise AftSchemaError(
+        f"unsupported defaultLlmProvider {value!r}; supported "
+        f"(case-sensitive): {supported}"
+    )
 
 
 @dataclasses.dataclass
@@ -253,6 +333,29 @@ class Test:
 
 
 @dataclasses.dataclass
+class ProxyOperationMode:
+  """Represents the `<ProxyOperationMode>` child of the `<APIProxy>` descriptor.
+
+  Mirrors the Go `proxyOperationMode` struct in
+  `edge/configstore/bundle/api_proxy.go`: `value` is the element text content
+  ("LLM" / "MCP", case-insensitive); `default_llm_provider` is the optional,
+  case-sensitive `defaultLlmProvider="X"` attribute.
+
+  Both fields are validated (and `value` normalized to canonical upper-case) on
+  construction, so an end user who authors `proxyOperationMode` in a template or
+  a directly-constructed model gets the same allowed-value enforcement as the
+  server-side bundle validator.
+  """
+
+  value: str = ""
+  default_llm_provider: Optional[str] = None
+
+  def __post_init__(self):
+    self.value = validate_proxy_operation_mode(self.value)
+    validate_default_llm_provider(self.default_llm_provider)
+
+
+@dataclasses.dataclass
 class Template:
   """Represents an Apigee API proxy template."""
 
@@ -263,6 +366,7 @@ class Template:
   priority: Optional[int] = None
   display_name: Optional[str] = None
   description: str = ""
+  proxy_operation_mode: Optional[ProxyOperationMode] = None
   features: List[str] = dataclasses.field(default_factory=list)
   parameters: List[Parameter] = dataclasses.field(default_factory=list)
   endpoints: List[Endpoint] = dataclasses.field(default_factory=list)
@@ -288,6 +392,7 @@ class Proxy:
   categories: List[str] = dataclasses.field(default_factory=list)
   description: str = ""
   documentation: Optional[str] = None
+  proxy_operation_mode: Optional[ProxyOperationMode] = None
   parameters: List[Parameter] = dataclasses.field(default_factory=list)
   endpoints: List[ProxyEndpoint] = dataclasses.field(default_factory=list)
   targets: List[ProxyTarget] = dataclasses.field(default_factory=list)

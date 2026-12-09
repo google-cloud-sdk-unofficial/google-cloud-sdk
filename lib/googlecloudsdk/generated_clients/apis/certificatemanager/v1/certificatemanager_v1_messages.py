@@ -245,8 +245,8 @@ class Certificate(_messages.Message):
 
 
 class CertificateAuthorityConfig(_messages.Message):
-  r"""The CA that issues the workload certificate. It includes CA address,
-  type, authentication to CA service, etc.
+  r"""The CA that issues the certificate. It includes CA address, type,
+  authentication to CA service, etc.
 
   Fields:
     certificateAuthorityServiceConfig: Defines a
@@ -273,8 +273,9 @@ class CertificateIssuanceConfig(_messages.Message):
   certificate.
 
   Enums:
-    KeyAlgorithmValueValuesEnum: Required. The key algorithm to use when
-      generating the private key.
+    KeyAlgorithmValueValuesEnum: Optional. The key algorithm to use when
+      generating the private key. Required when using
+      CertificateAuthorityServiceConfig.
 
   Messages:
     LabelsValue: Optional. Set of labels associated with a
@@ -284,24 +285,25 @@ class CertificateIssuanceConfig(_messages.Message):
       "123/costCenter": "marketing"
 
   Fields:
-    certificateAuthorityConfig: Required. The CA that issues the workload
-      certificate. It includes the CA address, type, authentication to CA
-      service, etc.
+    certificateAuthorityConfig: Required. The CA that issues the certificate.
+      It includes the CA address, type, authentication to CA service, etc.
     createTime: Output only. The creation timestamp of a
       CertificateIssuanceConfig.
     description: Optional. One or more paragraphs of text description of a
       CertificateIssuanceConfig.
-    keyAlgorithm: Required. The key algorithm to use when generating the
-      private key.
+    keyAlgorithm: Optional. The key algorithm to use when generating the
+      private key. Required when using CertificateAuthorityServiceConfig.
     labels: Optional. Set of labels associated with a
       CertificateIssuanceConfig.
-    lifetime: Required. Workload certificate lifetime requested.
+    lifetime: Optional. Certificate lifetime requested from the CA. Required
+      when using CertificateAuthorityServiceConfig.
     name: Identifier. A user-defined name of the certificate issuance config.
       CertificateIssuanceConfig names must be unique globally and match
       pattern `projects/*/locations/*/certificateIssuanceConfigs/*`.
-    rotationWindowPercentage: Required. Specifies the percentage of elapsed
+    rotationWindowPercentage: Optional. Specifies the percentage of elapsed
       time of the certificate lifetime to wait before renewing the
-      certificate. Must be a number between 1-99, inclusive.
+      certificate. Must be a number between 1-99, inclusive. Required when
+      using CertificateAuthorityServiceConfig.
     tags: Optional. Input only. Immutable. Tag keys/values directly bound to
       this resource. For example: "123/environment": "production",
       "123/costCenter": "marketing"
@@ -310,7 +312,8 @@ class CertificateIssuanceConfig(_messages.Message):
   """
 
   class KeyAlgorithmValueValuesEnum(_messages.Enum):
-    r"""Required. The key algorithm to use when generating the private key.
+    r"""Optional. The key algorithm to use when generating the private key.
+    Required when using CertificateAuthorityServiceConfig.
 
     Values:
       KEY_ALGORITHM_UNSPECIFIED: Unspecified key algorithm.

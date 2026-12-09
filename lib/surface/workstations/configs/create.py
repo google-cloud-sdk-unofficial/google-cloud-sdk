@@ -55,6 +55,7 @@ class Create(base.CreateCommand):
     workstations_flags.AddAcceleratorFields(parser)
     workstations_flags.AddAllowedPortsFlag(parser)
     workstations_flags.AddAsyncFlag(parser)
+    workstations_flags.AddBoostConfigs(parser, cls.ReleaseTrack())
     workstations_flags.AddBootDiskSize(parser)
     workstations_flags.AddConfigResourceArg(parser)
     workstations_flags.AddContainerArgsField(parser)
@@ -94,7 +95,6 @@ class Create(base.CreateCommand):
       workstations_flags.AddAllowUnauthenticatedCorsPreflightRequestsFlag(
           parser
       )
-      workstations_flags.AddBoostConfigs(parser)
       workstations_flags.AddDisableLocalhostReplacementFlag(parser)
       workstations_flags.AddIdleActionFlag(parser)
       workstations_flags.AddReservationAffinity(parser)

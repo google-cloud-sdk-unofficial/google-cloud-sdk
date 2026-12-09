@@ -45,6 +45,10 @@ class PipelineCompileError(ServerlessOrchestrationError):
   """Raised when a pipeline and its uploaded artifacts cannot be compiled."""
 
 
+class ValidationError(ServerlessOrchestrationError):
+  """Pipeline or deployment validation failed."""
+
+
 class OrchestrationApiError(ServerlessOrchestrationError):
   """Raised when an Orchestration API call fails.
 

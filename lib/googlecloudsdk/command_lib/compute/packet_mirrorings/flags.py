@@ -64,7 +64,12 @@ def _AddArgs(parser, is_for_update=False):
   parser.add_argument(
       '--enable',
       action='store_true',
-      help="""Enable or disable the packet-mirroring.""",
+      help="""\
+      Enable or disable the packet mirroring policy. When the policy is enabled,
+      Compute Engine copies mirrored traffic and forwards the traffic to the
+      collector destination. To suspend traffic mirroring while preserving the
+      configuration parameters, use `--no-enable`.
+      """,
       default=True if not is_for_update else None)
 
   _AddMirroredInstancesArg(parser, is_for_update)

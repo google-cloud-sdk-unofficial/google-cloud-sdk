@@ -62,6 +62,7 @@ from googlecloudsdk.command_lib.run import name_generator
 from googlecloudsdk.command_lib.run import op_pollers
 from googlecloudsdk.command_lib.run import resource_name_conversion
 from googlecloudsdk.command_lib.run import stages
+from googlecloudsdk.command_lib.run import validators
 from googlecloudsdk.command_lib.run.sourcedeploys import deployer
 from googlecloudsdk.command_lib.run.sourcedeploys import sources
 from googlecloudsdk.core import exceptions
@@ -188,6 +189,31 @@ class _NewRevisionForcingChange(config_changes_mod.RevisionNameChanges):
 def _IsDigest(url):
   """Return true if the given image url is by-digest."""
   return '@sha256:' in url
+
+
+def _GetUnifiedBuildBaseImage(changes):
+  """Returns the buildpacks base image of the first unified build container.
+
+  Unified build carries the base image in the container build config instead of
+  the legacy `base_image` argument of ReleaseService.
+
+  Args:
+    changes: list of ConfigChanger applied to the service.
+
+  Returns:
+    The build base image URI, or None if no unified buildpacks build sets one.
+  """
+  for change in changes:
+    if not isinstance(change, config_changes_mod.ContainerBuildConfigChange):
+      continue
+    build_config = change.build_config
+    if (
+        build_config
+        and build_config.buildpacksBuild
+        and build_config.buildpacksBuild.buildBaseImageUri
+    ):
+      return build_config.buildpacksBuild.buildBaseImageUri
+  return None
 
 
 @dataclasses.dataclass(frozen=True)
@@ -940,8 +966,8 @@ class ServerlessOperations(object):
       deploy_from_source_container_name: The name of the ingress container that
         is deployed from source include build-from-source and zip deploy. This
         field could be an empty string.
-      build_worker_pool:  The name of the Cloud Build private pool that
-        should be used to build the function.
+      build_worker_pool:  The name of the Cloud Build private pool that should
+        be used to build the function.
       build_machine_type: The machine type from Cloud Build default pool to use
         for the build.
       build_env_vars: Dictionary of build env vars to send to submit build.
@@ -959,7 +985,6 @@ class ServerlessOperations(object):
       kms_key: The KMS key to use for the deployment.
       iap_enabled: If true, assign run.invoker access to IAP P4SA, if false,
         remove run.invoker access from IAP P4SA.
-
       source_containers_context: List[SourceContainerContext], the list of local
         context of source containers to use for the deployment. Must not be used
         together with legacy build source.
@@ -996,10 +1021,16 @@ class ServerlessOperations(object):
         metric_names.CUSTOM_METRIC_REGION,
         region,
     )
+    if base_image is None:
+      base_image_metric = (
+          _GetUnifiedBuildBaseImage(config_changes) or 'unspecified'
+      )
+    else:
+      base_image_metric = base_image
     metrics.CustomKeyValue(
         properties.VALUES.metrics.command_name.Get(),
         metric_names.CUSTOM_METRIC_BASE_IMAGE,
-        base_image if base_image is not None else 'unspecified',
+        base_image_metric,
     )
 
     if tracker is None:
@@ -1021,62 +1052,20 @@ class ServerlessOperations(object):
       tracker.StartStage(stages.UPLOAD_SOURCE)
       try:
         for context in source_containers_context:
-          if context.is_source_build:
-            archive_type = sources.ArchiveType.ZIP
-            respect_gitignore = True
-            skip_build = False
-          else:
-            archive_type = sources.ArchiveType.TAR
-            respect_gitignore = False
-            skip_build = True
-          if sources.IsGcsObject(context.source):
-            tracker.UpdateHeaderMessage(
-                'Using the source from the specified bucket.'
-            )
-            source_path = context.source
-          elif kms_key:
-            # kms validation for newer source containers that require a
-            # pre-configured bucket.
-            # Similar check should be added for image repository when adding
-            # support for unified build with local repo management.
-            raise serverless_exceptions.ArgumentError(
-                f'Invalid source location: {context.source}.'
-                ' Deployments encrypted with a customer-managed encryption key'
-                ' (CMEK) expect the source to be passed in a pre-configured'
-                ' Cloud Storage bucket. See'
-                ' https://cloud.google.com/run/docs/securing/using-cmek#source-deploy'
-                ' for more details.'
-            )
-          elif context.upload_through_run_api:
-            tracker.UpdateHeaderMessage('Uploading sources...')
-            source_object = sources.UploadThroughCloudRun(
-                source_to_upload=context.source,
-                region=region,
-                service_ref=service_ref,
-                kms_key=kms_key,
-                skip_build=skip_build,
-            )
-            source_path = sources.GetGsutilUri(source_object)
-          else:
-            tracker.UpdateHeaderMessage('Uploading sources...')
-            source = sources.Upload(
-                context.source,
-                region,
-                service_ref,
-                context.source_bucket,
-                archive_type,
-                respect_gitignore=respect_gitignore,
-                check_source_bucket_via_list=check_source_bucket_via_list,
-            )
-            source_path = sources.GetGsutilUri(source)
+          source_path = self._ResolveSourcePath(
+              context,
+              region,
+              service_ref,
+              kms_key,
+              check_source_bucket_via_list,
+              tracker,
+          )
           config_changes.append(
               config_changes_mod.SourcesAnnotationChange(
                   updates={context.name: source_path}
               )
           )
-          tracker.UpdateHeaderMessage(
-              'Sources uploaded to {}.'.format(source_path)
-          )
+          tracker.UpdateHeaderMessage(f'Sources uploaded to {source_path}.')
         tracker.CompleteStage(stages.UPLOAD_SOURCE)
       except Exception as e:
         tracker.CompleteStageWithWarning(stages.UPLOAD_SOURCE, str(e))
@@ -1139,7 +1128,7 @@ class ServerlessOperations(object):
         config_changes.append(_AddDigestToImageChange(image_digest))
     if prefetch is None:
       serv = None
-    elif build_source or has_new_source_containers:
+    elif build_source or (has_new_source_containers and not has_unified_build):
       # if we're building from source, we want to force a new fetch
       # because building takes a while which leaves a long time for
       # potential write conflicts.
@@ -1235,6 +1224,70 @@ class ServerlessOperations(object):
       updated_service = poller.GetResource()
 
     return updated_service
+
+  def _ResolveSourcePath(
+      self,
+      context,
+      region,
+      service_ref,
+      kms_key,
+      check_source_bucket_via_list,
+      tracker,
+  ) -> str:
+    """Uploads or resolves a container's source and returns its gs:// URI.
+
+    Args:
+      context: SourceContainerContext, the container's source to deploy.
+      region: The region to upload to.
+      service_ref: The Cloud Run service resource reference.
+      kms_key: The customer-managed encryption key, if any.
+      check_source_bucket_via_list: Whether to check source bucket existence in
+        the project via List before creating it.
+      tracker: The staged progress tracker to report on.
+
+    Returns:
+      The `gs://<bucket>/<object>#<generation>` URI to record in the
+      sources annotation. Source builds always pin the
+      generation of an object gcloud looked up or created; zip deployments
+      record a GCS source as is.
+    """
+    is_build = context.is_source_build
+    archive_type = (
+        sources.ArchiveType.ZIP if is_build else sources.ArchiveType.TAR
+    )
+
+    # Zip deployments use a GCS source as is.
+    if not is_build and sources.IsGcsObject(context.source):
+      tracker.UpdateHeaderMessage('Using the source from the specified bucket.')
+      return context.source
+
+    # CMEK builds use the pre-configured GCS source in place.
+    if kms_key:
+      tracker.UpdateHeaderMessage('Using the source from the specified bucket.')
+      validators.ValidateCmekSource(context.source)
+      source = sources.GetGcsObject(context.source, location=region)
+      return sources.GetGsutilUri(source)
+
+    tracker.UpdateHeaderMessage('Uploading sources...')
+    if context.upload_through_run_api:
+      source = sources.UploadThroughCloudRun(
+          source_to_upload=context.source,
+          region=region,
+          service_ref=service_ref,
+          kms_key=kms_key,
+          archive_type=archive_type,
+      )
+    else:
+      source = sources.Upload(
+          context.source,
+          region,
+          service_ref,
+          context.source_bucket,
+          archive_type,
+          respect_gitignore=is_build,
+          check_source_bucket_via_list=check_source_bucket_via_list,
+      )
+    return sources.GetGsutilUri(source)
 
   def _HandleAllowUnauthenticated(
       self, service_ref, allow_unauthenticated, multiregion_regions, tracker

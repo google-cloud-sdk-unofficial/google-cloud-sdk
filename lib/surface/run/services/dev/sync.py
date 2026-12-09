@@ -17,6 +17,7 @@
 import argparse
 
 from googlecloudsdk.api_lib.run import constants
+from googlecloudsdk.api_lib.run import k8s_object
 from googlecloudsdk.api_lib.run import service
 from googlecloudsdk.calliope import base
 from googlecloudsdk.command_lib.run import config_changes
@@ -35,10 +36,18 @@ from googlecloudsdk.command_lib.util.concepts import concept_parsers
 from googlecloudsdk.command_lib.util.concepts import presentation_specs
 from googlecloudsdk.core import execution_utils
 from googlecloudsdk.core import log
+from googlecloudsdk.core import properties
 from googlecloudsdk.core.console import console_io
 
 _MIN_INSTANCES_ANNOTATION = 'autoscaling.knative.dev/minScale'
 _MAX_INSTANCES_ANNOTATION = 'autoscaling.knative.dev/maxScale'
+
+
+def _ValidateDefaultUniverse():
+  if not properties.IsDefaultUniverse():
+    raise exceptions.ConfigurationError(
+        'Cloud Run dev sync is only supported in the default universe domain.'
+    )
 
 
 def ContainerArgGroup(release_track=base.ReleaseTrack.GA):
@@ -91,7 +100,7 @@ def NecessaryChangesForServicesDevSync(
   """
   changes = [
       config_changes.SetAnnotationChange(
-          service.SERVICE_SSH_ENABLED_ANNOTATION, 'true'
+          k8s_object.SSH_ENABLED_ANNOTATION, 'true'
       ),
   ]
   if getattr(args, 'execution_environment', None) is None:
@@ -244,6 +253,7 @@ class Sync(base.Command):
       return client.GetService(service_ref)
 
   def Run(self, args):
+    _ValidateDefaultUniverse()
     flags.ValidatePublicFlags(args)
 
     service_ref = args.CONCEPTS.service.Parse()
@@ -275,6 +285,7 @@ class Sync(base.Command):
 
     args.deployment_name = service_ref.Name()
     svc = self._GetService(args, service_ref)
+    _ValidateDefaultUniverse()
     service_exists = svc is not None
 
     if service_exists:

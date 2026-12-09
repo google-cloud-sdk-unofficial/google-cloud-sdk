@@ -1214,7 +1214,7 @@ class OsloginState(object):
     )
 
 
-def _IsInstanceWindows(instance, messages=None):
+def IsInstanceWindows(instance, messages=None):
   if not instance or not instance.disks or not messages:
     return False
 
@@ -1397,7 +1397,7 @@ def GetOsloginState(
     # OS Login is disabled by default.
     return oslogin_state
 
-  if _IsInstanceWindows(instance, messages=messages):
+  if IsInstanceWindows(instance, messages=messages):
     log.status.Print(
         'OS Login is not available on Windows VMs.\nUsing ssh metadata.'
     )

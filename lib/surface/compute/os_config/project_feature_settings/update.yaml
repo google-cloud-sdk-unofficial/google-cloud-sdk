@@ -21,7 +21,7 @@
     - arg_name: patch-and-config-feature-set
       api_field: projectFeatureSettings.patchAndConfigFeatureSet
       help_text: |
-        Specifies the feature set for VM Manager.
+        Feature set level for VM Manager.
       required: true
       choices:
       - arg_value: osconfig-b

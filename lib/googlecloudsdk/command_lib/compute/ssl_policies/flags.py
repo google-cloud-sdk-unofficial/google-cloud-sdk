@@ -109,7 +109,9 @@ def GetSslPolicyArgumentForOtherResource(proxy_type, required=False):
         """.format(proxy_type=proxy_type))
 
 
-def GetSslPolicyMultiScopeArgument(required=True, plural=False):
+def GetSslPolicyMultiScopeArgument(
+    required=True, plural=False, help_text=None
+):
   """Returns the resource argument object for the SSL policy flag."""
   return compute_flags.ResourceArgument(
       name='SSL_POLICY',
@@ -119,7 +121,9 @@ def GetSslPolicyMultiScopeArgument(required=True, plural=False):
       custom_plural='SSL policies',
       required=required,
       regional_collection='compute.regionSslPolicies',
-      global_collection='compute.sslPolicies')
+      global_collection='compute.sslPolicies',
+      detailed_help=help_text,
+  )
 
 
 def GetSslPolicyMultiScopeArgumentForOtherResource(proxy_type, required=False):
@@ -132,15 +136,24 @@ def GetSslPolicyMultiScopeArgumentForOtherResource(proxy_type, required=False):
       required=required,
       regional_collection='compute.regionSslPolicies',
       global_collection='compute.sslPolicies',
+      global_help_text=(
+          'If set, the SSL policy specified by `--ssl-policy` is a global'
+          ' resource rather than a regional one.'
+      ),
+      region_help_text=(
+          'Google Cloud region of the regional SSL policy to operate on (for'
+          ' example, `us-central1`).'
+      ),
       short_help=(
-          'A reference to an SSL policy resource that defines the server-side '
-          'support for SSL features.'),
+          'Name or URI of an existing SSL policy resource that defines the'
+          ' server-side support for SSL features.'
+      ),
       detailed_help="""\
-        A reference to an SSL policy resource that defines the server-side
-        support for SSL features and affects the connections between clients
-        and load balancers that are using the {proxy_type} proxy. The SSL
-        policy must exist and cannot be
-        deleted while referenced by a target {proxy_type} proxy.
+        Name or URI of an existing SSL policy resource (for example,
+        `my-ssl-policy`) that defines the server-side support for SSL features
+        and affects the connections between clients and load balancers that are
+        using the {proxy_type} proxy. The SSL policy must already exist and
+        cannot be deleted while referenced by a target {proxy_type} proxy.
         """.format(proxy_type=proxy_type))
 
 
@@ -152,7 +165,8 @@ def GetClearSslPolicyArgumentForOtherResource(proxy_type, required=False):
       default=False,
       required=required,
       help="""\
-      Removes any attached SSL policy from the {} proxy.
+      If set, removes any attached SSL policy from the target {} proxy and
+      reverts the proxy to the default Google Cloud SSL policy settings.
       """.format(proxy_type))
 
 
@@ -215,11 +229,11 @@ def GetCustomFeaturesFlag():
       metavar='CUSTOM_FEATURES',
       type=arg_parsers.ArgList(),
       help=(
-          'A comma-separated list of custom features, required when the '
-          'profile being used is CUSTOM.\n\n'
-          'Using CUSTOM profile allows customization of the features that are '
-          'part of the SSL policy. This flag allows specifying those custom '
-          'features.\n\n'
+          'Comma-separated list of custom SSL/TLS cryptographic features '
+          'to enable for the policy (for example, '
+          '`TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,'
+          'TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384`), required when the '
+          'profile being used is `CUSTOM`.\n\n'
           'The list of all supported custom features can be obtained using:\n\n'
           '  gcloud compute ssl-policies list-available-features\n'))
 

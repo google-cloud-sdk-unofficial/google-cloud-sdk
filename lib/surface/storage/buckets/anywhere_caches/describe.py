@@ -72,7 +72,7 @@ class Describe(base.DescribeCommand):
   detailed_help = {
       'DESCRIPTION': """
 
-      Desribes a single Anywhere Cache instance if it exists.
+      Describes a single Anywhere Cache instance if it exists.
       """,
       'EXAMPLES': """
 

@@ -383,15 +383,59 @@ class Update(base.UpdateCommand):
 
     return appended_licenses
 
+  def _VerifyLicensesArePresentOnDisk(
+      self, args, disk_ref, current_licenses, normalize, license_kind
+  ):
+    """Verifies that the licenses to replace or remove are present on the disk.
+
+    A license to be replaced that is missing from the disk is an error, since
+    the update would otherwise silently append the replacement license. A
+    license to be removed that is missing from the disk is a documented no-op,
+    so only a warning is logged.
+
+    Args:
+      args: The arguments that were provided by the user, which contains the
+        license mutations.
+      disk_ref: The resource reference of the disk being updated.
+      current_licenses: The licenses currently present on the disk, in the
+        format produced by normalize.
+      normalize: A function that converts a user provided license to the format
+        used in current_licenses.
+      license_kind: A description of the license format used in messages, either
+        'license code' or 'license URI'.
+
+    Raises:
+      exceptions.InvalidArgumentException: If the license to be replaced is not
+      present on the disk.
+    """
+    if args.replace_license:
+      replaced_license = args.replace_license[0]
+      if normalize(replaced_license) not in current_licenses:
+        raise exceptions.InvalidArgumentException(
+            '--replace-license',
+            'A license with the provided {0} {1} is not present on disk [{2}]'
+            ' and could not be replaced.'.format(
+                license_kind, replaced_license, disk_ref.Name()
+            ),
+        )
+    for removed_license in args.remove_licenses or []:
+      if normalize(removed_license) not in current_licenses:
+        log.warning(
+            'A license with the provided {0} {1} is not present on disk [{2}];'
+            ' nothing to remove.'.format(
+                license_kind, removed_license, disk_ref.Name()
+            )
+        )
+
   def _ConstructLicenseUpdateData(self, args, holder, disk, disk_ref):
     appended_licenses = []
     removed_licenses = []
     if args.append_licenses:
       log.debug('Appending licenses: ' + str(args.append_licenses))
-      appended_licenses = args.append_licenses
+      appended_licenses = list(args.append_licenses)
     if args.remove_licenses:
       log.debug('Removing licenses: ' + str(args.remove_licenses))
-      removed_licenses = args.remove_licenses
+      removed_licenses = list(args.remove_licenses)
     if args.replace_license:
       log.debug(
           'Replacing license '
@@ -402,6 +446,9 @@ class Update(base.UpdateCommand):
       appended_licenses.append(args.replace_license[1])
       removed_licenses.append(args.replace_license[0])
     if self._LicenseUpdateFormatIsCode(appended_licenses, removed_licenses):
+      self._VerifyLicensesArePresentOnDisk(
+          args, disk_ref, disk.licenseCodes, int, 'license code'
+      )
       license_codes = self._ParseLicenseCodesForUpdate(
           disk.licenseCodes, appended_licenses, removed_licenses
       )
@@ -411,6 +458,21 @@ class Update(base.UpdateCommand):
           license_codes=license_codes,
       )
     else:
+
+      def _RelativeName(license_uri):
+        return holder.resources.Parse(
+            license_uri,
+            collection='compute.licenses',
+            params={'project': disk_ref.project},
+        ).RelativeName()
+
+      self._VerifyLicensesArePresentOnDisk(
+          args,
+          disk_ref,
+          [_RelativeName(license_uri) for license_uri in disk.licenses],
+          _RelativeName,
+          'license URI',
+      )
       license_names = self._ParseLicensesForUpdate(
           holder, disk_ref, disk, appended_licenses, removed_licenses
       )

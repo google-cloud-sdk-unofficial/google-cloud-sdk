@@ -195,12 +195,12 @@ class RestoreTemplatesClient(util.BackupDrClientBase):
           timeout=self._FormatTimeout(verification_timeout),
       )
 
-    restore_props_msg = self.ParseRestoreProperties(restore_properties)
+    restore_properties_message = self.ParseRestoreProperties(restore_properties)
 
     template = self.messages.RestoreTemplate(
         resourceType=resource_type,
         backupSelectionConfig=backup_selection_config,
-        restoreProperties=restore_props_msg,
+        restoreProperties=restore_properties_message,
         description=description,
         labels=labels_message,
         preRestoreConfig=pre_restore_config,
@@ -302,10 +302,10 @@ class RestoreTemplatesClient(util.BackupDrClientBase):
     Returns:
       The long-running Operation message for the run request.
     """
-    run_req = self.messages.RunRestoreTemplateRequest(backup=backup)
+    run_request = self.messages.RunRestoreTemplateRequest(backup=backup)
     request = self.messages.BackupdrProjectsLocationsRestoreTemplatesRunRequest(
         name=template_resource.RelativeName(),
-        runRestoreTemplateRequest=run_req,
+        runRestoreTemplateRequest=run_request,
     )
     return self.service.Run(request)
 

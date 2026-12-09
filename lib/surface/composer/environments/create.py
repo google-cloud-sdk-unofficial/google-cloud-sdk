@@ -276,7 +276,7 @@ class Create(base.Command):
   _support_max_pods_per_node = False
   _support_traffic_routing_config = False
   _support_user_workloads_service_accounts = False
-  _support_airflow_rbac_config = False
+  _support_airflow_rbac_config = True
   _support_operation_settings = False
 
   @classmethod
@@ -812,6 +812,7 @@ class Create(base.Command):
         release_track=self.ReleaseTrack(),
         storage_bucket=args.storage_bucket,
         airflow_database_retention_days=args.airflow_database_retention_days,
+        airflow_rbac_config=self.airflow_rbac_config,
     )
     return environments_api_util.Create(self.env_ref, create_flags,
                                         is_composer_v1)
@@ -1013,6 +1014,7 @@ def AddComposer3Flags(parser, release_track):
   private_builds_only_group = parser.add_mutually_exclusive_group()
   flags.ENABLE_PRIVATE_BUILDS_ONLY.AddToParser(private_builds_only_group)
   flags.DISABLE_PRIVATE_BUILDS_ONLY.AddToParser(private_builds_only_group)
+  flags.AddAirflowRbacCreateFlags(parser)
 
   traffic_routing_group = parser.add_argument_group(
       flags.TRAFFIC_ROUTING_FLAG_GROUP_DESCRIPTION,
@@ -1022,14 +1024,12 @@ def AddComposer3Flags(parser, release_track):
     flags.CLOUD_RUN_FUNCTIONS_ROUTING_BETA.choice_arg.AddToParser(
         traffic_routing_group
     )
-    flags.AddAirflowRbacCreateFlags(parser)
     flags.OPERATION_SETTINGS_STRATEGY_BETA.choice_arg.AddToParser(parser)
   elif release_track == base.ReleaseTrack.ALPHA:
     flags.CLOUD_RUN_FUNCTIONS_ROUTING_ALPHA.choice_arg.AddToParser(
         traffic_routing_group
     )
     flags.USER_WORKLOADS_SERVICE_ACCOUNTS_FLAG.AddToParser(parser)
-    flags.AddAirflowRbacCreateFlags(parser)
     flags.OPERATION_SETTINGS_STRATEGY_ALPHA.choice_arg.AddToParser(parser)
 
 

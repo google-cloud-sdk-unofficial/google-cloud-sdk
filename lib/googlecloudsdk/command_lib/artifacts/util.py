@@ -46,7 +46,6 @@ from googlecloudsdk.calliope import base
 from googlecloudsdk.command_lib.artifacts import docker_util
 from googlecloudsdk.command_lib.artifacts import remote_repo_util
 from googlecloudsdk.command_lib.artifacts import requests as ar_requests
-from googlecloudsdk.command_lib.artifacts import upgrade_util
 from googlecloudsdk.command_lib.projects import util as project_util
 from googlecloudsdk.core import log
 from googlecloudsdk.core import properties
@@ -678,12 +677,14 @@ def ListRepositories(args):
   page_size = args.page_size
   order_by = common_args.ParseSortByArg(args.sort_by)
   _, server_filter = filter_rewriter.Rewriter().Rewrite(args.filter)
+  limit = args.limit
 
   if order_by is not None:
     if "," in order_by:
       # Multi-ordering is not supported yet on backend, fall back to client-side
       # sort-by.
       order_by = None
+      limit = None
 
   if args.limit is not None and args.filter is not None:
     if server_filter is not None:
@@ -693,9 +694,10 @@ def ListRepositories(args):
     else:
       # Fall back to client-side paging with client-side filtering.
       page_size = None
+      limit = None
 
   def ListLocationRepos(
-      project, page_size=None, order_by=None, server_filter=None
+      project, page_size=None, order_by=None, server_filter=None, limit=None
   ):
     """Lists repositories in a given project and location, and if an error occurs, returns an empty list."""
     try:
@@ -704,6 +706,7 @@ def ListRepositories(args):
           page_size=page_size,
           order_by=order_by,
           server_filter=server_filter,
+          limit=limit,
       )
     except apitools_exceptions.HttpError as e:
       if e.status_code > 500:
@@ -716,7 +719,9 @@ def ListRepositories(args):
       else:
         raise
 
-  def ListRepos(page_size=None, order_by=None, server_filter=None):
+  def ListRepos(
+      page_size=None, order_by=None, server_filter=None, limit=None
+  ):
     pool = parallel.GetPool(pool_size)
     try:
       pool.Start()
@@ -726,6 +731,7 @@ def ListRepositories(args):
               page_size=page_size,
               order_by=order_by,
               server_filter=server_filter,
+              limit=limit,
           ),
           loc_paths,
       )
@@ -747,7 +753,8 @@ def ListRepositories(args):
   server_args = {
       "server_filter": server_filter,
       "page_size": page_size,
-      "order_by": order_by
+      "order_by": order_by,
+      "limit": limit,
   }
   server_args_skipped, result = RetryOnInvalidArguments(
       ListRepos,
@@ -807,6 +814,12 @@ def RetryOnInvalidArguments(func, **kwargs):
 
     if kwargs.get("order_by"):
       kwargs["order_by"] = None
+      # If server-side sort-by is not supported, discard the server-side paging
+      # in retry so client-side sorting sees all results.
+      if kwargs.get("page_size"):
+        kwargs["page_size"] = None
+      if kwargs.get("limit"):
+        kwargs["limit"] = None
     return True, func(**kwargs)
   except Exception as e:
     raise ar_exceptions.ArtifactRegistryError(e)
@@ -1414,6 +1427,9 @@ def WarnNoAuthGenerated(pkg_dev=False):
 
 def CalculateMissingAuth(gcr_auth, ar_non_repo_auth, ar_repo_policy):
   """Calculates auth that should be added to a Repository to match GCR auth."""
+  # pylint: disable=g-import-not-at-top
+  from googlecloudsdk.command_lib.artifacts import upgrade_util
+
   missing_auth = collections.defaultdict(set)
   ar_repo_map = upgrade_util.map_from_policy(ar_repo_policy)
   collections.defaultdict(set)
@@ -1516,6 +1532,9 @@ def SetupAuthForRepository(
           )
       )
       raise e
+  # pylint: disable=g-import-not-at-top
+  from googlecloudsdk.command_lib.artifacts import upgrade_util
+
   gcr_auth, failures = copy.deepcopy(
       upgrade_util.iam_map(
           host if has_bucket else "",

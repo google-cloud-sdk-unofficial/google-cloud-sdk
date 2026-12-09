@@ -602,9 +602,11 @@ class DataprocProjectsLocationsEnvironmentsDeleteRequest(_messages.Message):
   Fields:
     etag: Optional. The current etag of the environment. If provided, the
       delete is only performed if the etag matches the environment's current
-      etag; otherwise the request fails with an ABORTED error. This lets
-      clients avoid deleting an environment that has changed since they last
-      read it. See https://google.aip.dev/154 for more information.
+      etag; otherwise the deletion fails with an ABORTED error. The etag is
+      checked when the request is received and, if the deletion has to wait
+      for another operation, again when the deletion starts. This lets clients
+      avoid deleting an environment that has changed since they last read it.
+      See https://google.aip.dev/154 for more information.
     name: Required. The name of the environment resource to delete.
     requestId: Optional. A unique ID used to identify the request. If the
       service receives two DeleteEnvironmentRequests with the same ID, the
@@ -637,14 +639,29 @@ class DataprocProjectsLocationsEnvironmentsListRequest(_messages.Message):
 
   Fields:
     filter: Optional. A filter for the environments to return in the
-      response.See https://google.aip.dev/160 for a detailed description of
-      the filter syntax.
-    orderBy: Optional. Field(s) on which to sort the list of environments. See
-      https://google.aip.dev/132#ordering for more information.
+      response.Supported fields (name is not supported): environment_id: The
+      final segment of the environment's name. uid: The environment's unique
+      identifier. state: One of CREATING, ACTIVE, FAILED, or DELETING.
+      labels.{key}: User-defined labels, where {key} is a label key.
+      create_time: Quoted RFC 3339 timestamp (for example,
+      "2026-01-01T00:00:00Z" or "2026-01-01T00:00:00-08:00"). update_time:
+      Quoted RFC 3339 timestamp (for example, "2026-01-01T00:00:00Z" or
+      "2026-01-01T00:00:00-08:00").Examples: state = ACTIVE labels.env =
+      "prod" AND create_time >= "2026-01-01T00:00:00Z"Expressions combining
+      AND and OR at the same level must use parentheses. See
+      https://google.aip.dev/160 for a detailed description of the filter
+      syntax.
+    orderBy: Optional. Field(s) on which to sort the list of
+      environments.Supported fields (name is not supported): create_time,
+      update_time, environment_id, uid, and state (sorted by enum number:
+      CREATING, ACTIVE, FAILED, DELETING), each with an optional asc (default)
+      or desc suffix. If order_by is unspecified, environments are sorted by
+      create_time desc.See https://google.aip.dev/132#ordering for more
+      information.
     pageSize: Optional. The maximum number of environments to return in each
       response. The service may return fewer than this value.The default page
-      size is 20; the maximum page size is 1000. Values above 1000 are coerced
-      to 1000.
+      size is 10; the maximum page size is 12. Values above 12 are coerced to
+      12.
     pageToken: Optional. A page token received from a previous
       ListEnvironments call. Provide this token to retrieve the subsequent
       page.
@@ -711,12 +728,18 @@ class DataprocProjectsLocationsEnvironmentsRevisionsListRequest(_messages.Messag
 
   Fields:
     filter: Optional. A filter for the environment revisions to return in the
-      response.See https://google.aip.dev/160 for a detailed description of
-      the filter syntax.
+      response.Supported fields (name is not supported): revision_id: The
+      final segment of the revision's name. environment.state (or state): One
+      of CREATING, ACTIVE, or FAILED. create_time: Quoted RFC 3339 timestamp
+      (for example, "2026-01-01T00:00:00Z" or
+      "2026-01-01T00:00:00-08:00").Example: environment.state = ACTIVE AND
+      create_time >= "2026-01-01T00:00:00Z"Expressions combining AND and OR at
+      the same level must use parentheses. See https://google.aip.dev/160 for
+      a detailed description of the filter syntax.
     pageSize: Optional. The maximum number of revisions to return in each
       response. The service may return fewer than this value.The default page
-      size is 20; the maximum page size is 1000. Values above 1000 are coerced
-      to 1000.
+      size is 10; the maximum page size is 12. Values above 12 are coerced to
+      12.
     pageToken: Optional. A page token received from a previous
       ListEnvironmentRevisions call. Provide this token to retrieve the
       subsequent page.
@@ -1029,9 +1052,12 @@ class DataprocProjectsLocationsRunsCreateRequest(_messages.Message):
   Fields:
     parent: Required. The parent resource where this run will be created.
       Format: projects/{project}/locations/{location}
-    requestId: Optional. A unique ID used to identify the request. Restricted
-      to 36 ASCII characters. A random UUID is recommended. This request is
-      only idempotent if a request_id is provided.
+    requestId: Optional. A unique ID used to identify the request.Must be a
+      lowercase UUID (36 ASCII characters using 0-9, a-f, and -, excluding the
+      zero UUID 00000000-0000-0000-0000-000000000000). A random UUID4 is
+      recommended. When provided, the service uses request_id as the ID of the
+      created Run. This request is only idempotent if a request_id is
+      provided.
     run: A Run resource to be passed as the request body.
   """
 
@@ -1840,7 +1866,8 @@ class DataprocProjectsLocationsServerlessRuntimeProfilesDeleteRequest(_messages.
     etag: Optional. The current etag of the serverless runtime profile. If
       provided, the delete is only performed if the etag matches the
       serverless runtime profile's current etag; otherwise the request fails
-      with an ABORTED error.
+      with an ABORTED error. See https://google.aip.dev/154 for more
+      information.
     name: Required. The name of the serverless runtime profile to delete.
       Format: projects/{project}/locations/{location}/serverlessRuntimeProfile
       s/{serverless_runtime_profile}
@@ -2128,7 +2155,10 @@ class DataprocProjectsLocationsWorkloadsRunsListRequest(_messages.Message):
       page.When paginating, all other parameters provided to ListWorkloadRuns
       must match the call that provided the page token.
     parent: Required. The parent resource whose runs are listed. Format:
-      projects/{project}/locations/{location}/workloads/{workload}
+      projects/{project}/locations/{location}/workloads/{workload}Specify - as
+      the {workload} segment
+      (projects/{project}/locations/{location}/workloads/-) to list runs
+      across all workloads in the location.
     showDeleted: Optional. Whether to include soft-deleted runs in the
       response.
   """
@@ -2934,9 +2964,13 @@ class Environment(_messages.Message):
       build upon. Format:
       projects/{project}/locations/{location}/environments/{environment}
     baseVersion: Optional. The Dataproc predefined base environment version to
-      build upon (for example, 1.0 or 2.0), which contains a specific Python
+      build upon (for example, 3.0), which contains a specific Python
       interpreter and standard libraries.
     createTime: Output only. The time when the environment was created.
+    cryptoKeyName: Optional. The Cloud KMS key resource name used to encrypt
+      customer content for the environment, including the environment build
+      workload and its built assets.Format: projects/{project}/locations/{loca
+      tion}/keyRings/{key_ring}/cryptoKeys/{crypto_key}
     description: Optional. Human-readable description of the environment.
     etag: Optional. An opaque, server-generated checksum of the environment's
       contents. Clients may send it on update and delete requests to ensure
@@ -2945,6 +2979,11 @@ class Environment(_messages.Message):
     labels: Optional. User-defined labels for the environment.
     name: Identifier. The resource name of the environment. Format:
       projects/{project}/locations/{location}/environments/{environment}
+    networkTags: Optional. Unordered list. Compute Engine network tags
+      attached to the VM instances that run the environment build workload,
+      for applying firewall rules and network routing.At most 64 unique tags
+      may be specified. Each tag must be 1 to 63 characters long and match
+      [a-z]([-a-z0-9]{0,61}[a-z0-9])?.
     pythonPackagesConfig: Optional. Configuration for Python packages to
       install in the environment.
     revisionId: Output only. The globally unique, system-generated revision ID
@@ -2954,11 +2993,32 @@ class Environment(_messages.Message):
       environment build workload (for example, to pull packages from private
       Artifact Registry repositories). If not specified, the environment build
       runs using the Dataproc Environment Build Service Agent for the
-      project.Format: projects/{project}/serviceAccounts/{account} or
-      {account}@{project}.iam.gserviceaccount.com
+      project.Format:
+      projects/{project}/serviceAccounts/{service_account_email} or
+      {service_account_email} (for example, my-sa@my-
+      project.iam.gserviceaccount.com). In the resource name format, {project}
+      must be one of: -. The project that the email identifies, written as the
+      email writes it: the project ID for
+      {name}@{project}.iam.gserviceaccount.com and
+      {project}@appspot.gserviceaccount.com (for a domain-scoped project,
+      example.com:my-project rather than my-project.example.com), or the
+      project number for {number}-compute@developer.gserviceaccount.com,
+      {number}@project.gserviceaccount.com, and
+      {number}@cloudbuild.gserviceaccount.com. The environment's project ID or
+      number, if the environment's project owns the service account.For any
+      other service account email, {project} must be -.
     state: Output only. The state of the environment revision build.
     status: Output only. Output only. Detailed status of the current
       environment revision.
+    subnetwork: Optional. The VPC subnetwork that the environment build
+      workload runs in. The subnetwork must be in the same region as the
+      environment. If omitted, Dataproc attempts to run the build workload in
+      the default subnetwork in the environment's project and region, and
+      fails if that subnetwork does not exist or if the base runtime version
+      requires an explicit subnetwork.Format:
+      projects/{project}/regions/{region}/subnetworks/{subnetwork}, or just
+      the subnetwork ID (for example, my-subnetwork), which resolves in the
+      environment's project and region.
     uid: Output only. The unique identifier for the environment. The service
       generates this value when it creates the environment.
     updateTime: Output only. The time when the environment was last updated.
@@ -3012,17 +3072,20 @@ class Environment(_messages.Message):
   baseEnvironment = _messages.StringField(1)
   baseVersion = _messages.StringField(2)
   createTime = _messages.StringField(3)
-  description = _messages.StringField(4)
-  etag = _messages.StringField(5)
-  labels = _messages.MessageField('LabelsValue', 6)
-  name = _messages.StringField(7)
-  pythonPackagesConfig = _messages.MessageField('PythonPackagesConfig', 8)
-  revisionId = _messages.StringField(9)
-  serviceAccount = _messages.StringField(10)
-  state = _messages.EnumField('StateValueValuesEnum', 11)
-  status = _messages.MessageField('EnvironmentStatus', 12)
-  uid = _messages.StringField(13)
-  updateTime = _messages.StringField(14)
+  cryptoKeyName = _messages.StringField(4)
+  description = _messages.StringField(5)
+  etag = _messages.StringField(6)
+  labels = _messages.MessageField('LabelsValue', 7)
+  name = _messages.StringField(8)
+  networkTags = _messages.StringField(9, repeated=True)
+  pythonPackagesConfig = _messages.MessageField('PythonPackagesConfig', 10)
+  revisionId = _messages.StringField(11)
+  serviceAccount = _messages.StringField(12)
+  state = _messages.EnumField('StateValueValuesEnum', 13)
+  status = _messages.MessageField('EnvironmentStatus', 14)
+  subnetwork = _messages.StringField(15)
+  uid = _messages.StringField(16)
+  updateTime = _messages.StringField(17)
 
 
 class EnvironmentRevision(_messages.Message):
@@ -3050,26 +3113,71 @@ class EnvironmentStatus(_messages.Message):
   Fields:
     baseVersion: Output only. The resolved base environment version. Populated
       even when the customer built on top of a custom base_environment.
+    pythonPackages: Output only. The resolved Python packages installed in the
+      environment. At most 4,000 packages are reported.
   """
 
   baseVersion = _messages.StringField(1)
+  pythonPackages = _messages.MessageField('InstalledPythonPackage', 2, repeated=True)
 
 
 class ExecutionTarget(_messages.Message):
-  r"""A Dataproc ExecutionTarget.
+  r"""A Dataproc ExecutionTarget: a Kubernetes namespace and workload identity
+  on a GKE cluster registered through a KubernetesAttachment, on which
+  workloads and runs execute.
+
+  Enums:
+    StateValueValuesEnum: Output only. The current state of the
+      ExecutionTarget.
 
   Messages:
     LabelsValue: Optional. Labels as key value pairs.
 
   Fields:
     createTime: Output only. The time when the ExecutionTarget was created.
+    defaultMaxRunDuration: Optional. The default maximum run duration for runs
+      on this execution target. It applies when a workload does not set
+      config.max_run_duration. A run that exceeds it is terminated.
+    defaultRuntimeConfig: Optional. Default runtime and pod configuration for
+      workloads that run on this execution target. A workload's
+      placement.kubernetes.config takes precedence over these defaults.
+    errorDetails: Output only. Details of the error that moved the
+      ExecutionTarget to the FAILED state.
+    kubernetesNamespace: Optional. Immutable. The Kubernetes namespace on the
+      attached GKE cluster. If set, Dataproc adopts this existing namespace.
+      It must be 1 to 63 characters long and match the regular expression
+      ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$. If unspecified, Dataproc creates
+      the namespace msg-{execution_target}.
     labels: Optional. Labels as key value pairs.
     name: Identifier. The resource name of the ExecutionTarget. Format: projec
       ts/{project}/locations/{location}/kubernetesAttachments/{kubernetes_atta
       chment}/executionTargets/{execution_target}
+    state: Output only. The current state of the ExecutionTarget.
+    uid: Output only. A server-generated unique identifier for the
+      ExecutionTarget.
     updateTime: Output only. The time when the ExecutionTarget was last
       updated.
+    workloadIdentityConfig: Optional. Workload Identity Federation for GKE
+      configuration for workloads that run on this execution target.
   """
+
+  class StateValueValuesEnum(_messages.Enum):
+    r"""Output only. The current state of the ExecutionTarget.
+
+    Values:
+      STATE_UNSPECIFIED: The state is unknown.
+      CREATING: The execution target is being created.
+      ACTIVE: The execution target is ready to run workloads.
+      UPDATING: The execution target is being updated.
+      DELETING: The execution target is being deleted.
+      FAILED: The execution target creation or update failed.
+    """
+    STATE_UNSPECIFIED = 0
+    CREATING = 1
+    ACTIVE = 2
+    UPDATING = 3
+    DELETING = 4
+    FAILED = 5
 
   @encoding.MapUnrecognizedFields('additionalProperties')
   class LabelsValue(_messages.Message):
@@ -3096,9 +3204,16 @@ class ExecutionTarget(_messages.Message):
     additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
 
   createTime = _messages.StringField(1)
-  labels = _messages.MessageField('LabelsValue', 2)
-  name = _messages.StringField(3)
-  updateTime = _messages.StringField(4)
+  defaultMaxRunDuration = _messages.StringField(2)
+  defaultRuntimeConfig = _messages.MessageField('KubernetesRuntimeConfig', 3)
+  errorDetails = _messages.MessageField('Status', 4)
+  kubernetesNamespace = _messages.StringField(5)
+  labels = _messages.MessageField('LabelsValue', 6)
+  name = _messages.StringField(7)
+  state = _messages.EnumField('StateValueValuesEnum', 8)
+  uid = _messages.StringField(9)
+  updateTime = _messages.StringField(10)
+  workloadIdentityConfig = _messages.MessageField('WorkloadIdentityConfig', 11)
 
 
 class ExecutorMetrics(_messages.Message):
@@ -3432,6 +3547,20 @@ class FallbackReason(_messages.Message):
   fallbackReason = _messages.StringField(2)
 
 
+class FieldVisibility(_messages.Message):
+  r"""Visibility rules for individual tool parameters (fields). This allows
+  producers to hide specific fields in tools/list and tools/call.
+
+  Fields:
+    restriction: The visibility restriction labels for this field (comma-
+      separated).
+    selector: The name of the parameter in the input_schema or output_schema.
+  """
+
+  restriction = _messages.StringField(1)
+  selector = _messages.StringField(2)
+
+
 class InputMetrics(_messages.Message):
   r"""Metrics about the input data read by the task.
 
@@ -3454,6 +3583,18 @@ class InputQuantileMetrics(_messages.Message):
 
   bytesRead = _messages.MessageField('Quantiles', 1)
   recordsRead = _messages.MessageField('Quantiles', 2)
+
+
+class InstalledPythonPackage(_messages.Message):
+  r"""A Python package installed in an environment.
+
+  Fields:
+    name: Output only. The package name (for example, pandas).
+    version: Output only. The installed version (for example, 2.2.1).
+  """
+
+  name = _messages.StringField(1)
+  version = _messages.StringField(2)
 
 
 class JobData(_messages.Message):
@@ -3578,7 +3719,12 @@ class JobsSummary(_messages.Message):
 
 
 class KubernetesAttachment(_messages.Message):
-  r"""A Dataproc KubernetesAttachment.
+  r"""A Dataproc KubernetesAttachment: a GKE cluster registered with Dataproc
+  so that ExecutionTargets can be created on it.
+
+  Enums:
+    StateValueValuesEnum: Output only. The current state of the
+      KubernetesAttachment.
 
   Messages:
     LabelsValue: Optional. Labels as key value pairs.
@@ -3586,13 +3732,39 @@ class KubernetesAttachment(_messages.Message):
   Fields:
     createTime: Output only. The time when the KubernetesAttachment was
       created.
+    errorDetails: Output only. Details of the error that moved the
+      KubernetesAttachment to the FAILED state.
+    gkeCluster: Required. Immutable. The resource name of the GKE cluster to
+      attach. Format:
+      projects/{project}/locations/{location}/clusters/{cluster}
     labels: Optional. Labels as key value pairs.
     name: Identifier. The resource name of the KubernetesAttachment. Format: p
       rojects/{project}/locations/{location}/kubernetesAttachments/{kubernetes
       _attachment}
+    state: Output only. The current state of the KubernetesAttachment.
+    uid: Output only. A server-generated unique identifier for the
+      KubernetesAttachment.
     updateTime: Output only. The time when the KubernetesAttachment was last
       updated.
   """
+
+  class StateValueValuesEnum(_messages.Enum):
+    r"""Output only. The current state of the KubernetesAttachment.
+
+    Values:
+      STATE_UNSPECIFIED: The state is unknown.
+      CREATING: The attachment is being created.
+      ACTIVE: The attachment is ready for use.
+      UPDATING: The attachment is being updated.
+      DELETING: The attachment is being deleted.
+      FAILED: The attachment creation or update failed.
+    """
+    STATE_UNSPECIFIED = 0
+    CREATING = 1
+    ACTIVE = 2
+    UPDATING = 3
+    DELETING = 4
+    FAILED = 5
 
   @encoding.MapUnrecognizedFields('additionalProperties')
   class LabelsValue(_messages.Message):
@@ -3619,9 +3791,13 @@ class KubernetesAttachment(_messages.Message):
     additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
 
   createTime = _messages.StringField(1)
-  labels = _messages.MessageField('LabelsValue', 2)
-  name = _messages.StringField(3)
-  updateTime = _messages.StringField(4)
+  errorDetails = _messages.MessageField('Status', 2)
+  gkeCluster = _messages.StringField(3)
+  labels = _messages.MessageField('LabelsValue', 4)
+  name = _messages.StringField(5)
+  state = _messages.EnumField('StateValueValuesEnum', 6)
+  uid = _messages.StringField(7)
+  updateTime = _messages.StringField(8)
 
 
 class KubernetesPlacement(_messages.Message):
@@ -3852,6 +4028,44 @@ class ListWorkloadsResponse(_messages.Message):
 
   nextPageToken = _messages.StringField(1)
   workloads = _messages.MessageField('Workload', 2, repeated=True)
+
+
+class McpToolVisibility(_messages.Message):
+  r"""Profile describing the visibility restriction of an MCP tool. Key:
+  "google.com/tool.profiles/visibility.restriction"
+
+  Enums:
+    VisibilityEnforcementStrategyValueValuesEnum: The strategy used to enforce
+      visibility restrictions. DO NOT USE. This field is not yet implemented.
+
+  Fields:
+    fieldVisibility: A list of field-level visibility restrictions.
+    visibilityEnforcementStrategy: The strategy used to enforce visibility
+      restrictions. DO NOT USE. This field is not yet implemented.
+    visibilityRestriction: The visibility restriction labels for the tool
+      itself (e.g., "PRODUCER_DEFINED_PREVIEW"). Multiple labels can be
+      provided as a comma-separated string.
+  """
+
+  class VisibilityEnforcementStrategyValueValuesEnum(_messages.Enum):
+    r"""The strategy used to enforce visibility restrictions. DO NOT USE. This
+    field is not yet implemented.
+
+    Values:
+      VISIBILITY_ENFORCEMENT_STRATEGY_UNSPECIFIED: Default. Equivalent to
+        COMBINE.
+      COMBINE: The principal must satisfy both API-level tool-level)
+        visibility restrictions.
+      OVERRIDE: Bypasses the API-level visibility restrictions check; access
+        is determined solely by the tool-level visibility restrictions.
+    """
+    VISIBILITY_ENFORCEMENT_STRATEGY_UNSPECIFIED = 0
+    COMBINE = 1
+    OVERRIDE = 2
+
+  fieldVisibility = _messages.MessageField('FieldVisibility', 1, repeated=True)
+  visibilityEnforcementStrategy = _messages.EnumField('VisibilityEnforcementStrategyValueValuesEnum', 2)
+  visibilityRestriction = _messages.StringField(3)
 
 
 class MemoryMetrics(_messages.Message):
@@ -4617,6 +4831,8 @@ class Run(_messages.Message):
       if present, must contain 1 to 63 characters, and must conform to RFC
       1035 (https://www.ietf.org/rfc/rfc1035.txt). No more than 64 labels can
       be associated with a resource.
+    logUri: Output only. The URI of the logs of the run in the Cloud console.
+      Set for a run with Serverless or Kubernetes placement.
     name: Identifier. The resource name of the run. Format:
       projects/{project}/locations/{location}/runs/{run} or
       projects/{project}/locations/{location}/workloads/{workload}/runs/{run}
@@ -4691,13 +4907,14 @@ class Run(_messages.Message):
   endTime = _messages.StringField(4)
   expireTime = _messages.StringField(5)
   labels = _messages.MessageField('LabelsValue', 6)
-  name = _messages.StringField(7)
-  purgeTime = _messages.StringField(8)
-  startTime = _messages.StringField(9)
-  state = _messages.EnumField('StateValueValuesEnum', 10)
-  status = _messages.MessageField('RunStatus', 11)
-  uid = _messages.StringField(12)
-  updateTime = _messages.StringField(13)
+  logUri = _messages.StringField(7)
+  name = _messages.StringField(8)
+  purgeTime = _messages.StringField(9)
+  startTime = _messages.StringField(10)
+  state = _messages.EnumField('StateValueValuesEnum', 11)
+  status = _messages.MessageField('RunStatus', 12)
+  uid = _messages.StringField(13)
+  updateTime = _messages.StringField(14)
 
 
 class RunStatus(_messages.Message):
@@ -4790,9 +5007,12 @@ class RunWorkloadRequest(_messages.Message):
       WorkloadConfig.parameter_declarations default values. Both declared and
       undeclared parameter keys are accepted. Omitting a declared parameter
       that has no default_value returns 400 INVALID_ARGUMENT.
-    requestId: Optional. A unique ID used to identify the request. Restricted
-      to 36 ASCII characters. A random UUID is recommended. This request is
-      only idempotent if a request_id is provided.
+    requestId: Optional. A unique ID used to identify the request.Must be a
+      lowercase UUID (36 ASCII characters using 0-9, a-f, and -, excluding the
+      zero UUID 00000000-0000-0000-0000-000000000000). A random UUID4 is
+      recommended. When provided, the service uses request_id as the ID of the
+      created Run. This request is only idempotent if a request_id is
+      provided.
     serverless: Optional. Executes on Dataproc Serverless (ephemeral per-run).
   """
 
@@ -5110,7 +5330,10 @@ class ServerlessRuntimeProfile(_messages.Message):
     description: Optional. Description of the serverless runtime profile.
     displayName: Optional. Human-readable display name for the serverless
       runtime profile.
-    etag: Etag for optimistic concurrency control.
+    etag: This checksum is computed by the server based on the value of other
+      fields, and may be sent on update and delete requests to ensure the
+      client has an up-to-date value before proceeding. See
+      https://google.aip.dev/154 for more information.
     labels: Optional. User-defined labels for categorization.
     name: Identifier. The resource name of the serverless runtime profile.
       Format: projects/{project}/locations/{location}/serverlessRuntimeProfile
@@ -6677,6 +6900,9 @@ class Workload(_messages.Message):
   Fields:
     config: Required. The execution configuration of the workload.
     createTime: Output only. The time when the workload was created.
+    creator: Output only. The email address of the user or service account
+      that created the workload. Empty if the service cannot get the email
+      address of the caller.
     deleteTime: Output only. The time when the workload was soft-deleted.
       Populated only when the workload is soft-deleted.
     description: Optional. A description of the workload. Must be at most 2048
@@ -6755,16 +6981,17 @@ class Workload(_messages.Message):
 
   config = _messages.MessageField('WorkloadConfig', 1)
   createTime = _messages.StringField(2)
-  deleteTime = _messages.StringField(3)
-  description = _messages.StringField(4)
-  displayName = _messages.StringField(5)
-  etag = _messages.StringField(6)
-  labels = _messages.MessageField('LabelsValue', 7)
-  name = _messages.StringField(8)
-  purgeTime = _messages.StringField(9)
-  state = _messages.EnumField('StateValueValuesEnum', 10)
-  uid = _messages.StringField(11)
-  updateTime = _messages.StringField(12)
+  creator = _messages.StringField(3)
+  deleteTime = _messages.StringField(4)
+  description = _messages.StringField(5)
+  displayName = _messages.StringField(6)
+  etag = _messages.StringField(7)
+  labels = _messages.MessageField('LabelsValue', 8)
+  name = _messages.StringField(9)
+  purgeTime = _messages.StringField(10)
+  state = _messages.EnumField('StateValueValuesEnum', 11)
+  uid = _messages.StringField(12)
+  updateTime = _messages.StringField(13)
 
 
 class WorkloadConfig(_messages.Message):
@@ -6830,6 +7057,27 @@ class WorkloadConfig(_messages.Message):
   serverless = _messages.MessageField('ServerlessPlacement', 8)
   sparkJar = _messages.MessageField('SparkJarPayload', 9)
   sparkSql = _messages.MessageField('SparkSqlPayload', 10)
+
+
+class WorkloadIdentityConfig(_messages.Message):
+  r"""Workload Identity Federation for GKE configuration for an
+  ExecutionTarget.
+
+  Fields:
+    googleServiceAccount: Optional. The email address of the IAM service
+      account that the Kubernetes service account impersonates through
+      Workload Identity Federation for GKE. It can be set together with
+      kubernetes_service_account; it then applies to that Kubernetes service
+      account, otherwise to msg-sa. Format:
+      {service_account}@{project_id}.iam.gserviceaccount.com
+    kubernetesServiceAccount: Optional. The Kubernetes service account that
+      workloads run as. It must already exist in kubernetes_namespace, which
+      must also be set. If unspecified, Dataproc creates the service account
+      msg-sa.
+  """
+
+  googleServiceAccount = _messages.StringField(1)
+  kubernetesServiceAccount = _messages.StringField(2)
 
 
 class ZonalAffinityConfig(_messages.Message):

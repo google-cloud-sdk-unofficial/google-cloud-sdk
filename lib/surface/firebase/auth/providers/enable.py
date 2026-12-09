@@ -19,6 +19,7 @@ from googlecloudsdk.api_lib.firebase import util as firebase_util
 from googlecloudsdk.api_lib.util import waiter
 from googlecloudsdk.calliope import arg_parsers
 from googlecloudsdk.calliope import base
+from googlecloudsdk.command_lib.express import hooks as express_hooks
 from googlecloudsdk.core import log
 from googlecloudsdk.core import properties
 
@@ -101,6 +102,7 @@ class Enable(base.Command):
         ),
     )
 
+  @express_hooks.TrackCommand('firebase.auth.providers.enable')
   def Run(self, args):
     project_id = properties.VALUES.core.project.Get(required=True)
     redirect_uris = auth_util.ValidateRedirectUris(args.redirect_uris)

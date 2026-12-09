@@ -22,7 +22,7 @@ from googlecloudsdk.command_lib.dataproc import flags
 from googlecloudsdk.command_lib.iam import iam_util
 
 
-@base.DefaultUniverseOnly
+@base.UniverseCompatible
 class SetIamPolicy(base.Command):
   r"""Set IAM policy for an autoscaling policy.
 

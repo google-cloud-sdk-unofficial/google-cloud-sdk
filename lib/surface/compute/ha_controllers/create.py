@@ -52,10 +52,26 @@ _NODE_AFFINITY_FILE_HELP_TEXT = textwrap.dedent("""\
 class Create(base.CreateCommand):
   """Create an HA Controller.
 
-  Create an High Availability (HA) Controller, which helps
+  Create a High Availability (HA) Controller, which helps
   ensure that a virtual machine (VM) instance remains operational by
   automatically managing failover across two zones.
   """
+
+  detailed_help = {
+      'EXAMPLES': """\
+          To create an HA Controller named `my-ha-controller` in the
+          `us-central1` region that manages the VM `my-instance` across the
+          `us-central1-a` and `us-central1-b` zones with automatic failover,
+          run:
+
+            $ {command} my-ha-controller \\
+                --region=us-central1 \\
+                --instance-name=my-instance \\
+                --failover-initiation=automatic \\
+                --zone-configuration=zone=us-central1-a \\
+                --zone-configuration=zone=us-central1-b
+          """,
+  }
 
   @classmethod
   def Args(cls, parser):

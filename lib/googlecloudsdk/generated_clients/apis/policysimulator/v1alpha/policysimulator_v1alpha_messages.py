@@ -119,7 +119,7 @@ class GoogleCloudOrgpolicyV2CustomConstraint(_messages.Message):
       the evaluation of the constraint. For example:
       `resource.instanceName.matches("(production|test)_(.+_)?[\d]+")` or,
       `resource.management.auto_upgrade == true` The max length of the
-      condition is 1000 characters.
+      condition is 1,500 characters.
     description: Detailed information about this custom policy constraint. The
       max length of the description is 2000 characters.
     displayName: One line display name for the UI. The max length of the

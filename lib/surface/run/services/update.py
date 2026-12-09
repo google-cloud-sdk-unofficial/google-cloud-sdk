@@ -499,6 +499,7 @@ class AlphaUpdate(BetaUpdate):
     flags.AddClearPresetFlag(parser)
     flags.AddSshFlag(parser)
     flags.AddGracePeriodFlag(parser)
+    flags.AddMessageFlag(parser)
     container_args = ContainerArgGroup(cls.ReleaseTrack())
     container_parser.AddContainerFlags(
         parser, container_args, cls.ReleaseTrack()

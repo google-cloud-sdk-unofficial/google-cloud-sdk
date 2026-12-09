@@ -100,6 +100,35 @@ class PipelineIdFromFileFallthrough(deps.ArgFallthrough):
     return pipeline_config.ExtractPipelineId(path)
 
 
+def GetLocationResourceSpec():
+  """Returns the resource spec for a Cloud Build location."""
+  return concepts.ResourceSpec(
+      'cloudbuild.projects.locations',
+      api_version='v1',
+      resource_name='location',
+      projectsId=concepts.DEFAULT_PROJECT_ATTRIBUTE_CONFIG,
+      locationsId=RegionAttributeConfig(),
+      disable_auto_completers=False,
+  )
+
+
+def AddLocationResourceArg(parser, verb, required=True):
+  """Adds a location resource argument (`--region`) to the parser.
+
+  Args:
+    parser: argparse.ArgumentParser, the parser for the command.
+    verb: str, a phrase describing what the command does with the location, such
+      as 'for the pipeline run'.
+    required: bool, whether the resource must resolve when parsed.
+  """
+  concept_parsers.ConceptParser.ForResource(
+      '--region',
+      GetLocationResourceSpec(),
+      'The Cloud location {}.'.format(verb),
+      required=required,
+  ).AddToParser(parser)
+
+
 def PipelineAttributeConfig(from_file=False):
   """Returns the attribute config for a pipeline ID.
 

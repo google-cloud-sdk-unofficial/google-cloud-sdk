@@ -23,7 +23,9 @@ from googlecloudsdk.command_lib.compute.ssl_policies import ssl_policies_utils
 from googlecloudsdk.command_lib.iam import iam_util
 
 
-@base.ReleaseTracks(base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA)
+@base.ReleaseTracks(
+    base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA, base.ReleaseTrack.GA
+)
 @base.DefaultUniverseOnly
 class AddIamPolicyBinding(base.Command):
   """Add an IAM policy binding to a Compute Engine SSL policy."""
@@ -47,7 +49,8 @@ class AddIamPolicyBinding(base.Command):
     )
 
     policy = ssl_policies_utils.GetIamPolicy(ssl_policy_ref, client)
-    iam_util.AddBindingToIamPolicy(
+    policy.version = iam_util.MAX_LIBRARY_IAM_SUPPORTED_VERSION
+    ssl_policies_utils.AddIamPolicyBinding(
         client.messages.Binding, policy, args.member, args.role
     )
 
@@ -58,21 +61,21 @@ AddIamPolicyBinding.detailed_help = {
     'brief': 'Add an IAM policy binding to a Compute Engine SSL policy.',
     'DESCRIPTION': (
         """\
-  Add an IAM policy binding to a Compute Engine SSL policy.  """
+  Adds an IAM policy binding to a Compute Engine SSL policy.  """
     ),
     'EXAMPLES': (
         """\
   To add an IAM policy binding for the role of
-  'compute.loadBalancerServiceUser' for the user 'test-user@gmail.com' with
-  SSL policy 'my-ssl-policy' and region 'REGION', run:
+  'roles/compute.loadBalancerServiceUser' for the user 'test-user@gmail.com'
+  with SSL policy 'my-ssl-policy' and region 'REGION', run:
 
       $ {command} my-ssl-policy --region=REGION \
         --member='user:test-user@gmail.com' \
         --role='roles/compute.loadBalancerServiceUser'
 
   To add an IAM policy binding for the role of
-  'compute.loadBalancerServiceUser' for the user 'test-user@gmail.com' with
-  global SSL policy 'my-ssl-policy', run either of the following:
+  'roles/compute.loadBalancerServiceUser' for the user 'test-user@gmail.com'
+  with global SSL policy 'my-ssl-policy', run either of the following:
 
       $ {command} my-ssl-policy --global \
         --member='user:test-user@gmail.com' \

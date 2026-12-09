@@ -122,6 +122,58 @@ def AddConfigStoreSettingResourceArg(parser, verb, with_setting_id=True):
   ]).AddToParser(parser)
 
 
+def AddSettingValueArgs(parser):
+  """Adds the ConfigStore setting value flags to the parser.
+
+  `--value`, `--enable` and `--disable` form a required, mutually exclusive
+  group that maps to the branches of the `ConfigStoreSettingValue.kind` oneof.
+
+  Args:
+    parser: the argparse parser to add the value flags to.
+  """
+  value_group = parser.add_group(
+      mutex=True,
+      required=True,
+      help='Value of the configuration setting.',
+  )
+  value_group.add_argument(
+      '--value',
+      help='String value of the configuration setting.',
+  )
+  # Use store_const instead of store_true so that Calliope does not generate
+  # the hidden inverted --no-enable and --no-disable flags. Those would satisfy
+  # the required group without selecting any value.
+  value_group.add_argument(
+      '--enable',
+      action='store_const',
+      const=True,
+      help='Enable the boolean configuration setting.',
+  )
+  value_group.add_argument(
+      '--disable',
+      action='store_const',
+      const=True,
+      help='Disable the boolean configuration setting.',
+  )
+
+
+def BuildSettingValue(args, messages):
+  """Builds a ConfigStoreSettingValue message from the value flags.
+
+  Args:
+    args: the parsed arguments, with flags added by `AddSettingValueArgs`.
+    messages: the Dataflow API messages module.
+
+  Returns:
+    A `ConfigStoreSettingValue` message.
+  """
+  if args.enable:
+    return messages.ConfigStoreSettingValue(boolValue=True)
+  if args.disable:
+    return messages.ConfigStoreSettingValue(boolValue=False)
+  return messages.ConfigStoreSettingValue(stringValue=args.value)
+
+
 def GetParentRelativeName(setting_ref):
   """Returns the parent relative name for a ConfigStore setting resource."""
   # Parent() auto-resolves for folder and organization settings, but not for

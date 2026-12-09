@@ -1,0 +1,33 @@
+- release_tracks: [BETA]
+  hints:
+    read_only: false
+  help_text:
+    brief: Delete a Filestore volume.
+    description: |
+      Delete a Filestore volume and its data. Deletion is irreversible.
+
+      This command can fail for the following reasons:
+        * The volume specified does not exist.
+        * The active account does not have permission to delete the given
+          volume.
+    examples: |
+      To delete the volume `my-volume` in the volume pool `my-pool` in
+      `us-central1`, run:
+
+        $ {command} my-volume --volume-pool=my-pool --location=us-central1
+
+  arguments:
+    resource:
+      help_text: The Filestore volume to delete.
+      spec: !REF googlecloudsdk.command_lib.filestore.resources:volume
+
+  input:
+    confirmation_prompt: >-
+      You are about to delete volume [{__name__}] and all of its data. This
+      cannot be undone.
+
+  request:
+    api_version: v1beta1
+    display_resource_type: volume
+    collection: file.projects.locations.volumePools.volumes
+    regional_endpoint_compatibility: SUPPORTED

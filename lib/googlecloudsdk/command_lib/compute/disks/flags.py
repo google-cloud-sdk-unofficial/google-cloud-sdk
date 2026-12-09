@@ -250,8 +250,12 @@ def AddStopGroupAsyncReplicationArgs(parser):
   """Adds stop group async replication specific arguments to parser."""
   parser.add_argument(
       'DISK_CONSISTENCY_GROUP_POLICY',
-      help='URL of the disk consistency group resource policy. The resource'
-           'policy is always in the region of the primary disks.'
+      help="""\
+      URL or relative resource name of the disk consistency group resource
+      policy. The resource policy is always in the region of the primary disks.
+      This value can be formatted as a fully-qualified URL or a partial URI
+      (for example, `projects/my-project/regions/us-central1/resourcePolicies/my-cg-policy`).
+      """,
   )
 
   help_text = '{0} of the consistency group\'s primary or secondary disks. {1}'
@@ -676,26 +680,39 @@ def AddKmsKeyArg(parser, include_kms_key_service_account=False):
     )
 
 
+SOURCE_MACHINE_IMAGE_ARG = compute_flags.ResourceArgument(
+    resource_name='machine image',
+    name='--source-machine-image',
+    completer=compute_completers.MachineImagesCompleter,
+    global_collection='compute.machineImages',
+    plural=False,
+    required=False,
+    short_help="""\
+      Specifies the name, or the full or partial URI, of the source machine
+      image that contains the disk to restore, for example,
+      `my-machine-image` or
+      `projects/my-project/global/machineImages/my-machine-image`. You must
+      use the *--source-machine-image-disk-device-name* flag to specify the
+      device name of the disk within the machine image that you want to
+      restore.
+    """,
+)
+
+
 def AddSourceMachineImageNameArg(parser):
-  # TODO: b/421424530 - switch to compute_flags.ResourceArgument when
-  # disks.insert goes GA. compute_flags.ResourceArgument does not support
-  # the hidden flag.
-  parser.add_argument(
-      '--source-machine-image',
-      help="""\
-        Specifies the URI of the source machine image containing the disk to
-        restore. Requires *--source-machine-image-disk-device-name* with the
-        disk to restores device name.
-      """,
-  )
+  SOURCE_MACHINE_IMAGE_ARG.AddArgument(parser)
 
 
 def AddSourceMachineImageDiskDeviceNameArg(parser):
   parser.add_argument(
       '--source-machine-image-disk-device-name',
       help="""\
-        Specifies the name of the disk to be restored from the source machine
-        image. Requires *--source-machine-image* with the URI of the source
-        machine image.
+        Specifies the device name of the disk within the source machine image
+        that you want to restore, for example, `disk-1`. To list the device
+        name and other properties of each disk within a machine image, run
+        `gcloud compute machine-images describe MACHINE_IMAGE
+        --format="json(savedDisks,instanceProperties.disks)"`. You must use
+        the *--source-machine-image* flag to specify the name or URI of the
+        source machine image that contains the disk.
       """,
   )

@@ -88,8 +88,8 @@ def CreateNetworkInterfaceMessage(
       IPV6_ONLY - can only have IPv6 address
     ipv6_network_tier: specify network tier for IPv6 access config * PREMIUM -
       network tier being PREMIUM * STANDARD - network tier being STANDARD
-    nic_type: specify the type of NetworkInterface Controller * GVNIC *
-      VIRTIO_NET
+    nic_type: specify the type of NetworkInterface Controller * GVNIC * IDPF *
+      IRDMA * MRDMA * VIRTIO_NET
     ipv6_public_ptr_domain: a string represents the custom PTR domain assigned
       to the interface.
     ipv6_address: a string represents the external IPv6 address reserved to the

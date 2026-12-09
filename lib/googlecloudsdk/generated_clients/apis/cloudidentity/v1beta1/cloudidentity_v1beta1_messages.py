@@ -931,6 +931,36 @@ class CloudidentityDevicesDeviceUsersClientStatesGetRequest(_messages.Message):
   name = _messages.StringField(2, required=True)
 
 
+class CloudidentityDevicesDeviceUsersClientStatesListRequest(_messages.Message):
+  r"""A CloudidentityDevicesDeviceUsersClientStatesListRequest object.
+
+  Fields:
+    customer: Optional. [Resource
+      name](https://cloud.google.com/apis/design/resource_names) of the
+      customer. If you're using this API for your own organization, use
+      `customers/my_customer` If you're using this API to manage another
+      organization, use `customers/{customer_id}`, where customer_id is the
+      customer to whom the device belongs.
+    filter: Optional. Additional restrictions when fetching list of client
+      states.
+    orderBy: Optional. Order specification for client states in the response.
+    pageToken: Optional. A page token, received from a previous
+      `ListClientStates` call. Provide this to retrieve the subsequent page.
+      When paginating, all other parameters provided to `ListClientStates`
+      must match the call that provided the page token.
+    parent: Required. To list all ClientStates, set this to
+      "devices/-/deviceUsers/-". To list all ClientStates owned by a
+      DeviceUser, set this to the resource name of the DeviceUser. Format:
+      devices/{device}/deviceUsers/{deviceUser}
+  """
+
+  customer = _messages.StringField(1)
+  filter = _messages.StringField(2)
+  orderBy = _messages.StringField(3)
+  pageToken = _messages.StringField(4)
+  parent = _messages.StringField(5, required=True)
+
+
 class CloudidentityDevicesDeviceUsersClientStatesPatchRequest(_messages.Message):
   r"""A CloudidentityDevicesDeviceUsersClientStatesPatchRequest object.
 
@@ -1909,9 +1939,9 @@ class CloudidentityInboundSsoAssignmentsListRequest(_messages.Message):
 
   Fields:
     filter: A CEL expression to filter the results. The only supported filter
-      is filtering by customer. For example: `customer==customers/C0123abc`.
+      is filtering by customer. For example: `customer=="customers/C0123abc"`.
       Omitting the filter or specifying a filter of
-      `customer==customers/my_customer` will return the assignments for the
+      `customer=="customers/my_customer"` will return the assignments for the
       customer that the caller (authenticated user) belongs to.
     pageSize: The maximum number of assignments to return. The service may
       return fewer than this value. If omitted (or defaulted to zero) the
@@ -3940,8 +3970,7 @@ class ListAllowlistedDomainsResponse(_messages.Message):
 
 
 class ListClientStatesResponse(_messages.Message):
-  r"""Response message that is returned in LRO result of ListClientStates
-  Operation.
+  r"""Response message that is returned in ListClientStates.
 
   Fields:
     clientStates: Client states meeting the list restrictions.

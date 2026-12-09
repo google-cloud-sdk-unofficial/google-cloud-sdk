@@ -66,7 +66,7 @@ def UploadThroughCloudRun(
     region,
     service_ref,
     kms_key=None,
-    skip_build=False,
+    archive_type=ArchiveType.ZIP,
 ):
   """Upload source code through Cloud Run API.
 
@@ -75,7 +75,10 @@ def UploadThroughCloudRun(
     region: The region to upload to.
     service_ref: The Cloud Run service resource reference.
     kms_key: Optional. The KMS key to use for encryption.
-    skip_build: Optional. Whether to skip the build step.
+    archive_type: Optional. The type of archive being uploaded. Determines the
+      archive format and MIME type when the source is a local directory. For a
+      pre-packaged archive file, the MIME type is derived from the file
+      extension, falling back to archive_type if unrecognized.
 
   Returns:
     UploadedSource, The uploaded source metadata.
@@ -93,9 +96,14 @@ def UploadThroughCloudRun(
           encryptionKey=kms_key,
       ),
   )
+  mime_type = (
+      'application/gzip'
+      if archive_type == ArchiveType.TAR
+      else 'application/zip'
+  )
   if os.path.isdir(source_to_upload):
     with files.TemporaryDirectory() as tmpdir:
-      if skip_build:
+      if archive_type == ArchiveType.TAR:
         archive_path = os.path.join(tmpdir, 'source.tar.gz')
         snapshot_lib.Snapshot(
             source_to_upload, include_gitignore=False
@@ -105,9 +113,7 @@ def UploadThroughCloudRun(
         snapshot_lib.Snapshot(
             source_to_upload, include_gitignore=False
         ).MakeZipFile(archive_path)
-      upload = transfer.Upload.FromFile(
-          archive_path, mime_type='application/gzip'
-      )
+      upload = transfer.Upload.FromFile(archive_path, mime_type=mime_type)
       try:
         response = run_client.projects_locations_sourceUploads.Upload(
             request, upload=upload
@@ -128,7 +134,7 @@ def UploadThroughCloudRun(
   else:
     archive_path = source_to_upload
     upload = transfer.Upload.FromFile(
-        archive_path, mime_type='application/gzip'
+        archive_path, mime_type=_GetMimeType(archive_path, mime_type)
     )
     try:
       response = run_client.projects_locations_sourceUploads.Upload(
@@ -374,11 +380,33 @@ def _GetOrCreateBucket(
     raise e
 
 
+def _GetMimeType(archive_path: str, default: str) -> str:
+  """Returns the MIME type of an archive file based on its extension.
+
+  Args:
+    archive_path: Path to the archive file.
+    default: MIME type to return if the extension is not recognized.
+  """
+  lower_path = archive_path.lower()
+  if lower_path.endswith('.zip'):
+    return 'application/zip'
+  if lower_path.endswith(('.tar.gz', '.tgz', '.gz')):
+    return 'application/gzip'
+  return default
+
+
+def _GetArchiveSuffix(path: str) -> str:
+  """Returns the archive extension of `path`, keeping `.tar.gz` intact."""
+  if path.endswith('.tar.gz'):
+    return '.tar.gz'
+  return os.path.splitext(path)[1]
+
+
 def _GetObject(source, resource_ref, archive_type=ArchiveType.ZIP):
   """Gets the object name for a source to be uploaded."""
   suffix = '.tar.gz' if archive_type == ArchiveType.TAR else '.zip'
   if source.startswith(_GCS_PREFIX) or os.path.isfile(source):
-    _, suffix = os.path.splitext(source)
+    suffix = _GetArchiveSuffix(source)
 
   # TODO(b/319452047) update object naming
   file_name = '{stamp}-{uuid}{suffix}'.format(

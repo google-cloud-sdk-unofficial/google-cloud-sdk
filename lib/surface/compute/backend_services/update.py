@@ -154,8 +154,6 @@ class UpdateHelper(object):
       cls,
       parser,
       support_subsetting_subset_size,
-      support_ip_port_dynamic_forwarding,
-      support_forward_proxy,
       support_allow_multinetwork,
       support_iap_alpha=False,
       support_connect_timeout=False,
@@ -246,8 +244,7 @@ class UpdateHelper(object):
 
     flags.AddBackendServiceTlsSettings(parser, add_clear_argument=True)
     flags.AddBackendServiceCustomMetrics(parser, add_clear_argument=True)
-    if support_ip_port_dynamic_forwarding:
-      flags.AddDynamicForwarding(parser, support_forward_proxy)
+    flags.AddDynamicForwarding(parser)
     flags.AddZonalAffinity(parser)
     if support_allow_multinetwork:
       flags.AddAllowMultinetwork(parser)
@@ -262,16 +259,10 @@ class UpdateHelper(object):
   def __init__(
       self,
       support_subsetting_subset_size,
-      support_ip_port_dynamic_forwarding=False,
-      support_forward_proxy=False,
       support_allow_multinetwork=False,
       release_track=None,
   ):
     self._support_subsetting_subset_size = support_subsetting_subset_size
-    self._support_ip_port_dynamic_forwarding = (
-        support_ip_port_dynamic_forwarding
-    )
-    self._support_forward_proxy = support_forward_proxy
     self._support_allow_multinetwork = support_allow_multinetwork
     self._release_track = release_track
 
@@ -464,10 +455,8 @@ class UpdateHelper(object):
     if args.clear_custom_metrics:
       replacement.customMetrics = []
       cleared_fields.append('customMetrics')
-    if self._support_ip_port_dynamic_forwarding:
-      backend_services_utils.IpPortDynamicForwarding(client, args, replacement)
-    if self._support_forward_proxy:
-      backend_services_utils.ForwardProxy(client, args, replacement)
+    backend_services_utils.IpPortDynamicForwarding(client, args, replacement)
+    backend_services_utils.ForwardProxy(client, args, replacement)
 
     backend_services_utils.ZonalAffinity(client, args, replacement)
     if self._support_allow_multinetwork and args.IsSpecified(
@@ -567,15 +556,9 @@ class UpdateHelper(object):
         args.IsSpecified('custom_metrics'),
         args.IsSpecified('custom_metrics_file'),
         args.IsSpecified('clear_custom_metrics'),
-        args.IsSpecified('ip_port_dynamic_forwarding')
-        if self._support_ip_port_dynamic_forwarding
-        else False,
-        args.IsSpecified('forward_proxy_direct_forwarding')
-        if self._support_forward_proxy
-        else False,
-        args.IsSpecified('forward_proxy_cloud_run')
-        if self._support_forward_proxy
-        else False,
+        args.IsSpecified('ip_port_dynamic_forwarding'),
+        args.IsSpecified('forward_proxy_direct_forwarding'),
+        args.IsSpecified('forward_proxy_cloud_run'),
         args.IsSpecified('zonal_affinity_spillover'),
         args.IsSpecified('zonal_affinity_spillover_ratio'),
         args.IsSpecified('allow_multinetwork')
@@ -776,8 +759,6 @@ class UpdateGA(base.UpdateCommand):
   """
 
   _support_subsetting_subset_size = False
-  _support_ip_port_dynamic_forwarding = False
-  _support_forward_proxy = False
   _support_allow_multinetwork = False
   _support_iap_alpha = False
   _support_connect_timeout = False
@@ -787,8 +768,6 @@ class UpdateGA(base.UpdateCommand):
     UpdateHelper.Args(
         parser,
         support_subsetting_subset_size=cls._support_subsetting_subset_size,
-        support_ip_port_dynamic_forwarding=cls._support_ip_port_dynamic_forwarding,
-        support_forward_proxy=cls._support_forward_proxy,
         support_allow_multinetwork=cls._support_allow_multinetwork,
         support_iap_alpha=cls._support_iap_alpha,
         support_connect_timeout=cls._support_connect_timeout,
@@ -799,8 +778,6 @@ class UpdateGA(base.UpdateCommand):
     holder = base_classes.ComputeApiHolder(self.ReleaseTrack())
     return UpdateHelper(
         self._support_subsetting_subset_size,
-        support_ip_port_dynamic_forwarding=self._support_ip_port_dynamic_forwarding,
-        support_forward_proxy=self._support_forward_proxy,
         support_allow_multinetwork=self._support_allow_multinetwork,
         release_track=self.ReleaseTrack(),
     ).Run(args, holder)
@@ -814,8 +791,6 @@ class UpdateBeta(UpdateGA):
   """
 
   _support_subsetting_subset_size = True
-  _support_ip_port_dynamic_forwarding = True
-  _support_forward_proxy = True
   _support_allow_multinetwork = False
   _support_connect_timeout = True
 
@@ -828,7 +803,5 @@ class UpdateAlpha(UpdateBeta):
   """
 
   _support_subsetting_subset_size = True
-  _support_ip_port_dynamic_forwarding = True
-  _support_forward_proxy = True
   _support_allow_multinetwork = True
   _support_iap_alpha = True

@@ -35,9 +35,11 @@ def GetMessagesModule(release_track):
   return apis.GetMessagesModule(api_name="netapp", api_version=api_version)
 
 
-def GetClientInstance(release_track):
+def GetClientInstance(release_track, location=None):
   api_version = VERSION_MAP.get(release_track)
-  return apis.GetClientInstance(api_name="netapp", api_version=api_version)
+  return apis.GetClientInstance(
+      api_name="netapp", api_version=api_version, location=location
+  )
 
 
 class Error(exceptions.Error):

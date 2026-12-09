@@ -55,7 +55,7 @@ class Update(base.Command):
   _support_environment_size = True
   _support_traffic_routing_config = False
   _support_user_workloads_service_accounts = False
-  _support_airflow_rbac_config = False
+  _support_airflow_rbac_config = True
   _support_operation_settings = False
 
   @staticmethod

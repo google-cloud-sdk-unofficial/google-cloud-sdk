@@ -24,9 +24,14 @@ defines exactly one kind of pipeline (`PipelineSpec.pipeline_type`):
   - `sdp`: a Spark Declarative Pipelines project (`SdpModelSpec`).
   - `dbt`: a dbt project (`DbtModelSpec`).
 
-- `task`: a single task, mirroring `PipelineSpec.task` (`TaskSpec`): exactly
-  one of `pyspark` (`PysparkTask`) or `notebook` (`NotebookTask`), whose
-  `mainFilePath` names a file in the directory of the pipeline YAML.
+- `task`: a single task, mirroring `PipelineSpec.task` (`Task`): exactly one
+  of:
+
+  - `pyspark` (`PysparkTask`) or `notebook` (`NotebookTask`) (`TaskSpec`),
+    whose `mainFilePath` names a file in the directory of the pipeline YAML.
+  - `sql` (`SqlTask`) (`SqlTaskSpec`), whose `query` is given `inline` or as
+    the `path` of a file in the directory of the pipeline YAML. It runs on
+    BigQuery, or its query file runs as Spark SQL on Managed Spark.
 
 The pipeline's execution identity comes from `deployment.yaml`
 (`service_account`) or the pipeline's `executionIdentity.serviceAccount.email`
@@ -34,10 +39,15 @@ The pipeline's execution identity comes from `deployment.yaml`
 
 `triggers` mirrors `Pipeline.triggers`: each entry is a `PipelineTrigger` whose
 `inlineTrigger` starts runs on the cron schedules of its `eventSources`.
+
+`slaConfigs` mirrors `Pipeline.sla_configs`: each entry pairs a
+`completionDeadline`
+cron deadline (`CronSource`) with one or more `targets` (`SlaTarget`).
 """
 
 import argparse
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
+import contextlib
 import dataclasses
 import datetime
 import functools
@@ -50,6 +60,7 @@ from typing import Any, TypeAlias
 from googlecloudsdk.api_lib.storage import storage_util
 from googlecloudsdk.command_lib.orchestration_pipelines import deployment_model
 from googlecloudsdk.command_lib.orchestration_pipelines.serverless_orchestration import errors
+from googlecloudsdk.command_lib.orchestration_pipelines.serverless_orchestration.packagers import models as packager_models
 from googlecloudsdk.command_lib.orchestration_pipelines.tools import yaml_processor
 from googlecloudsdk.command_lib.projects import util as projects_util
 from googlecloudsdk.core import exceptions
@@ -64,6 +75,7 @@ SDP_MODEL_TYPE = "sdp"
 DBT_MODEL_TYPE = "dbt"
 PYSPARK_TASK_TYPE = "pyspark"
 NOTEBOOK_TASK_TYPE = "notebook"
+SQL_TASK_TYPE = "sql"
 
 _SPEC_KEY = "spec"
 _DATA_PIPELINE_KEY = "dataPipeline"
@@ -75,9 +87,14 @@ _SOURCE_DIRECTORY_KEY = "sourceDirectory"
 _MAIN_FILE_PATH_KEY = "mainFilePath"
 _ENGINE_KEY = "engine"
 _MANAGED_SPARK_KEY = "managedSpark"
+_BIGQUERY_KEY = "bigquery"
+_QUERY_KEY = "query"
+_INLINE_QUERY_KEY = "inline"
+_QUERY_PATH_KEY = "path"
 _EXECUTION_IDENTITY_KEY = "executionIdentity"
 _SERVICE_ACCOUNT_EMAIL_PATH = f"{_EXECUTION_IDENTITY_KEY}.serviceAccount.email"
 _TRIGGERS_KEY = "triggers"
+_SLA_CONFIGS_KEY = "slaConfigs"
 _OPEN_TAG_MASK = "__OPEN_TAG__"
 _CLOSE_TAG_MASK = "__CLOSE_TAG__"
 # `re.DOTALL` lets a tag span lines, e.g. an escaped `\n` in a quoted scalar.
@@ -97,13 +114,20 @@ _DEPLOYMENT_VARIABLE_LABEL = "`deployment.yaml` variable"
 # YAML scalars, which template variables and string mappings can hold.
 _SCALAR_TYPES = (str, int, float, bool)
 _ScalarValue: TypeAlias = str | int | float | bool
-# Data model IDs become artifact path segments (staging directories and Cloud
-# Storage prefixes), so they must start with an alphanumeric character; this
-# also rules out `.` and `..`. Matched with `fullmatch`.
-_MODEL_ID_RE = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}")
+# The Orchestration API format of pipeline IDs. Matched with `fullmatch`.
+_PIPELINE_ID_RE = re.compile(r"[a-z]([a-z0-9-]{0,61}[a-z0-9])?")
+_PIPELINE_ID_RULE = (
+    "must be 1-63 characters of lowercase letters, digits, or `-`, start with a"
+    " letter, and end with a letter or digit"
+)
+# Data model IDs use the 1-63 `[a-z0-9_-]` characters accepted by the
+# Orchestration API, and also must start with `[a-z0-9]` because they become
+# Cloud Storage prefixes and archive filenames (`dbt_<id>.tar.gz`). Matched
+# with `fullmatch`.
+_MODEL_ID_RE = re.compile(r"[a-z0-9][a-z0-9_-]{0,62}")
 _MODEL_ID_RULE = (
-    "must be 1-64 characters of letters, digits, `_`, `.`, or `-`, and start"
-    " with a letter or digit"
+    "must be 1-63 characters of lowercase letters, digits, `_`, or `-`, and"
+    " start with a letter or digit"
 )
 _SDP_SPEC_CANDIDATES = ("spark-pipeline.yml", "spark-pipeline.yaml")
 # The arms of the `pipeline_type` oneof of `PipelineSpec` that `spec` can set.
@@ -118,35 +142,83 @@ _PIPELINE_TYPE_KEYS = (_DATA_PIPELINE_KEY, _TASK_KEY)
 _SUPPORTED_SPEC_KEYS = _PIPELINE_TYPE_KEYS
 _SUPPORTED_DATA_PIPELINE_KEYS = (_DATA_MODELS_KEY,)
 _SUPPORTED_DATA_MODEL_KEYS = ("id", SDP_MODEL_TYPE, DBT_MODEL_TYPE)
-_SUPPORTED_SDP_KEYS = ("specPath", "executionConfig")
-_SUPPORTED_EXECUTION_CONFIG_KEYS = ("jarUris", "subnetwork", "properties")
-# The arms of the `task_type` oneof of `Task` that the CLI supports, and the
-# file type that each runs, which Managed Spark recognizes by its extension: a
-# PySpark batch runs a `.py` file and a notebook task a Jupyter notebook.
+_SUPPORTED_SDP_KEYS = ("specPath", "executionConfig", "pythonEnvironment")
+_SUBNETWORK_KEY = "subnetwork"
+_SUPPORTED_EXECUTION_CONFIG_KEYS = (
+    "jarUris",
+    "archiveUris",
+    _SUBNETWORK_KEY,
+    "properties",
+)
+_SUPPORTED_SDP_PYTHON_ENV_KEYS = ("requirementsPath", "requirements")
+_SUPPORTED_ARCHIVE_SUFFIXES = (".jar", ".tar", ".tar.gz", ".tgz", ".zip")
+_ARCHIVE_ALIAS_RE = re.compile(r"\A[A-Za-z0-9][A-Za-z0-9._-]{0,127}\Z")
+_RESERVED_ARCHIVE_ALIASES = frozenset({
+    "dataproc-container-env.sh",
+    "empty.jar",
+})
+SDP_BUNDLE_ARCHIVE_NAME = "sdp_bundle.zip"
+SDP_LIBS_EXTRACT_DIR = "libs"
+SDP_ENV_ARCHIVE_RE = re.compile(
+    r"\Aenvironment-[0-9a-f]{32}-python[0-9]+\.[0-9]+\.tar\.gz\Z"
+)
+_MAX_ARCHIVE_URI_BYTES = 1024
+_DISALLOWED_URI_METACHARS = frozenset(",?;&$'\"`()*!<>|\\[]^{}")
+# The arms of the `task_type` oneof of `Task` that run a main file on Managed
+# Spark, and the file type that each runs, which Managed Spark recognizes by
+# its extension: a PySpark batch runs a `.py` file and a notebook task a
+# Jupyter notebook.
 _MAIN_FILE_SUFFIX_BY_TASK_TYPE = types.MappingProxyType({
     PYSPARK_TASK_TYPE: ".py",
     NOTEBOOK_TASK_TYPE: ".ipynb",
 })
-_TASK_TYPE_KEYS = tuple(_MAIN_FILE_SUFFIX_BY_TASK_TYPE)
-# Keys supported under `spec.task` (`Task`: the arms of its `task_type` oneof
-# that run a file), in a `pyspark` (`PysparkTask`) or `notebook`
-# (`NotebookTask`), in its `engine` (`PysparkTaskEngine`, `NotebookTaskEngine`)
-# and in `engine.managedSpark` (`ManagedSparkEngine`, whose `location` the
+# The arms of the `task_type` oneof of `Task` that the CLI supports; the
+# Orchestration service doesn't run `ai` tasks yet.
+_TASK_TYPE_KEYS = (*_MAIN_FILE_SUFFIX_BY_TASK_TYPE, SQL_TASK_TYPE)
+# The arms of its engine's oneof (`PysparkTaskEngine`, `NotebookTaskEngine`,
+# `SqlTaskEngine`) that each task type can set: the engines that the
+# Orchestration service runs it on. A `sql` task runs on BigQuery or, as Spark
+# SQL, on Managed Spark.
+_ENGINE_KEYS_BY_TASK_TYPE = types.MappingProxyType({
+    PYSPARK_TASK_TYPE: (_MANAGED_SPARK_KEY,),
+    NOTEBOOK_TASK_TYPE: (_MANAGED_SPARK_KEY,),
+    SQL_TASK_TYPE: (_BIGQUERY_KEY, _MANAGED_SPARK_KEY),
+})
+# Keys supported under `spec.task` (`Task`), in a `pyspark` (`PysparkTask`) or
+# `notebook` (`NotebookTask`), in a `sql` (`SqlTask`), in its `query`
+# (`SqlQuery`: the arms of its `query` oneof), and in the engine that a task
+# sets (`ManagedSparkEngine`, `BigQueryEngine`, whose `location` the
 # Orchestration service doesn't support yet: tasks run in the pipeline's
 # location).
 _SUPPORTED_TASK_KEYS = _TASK_TYPE_KEYS
 _SUPPORTED_FILE_TASK_KEYS = (_MAIN_FILE_PATH_KEY, _ENGINE_KEY)
-_SUPPORTED_TASK_ENGINE_KEYS = (_MANAGED_SPARK_KEY,)
-_SUPPORTED_MANAGED_SPARK_ENGINE_KEYS = ()
+_SUPPORTED_SQL_TASK_KEYS = (_QUERY_KEY, _ENGINE_KEY)
+_SQL_QUERY_KEYS = (_INLINE_QUERY_KEY, _QUERY_PATH_KEY)
+_SUPPORTED_SQL_QUERY_KEYS = _SQL_QUERY_KEYS
+_SUPPORTED_ENGINE_CONFIG_KEYS_BY_ENGINE = types.MappingProxyType({
+    _MANAGED_SPARK_KEY: (_SUBNETWORK_KEY,),
+    _BIGQUERY_KEY: (),
+})
+# The size in bytes (1 MiB) of the largest query that a `sql` task can run on
+# BigQuery, which is BigQuery's maximum query length: the Orchestration service
+# doesn't read a larger query file when a run starts. It doesn't read the query
+# file of a task on Managed Spark, which reads the file itself.
+_MAX_SQL_QUERY_BYTES = 1024 * 1024
+# The size in bytes of the largest inline query of a `sql` task. Unlike a query
+# file, the Orchestration service stores an inline query in the pipeline, which
+# it limits to 1,000,000 bytes; this leaves 50,000 bytes for the rest of the
+# pipeline. A larger pipeline fails to deploy, with an internal error.
+_MAX_INLINE_SQL_QUERY_BYTES = 950_000
 # `ExecutionIdentity` (the `end_user` arm of its oneof is output-only) and
 # `ServiceAccountIdentity`.
 _SUPPORTED_EXECUTION_IDENTITY_KEYS = ("serviceAccount",)
 _SUPPORTED_SERVICE_ACCOUNT_IDENTITY_KEYS = ("email",)
-# Matches the Orchestration API's `SdpExecutionConfig.subnetwork` format.
+# Matches the Orchestration API's subnetwork resource name format.
 # Matched with `fullmatch`.
 _SUBNETWORK_NAME_RE = re.compile(
     r"projects/[^/\s]+/regions/[^/\s]+/subnetworks/[^/\s]+"
 )
+_RESOURCE_SEGMENT_RE = re.compile(r"[^/\s?#\\]+")
 
 # A `gs://<bucket>[/<path>]` URI without whitespace or empty path segments;
 # `storage_util` checks the bucket name. Matched with `fullmatch`.
@@ -160,12 +232,17 @@ _SUPPORTED_PIPELINE_KEYS = (
     "pipelineId",
     "runner",
     "description",
+    "intent",
+    "labels",
+    "annotations",
     "defaults",
     _EXECUTION_IDENTITY_KEY,
     "outputArtifactStorage",
     _SPEC_KEY,
     _TRIGGERS_KEY,
+    _SLA_CONFIGS_KEY,
 )
+_SUPPORTED_INTENT_KEYS = ("goal",)
 _SUPPORTED_DEFAULTS_KEYS = ("projectId", "location")
 _SUPPORTED_OUTPUT_ARTIFACT_STORAGE_KEYS = ("gcs",)
 _SUPPORTED_GCS_STORAGE_KEYS = ("uri",)
@@ -179,6 +256,14 @@ _SUPPORTED_TRIGGER_KEYS = ("inlineTrigger", "activationMode")
 _SUPPORTED_INLINE_TRIGGER_KEYS = ("eventSources", "startTime", "endTime")
 _SUPPORTED_EVENT_SOURCE_KEYS = ("cron",)
 _SUPPORTED_CRON_SOURCE_KEYS = ("schedule", "timeZone")
+_SUPPORTED_SLA_CONFIG_KEYS = ("completionDeadline", "targets")
+_SUPPORTED_SLA_TARGET_KEYS = ("dataAgent",)
+_MAX_SLA_CONFIGS = 10
+_MAX_SLA_TARGETS = 10
+# Matches the Gemini Data Analytics DataAgent resource name format.
+_DATA_AGENT_NAME_RE = re.compile(
+    r"projects/[^/\s]+/locations/[^/\s]+/dataAgents/[^/\s]+"
+)
 # Values of `PipelineTrigger.activation_mode`, without the unspecified value,
 # which the Orchestration service treats as `ACTIVE`.
 _TRIGGER_ACTIVATION_MODES = ("ACTIVE", "SUSPENDED")
@@ -214,6 +299,21 @@ class DbtModelSpec:
 
 
 @dataclasses.dataclass(frozen=True)
+class SdpPythonEnvironment:
+  """Custom Python package environment for an SDP data model.
+
+  Attributes:
+    requirements_path: Local path to a `requirements.txt` file under the
+      pipeline directory, or None when `requirements` is used instead.
+    requirements: Inline pip requirement specifiers, or empty when
+      `requirements_path` is used instead.
+  """
+
+  requirements_path: pathlib.Path | None = None
+  requirements: tuple[str, ...] = ()
+
+
+@dataclasses.dataclass(frozen=True)
 class SdpExecutionConfig:
   """Settings for running an SDP data model (`SdpExecutionConfig` in the API).
 
@@ -221,14 +321,19 @@ class SdpExecutionConfig:
     jar_uris: `gs://` URIs of JARs added to the driver and executor classpath.
     subnetwork: Full resource name of the subnetwork the batch runs in, or None
       to use the default network.
-    properties: Spark properties (`spark.*`) for the batch workload. YAML
-      scalars are converted to strings; version-like values must be quoted in
-      `pipeline.yaml` (`"1.10"`), since `1.10` parses as the float `1.1`.
+    properties: Spark and Dataproc properties for the batch workload (without
+      `:` namespace prefixes; Dataproc Serverless namespaces properties
+      automatically). YAML scalars are converted to strings; version-like values
+      must be quoted in `pipeline.yaml` (`"1.10"`), since `1.10` parses as the
+      float `1.1`.
+    archive_uris: `gs://` URIs of archives extracted into the driver and
+      executor working directories, with optional `#<alias>` target names.
   """
 
   jar_uris: tuple[str, ...] = ()
   subnetwork: str | None = None
   properties: Mapping[str, str] = dataclasses.field(default_factory=dict)
+  archive_uris: tuple[str, ...] = ()
 
 
 @dataclasses.dataclass(frozen=True)
@@ -241,6 +346,8 @@ class SdpModelSpec:
       `spark-pipeline.yml` libraries are resolved.
     spec_path: Resolved local path of the `spark-pipeline.yml`.
     execution_config: Serverless Spark execution settings.
+    python_environment: Custom Python package environment built and staged as a
+      relocatable archive, or None to use only the base runtime packages.
   """
 
   id: str
@@ -249,6 +356,10 @@ class SdpModelSpec:
   execution_config: SdpExecutionConfig = dataclasses.field(
       default_factory=SdpExecutionConfig
   )
+  python_environment: SdpPythonEnvironment | None = None
+
+
+DataModelSpec: TypeAlias = DbtModelSpec | SdpModelSpec
 
 
 @dataclasses.dataclass(frozen=True)
@@ -289,14 +400,39 @@ class PipelineTrigger:
 
 
 @dataclasses.dataclass(frozen=True)
-class TaskSpec:
-  """Configuration of the single task of a pipeline (`PipelineSpec.task`).
-
-  The task runs on Managed Spark, the only engine of the supported task types.
+class SlaTarget:
+  """Notification target for an SLA breach (`SlaTarget` in the API).
 
   Attributes:
-    task_type: `PYSPARK_TASK_TYPE` or `NOTEBOOK_TASK_TYPE`: the arm of the
-      API's `Task.task_type` oneof that the task sets.
+    data_agent: Resource name of the Gemini Data Analytics data agent.
+  """
+
+  data_agent: str
+
+
+@dataclasses.dataclass(frozen=True)
+class SlaConfig:
+  """SLA condition and breach notification targets (`SlaConfig` in the API).
+
+  Attributes:
+    completion_deadline: Wall-clock deadline schedule (`CronSource` in the API).
+    targets: Breach notification targets, in declaration order.
+  """
+
+  completion_deadline: CronSource
+  targets: tuple[SlaTarget, ...]
+
+
+@dataclasses.dataclass(frozen=True)
+class TaskSpec:
+  """Configuration of a task that runs a file (`PipelineSpec.task`).
+
+  The task is a `pyspark` (`PysparkTask`) or `notebook` (`NotebookTask`) task,
+  which runs on Managed Spark, the only engine of these task types.
+
+  Attributes:
+    task_type: `PYSPARK_TASK_TYPE` or `NOTEBOOK_TASK_TYPE`: the arm of the API's
+      `Task.task_type` oneof that the task sets.
     main_file: Resolved absolute local path of the file that the task runs.
     main_file_path: Path of `main_file` relative to the directory of the
       pipeline YAML, with `/` separators, e.g. `jobs/compact_events.py`. It is
@@ -304,11 +440,79 @@ class TaskSpec:
       symlinked directories are resolved. The file is uploaded at this path
       under the pipeline's source directory, so it is also the task's
       `mainFilePath` in the API.
+    subnetwork: Full resource name of the subnetwork the task runs in, or None
+      when unset.
   """
 
   task_type: str
   main_file: pathlib.Path
   main_file_path: str
+  subnetwork: str | None = None
+
+
+@dataclasses.dataclass(frozen=True)
+class SqlTaskSpec:
+  """Configuration of a task that runs a SQL query (`PipelineSpec.task.sql`).
+
+  The query runs in the pipeline's location: the Orchestration service doesn't
+  support another location for SQL tasks yet. It runs as a BigQuery job or, as
+  Spark SQL, on Managed Spark. The query is either inline or in a file: exactly
+  one of `inline_query` and `query_file_path` is set. Managed Spark only runs a
+  query file.
+
+  Attributes:
+    inline_query: Text of the query (`SqlQuery.inline`), or None when the query
+      is in a file.
+    query_file_path: Path of the file that holds the query, relative to the
+      directory of the pipeline YAML (`LoadedPipeline.base_dir`), with `/`
+      separators, e.g. `sql/purge_sessions.sql`, or None for an inline query. It
+      is normalized from the YAML's `query.path` like `TaskSpec.main_file_path`.
+      The file is uploaded at this path under the pipeline's source directory,
+      so it is also the query's `path` in the API.
+    engine: `bigquery` or `managedSpark`: the arm of the API's
+      `SqlTaskEngine.engine` oneof that the task sets.
+    subnetwork: Full resource name of the subnetwork the task runs in on Managed
+      Spark, or None when unset. BigQuery has no subnetwork.
+    task_type: `SQL_TASK_TYPE`: the arm of the API's `Task.task_type` oneof that
+      the task sets.
+  """
+
+  inline_query: str | None = None
+  query_file_path: str | None = None
+  _: dataclasses.KW_ONLY
+  engine: str
+  subnetwork: str | None = None
+  task_type: str = dataclasses.field(default=SQL_TASK_TYPE, init=False)
+
+  def __post_init__(self) -> None:
+    """Verifies that the query and the engine of the task are consistent.
+
+    Raises:
+      ValueError: If both or neither of `inline_query` and `query_file_path`
+        are set, or `engine` is not an engine of `sql` tasks, or `inline_query`
+        is set on Managed Spark, or `subnetwork` is set on BigQuery.
+    """
+    if (self.inline_query is None) == (self.query_file_path is None):
+      raise ValueError(
+          "Exactly one of `inline_query` and `query_file_path` must be set."
+      )
+    engines = _ENGINE_KEYS_BY_TASK_TYPE[SQL_TASK_TYPE]
+    if self.engine not in engines:
+      raise ValueError(
+          f"`engine` must be one of {_FormatKeys(engines)} (got"
+          f" '{self.engine}')."
+      )
+    if self.engine == _MANAGED_SPARK_KEY and self.inline_query is not None:
+      raise ValueError(
+          "`inline_query` must not be set on Managed Spark, which only runs a"
+          " query file."
+      )
+    if self.engine == _BIGQUERY_KEY and self.subnetwork is not None:
+      raise ValueError("`subnetwork` must not be set on BigQuery.")
+
+
+# The configuration of the single task of a pipeline (`PipelineSpec.task`).
+PipelineTaskSpec: TypeAlias = TaskSpec | SqlTaskSpec
 
 
 @dataclasses.dataclass(frozen=True)
@@ -326,14 +530,14 @@ class LoadedPipeline:
     service_account: Email of the service account the pipeline runs as.
     artifact_bucket: Bucket name without `gs://`, from `deployment.yaml`
       `artifact_storage` or the `dcs-artifacts-<projectNumber>-<location>`
-      default.
+      default, or None when loaded with `resolve_default_artifact_bucket=False`
+      and `deployment.yaml` omits `artifact_storage`.
     base_dir: Directory containing the pipeline YAML.
-    dbt_models: Validated `dbt` entries of `spec.dataPipeline.dataModels`; empty
-      for a task pipeline.
+    data_models: Validated `dbt` and `sdp` entries of
+      `spec.dataPipeline.dataModels`, in declaration order; empty for a task
+      pipeline.
     artifact_path_prefix: `artifact_storage.path_prefix` of `deployment.yaml`;
       empty when not set.
-    sdp_models: Validated `sdp` entries of `spec.dataPipeline.dataModels`; empty
-      for a task pipeline.
     output_artifact_storage_uri: Normalized `outputArtifactStorage.gcs.uri` of
       the pipeline YAML, or None when `outputArtifactStorage` is not set; runs
       then write their outputs to `pipelines/<pipeline_id>/outputs` under
@@ -343,10 +547,23 @@ class LoadedPipeline:
       (see `ResolveTemplateTags`).
     triggers: Validated `triggers` of the pipeline YAML, in order; empty when
       `triggers` is not set.
-    task: Validated `spec.task`, or None for a data pipeline.
+    sla_configs: Validated `slaConfigs` of the pipeline YAML, in order; empty
+      when `slaConfigs` is not set.
+    task: Validated `spec.task`: a `TaskSpec` for a `pyspark` or `notebook`
+      task, a `SqlTaskSpec` for a `sql` task, or None for a data pipeline.
+    intent_goal: Natural-language `intent.goal` of the pipeline YAML, or None
+      when `intent` is not set.
+    labels: Validated `labels` map of the pipeline YAML; empty when `labels` is
+      not set.
+    annotations: Validated `annotations` map of the pipeline YAML; empty when
+      `annotations` is not set.
     pipeline_file_path: Path to the pipeline YAML file, or None when omitted in
       synthetic test fixtures.
     deployment_file_path: Path to `deployment.yaml`, or None when not used.
+    dbt_models: Validated `dbt` entries of `data_models`, in declaration order;
+      empty for a task pipeline.
+    sdp_models: Validated `sdp` entries of `data_models`, in declaration order;
+      empty for a task pipeline.
   """
 
   pipeline_id: str
@@ -354,29 +571,66 @@ class LoadedPipeline:
   location: str
   target: str
   service_account: str
-  artifact_bucket: str
+  artifact_bucket: str | None
   base_dir: pathlib.Path
-  dbt_models: tuple[DbtModelSpec, ...] = ()
+  data_models: tuple[DataModelSpec, ...] = ()
   artifact_path_prefix: str = ""
-  sdp_models: tuple[SdpModelSpec, ...] = ()
   output_artifact_storage_uri: str | None = None
   template_variables: Mapping[str, _ScalarValue] = dataclasses.field(
       default_factory=dict
   )
   triggers: tuple[PipelineTrigger, ...] = ()
-  task: TaskSpec | None = None
+  sla_configs: tuple[SlaConfig, ...] = ()
+  task: PipelineTaskSpec | None = None
+  intent_goal: str | None = None
+  labels: Mapping[str, str] = dataclasses.field(default_factory=dict)
+  annotations: Mapping[str, str] = dataclasses.field(default_factory=dict)
   pipeline_file_path: pathlib.Path | None = None
   deployment_file_path: pathlib.Path | None = None
+
+  @property
+  def dbt_models(self) -> tuple[DbtModelSpec, ...]:
+    """Validated `dbt` entries of `data_models`, in declaration order."""
+    return tuple(
+        model for model in self.data_models if isinstance(model, DbtModelSpec)
+    )
+
+  @property
+  def sdp_models(self) -> tuple[SdpModelSpec, ...]:
+    """Validated `sdp` entries of `data_models`, in declaration order."""
+    return tuple(
+        model for model in self.data_models if isinstance(model, SdpModelSpec)
+    )
 
 
 @dataclasses.dataclass(frozen=True)
 class ResolvedPipeline:
-  """Selected pipeline YAML file and its parsed contents."""
+  """Selected pipeline YAML file and its parsed contents.
+
+  Attributes:
+    pipeline_file_path: Path to the selected pipeline YAML file.
+    raw_pipeline_yaml: Parsed pipeline YAML mapping with `{{ }}` tags masked.
+    deployment_file_path: Path to `deployment.yaml`, or None when standalone
+      `./pipeline.yaml` was used.
+  """
 
   pipeline_file_path: pathlib.Path
   raw_pipeline_yaml: Mapping[str, Any]
-  # Path to `deployment.yaml`, or None when `./pipeline.yaml` was used.
   deployment_file_path: pathlib.Path | None
+
+
+@dataclasses.dataclass(frozen=True)
+class DefaultArtifactBucket:
+  """Resolved default Cloud Storage artifact bucket and its owning project.
+
+  Attributes:
+    bucket: Default `dcs-artifacts-<projectNumber>-<location>` bucket name
+      without `gs://`.
+    project_number: Numeric project number owning `bucket`.
+  """
+
+  bucket: str
+  project_number: str
 
 
 @dataclasses.dataclass(frozen=True)
@@ -410,15 +664,16 @@ def LoadRawYamlMapping(file_path: pathlib.Path) -> Mapping[str, Any]:
   """
   try:
     file_content = files.ReadFileContents(str(file_path))
-    # Unquoted `{{ var }}` template tags parse as nested YAML flow mappings
-    # (`{"var": None}`), so mask `{{` and `}}` before parsing.
-    file_content = _TEMPLATE_TAG_RE.sub(
-        f"{_OPEN_TAG_MASK}\\1{_CLOSE_TAG_MASK}", file_content
-    )
-    yaml_mapping = yaml.load(file_content)
-  # `ValueError` includes `UnicodeDecodeError`, and what YAML raises for an
-  # unquoted timestamp of an invalid date, e.g. `2026-02-30T00:00:00Z`.
-  except (files.Error, yaml.Error, ValueError) as e:
+  except (files.Error, ValueError) as e:
+    raise errors.PipelineLoadError(f"Failed to load '{file_path}': {e}") from e
+  # Unquoted `{{ var }}` template tags parse as nested YAML flow mappings
+  # (`{"var": None}`), so mask `{{` and `}}` before parsing.
+  file_content = _TEMPLATE_TAG_RE.sub(
+      f"{_OPEN_TAG_MASK}\\1{_CLOSE_TAG_MASK}", file_content
+  )
+  try:
+    yaml_mapping = yaml_processor.safe_load_yaml(file_content)
+  except yaml.Error as e:
     raise errors.PipelineLoadError(f"Failed to load '{file_path}': {e}") from e
   if not isinstance(yaml_mapping, Mapping):
     raise errors.PipelineLoadError(f"Expected a YAML mapping in '{file_path}'.")
@@ -441,7 +696,175 @@ def GetPipelineFilePaths(
     errors.PipelineLoadError: If `deployment.yaml` is invalid.
   """
   _, pipeline_file_paths = _GetDeploymentAndPipelineFilePaths(environment_name)
-  return pipeline_file_paths or [_GetDefaultPipelineFilePath()]
+  return list(pipeline_file_paths) or [_GetDefaultPipelineFilePath()]
+
+
+def GetPipelineFilePathsFromDeploymentFile(
+    deployment_file_path: pathlib.Path,
+    environment_name: str,
+) -> Sequence[pathlib.Path]:
+  """Returns resolved `pipelines[].source` paths of `environment_name`.
+
+  Args:
+    deployment_file_path: Path to `deployment.yaml`.
+    environment_name: The target deployment environment (`--environment`).
+
+  Returns:
+    The `pipelines[].source` paths of `environment_name` resolved relative to
+    `deployment_file_path.parent`, or an empty sequence when `pipelines` is
+    omitted.
+
+  Raises:
+    errors.PipelineLoadError: If `deployment_file_path` is invalid, does not
+      define `environment_name`, or `environment_name` or its `pipelines` list
+      is invalid.
+  """
+  deployment_yaml = LoadRawYamlMapping(deployment_file_path)
+  environments = deployment_yaml.get(yaml_processor.ENVIRONMENTS_KEY)
+  if (
+      not isinstance(environments, Mapping)
+      or environment_name not in environments
+  ):
+    raise errors.PipelineLoadError(
+        f"Environment '{environment_name}' not found in"
+        f" '{deployment_file_path}'."
+    )
+  validated_environment_name = _GetValidatedEnvironmentName(
+      environment_name, deployment_file_path
+  )
+  return _GetPipelineFilePathsFromEnvironmentConfig(
+      deployment_file_path,
+      validated_environment_name,
+      environments[validated_environment_name],
+  )
+
+
+def GetPipelineFilePathsByEnvironment(
+    deployment_file_path: pathlib.Path,
+) -> Mapping[str, Sequence[pathlib.Path]]:
+  """Returns `pipelines[].source` paths keyed by declared environment name.
+
+  Args:
+    deployment_file_path: Path to `deployment.yaml`.
+
+  Returns:
+    Mapping from each declared environment name to its resolved
+    `pipelines[].source` paths (empty sequence when `pipelines` is omitted), in
+    declaration order, or an empty mapping if `environments` is absent or not a
+    mapping.
+
+  Raises:
+    errors.PipelineLoadError: If `deployment_file_path` cannot be loaded as a
+      YAML mapping, or an environment name or its `pipelines` list is invalid.
+  """
+  deployment_yaml = LoadRawYamlMapping(deployment_file_path)
+  environments = deployment_yaml.get(yaml_processor.ENVIRONMENTS_KEY)
+  if not isinstance(environments, Mapping):
+    return {}
+  pipeline_paths_by_environment: dict[str, tuple[pathlib.Path, ...]] = {}
+  for environment_name, environment_config in environments.items():
+    validated_environment_name = _GetValidatedEnvironmentName(
+        environment_name, deployment_file_path
+    )
+    pipeline_paths_by_environment[validated_environment_name] = (
+        _GetPipelineFilePathsFromEnvironmentConfig(
+            deployment_file_path,
+            validated_environment_name,
+            environment_config,
+        )
+    )
+  return pipeline_paths_by_environment
+
+
+def HasStandaloneDefaultPipelineFile() -> bool:
+  """Returns True if `./pipeline.yaml` exists without `./deployment.yaml`."""
+  working_directory = pathlib.Path.cwd()
+  return (
+      not (working_directory / yaml_processor.DEPLOYMENT_FILE_NAME).is_file()
+      and (working_directory / DEFAULT_PIPELINE_FILE_NAME).is_file()
+  )
+
+
+def VerifyAllPipelinesShareSameRunnerField(
+    runner_fields: Sequence[Any],
+) -> None:
+  """Verifies no other `runner` field is mixed with `orchestration_service`.
+
+  Args:
+    runner_fields: Inspected `runner` field values from candidate pipeline
+      YAMLs.
+
+  Raises:
+    errors.PipelineLoadError: If `orchestration_service` is mixed with another
+      `runner` value.
+  """
+  if ORCHESTRATION_SERVICE_RUNNER in runner_fields and any(
+      runner_field != ORCHESTRATION_SERVICE_RUNNER
+      for runner_field in runner_fields
+  ):
+    raise errors.PipelineLoadError(
+        "Cannot mix `runner: orchestration_service` with other runners."
+    )
+
+
+def CollectExternalVariables(args: argparse.Namespace) -> Mapping[str, Any]:
+  """Collects the external variables of the command.
+
+  These are `_DEPLOY_VAR_*` environment variables, `--substitutions-file` and
+  `--substitutions`, in increasing precedence, plus the Cloud Composer bundle
+  variables (`_COMPOSER_BUNDLE_VARIABLES`) that `yaml_processor` always adds.
+
+  Args:
+    args: The parsed command-line arguments.
+
+  Returns:
+    The external variables keyed by name, with values as parsed.
+
+  Raises:
+    errors.PipelineLoadError: If the substitutions file cannot be loaded.
+  """
+  try:
+    return yaml_processor.collect_external_vars(
+        args=args,
+        # Only the Cloud Composer bundle variables, which are not template
+        # variables of `pipeline.yaml`, depend on the bundle path.
+        bundle_path=pathlib.Path.cwd(),
+        enforce_clean=False,
+        bundle_name=None,
+    )
+  except exceptions.Error as e:
+    raise errors.PipelineLoadError(
+        f"Failed to load substitution variables: {e}"
+    ) from e
+
+
+def NormalizePath(path: pathlib.Path) -> pathlib.Path:
+  """Collapses `.` and `..` segments so equivalent spellings compare equal."""
+  # Lexical only: symlinks are kept so paths stay as written in the YAML.
+  return pathlib.Path(os.path.normpath(path))
+
+
+def GetDefaultArtifactBucket(
+    project: str, location: str
+) -> DefaultArtifactBucket:
+  """Returns the default `dcs-artifacts-<projectNumber>-<location>` bucket.
+
+  Args:
+    project: The pipeline's project ID or numeric project number.
+    location: The pipeline's location.
+
+  Returns:
+    The default artifact bucket name (without `gs://`) and owning numeric
+    project number.
+
+  Raises:
+    errors.PipelineLoadError: If the project number cannot be resolved.
+  """
+  project_number = _GetProjectNumber(project)
+  return DefaultArtifactBucket(
+      bucket=f"dcs-artifacts-{project_number}-{location}",
+      project_number=project_number,
+  )
 
 
 def GetPipeline(args: argparse.Namespace) -> ResolvedPipeline:
@@ -490,32 +913,107 @@ def LoadPipeline(args: argparse.Namespace) -> LoadedPipeline:
       and `--pipeline` is omitted.
   """
   resolved_pipeline = GetPipeline(args)
-  resolved_yaml = _ResolvePipelineYaml(resolved_pipeline, args)
+  return _LoadResolvedPipeline(
+      resolved_pipeline,
+      environment_name=args.environment,
+      external_variables=CollectExternalVariables(args),
+      resolve_default_artifact_bucket=True,
+  )
+
+
+def LoadPipelineFile(
+    pipeline_file_path: pathlib.Path,
+    *,
+    environment_name: str | None = None,
+    deployment_file_path: pathlib.Path | None = None,
+    external_variables: Mapping[str, Any] | None = None,
+    resolve_default_artifact_bucket: bool = True,
+) -> LoadedPipeline:
+  """Loads and validates `pipeline_file_path` with optional environment config.
+
+  Args:
+    pipeline_file_path: Path to the pipeline YAML file to load.
+    environment_name: Target environment name (`--environment` or an environment
+      from `deployment.yaml`), or None when validating standalone.
+    deployment_file_path: Path to `deployment.yaml`, or None when not used.
+    external_variables: External substitution variables from
+      `CollectExternalVariables`, or None when none are supplied.
+    resolve_default_artifact_bucket: When False and `deployment.yaml` does not
+      set `artifact_storage`, skips resolving the default artifact bucket via
+      Cloud Resource Manager and leaves `LoadedPipeline.artifact_bucket` as
+      None.
+
+  Returns:
+    The validated pipeline model merged with its target environment.
+
+  Raises:
+    errors.PipelineLoadError: If the pipeline or environment config is invalid.
+  """
+  if deployment_file_path is not None and not environment_name:
+    raise errors.PipelineLoadError(
+        "Environment name is required when loading with `deployment.yaml`."
+    )
+  resolved_pipeline = ResolvedPipeline(
+      pipeline_file_path=pipeline_file_path,
+      raw_pipeline_yaml=LoadRawYamlMapping(pipeline_file_path),
+      deployment_file_path=deployment_file_path,
+  )
+  return _LoadResolvedPipeline(
+      resolved_pipeline,
+      environment_name=environment_name,
+      external_variables=external_variables or {},
+      resolve_default_artifact_bucket=resolve_default_artifact_bucket,
+  )
+
+
+def _LoadResolvedPipeline(
+    resolved_pipeline: ResolvedPipeline,
+    *,
+    environment_name: str | None,
+    external_variables: Mapping[str, Any],
+    resolve_default_artifact_bucket: bool,
+) -> LoadedPipeline:
+  """Validates `resolved_pipeline` and returns the loaded pipeline model."""
+  resolved_yaml = _ResolvePipelineYaml(
+      resolved_pipeline, environment_name, external_variables
+  )
   raw_pipeline_yaml = resolved_yaml.pipeline_yaml
   environment = resolved_yaml.environment
   pipeline_file_path = resolved_pipeline.pipeline_file_path
   source_description = f"Pipeline '{pipeline_file_path}'"
-  environment_name = args.environment
   _VerifyTopLevelPipelineFields(raw_pipeline_yaml, source_description)
-  pipeline_id = _GetNonEmptyStringFromMapping(
-      raw_pipeline_yaml, "pipelineId", source_description
+  pipeline_id = _GetPipelineId(raw_pipeline_yaml, source_description)
+  intent_goal = _GetIntentGoalFromPipelineYaml(
+      raw_pipeline_yaml, source_description
+  )
+  labels = _GetStringDictFromMapping(
+      raw_pipeline_yaml, "labels", source_description
+  )
+  annotations = _GetStringDictFromMapping(
+      raw_pipeline_yaml, "annotations", source_description
   )
   defaults = _GetDefaultsFromPipelineYaml(raw_pipeline_yaml, source_description)
   output_artifact_storage_uri = _GetOutputArtifactStorageUri(
       raw_pipeline_yaml, source_description
   )
   triggers = _GetTriggersFromPipelineYaml(raw_pipeline_yaml, source_description)
+  sla_configs = _GetSlaConfigsFromPipelineYaml(
+      raw_pipeline_yaml, source_description
+  )
   project = _GetProjectId(environment, defaults, source_description)
   location = _GetLocation(environment, defaults, source_description)
   base_directory = pipeline_file_path.parent
-  task, dbt_models, sdp_models = _GetPipelineSpecFromPipelineYaml(
+  task, data_models = _GetPipelineSpecFromPipelineYaml(
       raw_pipeline_yaml, base_directory, project, location
   )
   service_account = _GetServiceAccountEmail(
       environment, raw_pipeline_yaml, source_description
   )
   artifact_bucket, artifact_path_prefix = _GetArtifactBucketAndPathPrefix(
-      environment, project, location
+      environment,
+      project,
+      location,
+      resolve_default_bucket=resolve_default_artifact_bucket,
   )
   return LoadedPipeline(
       pipeline_id=pipeline_id,
@@ -525,13 +1023,16 @@ def LoadPipeline(args: argparse.Namespace) -> LoadedPipeline:
       service_account=service_account,
       artifact_bucket=artifact_bucket,
       base_dir=base_directory,
-      dbt_models=dbt_models,
+      data_models=data_models,
       artifact_path_prefix=artifact_path_prefix,
-      sdp_models=sdp_models,
       output_artifact_storage_uri=output_artifact_storage_uri,
       template_variables=resolved_yaml.template_variables,
       triggers=triggers,
+      sla_configs=sla_configs,
       task=task,
+      intent_goal=intent_goal,
+      labels=labels,
+      annotations=annotations,
       pipeline_file_path=pipeline_file_path,
       deployment_file_path=resolved_pipeline.deployment_file_path,
   )
@@ -539,14 +1040,14 @@ def LoadPipeline(args: argparse.Namespace) -> LoadedPipeline:
 
 def _GetDeploymentAndPipelineFilePaths(
     environment_name: str | None,
-) -> tuple[pathlib.Path | None, list[pathlib.Path]]:
-  """Returns `(deployment_file_path, pipeline_file_paths)` for `environment_name`."""
+) -> tuple[pathlib.Path | None, Sequence[pathlib.Path]]:
+  """Returns the deployment and pipeline file paths for `environment_name`."""
   deployment_file_path = _GetDeploymentFilePath(environment_name)
   if deployment_file_path is None or not environment_name:
-    return None, []
+    return None, ()
   return (
       deployment_file_path,
-      _GetPipelineFilePathsFromDeploymentFile(
+      GetPipelineFilePathsFromDeploymentFile(
           deployment_file_path, environment_name
       ),
   )
@@ -566,53 +1067,72 @@ def _GetDeploymentFilePath(
   return None
 
 
-def _GetPipelineFilePathsFromDeploymentFile(
-    deployment_file_path: pathlib.Path, environment_name: str
-) -> list[pathlib.Path]:
-  """Returns resolved `pipelines[].source` paths of `environment_name`."""
-  environment_config = _GetEnvironmentConfigFromDeploymentFile(
-      deployment_file_path, environment_name
-  )
-  location_description = (
-      f"environment '{environment_name}' in '{deployment_file_path}'"
-  )
-  pipeline_entries = environment_config.get("pipelines")
-  if pipeline_entries is None:
-    return []
-  if not isinstance(pipeline_entries, list):
+def _GetValidatedEnvironmentName(
+    environment_name: Any, deployment_file_path: pathlib.Path
+) -> str:
+  """Returns `environment_name`, verifying it is a non-empty literal string."""
+  if not isinstance(environment_name, str) or not environment_name.strip():
     raise errors.PipelineLoadError(
-        f"`pipelines` of {location_description} must be a list."
+        f"Environment name '{environment_name}' in '{deployment_file_path}'"
+        " must be a non-empty string; quote names that YAML parses as other"
+        " types, such as `on` or `123`."
     )
-  return [
-      deployment_file_path.parent
-      / _GetPipelineFilePathFromPipelineEntry(
-          pipeline_entry, location_description
-      )
-      for pipeline_entry in pipeline_entries
-  ]
-
-
-def _GetEnvironmentConfigFromDeploymentFile(
-    deployment_file_path: pathlib.Path, environment_name: str
-) -> Mapping[str, Any]:
-  """Returns the validated `environments[environment_name]` mapping."""
-  deployment_yaml = LoadRawYamlMapping(deployment_file_path)
-  environments = deployment_yaml.get(yaml_processor.ENVIRONMENTS_KEY)
   if (
-      not isinstance(environments, Mapping)
-      or environment_name not in environments
+      _OPEN_TAG_MASK in environment_name
+      or _CLOSE_TAG_MASK in environment_name
+      or "{{" in environment_name
+      or "}}" in environment_name
   ):
     raise errors.PipelineLoadError(
-        f"Environment '{environment_name}' not found in"
-        f" '{deployment_file_path}'."
+        f"Environment name '{_UnmaskTemplateTags(environment_name)}' in"
+        f" '{deployment_file_path}' cannot contain template variables"
+        " (`{{ }}`)."
     )
-  environment_config = environments[environment_name]
+  return environment_name
+
+
+def _GetPipelineFilePathsFromEnvironmentConfig(
+    deployment_file_path: pathlib.Path,
+    environment_name: str,
+    environment_config: Any,
+) -> tuple[pathlib.Path, ...]:
+  """Returns resolved `pipelines[].source` paths from `environment_config`."""
   if not isinstance(environment_config, Mapping):
     raise errors.PipelineLoadError(
         f"Environment '{environment_name}' in '{deployment_file_path}' must be"
         " a mapping."
     )
-  return environment_config
+  location_description = (
+      f"environment '{environment_name}' in '{deployment_file_path}'"
+  )
+  pipeline_entries = environment_config.get("pipelines")
+  if pipeline_entries is None:
+    return ()
+  if not isinstance(pipeline_entries, list):
+    raise errors.PipelineLoadError(
+        f"`pipelines` of {location_description} must be a list."
+    )
+  resolved_paths: list[pathlib.Path] = []
+  seen_paths: set[pathlib.Path] = set()
+  for pipeline_entry in pipeline_entries:
+    source_path = (
+        deployment_file_path.parent
+        / _GetPipelineFilePathFromPipelineEntry(
+            pipeline_entry, location_description
+        )
+    )
+    normalized_path = NormalizePath(source_path)
+    if normalized_path in seen_paths:
+      formatted_path = _FormatPathRelativeToDirectory(
+          source_path, deployment_file_path.parent
+      )
+      raise errors.PipelineLoadError(
+          f"Duplicate pipeline source '{formatted_path}' in environment"
+          f" '{environment_name}' of '{deployment_file_path}'."
+      )
+    seen_paths.add(normalized_path)
+    resolved_paths.append(source_path)
+  return tuple(resolved_paths)
 
 
 def _GetPipelineFilePathFromPipelineEntry(
@@ -629,12 +1149,31 @@ def _GetPipelineFilePathFromPipelineEntry(
         f"Every `pipelines` entry of {location_description} must set"
         " `source`."
     )
-  if _OPEN_TAG_MASK in pipeline_file_path:
+  if (
+      _OPEN_TAG_MASK in pipeline_file_path
+      or _CLOSE_TAG_MASK in pipeline_file_path
+      or "{{" in pipeline_file_path
+      or "}}" in pipeline_file_path
+  ):
     raise errors.PipelineLoadError(
         f"`pipelines[].source` of {location_description} cannot contain"
-        " template variables (`{{{{ }}}}`)."
+        " template variables (`{{ }}`)."
     )
   return pipeline_file_path
+
+
+def _FormatPathRelativeToDirectory(
+    file_path: pathlib.Path, directory: pathlib.Path
+) -> str:
+  """Returns `file_path` relative to `directory`, else an absolute path."""
+  try:
+    return (
+        pathlib.Path(os.path.abspath(file_path))
+        .relative_to(os.path.abspath(directory))
+        .as_posix()
+    )
+  except ValueError:
+    return os.path.abspath(file_path)
 
 
 def _GetDefaultPipelineFilePath() -> pathlib.Path:
@@ -654,11 +1193,11 @@ def _SelectPipelineFilePath(
       return pathlib.Path.cwd() / pipeline_arg
     return _GetDefaultPipelineFilePath()
   if pipeline_arg:
-    selected_pipeline_file_path = _NormalizePath(
+    selected_pipeline_file_path = NormalizePath(
         deployment_file_path.parent / pipeline_arg
     )
     listed_pipeline_file_paths = {
-        _NormalizePath(pipeline_file_path)
+        NormalizePath(pipeline_file_path)
         for pipeline_file_path in pipeline_file_paths
     }
     if selected_pipeline_file_path not in listed_pipeline_file_paths:
@@ -678,22 +1217,19 @@ def _SelectPipelineFilePath(
   return pipeline_file_paths[0]
 
 
-def _NormalizePath(path: pathlib.Path) -> pathlib.Path:
-  """Collapses `.` and `..` segments so equivalent spellings compare equal."""
-  # Lexical only: symlinks are kept so paths stay as written in the YAML.
-  return pathlib.Path(os.path.normpath(path))
-
-
 def _ResolvePipelineYaml(
-    resolved_pipeline: ResolvedPipeline, args: argparse.Namespace
+    resolved_pipeline: ResolvedPipeline,
+    environment_name: str | None,
+    external_variables: Mapping[str, Any],
 ) -> _ResolvedPipelineYaml:
   """Loads the target environment and resolves the pipeline's template tags.
 
   Args:
     resolved_pipeline: The selected pipeline YAML and `deployment.yaml` path.
-    args: The parsed command-line arguments. `--environment` selects the
-      `deployment.yaml` environment; `--substitutions`, `--substitutions-file`
-      and `_DEPLOY_VAR_*` environment variables set substitution variables.
+    environment_name: The target environment (`--environment` or an environment
+      from `deployment.yaml`), or None when omitted.
+    external_variables: External substitution variables from
+      `CollectExternalVariables`.
 
   Returns:
     The pipeline YAML with its `{{ }}` tags resolved, the `deployment.yaml`
@@ -709,15 +1245,16 @@ def _ResolvePipelineYaml(
   _VerifyLiteralTopLevelFields(
       resolved_pipeline.raw_pipeline_yaml, source_description
   )
-  external_variables = _CollectExternalVariables(args)
   substitution_variables = _GetSubstitutionVariables(external_variables)
-  environment = _GetEnvironmentModelFromDeploymentFile(
-      args.environment,
-      resolved_pipeline.deployment_file_path,
-      external_variables,
-  )
+  environment = None
+  if resolved_pipeline.deployment_file_path is not None:
+    environment = _GetEnvironmentModelFromDeploymentFile(
+        environment_name,
+        resolved_pipeline.deployment_file_path,
+        external_variables,
+    )
   template_variables = _BuildTemplateVariablesMap(
-      args.environment, environment, substitution_variables
+      environment_name, environment, substitution_variables
   )
   return _ResolvedPipelineYaml(
       pipeline_yaml=ResolveTemplateTags(
@@ -748,31 +1285,33 @@ def _VerifyLiteralTopLevelFields(
       contains a `{{ }}` tag.
   """
   for key in raw_pipeline_yaml:
-    if _ContainsMaskedTemplateTag(key):
+    if ContainsMaskedTemplateTag(key):
       raise errors.PipelineLoadError(
           f"{source_description}: top-level key"
           f" '{_UnmaskTemplateTags(str(key))}' cannot contain template"
           " variables (`{{ }}`)."
       )
   for field_name in ("pipelineId", "runner"):
-    if _ContainsMaskedTemplateTag(raw_pipeline_yaml.get(field_name)):
+    if ContainsMaskedTemplateTag(raw_pipeline_yaml.get(field_name)):
       raise errors.PipelineLoadError(
           f"{source_description}: `{field_name}` cannot contain template"
           " variables (`{{ }}`)."
       )
 
 
-def _ContainsMaskedTemplateTag(value: Any) -> bool:
+def ContainsMaskedTemplateTag(value: Any) -> bool:
   """Returns True if any key or string in `value` holds a masked `{{ }}` tag."""
   if isinstance(value, str):
-    return _OPEN_TAG_MASK in value
+    return any(
+        t in value for t in (_OPEN_TAG_MASK, _CLOSE_TAG_MASK, "{{", "}}")
+    )
   if isinstance(value, Mapping):
     return any(
-        _ContainsMaskedTemplateTag(k) or _ContainsMaskedTemplateTag(v)
+        ContainsMaskedTemplateTag(k) or ContainsMaskedTemplateTag(v)
         for k, v in value.items()
     )
   if isinstance(value, list):
-    return any(_ContainsMaskedTemplateTag(item) for item in value)
+    return any(ContainsMaskedTemplateTag(item) for item in value)
   return False
 
 
@@ -781,44 +1320,13 @@ def _UnmaskTemplateTags(value: str) -> str:
   return value.replace(_OPEN_TAG_MASK, "{{").replace(_CLOSE_TAG_MASK, "}}")
 
 
-def _CollectExternalVariables(args: argparse.Namespace) -> dict[str, Any]:
-  """Collects the external variables of the deployment.
-
-  These are `_DEPLOY_VAR_*` environment variables, `--substitutions-file` and
-  `--substitutions`, in increasing precedence, plus the Cloud Composer bundle
-  variables (`_COMPOSER_BUNDLE_VARIABLES`) that `yaml_processor` always adds.
-
-  Args:
-    args: The parsed command-line arguments.
-
-  Returns:
-    The external variables keyed by name, with values as parsed.
-
-  Raises:
-    errors.PipelineLoadError: If the substitutions file cannot be loaded.
-  """
-  try:
-    return yaml_processor.collect_external_vars(
-        args=args,
-        # Only the Cloud Composer bundle variables, which are not template
-        # variables of `pipeline.yaml`, depend on the bundle path.
-        bundle_path=pathlib.Path.cwd(),
-        enforce_clean=False,
-        bundle_name=None,
-    )
-  except (exceptions.Error, yaml.Error, UnicodeDecodeError) as e:
-    raise errors.PipelineLoadError(
-        f"Failed to load substitution variables: {e}"
-    ) from e
-
-
 def _GetSubstitutionVariables(
     external_variables: Mapping[str, Any],
 ) -> dict[str, _ScalarValue]:
   """Returns the user's substitution variables from `external_variables`.
 
   Args:
-    external_variables: The variables from `_CollectExternalVariables`.
+    external_variables: The variables from `CollectExternalVariables`.
 
   Returns:
     `external_variables` without the Cloud Composer bundle variables.
@@ -1285,8 +1793,10 @@ def _GetOneofKey(
   set_keys = [key for key in oneof_keys if mapping.get(key) is not None]
   if len(set_keys) != 1:
     formatted_keys = " or ".join(f"`{key}`" for key in oneof_keys)
+    # A oneof can have a single arm, such as the engine of a `pyspark` task.
+    quantifier = "exactly one of " if len(oneof_keys) > 1 else ""
     raise errors.PipelineLoadError(
-        f"{source_description} must define exactly one of {formatted_keys}."
+        f"{source_description} must define {quantifier}{formatted_keys}."
     )
   return set_keys[0]
 
@@ -1365,6 +1875,49 @@ def _VerifyTopLevelPipelineFields(
   _GetOptionalNonEmptyStringFromMapping(
       raw_pipeline_yaml, "description", source_description
   )
+
+
+def _GetPipelineId(
+    raw_pipeline_yaml: Mapping[str, Any], source_description: str
+) -> str:
+  """Returns the validated `pipelineId` of the pipeline YAML.
+
+  Args:
+    raw_pipeline_yaml: The pipeline YAML mapping.
+    source_description: Describes the pipeline YAML for error messages.
+
+  Returns:
+    The pipeline ID.
+
+  Raises:
+    errors.PipelineLoadError: If `pipelineId` is missing or does not satisfy
+      `_PIPELINE_ID_RULE`.
+  """
+  pipeline_id = _GetNonEmptyStringFromMapping(
+      raw_pipeline_yaml, "pipelineId", source_description
+  )
+  if not _PIPELINE_ID_RE.fullmatch(pipeline_id):
+    raise errors.PipelineLoadError(
+        f"{source_description}: `pipelineId` '{pipeline_id}'"
+        f" {_PIPELINE_ID_RULE}."
+    )
+  return pipeline_id
+
+
+def _GetIntentGoalFromPipelineYaml(
+    raw_pipeline_yaml: Mapping[str, Any], source_description: str
+) -> str | None:
+  """Returns `intent.goal` of the YAML, or None when `intent` is unset."""
+  intent = _GetTypedFieldFromMapping(
+      raw_pipeline_yaml, "intent", Mapping, source_description
+  )
+  if intent is None:
+    return None
+  intent_description = f"{source_description} `intent`"
+  _VerifyNoUnsupportedKeys(
+      intent, _SUPPORTED_INTENT_KEYS, source_description, "intent"
+  )
+  return _GetNonEmptyStringFromMapping(intent, "goal", intent_description)
 
 
 def _GetDefaultsFromPipelineYaml(
@@ -1656,18 +2209,153 @@ def _GetCronSource(
   cron = _GetRequiredMappingFromMapping(
       raw_event_source, "cron", f"{source_description} `{event_source_path}`"
   )
-  cron_path = f"{event_source_path}.cron"
+  return _ParseCronSourceMapping(
+      cron, f"{event_source_path}.cron", source_description
+  )
+
+
+def _ParseCronSourceMapping(
+    raw_cron: Mapping[str, Any], cron_path: str, source_description: str
+) -> CronSource:
+  """Parses and validates a `CronSource` mapping (`schedule` and `timeZone`)."""
   _VerifyNoUnsupportedKeys(
-      cron, _SUPPORTED_CRON_SOURCE_KEYS, source_description, cron_path
+      raw_cron, _SUPPORTED_CRON_SOURCE_KEYS, source_description, cron_path
   )
   cron_description = f"{source_description} `{cron_path}`"
   return CronSource(
       schedule=_GetNonEmptyStringFromMapping(
-          cron, "schedule", cron_description
+          raw_cron, "schedule", cron_description
       ),
       time_zone=_GetOptionalNonEmptyStringFromMapping(
-          cron, "timeZone", cron_description
+          raw_cron, "timeZone", cron_description
       ),
+  )
+
+
+def _GetSlaConfigsFromPipelineYaml(
+    raw_pipeline_yaml: Mapping[str, Any], source_description: str
+) -> tuple[SlaConfig, ...]:
+  """Parses and validates the `slaConfigs` entries of the pipeline YAML."""
+  raw_sla_configs = _GetMappingListFromMapping(
+      raw_pipeline_yaml, _SLA_CONFIGS_KEY, _SLA_CONFIGS_KEY, source_description
+  )
+  if len(raw_sla_configs) > _MAX_SLA_CONFIGS:
+    raise errors.PipelineLoadError(
+        f"{source_description}: `{_SLA_CONFIGS_KEY}` may contain at most"
+        f" {_MAX_SLA_CONFIGS} entries (got {len(raw_sla_configs)})."
+    )
+  sla_configs: list[SlaConfig] = []
+  seen_keys: set[tuple[tuple[str, str], frozenset[str]]] = set()
+  for index, raw_sla_config in enumerate(raw_sla_configs):
+    sla_config_path = f"{_SLA_CONFIGS_KEY}[{index}]"
+    sla_config = _GetSlaConfig(
+        raw_sla_config, sla_config_path, source_description
+    )
+    key = _SlaConfigKey(sla_config)
+    if key in seen_keys:
+      raise errors.PipelineLoadError(
+          f"{source_description}: duplicate SLA configuration at"
+          f" `{sla_config_path}`."
+      )
+    seen_keys.add(key)
+    sla_configs.append(sla_config)
+  return tuple(sla_configs)
+
+
+def _GetSlaConfig(
+    raw_sla_config: Mapping[str, Any],
+    sla_config_path: str,
+    source_description: str,
+) -> SlaConfig:
+  """Parses and validates a single `slaConfigs` entry."""
+  _VerifyNoUnsupportedKeys(
+      raw_sla_config,
+      _SUPPORTED_SLA_CONFIG_KEYS,
+      source_description,
+      sla_config_path,
+  )
+  completion_deadline = _GetRequiredMappingFromMapping(
+      raw_sla_config,
+      "completionDeadline",
+      f"{source_description} `{sla_config_path}`",
+  )
+  return SlaConfig(
+      completion_deadline=_ParseCronSourceMapping(
+          completion_deadline,
+          f"{sla_config_path}.completionDeadline",
+          source_description,
+      ),
+      targets=_GetSlaTargets(
+          raw_sla_config, sla_config_path, source_description
+      ),
+  )
+
+
+def _GetSlaTargets(
+    raw_sla_config: Mapping[str, Any],
+    sla_config_path: str,
+    source_description: str,
+) -> tuple[SlaTarget, ...]:
+  """Parses and validates the `targets` list of an `slaConfigs` entry."""
+  targets_path = f"{sla_config_path}.targets"
+  raw_targets = _GetMappingListFromMapping(
+      raw_sla_config, "targets", targets_path, source_description
+  )
+  if not raw_targets:
+    raise errors.PipelineLoadError(
+        f"{source_description} `{sla_config_path}` must define `targets` with"
+        " at least one entry."
+    )
+  if len(raw_targets) > _MAX_SLA_TARGETS:
+    raise errors.PipelineLoadError(
+        f"{source_description}: `{targets_path}` may contain at most"
+        f" {_MAX_SLA_TARGETS} entries (got {len(raw_targets)})."
+    )
+  targets: list[SlaTarget] = []
+  seen_agents: set[str] = set()
+  for index, raw_target in enumerate(raw_targets):
+    target_path = f"{targets_path}[{index}]"
+    target = _GetSlaTarget(raw_target, target_path, source_description)
+    if target.data_agent in seen_agents:
+      raise errors.PipelineLoadError(
+          f"{source_description}: duplicate SLA target '{target.data_agent}'"
+          f" at `{target_path}`."
+      )
+    seen_agents.add(target.data_agent)
+    targets.append(target)
+  return tuple(targets)
+
+
+def _GetSlaTarget(
+    raw_target: Mapping[str, Any], target_path: str, source_description: str
+) -> SlaTarget:
+  """Parses and validates a single `targets` entry."""
+  _VerifyNoUnsupportedKeys(
+      raw_target, _SUPPORTED_SLA_TARGET_KEYS, source_description, target_path
+  )
+  target_description = f"{source_description} `{target_path}`"
+  data_agent = _GetNonEmptyStringFromMapping(
+      raw_target, "dataAgent", target_description
+  )
+  if not _DATA_AGENT_NAME_RE.fullmatch(data_agent):
+    raise errors.PipelineLoadError(
+        f"{target_description}: `dataAgent` '{data_agent}' must match"
+        " `projects/<project>/locations/<location>/dataAgents/<data_agent>`."
+    )
+  return SlaTarget(data_agent=data_agent)
+
+
+def _SlaConfigKey(
+    sla_config: SlaConfig,
+) -> tuple[tuple[str, str], frozenset[str]]:
+  """Returns a normalized deduplication key for `sla_config`."""
+  normalized_schedule = " ".join(
+      sla_config.completion_deadline.schedule.split()
+  )
+  normalized_tz = sla_config.completion_deadline.time_zone or "UTC"
+  return (
+      (normalized_schedule, normalized_tz),
+      frozenset(target.data_agent for target in sla_config.targets),
   )
 
 
@@ -1857,9 +2545,7 @@ def _GetPipelineSpecFromPipelineYaml(
     base_directory: pathlib.Path,
     project: str,
     location: str,
-) -> tuple[
-    TaskSpec | None, tuple[DbtModelSpec, ...], tuple[SdpModelSpec, ...]
-]:
+) -> tuple[PipelineTaskSpec | None, tuple[DataModelSpec, ...]]:
   """Parses and validates the task or the data models that `spec` defines.
 
   `spec` mirrors the API's `PipelineSpec`, whose `pipeline_type` oneof sets
@@ -1873,8 +2559,8 @@ def _GetPipelineSpecFromPipelineYaml(
     location: The pipeline's location.
 
   Returns:
-    `(task, dbt_models, sdp_models)`: `task` is None for a data pipeline, and
-    `dbt_models` and `sdp_models` are empty for a task pipeline.
+    `(task, data_models)`: `task` is None for a data pipeline, and
+    `data_models` is empty for a task pipeline.
 
   Raises:
     errors.PipelineLoadError: If `spec` is missing or invalid, does not set
@@ -1885,11 +2571,9 @@ def _GetPipelineSpecFromPipelineYaml(
       spec, _PIPELINE_TYPE_KEYS, f"Pipeline YAML `{_SPEC_KEY}`"
   )
   if pipeline_type == _TASK_KEY:
-    return _GetTaskFromSpec(spec, base_directory), (), ()
-  dbt_models, sdp_models = _GetDataModelsFromSpec(
-      spec, base_directory, project, location
-  )
-  return None, dbt_models, sdp_models
+    return _GetTaskFromSpec(spec, base_directory, project, location), ()
+  data_models = _GetDataModelsFromSpec(spec, base_directory, project, location)
+  return None, data_models
 
 
 def _GetSpecFromPipelineYaml(
@@ -1898,8 +2582,8 @@ def _GetSpecFromPipelineYaml(
   """Returns the validated `spec` mapping of the pipeline YAML.
 
   `spec.sourceDirectory` is rejected with its own error: deploy sets it for a
-  task pipeline, to the Cloud Storage directory that it uploads the main file
-  to.
+  task pipeline, to the Cloud Storage directory that it uploads the task's
+  files to.
 
   Args:
     raw_pipeline_yaml: The pipeline YAML mapping.
@@ -1922,7 +2606,7 @@ def _GetSpecFromPipelineYaml(
     raise errors.PipelineLoadError(
         f"Pipeline YAML must not set `{_SPEC_KEY}.{_SOURCE_DIRECTORY_KEY}`:"
         " deploy sets it for a task pipeline, to the Cloud Storage directory"
-        " that it uploads the main file to."
+        " that it uploads the task's files to."
     )
   _VerifyNoUnsupportedKeys(
       spec, _SUPPORTED_SPEC_KEYS, "Pipeline YAML", _SPEC_KEY
@@ -1964,13 +2648,14 @@ def _GetDataModelsFromSpec(
     base_directory: pathlib.Path,
     project: str,
     location: str,
-) -> tuple[tuple[DbtModelSpec, ...], tuple[SdpModelSpec, ...]]:
+) -> tuple[DataModelSpec, ...]:
   """Parses and validates `spec.dataPipeline.dataModels`.
 
   Each entry has an `id`, unique within the pipeline, and exactly one of `sdp`
   or `dbt`, holding the configuration of that kind of data model (the API's
-  `DataModel`). Any number of dbt data models is supported, but at most one SDP
-  data model.
+  `DataModel`). Any number of dbt and SDP data models is supported in
+  declaration order, provided each SDP data model resolves to a distinct
+  `specPath`.
 
   Args:
     spec: The validated `spec` mapping of the pipeline YAML.
@@ -1980,32 +2665,18 @@ def _GetDataModelsFromSpec(
     location: The pipeline's location.
 
   Returns:
-    `(dbt_models, sdp_models)`, each in their `dataModels` order.
+    Validated data models in their `dataModels` declaration order.
 
   Raises:
     errors.PipelineLoadError: If `spec.dataPipeline.dataModels` or one of its
-      entries is invalid.
+      entries is invalid, or if two SDP entries resolve to the same `specPath`.
   """
-  entries_by_type = _GroupDataModelEntriesByType(
+  validated_entries = _GetValidatedDataModelEntries(
       _GetDataModelEntriesFromSpec(spec)
   )
-  sdp_entries = entries_by_type[SDP_MODEL_TYPE]
-  if len(sdp_entries) > 1:
-    raise errors.PipelineLoadError(
-        f"Pipeline YAML `{_DATA_MODELS_KEY}` currently supports at most one"
-        f" {SDP_MODEL_TYPE} data model (got {len(sdp_entries)})."
-    )
-  dbt_models = tuple(
-      _GetDbtModelSpecFromDbtConfig(model_id, dbt_config, base_directory)
-      for model_id, dbt_config in entries_by_type[DBT_MODEL_TYPE]
+  return _ParseDataModelsInOrder(
+      validated_entries, base_directory, project, location
   )
-  sdp_models = tuple(
-      _GetSdpModelSpecFromSdpConfig(
-          model_id, sdp_config, base_directory, project, location
-      )
-      for model_id, sdp_config in sdp_entries
-  )
-  return dbt_models, sdp_models
 
 
 def _GetDataModelEntriesFromSpec(
@@ -2040,26 +2711,24 @@ def _GetDataModelEntriesFromSpec(
   return raw_data_models
 
 
-def _GroupDataModelEntriesByType(
+def _GetValidatedDataModelEntries(
     entries: Sequence[Mapping[str, Any]],
-) -> dict[str, list[tuple[str, Mapping[str, Any]]]]:
-  """Validates the `id` and keys of each `dataModels` entry and groups them.
+) -> list[tuple[str, str, Mapping[str, Any]]]:
+  """Returns validated `(id, type, config)` tuples for `dataModels` entries.
 
   Args:
     entries: The `dataModels` mappings.
 
   Returns:
-    `(id, config)` pairs keyed by `SDP_MODEL_TYPE` and `DBT_MODEL_TYPE`, in
-    `dataModels` order, where `config` is the entry's `sdp` or `dbt` mapping.
+    `(model_id, model_type, config)` tuples in `dataModels` declaration order,
+    where `model_type` is `SDP_MODEL_TYPE` or `DBT_MODEL_TYPE` and `config` is
+    the entry's `sdp` or `dbt` mapping.
 
   Raises:
     errors.PipelineLoadError: If an entry has an invalid or duplicate `id`,
       sets an unsupported key, or does not set exactly one of `sdp` and `dbt`.
   """
-  entries_by_type: dict[str, list[tuple[str, Mapping[str, Any]]]] = {
-      SDP_MODEL_TYPE: [],
-      DBT_MODEL_TYPE: [],
-  }
+  validated_entries: list[tuple[str, str, Mapping[str, Any]]] = []
   seen_ids: set[str] = set()
   for entry in entries:
     model_id = _GetDataModelId(entry)
@@ -2073,8 +2742,85 @@ def _GroupDataModelEntriesByType(
       )
     seen_ids.add(model_id)
     model_type = _GetDataModelType(entry, source_description)
-    entries_by_type[model_type].append((model_id, entry[model_type]))
-  return entries_by_type
+    validated_entries.append((model_id, model_type, entry[model_type]))
+  return validated_entries
+
+
+def _ParseDataModelsInOrder(
+    validated_entries: Sequence[tuple[str, str, Mapping[str, Any]]],
+    base_directory: pathlib.Path,
+    project: str,
+    location: str,
+) -> tuple[DataModelSpec, ...]:
+  """Parses validated `dataModels` entries in declaration order.
+
+  Args:
+    validated_entries: `(model_id, model_type, config)` tuples in declaration
+      order.
+    base_directory: Directory of the pipeline YAML.
+    project: The pipeline's project ID.
+    location: The pipeline's location.
+
+  Returns:
+    `DataModelSpec` instances in `dataModels` declaration order.
+
+  Raises:
+    errors.PipelineLoadError: If a model config is invalid or two SDP entries
+      resolve to the same `specPath`.
+  """
+  models: list[DataModelSpec] = []
+  seen_sdp_spec_files: dict[tuple[int, int] | str, str] = {}
+  for model_id, model_type, model_config in validated_entries:
+    if model_type == DBT_MODEL_TYPE:
+      models.append(
+          _GetDbtModelSpecFromDbtConfig(model_id, model_config, base_directory)
+      )
+    else:
+      sdp_model = _GetSdpModelSpecFromSdpConfig(
+          model_id, model_config, base_directory, project, location
+      )
+      spec_file_key = _GetSdpSpecFileKey(sdp_model)
+      first_model_id = seen_sdp_spec_files.get(spec_file_key)
+      if first_model_id is not None:
+        raise errors.PipelineLoadError(
+            f"SDP dataModels '{first_model_id}' and '{sdp_model.id}' resolve to"
+            f" the same specPath '{sdp_model.spec_path}'. Each SDP dataModel"
+            " must use a distinct spec file."
+        )
+      seen_sdp_spec_files[spec_file_key] = sdp_model.id
+      models.append(sdp_model)
+  return tuple(models)
+
+
+def _GetSdpSpecFileKey(sdp_model: SdpModelSpec) -> tuple[int, int] | str:
+  """Returns a key that identifies the file at `sdp_model.spec_path`.
+
+  Keys on `(st_dev, st_ino)` rather than the lexical `spec_path` so that
+  symlinked parent directories and case-aliased paths on case-insensitive
+  filesystems map to the same key. Filesystems such as FAT32, exFAT and some
+  network mounts report `st_ino` as 0 for every file, so those fall back to the
+  case-normalized real path.
+
+  Args:
+    sdp_model: The SDP data model whose spec file to identify.
+
+  Returns:
+    `(st_dev, st_ino)` of the spec file, or its case-normalized real path when
+    the filesystem does not report inode numbers.
+
+  Raises:
+    errors.PipelineLoadError: If the spec file cannot be read.
+  """
+  try:
+    spec_stat = sdp_model.spec_path.stat()
+  except OSError as e:
+    raise errors.PipelineLoadError(
+        f"Data model '{sdp_model.id}': failed to read `specPath`"
+        f" '{sdp_model.spec_path}': {e}"
+    ) from e
+  if spec_stat.st_ino:
+    return (spec_stat.st_dev, spec_stat.st_ino)
+  return os.path.normcase(os.path.realpath(sdp_model.spec_path))
 
 
 def _GetDataModelId(entry: Mapping[str, Any]) -> str:
@@ -2214,14 +2960,169 @@ def _GetSdpModelSpecFromSdpConfig(
   spec_path = _ResolveSdpSpecPath(
       sdp_config, base_directory, source_description
   )
+  python_environment = _GetSdpPythonEnvironment(
+      sdp_config, base_directory, source_description
+  )
   return SdpModelSpec(
       id=model_id,
       project_directory=spec_path.parent,
       spec_path=spec_path,
       execution_config=_GetSdpExecutionConfigFromSdpConfig(
-          sdp_config, source_description, project, location
+          sdp_config,
+          source_description,
+          project,
+          location,
+          has_python_environment=python_environment is not None,
       ),
+      python_environment=python_environment,
   )
+
+
+def _GetSdpPythonEnvironment(
+    sdp_config: Mapping[str, Any],
+    base_directory: pathlib.Path,
+    source_description: str,
+) -> SdpPythonEnvironment | None:
+  """Parses and validates `pythonEnvironment` of an SDP data model.
+
+  Args:
+    sdp_config: The `sdp` mapping of a `dataModels` entry.
+    base_directory: Directory of the pipeline YAML, against which
+      `requirementsPath` is resolved.
+    source_description: Describes the data model for error messages.
+
+  Returns:
+    The validated `SdpPythonEnvironment`, or None when `pythonEnvironment` is
+    absent or null.
+
+  Raises:
+    errors.PipelineLoadError: If `pythonEnvironment` is not a mapping, sets an
+      unsupported key, does not specify exactly one of `requirementsPath` or
+      `requirements`, or has an invalid `requirementsPath` or `requirements`.
+  """
+  raw_environment = _GetTypedFieldFromMapping(
+      sdp_config, "pythonEnvironment", Mapping, source_description
+  )
+  if raw_environment is None:
+    return None
+  environment_description = f"{source_description} `sdp.pythonEnvironment`"
+  _VerifyNoUnsupportedKeys(
+      raw_environment,
+      _SUPPORTED_SDP_PYTHON_ENV_KEYS,
+      source_description,
+      "sdp.pythonEnvironment",
+  )
+  selected_key = _GetOneofKey(
+      raw_environment, _SUPPORTED_SDP_PYTHON_ENV_KEYS, environment_description
+  )
+  if selected_key == "requirementsPath":
+    trimmed_requirement_path = _GetNonEmptyStringFromMapping(
+        raw_environment, "requirementsPath", environment_description
+    ).strip()
+    relative_requirement_path = _ValidateRelativeRequirementsPath(
+        trimmed_requirement_path, base_directory, source_description
+    )
+    candidate = base_directory / relative_requirement_path
+    if base_directory.is_symlink() or packager_models.HasSymlinkAncestor(
+        base_directory, relative_requirement_path
+    ):
+      raise errors.PipelineLoadError(
+          f"{source_description}: `pythonEnvironment.requirementsPath`"
+          f" '{candidate}' must not be a symlink or inside a symlinked"
+          " directory."
+      )
+    _ResolveLocalPathWithinBase(
+        relative_requirement_path.as_posix(),
+        base_directory,
+        "pythonEnvironment.requirementsPath",
+        source_description,
+    )
+    return SdpPythonEnvironment(requirements_path=candidate)
+  return SdpPythonEnvironment(
+      requirements=_GetSdpInlineRequirements(
+          raw_environment, environment_description
+      )
+  )
+
+
+def _ValidateRelativeRequirementsPath(
+    raw_path: str, base_directory: pathlib.Path, source_description: str
+) -> pathlib.Path:
+  """Validates `raw_path` lexically as a relative POSIX path without `..`.
+
+  Args:
+    raw_path: The trimmed `requirementsPath` value from `pipeline.yaml`.
+    base_directory: Directory of the pipeline YAML.
+    source_description: Describes the data model for error messages.
+
+  Returns:
+    The normalized relative path under `base_directory`.
+
+  Raises:
+    errors.PipelineLoadError: If `raw_path` contains backslashes, is absolute or
+      drive-qualified, or contains `..` path traversal.
+  """
+  if "\\" in raw_path:
+    raise errors.PipelineLoadError(
+        f"{source_description}: `pythonEnvironment.requirementsPath`"
+        f" '{raw_path}' must use forward slashes (`/`), not backslashes"
+        " (`\\`)."
+    )
+  posix_path = pathlib.PurePosixPath(raw_path)
+  windows_path = pathlib.PureWindowsPath(posix_path.as_posix())
+  if (
+      os.path.isabs(raw_path)
+      or posix_path.is_absolute()
+      or bool(windows_path.drive)
+  ):
+    raise errors.PipelineLoadError(
+        f"{source_description}: `pythonEnvironment.requirementsPath`"
+        f" '{raw_path}' must be relative to the pipeline directory"
+        f" '{base_directory}'."
+    )
+  if ".." in posix_path.parts:
+    raise errors.PipelineLoadError(
+        f"{source_description}: `pythonEnvironment.requirementsPath`"
+        f" '{raw_path}' must not contain `..` path traversal."
+    )
+  return pathlib.Path(*posix_path.parts)
+
+
+def _GetSdpInlineRequirements(
+    raw_environment: Mapping[str, Any], environment_description: str
+) -> tuple[str, ...]:
+  """Returns structurally validated inline `requirements` entries.
+
+  PyPI requirement specifier syntax is validated in `packagers/sdp.py`.
+
+  Args:
+    raw_environment: The `sdp.pythonEnvironment` mapping.
+    environment_description: Describes `sdp.pythonEnvironment` for error
+      messages.
+
+  Returns:
+    The whitespace-trimmed inline requirement strings.
+
+  Raises:
+    errors.PipelineLoadError: If `requirements` is not a non-empty list of
+      non-empty strings.
+  """
+  raw_requirements = _GetTypedFieldFromMapping(
+      raw_environment, "requirements", list, environment_description
+  )
+  if not raw_requirements:
+    raise errors.PipelineLoadError(
+        f"{environment_description}: `requirements` must not be empty."
+    )
+  cleaned_requirements: list[str] = []
+  for item in raw_requirements:
+    if not isinstance(item, str) or not item.strip():
+      raise errors.PipelineLoadError(
+          f"{environment_description}: `requirements` entries must be"
+          " non-empty strings."
+      )
+    cleaned_requirements.append(item.strip(" \t"))
+  return tuple(cleaned_requirements)
 
 
 def _ResolveSdpSpecPath(
@@ -2286,8 +3187,8 @@ def _ResolveLocalPathWithinBase(
   """Resolves `raw_path` under `base_directory`, rejecting symlinks/escapes.
 
   Applies to the individual files an SDP data model references (`specPath`),
-  which are uploaded as-is, and to the file that a task runs (`mainFilePath`),
-  which is uploaded as-is too.
+  which are uploaded as-is, and to the files of a task (`mainFilePath`,
+  `query.path`), which are uploaded as-is too.
 
   Args:
     raw_path: The path from `pipeline.yaml`, relative to `base_directory`.
@@ -2344,6 +3245,8 @@ def _GetSdpExecutionConfigFromSdpConfig(
     source_description: str,
     project: str,
     location: str,
+    *,
+    has_python_environment: bool = False,
 ) -> SdpExecutionConfig:
   """Parses and validates `executionConfig` of an SDP data model."""
   raw_config = _GetTypedFieldFromMapping(
@@ -2356,18 +3259,16 @@ def _GetSdpExecutionConfigFromSdpConfig(
       source_description,
       "executionConfig",
   )
-  subnetwork = _GetOptionalNonEmptyStringFromMapping(
-      raw_config, "subnetwork", config_description
-  )
-  if subnetwork is not None:
-    subnetwork = _ResolveSubnetworkName(
-        subnetwork, project, location, source_description
-    )
   return SdpExecutionConfig(
       jar_uris=_GetJarUris(raw_config, config_description),
-      subnetwork=subnetwork,
-      properties=_GetStringDictFromMapping(
-          raw_config, "properties", config_description
+      subnetwork=_GetOptionalSubnetworkFromMapping(
+          raw_config, project, location, config_description
+      ),
+      properties=_GetSdpBatchProperties(raw_config, config_description),
+      archive_uris=_GetArchiveUris(
+          raw_config,
+          config_description,
+          has_python_environment=has_python_environment,
       ),
   )
 
@@ -2421,10 +3322,216 @@ def _GetJarUri(raw_jar_uri: Any, config_description: str) -> str:
   return jar_uri
 
 
-def _ResolveSubnetworkName(
-    subnetwork: str, project: str, location: str, source_description: str
-) -> str:
-  """Expands a bare `executionConfig.subnetwork` name to a full resource name.
+def _GetArchiveUris(
+    raw_config: Mapping[str, Any],
+    config_description: str,
+    *,
+    has_python_environment: bool = False,
+) -> tuple[str, ...]:
+  """Returns the validated, de-duplicated `gs://` URIs of `archiveUris`."""
+  raw_uris = _GetTypedFieldFromMapping(
+      raw_config, "archiveUris", list, config_description, default=[]
+  )
+  archive_uris: list[str] = []
+  seen_basenames: set[str] = set()
+  seen_target_names: set[str] = set()
+  for raw_uri in raw_uris:
+    uri, basename, target_name = _GetArchiveUri(
+        raw_uri,
+        config_description,
+        has_python_environment=has_python_environment,
+    )
+    if uri in archive_uris:
+      raise errors.PipelineLoadError(
+          f"{config_description}: `archiveUris` lists '{uri}' more than once."
+      )
+    if basename in seen_basenames:
+      raise errors.PipelineLoadError(
+          f"{config_description}: `archiveUris` contains duplicate archive"
+          f" file name '{basename}'."
+      )
+    if target_name in seen_target_names:
+      raise errors.PipelineLoadError(
+          f"{config_description}: `archiveUris` contains duplicate target"
+          f" name '{target_name}'."
+      )
+    archive_uris.append(uri)
+    seen_basenames.add(basename)
+    seen_target_names.add(target_name)
+  return tuple(archive_uris)
+
+
+def _GetArchiveUri(
+    raw_uri: Any,
+    config_description: str,
+    *,
+    has_python_environment: bool = False,
+) -> tuple[str, str, str]:
+  """Validates one `archiveUris` entry; returns `(uri, basename, target_name)`.
+
+  Args:
+    raw_uri: One `archiveUris` list item from `pipeline.yaml`.
+    config_description: Describes the `executionConfig` for error messages.
+    has_python_environment: Whether the model sets `sdp.pythonEnvironment`, in
+      which case target name `libs` is reserved.
+
+  Returns:
+    `(uri, basename, target_name)`, where `uri` is the stripped URI, `basename`
+    is the Cloud Storage object file name, and `target_name` is the `#<alias>`
+    fragment or `basename` when no alias is given.
+
+  Raises:
+    errors.PipelineLoadError: If `raw_uri` is not a valid Cloud Storage archive
+      URI, has an invalid or reserved basename or alias, or conflicts with
+      `sdp.pythonEnvironment`.
+  """
+  allowed_suffixes = _FormatKeys(_SUPPORTED_ARCHIVE_SUFFIXES)
+  error_message = (
+      f"{config_description}: `archiveUris` must list"
+      f" `gs://<bucket>/<path>[#<alias>]` URIs ending in {allowed_suffixes}"
+      f" (got '{raw_uri}')"
+  )
+  uri = _StripAndValidateArtifactUri(raw_uri, error_message)
+  if len(uri.encode("utf-8")) > _MAX_ARCHIVE_URI_BYTES:
+    raise errors.PipelineLoadError(
+        f"{config_description}: `archiveUris` URI '{uri}' exceeds the maximum"
+        f" length of {_MAX_ARCHIVE_URI_BYTES} bytes."
+    )
+  uri_part, sep, alias_part = uri.partition("#")
+  basename = _GetValidatedGcsObjectBasename(uri_part, error_message)
+  if _IsReservedArchiveName(basename):
+    raise errors.PipelineLoadError(
+        f"{config_description}: `archiveUris` archive name '{basename}' is"
+        " reserved by Serverless Spark."
+    )
+  if sep:
+    if not _ARCHIVE_ALIAS_RE.match(alias_part):
+      raise errors.PipelineLoadError(
+          f"{config_description}: `archiveUris` alias '{alias_part}' in"
+          f" '{uri}' must be 1-128 characters of letters, digits, `.`, `_`,"
+          " or `-`, starting with a letter or digit."
+      )
+    if _IsReservedArchiveName(alias_part):
+      raise errors.PipelineLoadError(
+          f"{config_description}: `archiveUris` alias '{alias_part}' in"
+          f" '{uri}' is reserved by Serverless Spark."
+      )
+  target_name = alias_part if sep else basename
+  if ":" in target_name:
+    raise errors.PipelineLoadError(
+        f"{config_description}: `archiveUris` target name '{target_name}' in"
+        f" '{uri}' must not contain `:` (add a `#<alias>` fragment without"
+        " `:`)."
+    )
+  if has_python_environment and target_name == SDP_LIBS_EXTRACT_DIR:
+    raise errors.PipelineLoadError(
+        f"{config_description}: `archiveUris` target name '{target_name}' in"
+        f" '{uri}' is reserved for `sdp.pythonEnvironment`."
+    )
+  return uri, basename, target_name
+
+
+def _StripAndValidateArtifactUri(raw_uri: Any, error_message: str) -> str:
+  """Strips `raw_uri` and rejects empty strings or disallowed URI characters."""
+  uri = raw_uri.strip() if isinstance(raw_uri, str) else ""
+  if not uri:
+    raise errors.PipelineLoadError(f"{error_message}.")
+  if any(
+      ord(char) <= 32
+      or ord(char) == 127
+      or char.isspace()
+      or char in _DISALLOWED_URI_METACHARS
+      for char in uri
+  ):
+    raise errors.PipelineLoadError(
+        f"{error_message}: URI must not contain whitespace, `,`, `?`, or shell"
+        " metacharacters."
+    )
+  return uri
+
+
+def _IsReservedArchiveName(name: str) -> bool:
+  """Returns True if `name` is reserved by Serverless Spark or SDP packaging."""
+  return (
+      name == SDP_BUNDLE_ARCHIVE_NAME
+      or name in _RESERVED_ARCHIVE_ALIASES
+      or bool(SDP_ENV_ARCHIVE_RE.match(name))
+  )
+
+
+def _GetValidatedGcsObjectBasename(uri_part: str, error_message: str) -> str:
+  """Validates `uri_part` as a `gs://` object URI and returns its basename."""
+  try:
+    object_ref = storage_util.ObjectReference.FromUrl(uri_part)
+  except ValueError as e:
+    raise errors.PipelineLoadError(f"{error_message}: {e}") from e
+  if "%" in object_ref.name:
+    raise errors.PipelineLoadError(
+        f"{error_message}: object path must not contain `%`."
+    )
+  segments = object_ref.name.split("/")
+  if any(not segment or segment in (".", "..") for segment in segments):
+    raise errors.PipelineLoadError(
+        f"{error_message}: object path must not contain empty, `.`, or `..`"
+        " segments."
+    )
+  basename = segments[-1]
+  has_valid_stem = any(
+      basename.endswith(suffix)
+      and bool(basename[: -len(suffix)].strip("."))
+      for suffix in _SUPPORTED_ARCHIVE_SUFFIXES
+  )
+  if not has_valid_stem:
+    raise errors.PipelineLoadError(f"{error_message}.")
+  return basename
+
+
+def _GetSdpBatchProperties(
+    raw_config: Mapping[str, Any], config_description: str
+) -> dict[str, str]:
+  """Returns normalized batch properties from `executionConfig`.
+
+  Spark/Dataproc property syntax and restrictions are enforced in
+  `packagers/sdp.py`.
+
+  Args:
+    raw_config: The `executionConfig` mapping.
+    config_description: Describes the `executionConfig` for error messages.
+
+  Returns:
+    A mapping of trimmed property keys to string values.
+
+  Raises:
+    errors.PipelineLoadError: If `properties` is not a valid string-to-scalar
+      mapping, a key contains newline characters, or a key is duplicated after
+      trimming.
+  """
+  raw_properties = _GetStringDictFromMapping(
+      raw_config, "properties", config_description
+  )
+  batch_properties: dict[str, str] = {}
+  for raw_key, value in raw_properties.items():
+    if "\r" in raw_key or "\n" in raw_key:
+      raise errors.PipelineLoadError(
+          f"{config_description}: `properties` keys must not contain newline"
+          " characters."
+      )
+    key = raw_key.strip()
+    if key in batch_properties:
+      raise errors.PipelineLoadError(
+          f"{config_description}: duplicate `properties` key '{key}'."
+      )
+    batch_properties[key] = value
+  return batch_properties
+
+
+def _GetOptionalSubnetworkFromMapping(
+    mapping: Mapping[str, Any],
+    project: str,
+    location: str,
+    mapping_description: str,
+) -> str | None:
+  """Returns optional `subnetwork` of `mapping` as a full resource name.
 
   The Orchestration API only accepts
   `projects/<project>/regions/<region>/subnetworks/<subnetwork>`. For parity
@@ -2433,56 +3540,69 @@ def _ResolveSubnetworkName(
   partial path is rejected here instead of by the API.
 
   Args:
-    subnetwork: The `executionConfig.subnetwork` value from `pipeline.yaml`.
+    mapping: Mapping holding an optional `subnetwork` field.
     project: The pipeline's project ID.
     location: The pipeline's location (Compute Engine region).
-    source_description: Describes the data model for error messages.
+    mapping_description: Describes `mapping` for error messages.
 
   Returns:
-    The fully qualified subnetwork resource name.
+    The fully qualified subnetwork resource name, or None when unset.
 
   Raises:
-    errors.PipelineLoadError: If `subnetwork` is neither a bare name nor a full
-      resource name.
+    errors.PipelineLoadError: If `subnetwork` is blank, not a string, or
+      neither a bare name nor a full resource name.
   """
-  if _SUBNETWORK_NAME_RE.fullmatch(subnetwork):
-    return subnetwork
-  if "/" in subnetwork:
+  subnetwork = _GetOptionalNonEmptyStringFromMapping(
+      mapping, _SUBNETWORK_KEY, mapping_description
+  )
+  if subnetwork is None:
+    return None
+  # A bare name is assumed to live in the pipeline's own project; Shared VPC
+  # subnetworks live in the host project and need the full resource name.
+  resolved = (
+      subnetwork
+      if "/" in subnetwork
+      else f"projects/{project}/regions/{location}/subnetworks/{subnetwork}"
+  )
+  if not _SUBNETWORK_NAME_RE.fullmatch(resolved):
     raise errors.PipelineLoadError(
-        f"{source_description}: `executionConfig.subnetwork` '{subnetwork}'"
-        " must be a subnetwork name in the pipeline's project and location, or"
-        " a full resource name"
+        f"{mapping_description}: `{_SUBNETWORK_KEY}` '{subnetwork}' must be a"
+        " subnetwork name in the pipeline's project and location, or a full"
+        " resource name"
         " (`projects/<project>/regions/<region>/subnetworks/<subnetwork>`),"
         " which is required for Shared VPC subnetworks."
     )
-  # A bare name is assumed to live in the pipeline's own project; Shared VPC
-  # subnetworks live in the host project and need the full resource name.
-  return f"projects/{project}/regions/{location}/subnetworks/{subnetwork}"
+  return resolved
 
 
 def _GetTaskFromSpec(
     spec: Mapping[str, Any],
     base_directory: pathlib.Path,
-) -> TaskSpec:
+    project: str,
+    location: str,
+) -> PipelineTaskSpec:
   """Parses and validates `spec.task`.
 
   `spec.task` mirrors the API's `Task`: it sets exactly one of `pyspark`
   (`PysparkTask`) or `notebook` (`NotebookTask`), each with a `mainFilePath`
-  and an `engine` that sets `managedSpark`. The other arms of `Task.task_type`
-  are rejected.
+  and an `engine` that sets `managedSpark`, or `sql` (`SqlTask`), with a
+  `query` and an `engine` that sets `bigquery` or `managedSpark`. The other
+  arms of `Task.task_type` are rejected.
 
   Args:
     spec: The validated `spec` mapping of the pipeline YAML, which sets `task`.
-    base_directory: Directory of the pipeline YAML, against which
-      `mainFilePath` is resolved.
+    base_directory: Directory of the pipeline YAML, against which `mainFilePath`
+      and `query.path` are resolved.
+    project: The pipeline's project ID.
+    location: The pipeline's location.
 
   Returns:
-    The validated task.
+    The validated task: a `SqlTaskSpec` for a `sql` task, else a `TaskSpec`.
 
   Raises:
     errors.PipelineLoadError: If `spec.task` is not a mapping, sets an
-      unsupported key, or does not set exactly one of `pyspark` and
-      `notebook`, or if that task's `mainFilePath` or `engine` is invalid.
+      unsupported key, or does not set exactly one of `pyspark`, `notebook`
+      and `sql`, or if the task that it sets is invalid.
   """
   task = _GetRequiredMappingFromMapping(
       spec, _TASK_KEY, f"Pipeline YAML `{_SPEC_KEY}`"
@@ -2497,131 +3617,392 @@ def _GetTaskFromSpec(
   task_config = _GetRequiredMappingFromMapping(
       task, task_type, f"Pipeline YAML `{_TASK_PATH}`"
   )
-  _VerifyNoUnsupportedKeys(
-      task_config, _SUPPORTED_FILE_TASK_KEYS, "Pipeline YAML", task_field
-  )
-  _VerifyManagedSparkTaskEngine(task_config, task_field)
-  main_file = _ResolveTaskMainFile(
-      task_config, task_type, task_field, base_directory
-  )
-  return TaskSpec(
-      task_type=task_type,
-      main_file=main_file,
-      main_file_path=main_file.relative_to(base_directory.resolve()).as_posix(),
-  )
-
-
-def _VerifyManagedSparkTaskEngine(
-    task_config: Mapping[str, Any], task_field: str
-) -> None:
-  """Verifies that the `engine` of a task is `managedSpark: {}`.
-
-  Args:
-    task_config: The `pyspark` or `notebook` mapping of `spec.task`.
-    task_field: Path of `task_config` in the pipeline YAML, for error messages.
-
-  Raises:
-    errors.PipelineLoadError: If `engine` or its `managedSpark` is missing,
-      null or not a mapping, or either sets an unsupported key.
-  """
-  engine_field = f"{task_field}.{_ENGINE_KEY}"
-  engine = _GetRequiredMappingFromMapping(
-      task_config, _ENGINE_KEY, f"Pipeline YAML `{task_field}`"
-  )
-  _VerifyNoUnsupportedKeys(
-      engine, _SUPPORTED_TASK_ENGINE_KEYS, "Pipeline YAML", engine_field
-  )
-  if _MANAGED_SPARK_KEY in engine and engine[_MANAGED_SPARK_KEY] is None:
-    raise errors.PipelineLoadError(
-        f"Pipeline YAML `{engine_field}`: write `{_MANAGED_SPARK_KEY}: {{}}`,"
-        f" since YAML parses an empty `{_MANAGED_SPARK_KEY}:` as null."
+  if task_type == SQL_TASK_TYPE:
+    return _GetSqlTask(
+        task_config, task_field, base_directory, project, location
     )
-  managed_spark = _GetRequiredMappingFromMapping(
-      engine, _MANAGED_SPARK_KEY, f"Pipeline YAML `{engine_field}`"
-  )
-  _VerifyNoUnsupportedKeys(
-      managed_spark,
-      _SUPPORTED_MANAGED_SPARK_ENGINE_KEYS,
-      "Pipeline YAML",
-      f"{engine_field}.{_MANAGED_SPARK_KEY}",
+  return _GetFileTask(
+      task_config, task_type, task_field, base_directory, project, location
   )
 
 
-def _ResolveTaskMainFile(
+def _GetFileTask(
     task_config: Mapping[str, Any],
     task_type: str,
     task_field: str,
     base_directory: pathlib.Path,
-) -> pathlib.Path:
-  """Resolves the `mainFilePath` of a task to the local file that it runs.
-
-  The API resolves `mainFilePath` against `PipelineSpec.source_directory`,
-  which deploy points at the `source` directory of the deployed version in
-  Cloud Storage. Deploy uploads only the main file there, at the same path
-  relative to the pipeline YAML's directory.
+    project: str,
+    location: str,
+) -> TaskSpec:
+  """Parses and validates the `pyspark` or `notebook` task of `spec.task`.
 
   Args:
     task_config: The `pyspark` or `notebook` mapping of `spec.task`.
     task_type: `PYSPARK_TASK_TYPE` or `NOTEBOOK_TASK_TYPE`.
     task_field: Path of `task_config` in the pipeline YAML, for error messages.
     base_directory: Directory of the pipeline YAML.
+    project: The pipeline's project ID.
+    location: The pipeline's location.
+
+  Returns:
+    The validated task.
+
+  Raises:
+    errors.PipelineLoadError: If `task_config` sets an unsupported key, or its
+      `engine` or `mainFilePath` is invalid.
+  """
+  _VerifyNoUnsupportedKeys(
+      task_config, _SUPPORTED_FILE_TASK_KEYS, "Pipeline YAML", task_field
+  )
+  # Managed Spark is the only engine of a `pyspark` or `notebook` task.
+  _, subnetwork = _GetTaskEngine(
+      task_config, task_type, task_field, project, location
+  )
+  main_file = _ResolveTaskFile(
+      task_config,
+      _MAIN_FILE_PATH_KEY,
+      f"Pipeline YAML `{task_field}`",
+      base_directory,
+      expected_suffix=_MAIN_FILE_SUFFIX_BY_TASK_TYPE[task_type],
+  )
+  return TaskSpec(
+      task_type=task_type,
+      main_file=main_file,
+      main_file_path=_GetPathRelativeToBase(main_file, base_directory),
+      subnetwork=subnetwork,
+  )
+
+
+def _GetSqlTask(
+    task_config: Mapping[str, Any],
+    task_field: str,
+    base_directory: pathlib.Path,
+    project: str,
+    location: str,
+) -> SqlTaskSpec:
+  """Parses and validates the `sql` task of `spec.task`.
+
+  The `query` of the task mirrors the API's `SqlQuery`: it sets exactly one of
+  `inline`, the text of the query, or `path`, a file in the directory of the
+  pipeline YAML that holds the query. The file is uploaded as-is: its `{{ }}`
+  template tags are not resolved.
+
+  The `engine` of the task sets `bigquery`, or `managedSpark` to run the query
+  as Spark SQL. Managed Spark only runs a query file, so an inline query is
+  rejected for it.
+
+  A query that the Orchestration service can't store or that a run can't
+  execute is rejected (see `_VerifyInlineSqlQuery` and `_VerifySqlQueryFile`).
+  The service doesn't read a query file until a run starts, so a pipeline with
+  a file that it can't run would deploy, and then every run of it would fail.
+  Only BigQuery limits the size of a query file: the service doesn't read the
+  query file of a task on Managed Spark, which reads the file itself.
+
+  Args:
+    task_config: The `sql` mapping of `spec.task`.
+    task_field: Path of `task_config` in the pipeline YAML, for error messages.
+    base_directory: Directory of the pipeline YAML, against which `query.path`
+      is resolved.
+    project: The pipeline's project ID.
+    location: The pipeline's location.
+
+  Returns:
+    The validated task, with an inline query or a query file.
+
+  Raises:
+    errors.PipelineLoadError: If `task_config` or its `query` sets an
+      unsupported key, or its `engine` or `query` is missing or invalid, or
+      `query` does not set exactly one of `inline` and `path`, or `inline` is
+      not a non-empty string or is set for Managed Spark, or `path` does not
+      name a regular file in the directory of the pipeline YAML, or the service
+      can't store the query or a run can't execute it.
+  """
+  _VerifyNoUnsupportedKeys(
+      task_config, _SUPPORTED_SQL_TASK_KEYS, "Pipeline YAML", task_field
+  )
+  engine, subnetwork = _GetTaskEngine(
+      task_config, SQL_TASK_TYPE, task_field, project, location
+  )
+  query = _GetRequiredMappingFromMapping(
+      task_config, _QUERY_KEY, f"Pipeline YAML `{task_field}`"
+  )
+  query_field = f"{task_field}.{_QUERY_KEY}"
+  _VerifyNoUnsupportedKeys(
+      query, _SUPPORTED_SQL_QUERY_KEYS, "Pipeline YAML", query_field
+  )
+  query_description = f"Pipeline YAML `{query_field}`"
+  query_source = _GetOneofKey(query, _SQL_QUERY_KEYS, query_description)
+  if query_source == _INLINE_QUERY_KEY:
+    if engine == _MANAGED_SPARK_KEY:
+      raise errors.PipelineLoadError(
+          f"{query_description}: `{_INLINE_QUERY_KEY}` is not supported with"
+          f" the `{_MANAGED_SPARK_KEY}` engine, which only runs a query file."
+          f" Put the query in a file and set `{_QUERY_PATH_KEY}` to it"
+          " instead."
+      )
+    inline_query = _GetNonEmptyStringFromMapping(
+        query, _INLINE_QUERY_KEY, query_description
+    )
+    _VerifyInlineSqlQuery(inline_query, query_description)
+    # Only BigQuery, which has no subnetwork, runs an inline query.
+    return SqlTaskSpec(inline_query=inline_query, engine=engine)
+  query_file = _ResolveTaskFile(
+      query, _QUERY_PATH_KEY, query_description, base_directory
+  )
+  _VerifySqlQueryFile(query_file, engine, query_description)
+  return SqlTaskSpec(
+      query_file_path=_GetPathRelativeToBase(query_file, base_directory),
+      engine=engine,
+      subnetwork=subnetwork,
+  )
+
+
+def _VerifyInlineSqlQuery(inline_query: str, source_description: str) -> None:
+  """Verifies that a pipeline can store the inline query of a `sql` task.
+
+  Args:
+    inline_query: The non-blank `inline` text of the `query` of the task.
+    source_description: Describes `query` for error messages.
+
+  Raises:
+    errors.PipelineLoadError: If the query cannot be encoded as UTF-8, which is
+      how the API receives it, or if it is then larger than
+      `_MAX_INLINE_SQL_QUERY_BYTES`.
+  """
+  try:
+    query_size = len(inline_query.encode("utf-8"))
+  except UnicodeEncodeError as e:
+    raise errors.PipelineLoadError(
+        f"{source_description}: `{_INLINE_QUERY_KEY}` is not valid UTF-8 text:"
+        f" {e}."
+    ) from e
+  if query_size > _MAX_INLINE_SQL_QUERY_BYTES:
+    raise errors.PipelineLoadError(
+        f"{source_description}: `{_INLINE_QUERY_KEY}` is {query_size} bytes in"
+        f" UTF-8, which is larger than the {_MAX_INLINE_SQL_QUERY_BYTES} bytes"
+        " of the largest inline query. Put a larger query, of up to"
+        f" {_MAX_SQL_QUERY_BYTES} bytes, in a file and set"
+        f" `{_QUERY_PATH_KEY}` to it instead."
+    )
+
+
+def _VerifySqlQueryFile(
+    query_file: pathlib.Path, engine: str, source_description: str
+) -> None:
+  """Verifies that a run can execute the query in the file of a `sql` task.
+
+  The file must hold UTF-8 text that is not blank. On BigQuery, it must also be
+  at most `_MAX_SQL_QUERY_BYTES`; Managed Spark has no such limit.
+
+  Args:
+    query_file: The resolved local file that the `path` of the `query` of the
+      task names.
+    engine: The engine of the task, `bigquery` or `managedSpark`.
+    source_description: Describes `query` for error messages.
+
+  Raises:
+    errors.PipelineLoadError: If the file cannot be read, is larger than
+      `_MAX_SQL_QUERY_BYTES` on BigQuery, is not UTF-8 text, or is empty or
+      holds only whitespace.
+  """
+  has_query_text = False
+  try:
+    if (
+        engine == _BIGQUERY_KEY
+        and query_file.stat().st_size > _MAX_SQL_QUERY_BYTES
+    ):
+      raise errors.PipelineLoadError(
+          f"{source_description}: `{_QUERY_PATH_KEY}` '{query_file}' is larger"
+          f" than the {_MAX_SQL_QUERY_BYTES} bytes of the largest query that a"
+          " `sql` task can run on BigQuery."
+      )
+    # Reads the file line by line rather than all at once: on Managed Spark, it
+    # can have any size.
+    with query_file.open(encoding="utf-8") as query_stream:
+      for line in query_stream:
+        has_query_text = has_query_text or not line.isspace()
+  except OSError as e:
+    raise errors.PipelineLoadError(
+        f"{source_description}: failed to read `{_QUERY_PATH_KEY}`"
+        f" '{query_file}': {e}"
+    ) from e
+  except UnicodeDecodeError as e:
+    raise errors.PipelineLoadError(
+        f"{source_description}: `{_QUERY_PATH_KEY}` '{query_file}' is not"
+        f" UTF-8 text: {e}."
+    ) from e
+  if not has_query_text:
+    raise errors.PipelineLoadError(
+        f"{source_description}: `{_QUERY_PATH_KEY}` '{query_file}' holds no"
+        " query: it is empty or only whitespace."
+    )
+
+
+def _GetTaskEngine(
+    task_config: Mapping[str, Any],
+    task_type: str,
+    task_field: str,
+    project: str,
+    location: str,
+) -> tuple[str, str | None]:
+  """Validates the `engine` of a task and returns its engine and subnetwork.
+
+  The `engine` of a task sets exactly one of the engines that its task type
+  runs on: `managedSpark` for a `pyspark` or `notebook` task, and `bigquery` or
+  `managedSpark` for a `sql` task. As for any oneof, a null engine is unset.
+
+  Args:
+    task_config: The `pyspark`, `notebook` or `sql` mapping of `spec.task`.
+    task_type: The arm of `Task.task_type` that `task_config` is.
+    task_field: Path of `task_config` in the pipeline YAML, for error messages.
+    project: The pipeline's project ID.
+    location: The pipeline's location.
+
+  Returns:
+    `(engine, subnetwork)`: `engine` is the engine that the task sets,
+    `managedSpark` or `bigquery`, and `subnetwork` is the full resource name of
+    the subnetwork that the task runs in on Managed Spark, or None when unset.
+
+  Raises:
+    errors.PipelineLoadError: If `engine` is missing, null or not a mapping,
+      sets an unsupported key, or does not set exactly one engine, or if the
+      engine that it sets is not a mapping, or sets an unsupported key or an
+      invalid `subnetwork`.
+  """
+  engine_keys = _ENGINE_KEYS_BY_TASK_TYPE[task_type]
+  engine_field = f"{task_field}.{_ENGINE_KEY}"
+  engine = _GetRequiredMappingFromMapping(
+      task_config, _ENGINE_KEY, f"Pipeline YAML `{task_field}`"
+  )
+  _VerifyNoUnsupportedKeys(engine, engine_keys, "Pipeline YAML", engine_field)
+  engine_description = f"Pipeline YAML `{engine_field}`"
+  if len(engine) == 1:
+    (only_engine_key,) = engine
+    if engine[only_engine_key] is None:
+      # The only engine has an empty message, as in `managedSpark:`, which
+      # YAML parses as null: it is unset.
+      raise errors.PipelineLoadError(
+          f"{engine_description}: write `{only_engine_key}: {{}}`, since YAML"
+          f" parses an empty `{only_engine_key}:` as null."
+      )
+  engine_key = _GetOneofKey(engine, engine_keys, engine_description)
+  engine_config = _GetRequiredMappingFromMapping(
+      engine, engine_key, engine_description
+  )
+  engine_config_field = f"{engine_field}.{engine_key}"
+  _VerifyNoUnsupportedKeys(
+      engine_config,
+      _SUPPORTED_ENGINE_CONFIG_KEYS_BY_ENGINE[engine_key],
+      "Pipeline YAML",
+      engine_config_field,
+  )
+  # Only `managedSpark` supports `subnetwork`: it is unset for `bigquery`.
+  subnetwork = _GetOptionalSubnetworkFromMapping(
+      engine_config,
+      project,
+      location,
+      f"Pipeline YAML `{engine_config_field}`",
+  )
+  return engine_key, subnetwork
+
+
+def _ResolveTaskFile(
+    config: Mapping[str, Any],
+    key: str,
+    source_description: str,
+    base_directory: pathlib.Path,
+    expected_suffix: str | None = None,
+) -> pathlib.Path:
+  """Resolves the file path at `key` of a task to the local file it names.
+
+  The API resolves the file paths of a task (`mainFilePath`, `query.path`)
+  against `PipelineSpec.source_directory`, which deploy points at the `source`
+  directory of the deployed version in Cloud Storage. Deploy uploads the file
+  there, at the same path relative to the pipeline YAML's directory.
+
+  Args:
+    config: The mapping that holds `key`: the `pyspark` or `notebook` mapping of
+      `spec.task`, or the `query` of its `sql`.
+    key: The key of the file path in `config`: `mainFilePath` or `path`.
+    source_description: Describes `config` for error messages.
+    base_directory: Directory of the pipeline YAML.
+    expected_suffix: The extension that the file must have, or None to accept
+      any file.
 
   Returns:
     The resolved absolute path of the regular file.
 
   Raises:
-    errors.PipelineLoadError: If `mainFilePath` is missing, empty or absolute,
+    errors.PipelineLoadError: If the path is missing, empty or absolute,
       escapes `base_directory`, is a symlink, does not exist, is not a regular
-      file, or does not have the extension of the files that `task_type` runs.
+      file, or does not have `expected_suffix`.
   """
-  source_description = f"Pipeline YAML `{task_field}`"
-  raw_main_file_path = _GetNonEmptyStringFromMapping(
-      task_config, _MAIN_FILE_PATH_KEY, source_description
-  )
-  if os.path.isabs(raw_main_file_path):
+  raw_file_path = _GetNonEmptyStringFromMapping(config, key, source_description)
+  if os.path.isabs(raw_file_path):
     raise errors.PipelineLoadError(
-        f"{source_description}: `{_MAIN_FILE_PATH_KEY}` '{raw_main_file_path}'"
-        f" must be relative to the pipeline directory '{base_directory}'."
+        f"{source_description}: `{key}` '{raw_file_path}' must be relative to"
+        f" the pipeline directory '{base_directory}'."
     )
-  main_file = _ResolveLocalPathWithinBase(
-      raw_main_file_path,
-      base_directory,
-      _MAIN_FILE_PATH_KEY,
-      source_description,
+  task_file = _ResolveLocalPathWithinBase(
+      raw_file_path, base_directory, key, source_description
   )
-  expected_suffix = _MAIN_FILE_SUFFIX_BY_TASK_TYPE[task_type]
-  if main_file.suffix != expected_suffix:
+  if expected_suffix is not None and task_file.suffix != expected_suffix:
     raise errors.PipelineLoadError(
-        f"{source_description}: `{_MAIN_FILE_PATH_KEY}` '{raw_main_file_path}'"
-        f" must name a `{expected_suffix}` file."
+        f"{source_description}: `{key}` '{raw_file_path}' must name a"
+        f" `{expected_suffix}` file."
     )
-  return main_file
+  return task_file
+
+
+def _GetPathRelativeToBase(
+    resolved_path: pathlib.Path, base_directory: pathlib.Path
+) -> str:
+  """Returns `resolved_path` relative to `base_directory`, with `/` separators.
+
+  Args:
+    resolved_path: A resolved path under `base_directory`, as returned by
+      `_ResolveLocalPathWithinBase`.
+    base_directory: Directory of the pipeline YAML.
+  """
+  return resolved_path.relative_to(base_directory.resolve()).as_posix()
+
+
+def LoadServerlessEnvironment(
+    args: argparse.Namespace,
+) -> deployment_model.EnvironmentModel:
+  """Loads and validates `--environment` from `./deployment.yaml`."""
+  deployment_path = pathlib.Path.cwd() / yaml_processor.DEPLOYMENT_FILE_NAME
+  environment = _GetEnvironmentModelFromDeploymentFile(
+      args.environment, deployment_path, CollectExternalVariables(args)
+  )
+  _VerifyResourceSegment(environment.project, "Project")
+  _VerifyResourceSegment(environment.region, "Location")
+  return environment
 
 
 def _GetEnvironmentModelFromDeploymentFile(
     environment_name: str | None,
-    deployment_file_path: pathlib.Path | None,
+    deployment_file_path: pathlib.Path,
     external_variables: Mapping[str, Any],
-) -> deployment_model.EnvironmentModel | None:
+) -> deployment_model.EnvironmentModel:
   """Loads the `--environment` environment of `deployment.yaml`.
 
   Args:
-    environment_name: The target environment (`--environment`), or None when
-      it is not set, in which case `deployment_file_path` is None as well.
-    deployment_file_path: Path to `deployment.yaml`, or None when the pipeline
-      is deployed without one.
-    external_variables: The variables from `_CollectExternalVariables`, which
+    environment_name: The target environment (`--environment`).
+    deployment_file_path: Path to `deployment.yaml`.
+    external_variables: The variables from `CollectExternalVariables`, which
       `yaml_processor` uses to resolve the `{{ }}` tags of `deployment.yaml`.
 
   Returns:
-    The validated environment, or None when `deployment_file_path` is None.
+    The validated environment.
 
   Raises:
     errors.PipelineLoadError: If the environment is missing or invalid, or sets
       a Cloud Composer-only field.
   """
-  if deployment_file_path is None:
-    return None
+  _VerifyRawServerlessDeploymentEnvironment(
+      deployment_file_path, environment_name
+  )
   try:
     _, _, environment = yaml_processor.parse_deployment(
         str(deployment_file_path),
@@ -2631,7 +4012,6 @@ def _GetEnvironmentModelFromDeploymentFile(
   # yaml_processor leaks these for malformed `variables` and `resources`.
   except (
       exceptions.Error,
-      yaml.Error,
       AttributeError,
       KeyError,
       TypeError,
@@ -2647,6 +4027,43 @@ def _GetEnvironmentModelFromDeploymentFile(
   return environment
 
 
+def _VerifyRawServerlessDeploymentEnvironment(
+    deployment_file_path: pathlib.Path,
+    environment_name: str | None,
+) -> None:
+  """Rejects `secrets` and `resources` before `yaml_processor` parses the file.
+
+  `yaml_processor.parse_deployment` calls Secret Manager over the network when
+  `secrets` is configured, and `resources` is Cloud Composer-only, so reject
+  both before parsing `deployment.yaml`.
+
+  Args:
+    deployment_file_path: Path to `deployment.yaml`.
+    environment_name: Target environment name (`--environment`).
+
+  Raises:
+    errors.PipelineLoadError: If `deployment_file_path` cannot be loaded as a
+      YAML mapping, or if the selected environment sets `secrets` or
+      `resources`.
+  """
+  if environment_name is None:
+    return
+  raw_deployment = LoadRawYamlMapping(deployment_file_path)
+  environments = raw_deployment.get(yaml_processor.ENVIRONMENTS_KEY)
+  if not isinstance(environments, Mapping):
+    return
+  raw_environment = environments.get(environment_name)
+  if not isinstance(raw_environment, Mapping):
+    return
+  for unsupported_field in ("secrets", "resources"):
+    if raw_environment.get(unsupported_field) is not None:
+      raise errors.PipelineLoadError(
+          f"Environment '{environment_name}' in '{deployment_file_path}'"
+          f" specifies `{unsupported_field}`, which is not supported for"
+          f" `runner: {ORCHESTRATION_SERVICE_RUNNER}`."
+      )
+
+
 def _VerifyServerlessEnvironment(
     environment: deployment_model.EnvironmentModel,
     environment_name: str | None,
@@ -2657,6 +4074,18 @@ def _VerifyServerlessEnvironment(
     raise errors.PipelineLoadError(
         f"Environment '{environment_name}' in '{deployment_file_path}'"
         " specifies `composer_environment`, which is not supported for"
+        f" `runner: {ORCHESTRATION_SERVICE_RUNNER}`."
+    )
+  if environment.secrets:
+    raise errors.PipelineLoadError(
+        f"Environment '{environment_name}' in '{deployment_file_path}'"
+        " specifies `secrets`, which is not supported for"
+        f" `runner: {ORCHESTRATION_SERVICE_RUNNER}`."
+    )
+  if environment.resources:
+    raise errors.PipelineLoadError(
+        f"Environment '{environment_name}' in '{deployment_file_path}'"
+        " specifies `resources`, which is not supported for"
         f" `runner: {ORCHESTRATION_SERVICE_RUNNER}`."
     )
 
@@ -2684,6 +4113,7 @@ def _GetProjectId(
         "Project must be set via `deployment.yaml` (`project`),"
         " `defaults.projectId` or `--project`."
     )
+  _VerifyResourceSegment(project, "Project")
   return project
 
 
@@ -2706,7 +4136,17 @@ def _GetLocation(
         "Location must be set via `deployment.yaml` (`region`) or"
         " `defaults.location`."
     )
+  _VerifyResourceSegment(location, "Location")
   return location
+
+
+def _VerifyResourceSegment(value: str, field_description: str) -> None:
+  """Verifies a resource path segment has no path or URI delimiters."""
+  if value in (".", "..") or not _RESOURCE_SEGMENT_RE.fullmatch(value):
+    raise errors.PipelineLoadError(
+        f"{field_description} {value!r} must be a single path segment without"
+        " whitespace or path/URI delimiters ('/', '\\', '?', '#')."
+    )
 
 
 def _LogIgnoredPipelineValue(
@@ -2824,7 +4264,9 @@ def _GetArtifactBucketAndPathPrefix(
     environment: deployment_model.EnvironmentModel | None,
     project: str,
     location: str,
-) -> tuple[str, str]:
+    *,
+    resolve_default_bucket: bool = True,
+) -> tuple[str | None, str]:
   """Returns `(artifact_bucket, artifact_path_prefix)` for the deployment."""
   artifact_storage = environment.artifact_storage if environment else None
   if artifact_storage:
@@ -2832,21 +4274,23 @@ def _GetArtifactBucketAndPathPrefix(
         _GetArtifactBucketName(artifact_storage.bucket),
         artifact_storage.path_prefix or "",
     )
-  project_number = _GetProjectNumber(project)
-  return f"dcs-artifacts-{project_number}-{location}", ""
+  if not resolve_default_bucket:
+    return None, ""
+  return GetDefaultArtifactBucket(project, location).bucket, ""
 
 
 def _GetArtifactBucketName(bucket: str) -> str:
-  """Returns `artifact_storage.bucket` without outer whitespace.
+  """Returns validated `artifact_storage.bucket` without outer whitespace.
 
-  `yaml_processor` accepts a `/` in the bucket name, but callers build
-  `gs://<bucket>/<object>` URIs from it, so e.g. `my-bucket/` would yield `//`.
+  `yaml_processor` accepts `/` and invalid bucket names, while callers build
+  `gs://<bucket>/<object>` URIs from it.
 
   Args:
     bucket: `artifact_storage.bucket` of `deployment.yaml`.
 
   Raises:
-    errors.PipelineLoadError: If `bucket` contains a `/`.
+    errors.PipelineLoadError: If `bucket` contains `/` or is not a valid Cloud
+      Storage bucket name.
   """
   bucket_name = bucket.strip()
   if "/" in bucket_name:
@@ -2855,7 +4299,39 @@ def _GetArtifactBucketName(bucket: str) -> str:
         " contain `/`; set only the bucket name, e.g. 'my-bucket', and put"
         " object paths in `artifact_storage.path_prefix`."
     )
+  try:
+    storage_util.ValidateBucketUrl(bucket_name)
+  except storage_util.InvalidBucketNameError as e:
+    raise errors.PipelineLoadError(
+        f"Invalid `artifact_storage.bucket` '{bucket}' in"
+        f" `deployment.yaml`: {e}"
+    ) from e
   return bucket_name
+
+
+def GetUniverseDomain() -> str:
+  """Returns normalized `core/universe_domain` (or its default when unset)."""
+  domain = (
+      (properties.VALUES.core.universe_domain.Get() or "").strip().strip(".")
+  )
+  return domain or properties.VALUES.core.universe_domain.default
+
+
+@contextlib.contextmanager
+def UseProjectForApiCalls(project: str) -> Iterator[None]:
+  """Sets `core/project` to `project` inside the block, over `--project`."""
+  # An invocation value outranks `--project`, whereas `Property.Set()` only
+  # sets an environment variable. `billing/quota_project` is left as is: its
+  # `CURRENT_PROJECT` default already makes `core/project` the quota project
+  # for user credentials, and an explicit `--billing-project` still applies.
+  properties.VALUES.PushInvocationValues()
+  try:
+    properties.VALUES.SetInvocationValue(
+        properties.VALUES.core.project, project, None
+    )
+    yield
+  finally:
+    properties.VALUES.PopInvocationValues()
 
 
 def _GetProjectNumber(project: str) -> str:

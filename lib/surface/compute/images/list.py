@@ -50,7 +50,15 @@ def _Args(parser, support_image_zone_flag=False):
   parser.add_argument(
       '--show-deprecated',
       action='store_true',
-      help='If provided, deprecated images are shown.',
+      help="""\
+          If set, deprecated images are shown in the list output. By default,
+          images marked as deprecated are hidden from standard list results.
+          This flag takes no arguments.
+
+          Example:
+
+            $ {command} --project=debian-cloud --show-deprecated
+          """
   )
 
   if constants.PREVIEW_IMAGE_PROJECTS:
@@ -77,11 +85,16 @@ def _Args(parser, support_image_zone_flag=False):
       action='store_true',
       hidden=True,
       help=(
-          'When this flag is enabled, gcloud expands the scope of projects it '
-          'queries. '
-          'In addition to standard and user project images, it will '
-          "also include images hosted in Google Cloud's limited-preview image "
-          'projects.'
+          """
+          If set, images hosted in Google Cloud's limited-preview image
+          projects are included in the list output in addition to standard and
+          user project images. By default, only standard and user project images
+          are queried.
+
+          Example:
+
+            $ {command} --project=my-test-project --show-preview-images
+          """
       ),
   )
 

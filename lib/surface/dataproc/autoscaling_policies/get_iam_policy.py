@@ -21,7 +21,7 @@ from googlecloudsdk.calliope import base
 from googlecloudsdk.command_lib.dataproc import flags
 
 
-@base.DefaultUniverseOnly
+@base.UniverseCompatible
 class GetIamPolicy(base.Command):
   """Get IAM policy for an autoscaling policy.
 

@@ -218,6 +218,18 @@ projects_locations_pluggable_databases:
     attribute_name: pluggable_database
     help: The pluggableDatabase id of the {resource} resource.
   disable_auto_completers: false
+projects_locations_workload_identity_pools:
+  name: workloadIdentityPool
+  plural_name: workloadIdentityPools
+  collection: oracledatabase.projects.locations.workloadIdentityPools
+  attributes:
+  - *project
+  - *location
+  - &workloadIdentityPool
+    parameter_name: workloadIdentityPoolsId
+    attribute_name: workload_identity_pool
+    help: The workloadIdentityPool id of the {resource} resource.
+  disable_auto_completers: true
 projects_none_networks:
   name: network
   plural_name: networks
@@ -228,6 +240,21 @@ projects_none_networks:
     parameter_name: networksId
     attribute_name: network
     help: The network id of the {resource} resource.
+  disable_auto_completers: true
+projects_regions_network_attachments:
+  name: networkAttachment
+  plural_name: networkAttachments
+  collection: oracledatabase.projects.regions.networkAttachments
+  attributes:
+  - *project
+  - &region
+    parameter_name: regionsId
+    attribute_name: region
+    help: The region id of the {resource} resource.
+  - &networkAttachment
+    parameter_name: networkAttachmentsId
+    attribute_name: network_attachment
+    help: The networkAttachment id of the {resource} resource.
   disable_auto_completers: true
 projects_secrets_versions:
   name: secretVersion

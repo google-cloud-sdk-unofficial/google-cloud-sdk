@@ -123,20 +123,19 @@ class Update(base.UpdateCommand):
     # Changes the default output format.
     parser.display_info.AddFormat('yaml')
 
-    if cls.ReleaseTrack() in [base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA]:
-      kms_flag_overrides = {
-          'kms-key': '--kms-key-name',
-      }
-      kms_resource_args.AddKmsKeyResourceArg(
-          parser,
-          'WasmPlugin',
-          permission_info=(
-              "The 'Network Actions Service Agent' service account must hold"
-              " permission 'Cloud KMS CryptoKey Encrypter/Decrypter'"
-          ),
-          name='--kms-key-name',
-          flag_overrides=kms_flag_overrides,
-      )
+    kms_flag_overrides = {
+        'kms-key': '--kms-key-name',
+    }
+    kms_resource_args.AddKmsKeyResourceArg(
+        parser,
+        'WasmPlugin',
+        permission_info=(
+            "The 'Network Actions Service Agent' service account must hold"
+            " permission 'Cloud KMS CryptoKey Encrypter/Decrypter'"
+        ),
+        name='--kms-key-name',
+        flag_overrides=kms_flag_overrides,
+    )
 
   def Run(self, args):
     api_version = util.GetApiVersion(self.ReleaseTrack())
@@ -214,19 +213,18 @@ class Update(base.UpdateCommand):
       update_mask.append('mainVersionId')
 
     kms_key_name = None
-    if self.ReleaseTrack() in [base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA]:
-      if args.IsSpecified('kms_key_name'):
-        update_mask.append('kmsKeyName')
-        if args.kms_key_name is not None:
-          if kms_ref := args.CONCEPTS.kms_key_name.Parse():
-            kms_key_name = kms_ref.RelativeName()
-          else:
-            raise calliope_exceptions.InvalidArgumentException(
-                '--kms-key-name',
-                'Flag --kms-key-name must be a fully qualified resource'
-                ' name, or all of --kms-location, --kms-keyring, --kms-project'
-                ' must be specified.'
-            )
+    if args.IsSpecified('kms_key_name'):
+      update_mask.append('kmsKeyName')
+      if args.kms_key_name is not None:
+        if kms_ref := args.CONCEPTS.kms_key_name.Parse():
+          kms_key_name = kms_ref.RelativeName()
+        else:
+          raise calliope_exceptions.InvalidArgumentException(
+              '--kms-key-name',
+              'Flag --kms-key-name must be a fully qualified resource'
+              ' name, or all of --kms-location, --kms-keyring, --kms-project'
+              ' must be specified.'
+          )
 
     op_ref = wp_client.UpdateWasmPlugin(
         name=wasm_plugin_ref.RelativeName(),

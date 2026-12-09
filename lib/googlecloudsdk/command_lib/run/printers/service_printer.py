@@ -17,6 +17,7 @@
 
 import json
 
+from googlecloudsdk.api_lib.run import k8s_object
 from googlecloudsdk.api_lib.run import service
 from googlecloudsdk.command_lib.run import messages_util
 from googlecloudsdk.command_lib.run import threat_detection_util as crtd_util
@@ -110,7 +111,7 @@ class ServicePrinter(cp.CustomPrinterBase):
             (
                 'SSH enabled',
                 record.annotations.get(
-                    service.SERVICE_SSH_ENABLED_ANNOTATION, 'false'
+                    k8s_object.SSH_ENABLED_ANNOTATION, 'false'
                 ),
             ),
         ])

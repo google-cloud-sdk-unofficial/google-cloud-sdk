@@ -14,6 +14,7 @@
     api_version: v1alpha
     collection: agentidentity.projects.locations.authProviders
     method: testIamPermissions
+    regional_endpoint_compatibility: SUPPORTED
 
   command_type: GENERIC
 
@@ -45,6 +46,7 @@
     api_version: v1
     collection: agentidentity.projects.locations.authProviders
     method: testIamPermissions
+    regional_endpoint_compatibility: SUPPORTED
 
   command_type: GENERIC
 

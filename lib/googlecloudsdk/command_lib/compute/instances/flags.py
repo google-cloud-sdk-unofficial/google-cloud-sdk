@@ -1248,33 +1248,47 @@ def AddCustomMachineTypeArgs(parser):
       '--custom-cpu',
       type=NonEmptyString('--custom-cpu'),
       required=True,
-      help="""\
-      A whole number value specifying the number of cores that are needed in
-      the custom machine type.
-
-      For some machine types, shared-core values can also be used. For
-      example, for E2 machine types, you can specify `micro`, `small`, or
-      `medium`.
-      """)
+      help=(
+          'Number of vCPUs required for a custom machine type'
+          ' configuration. Must be provided as a whole number (for'
+          ' example, `4`) for dedicated cores, or as a specific string'
+          ' identifier (`micro`, `small`, or `medium`) when configuring'
+          ' shared-core machine families such as E2. Must be specified with'
+          ' `--custom-memory`.'
+      ),
+  )
   custom_group.add_argument(
       '--custom-memory',
       type=arg_parsers.BinarySize(),
       required=True,
-      help="""\
-      A whole number value indicating how much memory is desired in the custom
-      machine type. A size unit should be provided (eg. 3072MB or 9GB) - if no
-      units are specified, GB is assumed.
-      """)
+      help=(
+          'Amount of memory allocated for a custom machine type'
+          ' instance. A size unit can be provided (for example, `3072MB`'
+          ' or `9GB`). If no unit is specified, `GB` is assumed. Must be'
+          ' specified with `--custom-cpu`.'
+      ),
+  )
   custom_group.add_argument(
       '--custom-extensions',
       action='store_true',
-      help='Use the extended custom machine type.')
+      help=(
+          'Enables extended custom machine types for the instance,'
+          ' allowing the memory-to-vCPU ratio to exceed standard limitations.'
+          ' Must be specified with `--custom-cpu` and `--custom-memory`.'
+      ),
+  )
   custom_group.add_argument(
       '--custom-vm-type',
-      help="""
-      Specifies a custom machine type. The default is `n1`. For more information about custom machine types, see:
-      https://cloud.google.com/compute/docs/general-purpose-machines#custom_machine_types
-      """)
+      help=(
+          'Base machine series used to construct a custom machine type when'
+          ' configuring custom vCPU and memory dimensions. Accepts a'
+          ' string value representing the machine family series (for example,'
+          ' `n1`, `n2`, `e2`, or `n2d`). The default is `n1`. Must be'
+          ' specified with `--custom-cpu` and `--custom-memory`. For more'
+          ' information, see [Custom machine'
+          ' types](https://cloud.google.com/compute/docs/general-purpose-machines#custom_machine_types).'
+      ),
+  )
 
 
 def _GetAddress(compute_client, address_ref):
@@ -1851,7 +1865,8 @@ def AddAddressArgs(
       specified network.
 
       *nic-type*::: Specifies the  Network Interface Controller (NIC) type for
-      the interface. ``NIC_TYPE'' must be one of: `GVNIC`, `VIRTIO_NET`.
+      the interface. ``NIC_TYPE'' must be one of: `GVNIC`, `IDPF`, `IRDMA`,
+      `MRDMA`, `VIRTIO_NET`.
       """)
 
   if support_network_queue_count:
@@ -2606,8 +2621,14 @@ def AddServiceAccountAndScopeArgs(parser,
   """
   service_account_group = parser.add_mutually_exclusive_group()
   no_sa_instance_not_exist = (
-      '{operation} {resource} without service account'.format(
-          operation=operation, resource=resource))
+      '{operation} the {resource} without an attached'
+      ' service account. Applications running on the VM instance do not have'
+      ' automatic access to Google Cloud APIs. Must be specified with'
+      ' `--no-scopes`. This flag is mutually exclusive with'
+      ' `--service-account`.'.format(
+          operation=operation.capitalize(), resource=resource
+      )
+  )
   service_account_group.add_argument(
       '--no-service-account',
       action='store_true',
@@ -2637,12 +2658,22 @@ def AddServiceAccountAndScopeArgs(parser,
       '--service-account', help=service_account_help)
 
   scopes_group = parser.add_mutually_exclusive_group()
+  no_scopes_instance_not_exist = (
+      '{operation} the {resource} without default Google Cloud API'
+      ' access scopes. When specified, the {resource} is configured without'
+      ' default access scopes, preventing attached service accounts from'
+      ' authenticating with Google Cloud APIs unless alternative credentials'
+      ' are provided. Mutually exclusive with `--scopes`.'.format(
+          operation=operation.capitalize(), resource=resource
+      )
+  )
   scopes_group.add_argument(
       '--no-scopes',
       action='store_true',
       help='Remove all scopes from the {resource}'.format(resource=resource)
-      if instance_exists else '{operation} {resource} without scopes'.format(
-          operation=operation, resource=resource))
+      if instance_exists
+      else no_scopes_instance_not_exist,
+  )
   scopes_exists = 'keep the scopes it currently has'
   scopes_not_exists = 'be assigned the default scopes, described below'
   scopes_help = """\
@@ -2802,16 +2833,23 @@ def AddPublicPtrArgs(parser, instance=True):
       help=no_public_ptr_domain_help)
 
   if instance:
-    public_ptr_domain_help = """\
-        Assigns a custom PTR domain for the external IP of the instance.
-        Mutually exclusive with no-public-ptr.
-        """
+    public_ptr_domain_help = (
+        'Fully qualified domain name (FQDN) assigned as the custom DNS PTR'
+        ' record for reverse DNS resolution of the external IP address of the'
+        ' instance. The domain string must be a valid DNS name (for example,'
+        ' `mail.example.com.`). Must be specified with `--public-ptr`.'
+        ' Mutually exclusive with `--no-public-ptr`.'
+    )
   else:
-    public_ptr_domain_help = """\
-        Assigns a custom PTR domain for the external IP in the access
-        configuration. Mutually exclusive with no-public-ptr. This option can
-        only be specified for the default network-interface, "nic0".
-        """
+    public_ptr_domain_help = (
+        'Fully qualified domain name (FQDN) assigned as the custom DNS PTR'
+        ' record for reverse DNS resolution of the external IP address in the'
+        ' access configuration. The domain string must be a valid DNS name (for'
+        ' example, `mail.example.com.`). Must be specified with'
+        ' `--public-ptr`. This option can only be specified for the default'
+        ' network interface (`nic0`) and is mutually exclusive with'
+        ' `--no-public-ptr`.'
+    )
   public_ptr_domain_args.add_argument(
       '--public-ptr-domain', help=public_ptr_domain_help)
 
@@ -2821,11 +2859,14 @@ def AddIpv6PublicPtrDomainArg(parser):
   parser.add_argument(
       '--ipv6-public-ptr-domain',
       default=None,
-      help="""\
-      Assigns a custom PTR domain for the external IPv6 in the IPv6 access
-      configuration of instance. If unspecified or specified to be an empty
-      string, the default PTR record will be used. This option can only be
-      specified for the default network interface, ``nic0''.""",
+      help=(
+          'Fully qualified domain name (FQDN) assigned as the custom DNS PTR'
+          ' record for reverse DNS resolution of the external IPv6 address in'
+          " the instance's IPv6 access configuration. If this flag is"
+          ' unspecified or set to an empty string, the default PTR record is'
+          ' used. This option can only be specified for the default network'
+          ' interface (`nic0`).'
+      ),
   )
 
 
@@ -3166,9 +3207,11 @@ def AddKonletArgs(parser):
       default='always',
       metavar='POLICY',
       type=lambda val: val.lower(),
-      help="""\
-      Specify whether to restart a container on exit.
-      """)
+      help=(
+          'Restart policy for containers running on the VM instance.'
+          ' Default is `always`.'
+      ),
+  )
 
 
 def ValidateKonletArgs(args):
@@ -3386,7 +3429,20 @@ def AddDeletionProtectionFlag(parser, use_default_value=True):
       default value False, else None. Update uses None as an indicator that no
       update needs to be done for deletion protection.
   """
-  help_text = ('Enables deletion protection for the instance.')
+  if use_default_value:
+    help_text = (
+        'Enables deletion protection for the VM instance. When enabled,'
+        ' prevents the instance from being deleted until deletion protection'
+        ' is explicitly disabled using `gcloud compute instances update'
+        ' --no-deletion-protection`. Does not prevent the instance from'
+        ' being stopped, restarted, or otherwise modified.'
+    )
+  else:
+    help_text = (
+        'Enables or disables deletion protection for the VM instance. When'
+        ' enabled, prevents the instance from being deleted without'
+        ' affecting stop, restart, or other update operations.'
+    )
   action = ('store_true'
             if use_default_value else arg_parsers.StoreTrueFalseAction)
   parser.add_argument('--deletion-protection', help=help_text, action=action)
@@ -4362,19 +4418,21 @@ def AddNetworkPerformanceConfigsArgs(parser, support_external_ip_tier=False):
   """Adds config flags for advanced networking bandwidth tiers."""
 
   network_perf_config_help = """\
-      Configures network performance settings for the instance.
-      If this flag is not specified, the instance will be created
-      with its default network performance configuration.
+      Network performance configuration settings for the instance, formatted
+      as a comma-separated list of key-value pairs. If this flag is not
+      specified, the instance is created with its default network performance
+      configuration.
 
-      *total-egress-bandwidth-tier*::: Total egress bandwidth is the available
-      outbound bandwidth from a VM, regardless of whether the traffic
-      is going to internal IP or external IP destinations.
+      *total-egress-bandwidth-tier*::: Total available outbound bandwidth from
+      a VM instance, regardless of whether the traffic is routed to internal or
+      external IP destinations.
       The following tier values are allowed: [{tier_values}]
       """
 
   if support_external_ip_tier:
     network_perf_config_help += """
-      *external-ip-egress-bandwidth-tier*::: The network performance tier for VMs.
+      *external-ip-egress-bandwidth-tier*::: Network performance tier for
+      outbound traffic to external IP destinations from VM instances.
       The following tier values are allowed: [{tier_values}]
       """
 

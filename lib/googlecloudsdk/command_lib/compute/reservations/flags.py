@@ -93,9 +93,15 @@ def GetLocationHint():
 def GetMachineType(required=True):
   """Gets the --machine-type flag."""
   help_text = """\
-  The predefined or custom machine type that you want to reserve. To supply a custom machine type, the string must be formatted precisely with the word custom, a hyphen, the integer number of vCPUs, a hyphen, and the integer amount of memory in megabytes. For example, `custom-32-29440` configures 32 vCPUs and 29440 MB of memory.
+  Name of the predefined or custom machine type to reserve (for example,
+  `n2-standard-4`). To specify a custom machine type, format the string as
+  `custom-VCPUS-MEMORY`, where `VCPUS` is the integer number of vCPUs and
+  `MEMORY` is the integer amount of memory in MB. For example,
+  `custom-32-29440` configures 32 vCPUs and 29440 MB of memory.
 
-  Different reservation types restrict the available machine series. To review the machine series and types that each reservation type supports, see https://docs.cloud.google.com/compute/docs/instances/choose-reservation-type#comparison
+  Different reservation types restrict the available machine series. To review
+  the machine series and types that each reservation type supports, see
+  https://docs.cloud.google.com/compute/docs/instances/choose-reservation-type#comparison.
   """
   return base.Argument('--machine-type', required=required, help=help_text)
 
@@ -376,19 +382,20 @@ def GetSourceInstanceTemplateFlag(custom_name=None):
 def GetReservationSharingPolicyFlag(custom_name=None):
   """Gets the --reservation-sharing-policy flag."""
   help_text = """\
-  The reservation sharing policy to use for this reservation.
+  Reservation sharing policy that specifies whether the reservation capacity
+  can be shared with Google Cloud services.
   """
   return base.Argument(
       custom_name or '--reservation-sharing-policy',
       type=lambda x: x.upper(),
       choices={
           'ALLOW_ALL': (
-              'The reservation can be shared with Google Cloud services.'
+              'Reservation can be shared with Google Cloud services.'
           ),
           'DISALLOW_ALL': (
-              "The reservation won't be shared with Google Cloud services. If"
-              ' you omit this flag during creation, the default value is'
-              ' DISALLOW_ALL.'
+              'Reservation cannot be shared with Google Cloud services. If'
+              ' you omit this flag during creation, then the default value is'
+              ' `DISALLOW_ALL`.'
           ),
       },
       help=help_text,
@@ -429,7 +436,15 @@ def GetTpuVersion(required=True):
 def GetChipCount(required=False):
   """Gets the --chip-count flag."""
   help_text = """\
-  The number of chips to reserve.
+  Exact number of accelerator chips (such as GPUs or TPUs) to allocate
+  for the future reservation. This value must be a positive integer defining
+  the dedicated hardware capacity, and it must align with the valid
+  configurations and increments supported by the selected zone and resource
+  type.
+
+  Example:
+  $ gcloud compute future-reservations create ai-training-reservation
+  --zone=us-central1-a --chip-count=16
   """
   return base.Argument(
       '--chip-count', type=int, required=required, help=help_text

@@ -49,6 +49,16 @@ class _SectionApiEndpointOverrides(_Section):
             ' the active universe domain.'
         ),
     )
+    self.agentendpoint = self._Add(
+        'agentendpoint',
+        hidden=True,
+        validator=VALIDATORS['EndpointOverrideValidator'],
+        help_text=(
+            'Overrides API endpoint for `gcloud agent-endpoint` command group.'
+            ' Defaults to the agentendpoint service endpoint for the active'
+            ' universe domain.'
+        ),
+    )
     self.agentidentity = self._Add(
         'agentidentity',
         validator=VALIDATORS['EndpointOverrideValidator'],
@@ -852,6 +862,16 @@ class _SectionApiEndpointOverrides(_Section):
             ' domain.'
         ),
     )
+    self.gdchardwaremanagement = self._Add(
+        'gdchardwaremanagement',
+        hidden=True,
+        validator=VALIDATORS['EndpointOverrideValidator'],
+        help_text=(
+            'Overrides API endpoint for `gcloud gdc-hardware-management`'
+            ' command group. Defaults to the gdchardwaremanagement service'
+            ' endpoint for the active universe domain.'
+        ),
+    )
     self.geminicloudassist = self._Add(
         'geminicloudassist',
         hidden=True,
@@ -1569,6 +1589,16 @@ class _SectionApiEndpointOverrides(_Section):
         'stream',
         hidden=True,
         validator=VALIDATORS['EndpointOverrideValidator'],
+    )
+    self.telemetrymanagement = self._Add(
+        'telemetrymanagement',
+        hidden=True,
+        validator=VALIDATORS['EndpointOverrideValidator'],
+        help_text=(
+            'Overrides API endpoint for `gcloud telemetry` command group.'
+            ' Defaults to the telemetrymanagement service endpoint for the'
+            ' active universe domain.'
+        ),
     )
     self.testing = self._Add(
         'testing',

@@ -1322,8 +1322,11 @@ class ExecutionReport(_messages.Message):
   execution attempt.
 
   Fields:
-    displayName: Output only. The display_name set by users in the
-      ExecutionConfig.
+    displayName: Output only. The display name of the execution, e.g.
+      `execution-000` or `execution-001-rerun-000`, which is unique within the
+      job. It is based on the shard index and the retry attempt of the
+      execution, and is also the name of the execution directory in the output
+      directory if set.
     endTime: Output only. The end time of the execution.
     id: Output only. The unique identifier of the execution.
     outputFiles: Output only. The output files of the execution.
@@ -1826,7 +1829,10 @@ class JobReport(_messages.Message):
       job creation.
 
   Fields:
-    displayName: Output only. The display_name set by users in the JobConfig.
+    displayName: Output only. The display name of the job, which is unique
+      within the session. It is the display_name set by users in the
+      JobConfig, or `job-{index}` (e.g. `job-000`) based on the position of
+      the job in the session if it is not set.
     endTime: Output only. The end time of the job.
     executionReports: Output only. Reports of the execution attempts of the
       job.
@@ -2074,6 +2080,12 @@ class Result(_messages.Message):
         infra, or the tools that the infra is depending on.
       TIMED_OUT: Test timeout.
       CANCELLED: Test is aborted by user.
+      SKIPPED: Indicates that the session, job, or execution finished, but no
+        test case was executed. For example, all test cases were filtered out,
+        ignored, or skipped by assumptions, or uniform sharding assigned no
+        test case to an execution. A job is `SKIPPED` only if all its
+        executions are `SKIPPED`. A session is `SKIPPED` only if all its jobs
+        are `SKIPPED`.
     """
     RESULT_TYPE_UNSPECIFIED = 0
     PASSED = 1
@@ -2081,6 +2093,7 @@ class Result(_messages.Message):
     ERROR = 3
     TIMED_OUT = 4
     CANCELLED = 5
+    SKIPPED = 6
 
   cause = _messages.MessageField('ResultCause', 1)
   resultType = _messages.EnumField('ResultTypeValueValuesEnum', 2)
@@ -2208,6 +2221,15 @@ class SessionConfigSessionNotificationConfig(_messages.Message):
     pubsubTopic: Optional. The Pub/Sub topics to which session events are
       published. Format: `projects/{project}/topics/{topic}`. See https://clou
       d.google.com/pubsub/docs/admin#topic_and_subscription_name_restrictions
+      Each published Pub/Sub message includes the following attributes: -
+      `eventType`: The type of event (`JOB_ENDED` or `SESSION_ENDED`). -
+      `payloadFormat`: The format of the `data` field (`JSON`). -
+      `sessionName`: The resource name of the session, in the format
+      `projects/{project}/locations/{location}/sessions/{session}`, where
+      `{project}` is the project number. The `data` field contains a UTF-8
+      JSON payload corresponding to `eventType`: - `JOB_ENDED`: UTF-8 JSON
+      representation of JobReport. - `SESSION_ENDED`: UTF-8 JSON
+      representation of SessionReport.
   """
 
   pubsubTopic = _messages.StringField(1, repeated=True)

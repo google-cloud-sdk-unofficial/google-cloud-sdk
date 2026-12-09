@@ -13,7 +13,7 @@ class ApikeysV3(base_api.BaseApiClient):
   MTLS_BASE_URL = 'https://apikeys.mtls.googleapis.com/'
 
   _PACKAGE = 'apikeys'
-  _SCOPES = ['https://www.googleapis.com/auth/cloud-platform', 'https://www.googleapis.com/auth/cloud-platform.read-only']
+  _SCOPES = ['https://www.googleapis.com/auth/apikeys', 'https://www.googleapis.com/auth/apikeys.readonly', 'https://www.googleapis.com/auth/cloud-platform', 'https://www.googleapis.com/auth/cloud-platform.read-only']
   _VERSION = 'v3'
   _CLIENT_ID = 'CLIENT_ID'
   _CLIENT_SECRET = 'CLIENT_SECRET'
@@ -38,6 +38,7 @@ class ApikeysV3(base_api.BaseApiClient):
         additional_http_headers=additional_http_headers,
         response_encoding=response_encoding)
     self.keys = self.KeysService(self)
+    self.operations = self.OperationsService(self)
     self.projects_locations_keys_keyStrings = self.ProjectsLocationsKeysKeyStringsService(self)
     self.projects_locations_keys = self.ProjectsLocationsKeysService(self)
     self.projects_locations = self.ProjectsLocationsService(self)
@@ -76,6 +77,43 @@ class ApikeysV3(base_api.BaseApiClient):
         request_field='',
         request_type_name='ApikeysKeysLookupSecretRequest',
         response_type_name='LookupSecretResponse',
+        supports_download=False,
+    )
+
+  class OperationsService(base_api.BaseApiService):
+    """Service class for the operations resource."""
+
+    _NAME = 'operations'
+
+    def __init__(self, client):
+      super(ApikeysV3.OperationsService, self).__init__(client)
+      self._upload_configs = {
+          }
+
+    def Get(self, request, global_params=None):
+      r"""Gets the latest state of a long-running operation. Clients can use this method to poll the operation result at intervals as recommended by the API service.
+
+      Args:
+        request: (ApikeysOperationsGetRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (Operation) The response message.
+      """
+      config = self.GetMethodConfig('Get')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Get.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v3/operations/{operationsId}',
+        http_method='GET',
+        method_id='apikeys.operations.get',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=[],
+        relative_path='v3/{+name}',
+        request_field='',
+        request_type_name='ApikeysOperationsGetRequest',
+        response_type_name='Operation',
         supports_download=False,
     )
 

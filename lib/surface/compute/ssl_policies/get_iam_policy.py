@@ -22,7 +22,9 @@ from googlecloudsdk.command_lib.compute.ssl_policies import flags
 from googlecloudsdk.command_lib.compute.ssl_policies import ssl_policies_utils
 
 
-@base.ReleaseTracks(base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA)
+@base.ReleaseTracks(
+    base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA, base.ReleaseTrack.GA
+)
 @base.DefaultUniverseOnly
 class GetIamPolicy(base.ListCommand):
   """Get the IAM policy for a Compute Engine SSL policy."""
@@ -32,7 +34,7 @@ class GetIamPolicy(base.ListCommand):
   @classmethod
   def Args(cls, parser):
     cls.SSL_POLICY_ARG = flags.GetSslPolicyMultiScopeArgument()
-    cls.SSL_POLICY_ARG.AddArgument(parser, operation_type='getIamPolicy')
+    cls.SSL_POLICY_ARG.AddArgument(parser)
     base.URI_FLAG.RemoveFromParser(parser)
 
   def Run(self, args):

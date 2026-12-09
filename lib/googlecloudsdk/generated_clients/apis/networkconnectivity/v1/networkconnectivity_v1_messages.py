@@ -635,6 +635,24 @@ class Config(_messages.Message):
   ttl = _messages.StringField(2)
 
 
+class ConnectionMigrationSpec(_messages.Message):
+  r"""Specifies how a single PSC connection is retargeted from a source
+  service attachment to a destination service attachment.
+
+  Fields:
+    destinationServiceAttachmentUri: Required. The URI of the service
+      attachment in the destination ServiceConnectionMap that the PSC
+      connection should target after the move. Example: -
+      projects/{project}/regions/{region}/serviceAttachments/{sa}.
+    sourceServiceAttachmentUri: Required. The URI of the service attachment
+      the PSC connection currently targets in the source ServiceConnectionMap.
+      Example: - projects/{project}/regions/{region}/serviceAttachments/{sa}.
+  """
+
+  destinationServiceAttachmentUri = _messages.StringField(1)
+  sourceServiceAttachmentUri = _messages.StringField(2)
+
+
 class ConsumerPscConfig(_messages.Message):
   r"""Allow the producer to specify which consumers can connect to it.
 
@@ -778,6 +796,46 @@ class ConsumerPscConfig(_messages.Message):
   project = _messages.StringField(7)
   serviceAttachmentIpAddressMap = _messages.MessageField('ServiceAttachmentIpAddressMapValue', 8)
   state = _messages.EnumField('StateValueValuesEnum', 9)
+
+
+class ConsumerPscConfigIdentifier(_messages.Message):
+  r"""Identifies the ConsumerPscConfig to move within the source
+  ServiceConnectionMap.
+
+  Enums:
+    IpVersionValueValuesEnum: Optional. The IP version of the
+      ConsumerPscConfig. Defaults to IP_VERSION_UNSPECIFIED if not set, and
+      must match the ip_version of the target ConsumerPscConfig in the source
+      ServiceConnectionMap.
+
+  Fields:
+    consumerNetwork: Required. The full resource name of the consumer network.
+      Example: - projects/{project}/global/networks/{network}.
+    endpointProject: Required. The project ID or project number of the
+      consumer project where the PSC endpoints are created.
+    ipVersion: Optional. The IP version of the ConsumerPscConfig. Defaults to
+      IP_VERSION_UNSPECIFIED if not set, and must match the ip_version of the
+      target ConsumerPscConfig in the source ServiceConnectionMap.
+  """
+
+  class IpVersionValueValuesEnum(_messages.Enum):
+    r"""Optional. The IP version of the ConsumerPscConfig. Defaults to
+    IP_VERSION_UNSPECIFIED if not set, and must match the ip_version of the
+    target ConsumerPscConfig in the source ServiceConnectionMap.
+
+    Values:
+      IP_VERSION_UNSPECIFIED: Default value. We will use IPv4 or IPv6
+        depending on the IP version of first available subnetwork.
+      IPV4: Will use IPv4 only.
+      IPV6: Will use IPv6 only.
+    """
+    IP_VERSION_UNSPECIFIED = 0
+    IPV4 = 1
+    IPV6 = 2
+
+  consumerNetwork = _messages.StringField(1)
+  endpointProject = _messages.StringField(2)
+  ipVersion = _messages.EnumField('IpVersionValueValuesEnum', 3)
 
 
 class ConsumerPscConnection(_messages.Message):
@@ -2871,6 +2929,74 @@ class Migration(_messages.Message):
   target = _messages.StringField(2)
 
 
+class MoveConsumerPscConfigRequest(_messages.Message):
+  r"""Request for MoveConsumerPscConfig.
+
+  Messages:
+    ProducerInstanceMetadataValue: Optional. The producer instance metadata to
+      set on the moved ConsumerPscConfig in the destination
+      ServiceConnectionMap. If unset, the existing producer instance metadata
+      is preserved.
+
+  Fields:
+    connectionMigrationSpecs: Required. The source to destination service
+      attachment mapping for each PSC connection of the ConsumerPscConfig.
+    consumerPscConfigIdentifier: Required. Identifies the ConsumerPscConfig in
+      the source ServiceConnectionMap to move.
+    destinationServiceConnectionMap: Required. The name of the
+      ServiceConnectionMap the ConsumerPscConfig is moved to. Format: projects
+      /{project}/locations/{location}/serviceConnectionMaps/{service_connectio
+      n_map}
+    producerInstanceMetadata: Optional. The producer instance metadata to set
+      on the moved ConsumerPscConfig in the destination ServiceConnectionMap.
+      If unset, the existing producer instance metadata is preserved.
+    requestId: Optional. An optional request ID to identify requests. Specify
+      a unique request ID so that if you must retry your request, the server
+      will know to ignore the request if it has already been completed. The
+      server will guarantee that for at least 60 minutes after the first
+      request. The request ID must be a valid UUID with the exception that
+      zero UUID is not supported (00000000-0000-0000-0000-000000000000).
+    sourceServiceConnectionMap: Required. The name of the ServiceConnectionMap
+      the ConsumerPscConfig is moved from. Format: projects/{project}/location
+      s/{location}/serviceConnectionMaps/{service_connection_map}
+  """
+
+  @encoding.MapUnrecognizedFields('additionalProperties')
+  class ProducerInstanceMetadataValue(_messages.Message):
+    r"""Optional. The producer instance metadata to set on the moved
+    ConsumerPscConfig in the destination ServiceConnectionMap. If unset, the
+    existing producer instance metadata is preserved.
+
+    Messages:
+      AdditionalProperty: An additional property for a
+        ProducerInstanceMetadataValue object.
+
+    Fields:
+      additionalProperties: Additional properties of type
+        ProducerInstanceMetadataValue
+    """
+
+    class AdditionalProperty(_messages.Message):
+      r"""An additional property for a ProducerInstanceMetadataValue object.
+
+      Fields:
+        key: Name of the additional property.
+        value: A string attribute.
+      """
+
+      key = _messages.StringField(1)
+      value = _messages.StringField(2)
+
+    additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
+
+  connectionMigrationSpecs = _messages.MessageField('ConnectionMigrationSpec', 1, repeated=True)
+  consumerPscConfigIdentifier = _messages.MessageField('ConsumerPscConfigIdentifier', 2)
+  destinationServiceConnectionMap = _messages.StringField(3)
+  producerInstanceMetadata = _messages.MessageField('ProducerInstanceMetadataValue', 4)
+  requestId = _messages.StringField(5)
+  sourceServiceConnectionMap = _messages.StringField(6)
+
+
 class MulticloudDataTransferConfig(_messages.Message):
   r"""The `MulticloudDataTransferConfig` resource. It lists the services that
   you configure for Data Transfer Essentials billing and metering.
@@ -4747,6 +4873,21 @@ class NetworkconnectivityProjectsLocationsServiceConnectionMapsListRequest(_mess
   pageSize = _messages.IntegerField(3, variant=_messages.Variant.INT32)
   pageToken = _messages.StringField(4)
   parent = _messages.StringField(5, required=True)
+
+
+class NetworkconnectivityProjectsLocationsServiceConnectionMapsMoveConsumerPscConfigRequest(_messages.Message):
+  r"""A NetworkconnectivityProjectsLocationsServiceConnectionMapsMoveConsumerP
+  scConfigRequest object.
+
+  Fields:
+    moveConsumerPscConfigRequest: A MoveConsumerPscConfigRequest resource to
+      be passed as the request body.
+    parent: Required. The parent resource's name of the ServiceConnectionMaps.
+      Example: - projects/{project}/locations/{location}
+  """
+
+  moveConsumerPscConfigRequest = _messages.MessageField('MoveConsumerPscConfigRequest', 1)
+  parent = _messages.StringField(2, required=True)
 
 
 class NetworkconnectivityProjectsLocationsServiceConnectionMapsPatchRequest(_messages.Message):

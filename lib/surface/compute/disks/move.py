@@ -27,6 +27,7 @@ from googlecloudsdk.core import properties
 from googlecloudsdk.core import resources
 
 
+@base.UniverseCompatible
 class Move(base.SilentCommand):
   """Move a disk between zones."""
 
@@ -37,7 +38,13 @@ class Move(base.SilentCommand):
 
     parser.add_argument(
         '--destination-zone',
-        help='The zone to move the disk to.',
+        help="""\
+        Target Google Cloud zone where the compute disk will be
+        relocated to, formatted as a standard zone identifier (for example,
+        `us-central1-b`). This destination must be a valid, operational
+        Google Cloud zone with available capacity and which supports the
+        existing disk type.
+        """,
         completer=completers.ZonesCompleter,
         required=True)
 

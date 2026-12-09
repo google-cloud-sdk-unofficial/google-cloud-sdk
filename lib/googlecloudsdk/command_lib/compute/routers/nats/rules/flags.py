@@ -152,7 +152,10 @@ def AddIpAndRangeArgsForUpdate(parser):
   drain_ip_mutex = parser.add_mutually_exclusive_group(required=False)
   drain_ip_mutex.add_argument(
       '--clear-source-nat-drain-ips',
-      help='Clear drained IPs from the rule',
+      help=(
+          'If set, removes all configured source NAT drain IP addresses from '
+          'the rule, stopping connection draining for those addresses.'
+      ),
       action='store_true',
       default=None,
   )
@@ -162,7 +165,10 @@ def AddIpAndRangeArgsForUpdate(parser):
   drain_range_mutex = parser.add_mutually_exclusive_group(required=False)
   drain_range_mutex.add_argument(
       '--clear-source-nat-drain-ranges',
-      help='Clear drained ranges from the rule',
+      help=(
+          'If set, removes all configured source NAT drain subnetwork ranges '
+          'from the rule, stopping connection draining for those ranges.'
+      ),
       action='store_true',
       default=None,
   )

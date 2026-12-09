@@ -41,13 +41,25 @@ class UpdateRoutePolicyTerm(base.UpdateCommand):
     )
     parser.add_argument(
         '--priority',
-        help="""Order of the term within the policy.""",
+        help="""\
+        Evaluation order of the term within the route policy, specified as an
+        integer between `0` and `2147483647`. During policy evaluation, terms
+        are processed sequentially in ascending order of their priority values,
+        where lower numerical values execute first in the routing flow.
+        """,
         required=True,
         type=arg_parsers.BoundedInt(lower_bound=0, upper_bound=2147483647),
     )
     parser.add_argument(
         '--match',
-        help="""CEL expression for matching a route.""",
+        help="""\
+        Common Expression Language (CEL) boolean expression used to match a BGP
+        route. When this expression evaluates to `true`, the BGP route satisfies
+        the policy term and its associated routing actions are applied. Must be
+        provided as a CEL expression string (for example,
+        `destination == '10.0.0.0/8'`). Updating this value replaces the
+        existing match condition configured for the specified term.
+        """,
         required=True,
     )
     parser.add_argument(

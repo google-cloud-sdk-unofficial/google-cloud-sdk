@@ -245,7 +245,9 @@ def _AddSubnetworkArgs(parser, for_create):
     subnetwork.add_argument(
         '--clear-nat-subnet-ip-ranges',
         help=textwrap.dedent("""\
-            Clear IPv4 subnetwork ranges."""),
+            If set, removes all configured IPv4 subnetwork IP ranges from the
+            Cloud NAT gateway, stopping the gateway from serving those ranges.
+        """),
         action='store_true',
         default=False,
         dest='clear_nat_subnet_ip_ranges',
@@ -307,7 +309,11 @@ def _AddTimeoutsArgs(parser, for_create=False):
          Timeout for ICMP connections. See
          https://cloud.google.com/sdk/gcloud/reference/topic/datetimes for
          information on duration formats."""),
-      'Clear timeout for ICMP connections')
+      (
+          'If set, removes any custom ICMP idle timeout configured on the '
+          'Cloud NAT gateway, resetting the timeout for ICMP connections to '
+          'the default of 30 seconds.'
+      ))
   _AddClearableArgument(
       parser, for_create, 'tcp-established-idle-timeout',
       arg_parsers.Duration(),
@@ -329,7 +335,12 @@ def _AddTimeoutsArgs(parser, for_create=False):
          Timeout for TCP connections in the TIME_WAIT state. See
          https://cloud.google.com/sdk/gcloud/reference/topic/datetimes for
          information on duration formats."""),
-      'Clear timeout for TCP connections in the TIME_WAIT state')
+      (
+          'If set, removes any custom TCP TIME_WAIT timeout configured on the '
+          'Cloud NAT gateway, resetting the timeout for TCP connections in '
+          "the TIME_WAIT state to the gateway's default (30 seconds or 120 "
+          'seconds, depending on when the gateway was created).'
+      ))
 
 
 def _AddMinPortsPerVmArg(parser, for_create=False):
@@ -415,18 +426,24 @@ def _AddDrainNatIpsArgument(parser):
       '--clear-nat-external-drain-ip-pool',
       action='store_true',
       default=False,
-      help='Clear the drained NAT IPs')
+      help=(
+          'If set, removes all previously configured external drain IP '
+          'addresses from the Cloud NAT gateway so they are no longer used '
+          'for connection draining.'
+      ))
 
 
 def _AddEndpointIndependentMappingArg(parser):
   help_text = textwrap.dedent("""\
-  Enable endpoint-independent mapping for the NAT (as defined in RFC 5128).
+      If set, enables endpoint-independent mapping for the Cloud NAT gateway (as
+      defined in RFC 5128).
 
-  If not specified, NATs have endpoint-independent mapping disabled by default.
+      When creating a Cloud NAT gateway, endpoint-independent mapping is
+      disabled by default.
 
-  Use `--no-enable-endpoint-independent-mapping` to disable endpoint-independent
-  mapping.
-  """)
+      Use `--no-enable-endpoint-independent-mapping` to disable
+      endpoint-independent mapping.
+      """)
   parser.add_argument(
       '--enable-endpoint-independent-mapping',
       action='store_true',

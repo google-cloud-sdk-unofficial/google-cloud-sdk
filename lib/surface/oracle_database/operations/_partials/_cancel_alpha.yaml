@@ -39,4 +39,5 @@
     api_version: v1alpha
     collection:
     - oracledatabase.projects.locations.operations
+    regional_endpoint_compatibility: NOT_SUPPORTED
     method: cancel

@@ -100,10 +100,16 @@ def AddRolloutCustomPlan(parser: parser_arguments.ArgumentInterceptor) -> None:
       action=arg_parsers.StoreOnceAction,
       required=False,
       help=textwrap.dedent("""\
-      Provide the name of a custom rollout plan to be used for the rollout.
+      Name of a user-defined custom rollout plan resource to be used for the
+      global VM extension policy rollout. This flag accepts a string identifier
+      for a pre-existing custom plan that dictates the operational timing,
+      batching, and deployment boundaries for the rollout. Exactly one of
+      `--rollout-predefined-plan` or `--rollout-custom-plan` must be specified,
+      as they are mutually exclusive.
 
-      One of either --rollout-predefined-plan or --rollout-custom-plan must be specified,
-      but not both.
+      Example:
+      $ gcloud compute global-vm-extension-policies create my-extension-policy
+      --rollout-custom-plan=canary-rollout-plan
       """),
   )
 

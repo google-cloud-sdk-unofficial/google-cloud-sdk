@@ -40,5 +40,6 @@
     api_version: v1
     collection:
     - oracledatabase.projects.locations.flexComponents
+    regional_endpoint_compatibility: NOT_SUPPORTED
   response:
     id_field: name

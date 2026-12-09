@@ -21,16 +21,17 @@
   hints:
     read_only: true
   help_text:
-    brief: Describe producerExtensions
-    description: Describe a producerExtension
+    brief: Get details of a Producer Extension.
+    description: Gets details of a single ProducerExtension.
     examples: |-
-      To describe the producerExtension, run:
+      To describe the producer extension `my-producer-extension` in location `us-central1`, run:
 
-          $ {command}
+        $ {command} my-producer-extension --location=us-central1
   arguments:
     params:
     - help_text: |-
-        A name of the `ProducerExtension` resource to get. Must be in the format
+        The name of the `ProducerExtension` resource to get. It must be in this
+        format:
         `projects/{project}/locations/{location}/producerExtensions/{producer_extension}`.
       is_positional: true
       is_primary_resource: true

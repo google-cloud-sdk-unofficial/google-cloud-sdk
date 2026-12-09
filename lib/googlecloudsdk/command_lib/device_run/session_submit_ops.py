@@ -14,9 +14,10 @@
 # limitations under the License.
 """Common operations for Device Run session submission."""
 
+import abc
 import datetime
 import os
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Tuple
 import uuid
 
 from googlecloudsdk.api_lib import device_run
@@ -26,6 +27,7 @@ from googlecloudsdk.calliope import exceptions as calliope_exceptions
 from googlecloudsdk.command_lib.device_run import reports
 from googlecloudsdk.core import log
 from googlecloudsdk.core import resources
+from googlecloudsdk.core.util import files
 
 
 def AddShardingFlags(parser: Any) -> None:
@@ -139,6 +141,87 @@ def ValidateShardingArgs(args: Any) -> None:
         '--smart-sharding-max-shard-count',
         'Can only be specified when --sharding-option is smart.',
     )
+
+
+class LocalFileValidator(abc.ABC):
+  """Base validator for flag types accepting gs:// URIs or local files."""
+
+  def __init__(
+      self, extensions: Optional[Tuple[str, ...]] = None, **kwargs: Any
+  ):
+    """Initializes the instance."""
+    super().__init__(**kwargs)
+    self.extensions = extensions
+
+  @abc.abstractmethod
+  def _GetPaths(self, value: Any) -> Iterable[str]:
+    """Extracts candidate file paths from the parsed flag value."""
+
+  def ValidateFiles(self, value: Any, flag_name: str) -> None:
+    """Validates extensions and local file accessibility for parsed paths."""
+    for path in self._GetPaths(value):
+      if not isinstance(path, str) or not path:
+        raise calliope_exceptions.InvalidArgumentException(
+            flag_name, f'File [{path}] not found or not accessible.'
+        )
+      if self.extensions and not path.lower().endswith(self.extensions):
+        if len(self.extensions) == 1:
+          ext_msg = f'must have a {self.extensions[0]} extension.'
+        else:
+          ext_msg = (
+              'must have one of the following extensions:'
+              f' {", ".join(self.extensions)}.'
+          )
+        raise calliope_exceptions.InvalidArgumentException(
+            flag_name, f'File [{path}] {ext_msg}'
+        )
+      if path.startswith('gs://'):
+        continue
+      if not os.path.isfile(path):
+        raise calliope_exceptions.InvalidArgumentException(
+            flag_name, f'File [{path}] not found or not accessible.'
+        )
+      try:
+        with files.BinaryFileReader(path):
+          pass
+      except files.Error as e:
+        raise calliope_exceptions.InvalidArgumentException(
+            flag_name, f'File [{path}] not found or not accessible.'
+        ) from e
+
+
+class LocalOrGcsFile(LocalFileValidator, arg_parsers.ArgType):
+  """Arg type for a single gs:// URI or local file path."""
+
+  def __call__(self, path: str) -> str:
+    return path
+
+  def _GetPaths(self, value: str) -> Iterable[str]:
+    return (value,)
+
+
+class LocalOrGcsFileList(LocalFileValidator, arg_parsers.ArgList):
+  """Arg type for a list of gs:// URIs or local file paths."""
+
+  def _GetPaths(self, value: List[str]) -> Iterable[str]:
+    return value
+
+
+class LocalOrGcsFileDict(LocalFileValidator, arg_parsers.ArgDict):
+  """Arg type for a dict whose keys are gs:// URIs or local file paths."""
+
+  def _GetPaths(self, value: Dict[str, Any]) -> Iterable[str]:
+    return value.keys()
+
+
+def ValidateFileArgs(args: Any) -> None:
+  """Validates file extensions and local files for LocalFileValidator flags."""
+  for flag_name, value in args.GetSpecifiedArgs().items():
+    if not flag_name.startswith('--') or value is None:
+      continue
+    arg_type = getattr(args.GetFlagArgument(flag_name), 'type', None)
+    if isinstance(arg_type, LocalFileValidator):
+      arg_type.ValidateFiles(value, flag_name)
 
 
 def BuildShardingOptions(

@@ -15,11 +15,18 @@
 """Command to create a Firebase SQL Connect service."""
 
 from googlecloudsdk.api_lib.firebase import sql as sql_util
-from googlecloudsdk.calliope import actions
 from googlecloudsdk.calliope import base
+from googlecloudsdk.command_lib.express import hooks as express_hooks
 from googlecloudsdk.command_lib.firebase.sql import flags
 from googlecloudsdk.core import log
 from googlecloudsdk.core import properties
+
+
+def _InjectExpressLabel(args, app_slug):
+  """Attaches `cloud-express-app` onto Firebase SQL service create args."""
+  labels = dict(getattr(args, 'labels', None) or {})
+  labels.setdefault(express_hooks.RESOURCE_LABEL_KEY, app_slug)
+  args.labels = labels
 
 
 @base.RegionalEndpointsSupported
@@ -39,6 +46,11 @@ class Create(base.CreateCommand):
           `--cloud-sql-instance-id` and `--database-id` links the new service
           to an existing Cloud SQL instance and database (or creates them if
           they do not exist).
+
+          To apply initial SQL migrations on creation, pass the SQL root
+          directory (for example, `./sql`, not `./sql/migrations`) via
+          `--sql-source-dir`; see `--sql-source-dir` below for file naming,
+          transaction header, and size requirements.
       """
       ),
       'EXAMPLES': (
@@ -51,7 +63,8 @@ class Create(base.CreateCommand):
 
             $ {command} my-service --location=us-central1 --cloud-sql-instance-id=my-sql-instance --database-id=my-db
 
-          To create a service with initial SQL migrations:
+          To create a service with initial SQL migrations under
+          `./sql/migrations/TIMESTAMP_NAME.sql`:
 
             $ {command} my-service --location=us-central1 --sql-source-dir=./sql
       """
@@ -77,25 +90,20 @@ class Create(base.CreateCommand):
             ' to create if it does not exist.'
         ),
     )
-    database_group = cloud_sql_group.add_mutually_exclusive_group(required=True)
-    database_group.add_argument(
+    cloud_sql_group.add_argument(
         '--database-id',
+        required=True,
         help=(
             'Database ID to link to the service, or to create if it does not'
             ' exist.'
         ),
     )
-    database_group.add_argument(
-        '--cloud-sql-database-id',
-        hidden=True,
-        action=actions.DeprecationAction(
-            '--cloud-sql-database-id',
-            warn='Flag {flag_name} is deprecated. Use --database-id instead.',
-        ),
-        help='Database ID to link to the service.',
-    )
     flags.AddSqlSourceDirFlag(parser)
 
+  @express_hooks.TrackCommand(
+      'firebase.sql.services.create',
+      inject_label=_InjectExpressLabel,
+  )
   def Run(self, args):
     service_id = args.service
 
@@ -106,8 +114,9 @@ class Create(base.CreateCommand):
         location=args.location,
         project_id=project_id,
         cloud_sql_instance=args.cloud_sql_instance_id,
-        cloud_sql_database=args.database_id or args.cloud_sql_database_id,
+        cloud_sql_database=args.database_id,
         sql_source_dir=args.sql_source_dir,
+        labels=getattr(args, 'labels', None),
     )
     log.CreatedResource(service_id, kind='service')
     return response

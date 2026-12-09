@@ -1,0 +1,37 @@
+- release_tracks: [BETA]
+  hints:
+    read_only: true
+  help_text:
+    brief: List Filestore volumes.
+    description: |
+      List all Filestore volumes in a volume pool.
+
+      To limit the number of volumes to list, use the `--limit` flag.
+    examples: |
+      To list all volumes in the volume pool `my-pool` in `us-central1`, run:
+
+        $ {command} --volume-pool=my-pool --location=us-central1
+
+  arguments:
+    resource:
+      help_text: The Filestore volume pool to list volumes in.
+      spec: !REF googlecloudsdk.command_lib.filestore.resources:volume_pool
+      is_positional: false
+
+  request:
+    api_version: v1beta1
+    collection: file.projects.locations.volumePools.volumes
+    regional_endpoint_compatibility: SUPPORTED
+
+  response:
+    id_field: name
+
+  output:
+    format: |
+      table(
+        name.basename():label=NAME:sort=1,
+        state,
+        quotaMib:label=QUOTA_MIB,
+        mountPoint.ipAddress:label=IP_ADDRESS,
+        mountPoint.mountName:label=MOUNT_NAME
+      )

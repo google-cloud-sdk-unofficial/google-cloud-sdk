@@ -67,6 +67,32 @@ class AppleInput(_messages.Message):
   teamId = _messages.StringField(2)
 
 
+class Cors(_messages.Message):
+  r"""Cross-Origin Resource Sharing (CORS) properties for a newly created
+  bucket.
+
+  Fields:
+    maxAgeSeconds: Optional. Specifies the maximum duration, in seconds, that
+      browsers can cache preflight responses.
+    method: Optional. Specifies the list of HTTP methods on which to include
+      CORS response headers (for example, `"GET"`, `"OPTIONS"`, or `"POST"`).
+      Use `"*"` to allow any method. If omitted, defaults to an empty list
+      (matching no methods).
+    origin: Optional. Specifies the list of origins eligible to receive CORS
+      response headers. Use `"*"` to allow any origin. If omitted, defaults to
+      an empty list (matching no origins, so no CORS headers are returned for
+      this rule).
+    responseHeader: Optional. Specifies the list of HTTP response headers
+      other than the simple response headers that user agents can access
+      across origins.
+  """
+
+  maxAgeSeconds = _messages.IntegerField(1, variant=_messages.Variant.INT32)
+  method = _messages.StringField(2, repeated=True)
+  origin = _messages.StringField(3, repeated=True)
+  responseHeader = _messages.StringField(4, repeated=True)
+
+
 class DynamicWebConfig(_messages.Message):
   r"""Dynamic configuration payload for a Firebase WebApp. Field names are
   chosen to match the build-time config already offered. This differs from the
@@ -157,12 +183,19 @@ class FirebaseAiLogicInput(_messages.Message):
       DEBUG_ONLY: Debug tokens only mode: No site key is generated, and no App
         Check registration is performed, only App Check enforcement is
         enabled.
-      FULL_APP_CHECK_SUPPORT: Full App Check mode.
+      FULL_APP_CHECK_SUPPORT: Full App Check mode: Enables App Check
+        enforcement, and provisions and registers reCAPTCHA Enterprise if the
+        app is not already registered with any App Check provider.
+      FULL_RECAPTCHA_ENTERPRISE_SUPPORT: Full reCAPTCHA Enterprise mode:
+        Enables App Check enforcement, and provisions and registers reCAPTCHA
+        Enterprise if the app does not already have reCAPTCHA Enterprise
+        configured, regardless of other App Check providers.
     """
     OPERATION_MODE_UNSPECIFIED = 0
     NO_APP_CHECK_SUPPORT = 1
     DEBUG_ONLY = 2
     FULL_APP_CHECK_SUPPORT = 3
+    FULL_RECAPTCHA_ENTERPRISE_SUPPORT = 4
 
   geminiBackend = _messages.EnumField('GeminiBackendValueValuesEnum', 1)
   operationMode = _messages.EnumField('OperationModeValueValuesEnum', 2)
@@ -197,9 +230,8 @@ class FirebaseAuthInput(_messages.Message):
       Google Sign-In auth provider. If omitted, the Google Sign-In auth
       provider will not be changed. NOTE: If set to PROVIDER_ENABLED, the
       google_signin_provider_config must also be specified.
-    oauthIdpConfigs: Optional. If present, enables, disables, or configures
-      custom OAuth identity providers. If omitted, custom identity providers
-      will not be changed.
+    oauthIdpConfigs: Optional. Configures custom OAuth identity providers. If
+      omitted, custom identity providers will not be changed.
   """
 
   class AnonymousAuthProviderModeValueValuesEnum(_messages.Enum):
@@ -415,19 +447,23 @@ class FirebaseRulesInput(_messages.Message):
   r"""Security Rules inputs.
 
   Enums:
-    RulePresetValueValuesEnum: Optional. The security rules preset to use.
-      Only RULE_PRESET_DENY_ALL is supported at the moment.
+    RulePresetValueValuesEnum: Optional. Specifies the security rules preset
+      to use. `RULE_PRESET_DENY_ALL` and `RULE_PRESET_OPEN_EXPIRING` are
+      supported, and `RULE_PRESET_OIDC_FOR_GCS` is supported for
+      `FirebaseStorageInput`.
 
   Fields:
-    rulePreset: Optional. The security rules preset to use. Only
-      RULE_PRESET_DENY_ALL is supported at the moment.
-    rulesetFile: Optional. The user provided customized rule file to use. Only
-      support providing one file.
+    rulePreset: Optional. Specifies the security rules preset to use.
+      `RULE_PRESET_DENY_ALL` and `RULE_PRESET_OPEN_EXPIRING` are supported,
+      and `RULE_PRESET_OIDC_FOR_GCS` is supported for `FirebaseStorageInput`.
+    rulesetFile: Optional. Specifies the user-provided customized rules file
+      to use. Only a single file is supported.
   """
 
   class RulePresetValueValuesEnum(_messages.Enum):
-    r"""Optional. The security rules preset to use. Only RULE_PRESET_DENY_ALL
-    is supported at the moment.
+    r"""Optional. Specifies the security rules preset to use.
+    `RULE_PRESET_DENY_ALL` and `RULE_PRESET_OPEN_EXPIRING` are supported, and
+    `RULE_PRESET_OIDC_FOR_GCS` is supported for `FirebaseStorageInput`.
 
     Values:
       RULE_PRESET_UNSPECIFIED: Not used.
@@ -451,38 +487,89 @@ class FirebaseStorageInput(_messages.Message):
   r"""Storage-specific inputs for provisioning a Google Cloud Storage bucket
   and linking it to Firebase Storage.
 
+  Messages:
+    LabelsValue: Optional. Specifies Cloud Storage bucket labels as key-value
+      pairs to apply when creating a new bucket (see
+      https://cloud.google.com/storage/docs/tags-and-labels#bucket-labels). If
+      omitted, defaults to empty labels (no labels applied). If the target
+      bucket already exists in the project, bucket creation is a no-op and
+      this field is ignored without updating the bucket or failing.
+
   Fields:
-    bucketId: Optional. Immutable. Google Cloud Storage bucket ID (without a
-      `gs://` prefix) to create and link to Firebase Storage. If omitted, the
-      server generates a bucket ID. The bucket ID must be between 3 and 63
-      characters long, begin and end with a lowercase letter or numeric digit,
-      and contain only lowercase letters, numeric digits, and hyphens (or
-      underscores and dots when linking an existing bucket). Newly provisioned
-      buckets must not contain dots. Provisioning is idempotent across both
-      steps: if the specified or generated bucket already exists in the
-      project, bucket creation is a no-op; if the bucket is already linked to
-      Firebase Storage, linking is a no-op.
-    firebaseRulesInput: Optional. Optional input to provision Firebase
-      Security Rules (`storage.rules`) for the bucket. If omitted for a Google
-      Hosted Project, defaults to `RULE_PRESET_OIDC_FOR_GCS`. When both
-      `firestore_input.firebase_rules_input` and
-      `firebase_storage_input.firebase_rules_input` are provided, they are
-      provisioned as two separate Firebase Rules rulesets bound to independent
-      releases (`cloud.firestore/{database_id}` and
-      `firebase.storage/{bucket_id}`) and never merged or overridden.
-    location: Required. Immutable. The Google Cloud Storage location (for
-      example, `"us-central1"` or `"us-west1"`) in which to provision the
+    bucketId: Optional. Immutable. Specifies the Google Cloud Storage bucket
+      ID (without a `gs://` prefix) to create and link to Firebase Storage.
+      When omitted, the server provisions and links a bucket and returns the
+      provisioned bucket ID in `FirebaseStorageOutput.bucket_id`. On a Google
+      Hosted Project, unsupported custom `bucket_id` values are rejected with
+      `PERMISSION_DENIED`. Bucket IDs must conform to the Google Cloud Storage
+      bucket naming requirements
+      (https://cloud.google.com/storage/docs/buckets#naming). Provisioning is
+      idempotent across both steps: if the specified or resolved bucket
+      already exists in the project, bucket creation is a no-op; if the bucket
+      is already linked to Firebase Storage, linking is a no-op. If a caller-
+      specified `bucket_id` already exists outside the project or its
+      ownership cannot be verified, provisioning fails with `ALREADY_EXISTS`.
+    cors: Optional. Specifies the Cross-Origin Resource Sharing (CORS)
+      configuration to apply when creating a new bucket (see
+      https://cloud.google.com/storage/docs/cross-origin). If omitted,
+      defaults to an empty CORS configuration (no CORS rules applied). If the
+      target bucket already exists in the project, bucket creation is a no-op
+      and this field is ignored without updating the bucket or failing.
+    firebaseRulesInput: Optional. Specifies the Firebase Security Rules to
+      provision for the bucket. If omitted, defaults to
+      `RULE_PRESET_OIDC_FOR_GCS`.
+    labels: Optional. Specifies Cloud Storage bucket labels as key-value pairs
+      to apply when creating a new bucket (see
+      https://cloud.google.com/storage/docs/tags-and-labels#bucket-labels). If
+      omitted, defaults to empty labels (no labels applied). If the target
+      bucket already exists in the project, bucket creation is a no-op and
+      this field is ignored without updating the bucket or failing.
+    location: Required. Immutable. Specifies the Google Cloud Storage location
+      (for example, `"us-central1"` or `"us-west1"`) in which to provision the
       bucket. Must be a valid Google Cloud Storage location (see
       https://cloud.google.com/storage/docs/locations).
-    storageClass: Optional. The storage class for the provisioned bucket (for
-      example, `"STANDARD"` or `"NEARLINE"`). If omitted, newly created
-      buckets default to `"STANDARD"`.
+    storageClass: Optional. Specifies the storage class for a newly
+      provisioned bucket (for example, `"STANDARD"` or `"NEARLINE"`; see
+      https://cloud.google.com/storage/docs/storage-classes). If omitted,
+      defaults to `"STANDARD"`. Ignored without updating or failing if the
+      target bucket already exists in the project.
   """
 
+  @encoding.MapUnrecognizedFields('additionalProperties')
+  class LabelsValue(_messages.Message):
+    r"""Optional. Specifies Cloud Storage bucket labels as key-value pairs to
+    apply when creating a new bucket (see
+    https://cloud.google.com/storage/docs/tags-and-labels#bucket-labels). If
+    omitted, defaults to empty labels (no labels applied). If the target
+    bucket already exists in the project, bucket creation is a no-op and this
+    field is ignored without updating the bucket or failing.
+
+    Messages:
+      AdditionalProperty: An additional property for a LabelsValue object.
+
+    Fields:
+      additionalProperties: Additional properties of type LabelsValue
+    """
+
+    class AdditionalProperty(_messages.Message):
+      r"""An additional property for a LabelsValue object.
+
+      Fields:
+        key: Name of the additional property.
+        value: A string attribute.
+      """
+
+      key = _messages.StringField(1)
+      value = _messages.StringField(2)
+
+    additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
+
   bucketId = _messages.StringField(1)
-  firebaseRulesInput = _messages.MessageField('FirebaseRulesInput', 2)
-  location = _messages.StringField(3)
-  storageClass = _messages.StringField(4)
+  cors = _messages.MessageField('Cors', 2, repeated=True)
+  firebaseRulesInput = _messages.MessageField('FirebaseRulesInput', 3)
+  labels = _messages.MessageField('LabelsValue', 4)
+  location = _messages.StringField(5)
+  storageClass = _messages.StringField(6)
 
 
 class FirestoreInput(_messages.Message):
@@ -590,21 +677,25 @@ class GoogleSigninProviderConfig(_messages.Message):
   r"""Configuration for the Google Sign-In provider.
 
   Enums:
-    OauthBrandModeValueValuesEnum: Optional. The OAuth brand mode to use.
-      Defaults to Production mode if not specified, requiring a brand review.
-      Test mode does not require a brand review, but is limited to 100 users.
-      This mode can be adjusted in the Google Cloud Console:
-      https://console.cloud.google.com/auth/audience
+    OauthBrandModeValueValuesEnum: Optional. Deprecated: Use
+      `ProvisionFirebaseAppRequest.oauth_brand_config.oauth_brand_mode`
+      instead. The OAuth brand mode to use. Defaults to Production mode if not
+      specified, requiring a brand review. Test mode does not require a brand
+      review, but is limited to 100 users. This mode can be adjusted in the
+      Google Cloud Console: https://console.cloud.google.com/auth/audience
 
   Fields:
-    customerSupportEmail: Optional. The publicly-available customer-support
-      email in the OAuth brand. Required for projects that are new or have not
-      set up OAuth before.
-    oauthBrandMode: Optional. The OAuth brand mode to use. Defaults to
-      Production mode if not specified, requiring a brand review. Test mode
-      does not require a brand review, but is limited to 100 users. This mode
-      can be adjusted in the Google Cloud Console:
-      https://console.cloud.google.com/auth/audience
+    customerSupportEmail: Optional. Deprecated: Use
+      `ProvisionFirebaseAppRequest.oauth_brand_config.customer_support_email`
+      instead. The publicly-available customer-support email in the OAuth
+      brand. Required for projects that are new or have not set up OAuth
+      before.
+    oauthBrandMode: Optional. Deprecated: Use
+      `ProvisionFirebaseAppRequest.oauth_brand_config.oauth_brand_mode`
+      instead. The OAuth brand mode to use. Defaults to Production mode if not
+      specified, requiring a brand review. Test mode does not require a brand
+      review, but is limited to 100 users. This mode can be adjusted in the
+      Google Cloud Console: https://console.cloud.google.com/auth/audience
     oauthClientId: Optional. An optional existing oauth client to use. The
       matching oauth_client_secret is also required if specifying
       oauth_client_id.
@@ -621,15 +712,19 @@ class GoogleSigninProviderConfig(_messages.Message):
       (/__/auth/handler) will be appended automatically if no path is
       specified. Ignored when an OAuth client is specified in the request. The
       number of redirect URIs is limited to 100.
-    publicDisplayName: Optional. The public display name in the OAuth brand.
-      Required for projects that are new or have not set up OAuth before.
+    publicDisplayName: Optional. Deprecated: Use
+      `ProvisionFirebaseAppRequest.oauth_brand_config.public_display_name`
+      instead. The public display name in the OAuth brand. Required for
+      projects that are new or have not set up OAuth before.
   """
 
   class OauthBrandModeValueValuesEnum(_messages.Enum):
-    r"""Optional. The OAuth brand mode to use. Defaults to Production mode if
-    not specified, requiring a brand review. Test mode does not require a
-    brand review, but is limited to 100 users. This mode can be adjusted in
-    the Google Cloud Console: https://console.cloud.google.com/auth/audience
+    r"""Optional. Deprecated: Use
+    `ProvisionFirebaseAppRequest.oauth_brand_config.oauth_brand_mode` instead.
+    The OAuth brand mode to use. Defaults to Production mode if not specified,
+    requiring a brand review. Test mode does not require a brand review, but
+    is limited to 100 users. This mode can be adjusted in the Google Cloud
+    Console: https://console.cloud.google.com/auth/audience
 
     Values:
       OAUTH_BRAND_MODE_UNSPECIFIED: Unspecified. Defaults to OAUTH_MODE_PROD
@@ -650,6 +745,10 @@ class GoogleSigninProviderConfig(_messages.Message):
   oauthRedirectUri = _messages.StringField(5)
   oauthRedirectUris = _messages.StringField(6, repeated=True)
   publicDisplayName = _messages.StringField(7)
+
+
+class IapInput(_messages.Message):
+  r"""Identity-Aware Proxy (IAP)-specific inputs."""
 
 
 class ListProductsResponse(_messages.Message):
@@ -682,25 +781,72 @@ class MessageSet(_messages.Message):
 
 
 
+class OAuthBrandConfig(_messages.Message):
+  r"""Configuration for the OAuth brand.
+
+  Enums:
+    OauthBrandModeValueValuesEnum: Optional. The OAuth brand mode to use.
+      Defaults to Production mode if not specified, requiring a brand review.
+      Test mode does not require a brand review, but is limited to 100 users.
+      This mode can be adjusted in the Google Cloud Console:
+      https://console.cloud.google.com/auth/audience
+
+  Fields:
+    customerSupportEmail: Optional. The publicly-available customer-support
+      email in the OAuth brand. Required for projects that are new or have not
+      set up OAuth before.
+    oauthBrandMode: Optional. The OAuth brand mode to use. Defaults to
+      Production mode if not specified, requiring a brand review. Test mode
+      does not require a brand review, but is limited to 100 users. This mode
+      can be adjusted in the Google Cloud Console:
+      https://console.cloud.google.com/auth/audience
+    publicDisplayName: Optional. The public display name in the OAuth brand.
+      Required for projects that are new or have not set up OAuth before.
+  """
+
+  class OauthBrandModeValueValuesEnum(_messages.Enum):
+    r"""Optional. The OAuth brand mode to use. Defaults to Production mode if
+    not specified, requiring a brand review. Test mode does not require a
+    brand review, but is limited to 100 users. This mode can be adjusted in
+    the Google Cloud Console: https://console.cloud.google.com/auth/audience
+
+    Values:
+      OAUTH_BRAND_MODE_UNSPECIFIED: Unspecified. Defaults to OAUTH_MODE_PROD
+        mode.
+      TEST: Test mode.
+      PROD: Production mode.
+      ENHANCED_TEST: Test Mode llm friendly customizations
+    """
+    OAUTH_BRAND_MODE_UNSPECIFIED = 0
+    TEST = 1
+    PROD = 2
+    ENHANCED_TEST = 3
+
+  customerSupportEmail = _messages.StringField(1)
+  oauthBrandMode = _messages.EnumField('OauthBrandModeValueValuesEnum', 2)
+  publicDisplayName = _messages.StringField(3)
+
+
 class OAuthIdpConfig(_messages.Message):
   r"""Configuration options for a custom OAuth identity provider.
 
   Enums:
-    ProviderModeValueValuesEnum: Optional. If present, enables or disables the
-      auth provider. If omitted, the provider will not be changed.
+    ProviderModeValueValuesEnum: Optional. Specifies whether to enable or
+      disable the auth provider. If omitted, the provider will not be changed.
 
   Fields:
-    clientId: Optional. The client ID of the application registered with the
-      identity provider.
-    displayName: Optional. The display name of the identity provider.
-    issuer: Optional. The issuer URL for the identity provider.
-    providerId: Optional. The ID of the identity provider.
-    providerMode: Optional. If present, enables or disables the auth provider.
-      If omitted, the provider will not be changed.
+    clientId: Optional. Specifies the client ID of the application registered
+      with the identity provider.
+    displayName: Optional. Specifies the display name of the identity
+      provider.
+    issuer: Optional. Specifies the issuer URL for the identity provider.
+    providerId: Optional. Specifies the ID of the identity provider.
+    providerMode: Optional. Specifies whether to enable or disable the auth
+      provider. If omitted, the provider will not be changed.
   """
 
   class ProviderModeValueValuesEnum(_messages.Enum):
-    r"""Optional. If present, enables or disables the auth provider. If
+    r"""Optional. Specifies whether to enable or disable the auth provider. If
     omitted, the provider will not be changed.
 
     Values:
@@ -1016,6 +1162,8 @@ class ProvisionFirebaseAppRequest(_messages.Message):
   needed during the initial setup.
 
   Messages:
+    AppLabelsValue: Optional. The labels to apply to the new App. This will
+      not change the labels of an existing App. Optional.
     ProjectLabelsValue: Optional. The Firebase labels to apply to the Project.
       Optional. Note that this set is independent of Cloud Project labels, and
       is only visible in the Firebase API.
@@ -1028,6 +1176,8 @@ class ProvisionFirebaseAppRequest(_messages.Message):
       requested/enabled. Providing this field allows overriding the default
       settings, such as importing a pre-existing site key.
     appHostingInput: Input only. App Hosting-specific inputs.
+    appLabels: Optional. The labels to apply to the new App. This will not
+      change the labels of an existing App. Optional.
     appNamespace: Required. The package name of the Android app, bundle ID of
       the iOS app, or developer assigned identifier for the web app to create.
     appleInput: Details about an iOS app.
@@ -1046,8 +1196,14 @@ class ProvisionFirebaseAppRequest(_messages.Message):
     googleAnalyticsInput: Input only. Google Analytics-specific inputs. If
       provided, the Firebase project will be linked to the specified Google
       Analytics account or property as part of provisioning.
+    iapInput: Input only. Identity-Aware Proxy (IAP)-specific inputs. If
+      provided, an IAP Web OAuth client and project-level web IAP OAuth
+      settings (`projects/*/iap_web`) will be provisioned for the project.
     location: Optional. The Cloud Region to provision any regional resources
       within Defaults to us-central1.
+    oauthBrandConfig: Input only. Configuration for the OAuth brand. Required
+      for projects that are new or have not set up OAuth before when
+      provisioning Google Sign-In or Identity-Aware Proxy (IAP).
     parent: Input only. The parent resource where the app should be created.
       If specified as 'folders/123' a new project will be created in the
       folder If specified as 'projects/123' the app will be created in the
@@ -1065,6 +1221,31 @@ class ProvisionFirebaseAppRequest(_messages.Message):
       ProvisionFirebaseApp operation.
     webInput: Details about a web app.
   """
+
+  @encoding.MapUnrecognizedFields('additionalProperties')
+  class AppLabelsValue(_messages.Message):
+    r"""Optional. The labels to apply to the new App. This will not change the
+    labels of an existing App. Optional.
+
+    Messages:
+      AdditionalProperty: An additional property for a AppLabelsValue object.
+
+    Fields:
+      additionalProperties: Additional properties of type AppLabelsValue
+    """
+
+    class AdditionalProperty(_messages.Message):
+      r"""An additional property for a AppLabelsValue object.
+
+      Fields:
+        key: Name of the additional property.
+        value: A string attribute.
+      """
+
+      key = _messages.StringField(1)
+      value = _messages.StringField(2)
+
+    additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
 
   @encoding.MapUnrecognizedFields('additionalProperties')
   class ProjectLabelsValue(_messages.Message):
@@ -1096,23 +1277,26 @@ class ProvisionFirebaseAppRequest(_messages.Message):
   androidInput = _messages.MessageField('AndroidInput', 1)
   appCheckInput = _messages.MessageField('AppCheckInput', 2)
   appHostingInput = _messages.MessageField('AppHostingInput', 3)
-  appNamespace = _messages.StringField(4)
-  appleInput = _messages.MessageField('AppleInput', 5)
-  cloudBillingAccountId = _messages.StringField(6)
-  displayName = _messages.StringField(7)
-  firebaseAiLogicInput = _messages.MessageField('FirebaseAiLogicInput', 8)
-  firebaseAuthInput = _messages.MessageField('FirebaseAuthInput', 9)
-  firebaseDataconnectInput = _messages.MessageField('FirebaseDataConnectInput', 10)
-  firebaseHostingInput = _messages.MessageField('FirebaseHostingInput', 11)
-  firebaseStorageInput = _messages.MessageField('FirebaseStorageInput', 12)
-  firestoreInput = _messages.MessageField('FirestoreInput', 13)
-  googleAnalyticsInput = _messages.MessageField('GoogleAnalyticsInput', 14)
-  location = _messages.StringField(15)
-  parent = _messages.StringField(16)
-  projectLabels = _messages.MessageField('ProjectLabelsValue', 17)
-  requestId = _messages.StringField(18)
-  tosToken = _messages.StringField(19)
-  webInput = _messages.MessageField('WebInput', 20)
+  appLabels = _messages.MessageField('AppLabelsValue', 4)
+  appNamespace = _messages.StringField(5)
+  appleInput = _messages.MessageField('AppleInput', 6)
+  cloudBillingAccountId = _messages.StringField(7)
+  displayName = _messages.StringField(8)
+  firebaseAiLogicInput = _messages.MessageField('FirebaseAiLogicInput', 9)
+  firebaseAuthInput = _messages.MessageField('FirebaseAuthInput', 10)
+  firebaseDataconnectInput = _messages.MessageField('FirebaseDataConnectInput', 11)
+  firebaseHostingInput = _messages.MessageField('FirebaseHostingInput', 12)
+  firebaseStorageInput = _messages.MessageField('FirebaseStorageInput', 13)
+  firestoreInput = _messages.MessageField('FirestoreInput', 14)
+  googleAnalyticsInput = _messages.MessageField('GoogleAnalyticsInput', 15)
+  iapInput = _messages.MessageField('IapInput', 16)
+  location = _messages.StringField(17)
+  oauthBrandConfig = _messages.MessageField('OAuthBrandConfig', 18)
+  parent = _messages.StringField(19)
+  projectLabels = _messages.MessageField('ProjectLabelsValue', 20)
+  requestId = _messages.StringField(21)
+  tosToken = _messages.StringField(22)
+  webInput = _messages.MessageField('WebInput', 23)
 
 
 class SearchPlayLinksResponse(_messages.Message):

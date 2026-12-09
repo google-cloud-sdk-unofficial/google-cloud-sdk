@@ -7304,7 +7304,8 @@ class GoogleCloudDialogflowCxV3WebhookGenericWebService(_messages.Message):
     parameterMapping: Optional. Maps the values extracted from specific fields
       of the flexible webhook response into session parameters. - Key: session
       parameter name - Value: field path in the webhook response
-    password: The password for HTTP Basic authentication.
+    password: Deprecated: Use `secret_version_for_username_password` instead.
+      The password for HTTP Basic authentication.
     requestBody: Optional. Defines a custom JSON object as request body to
       send to flexible webhook.
     requestHeaders: The HTTP request headers to send together with webhook
@@ -10268,7 +10269,8 @@ class GoogleCloudDialogflowCxV3beta1WebhookGenericWebService(_messages.Message):
     parameterMapping: Optional. Maps the values extracted from specific fields
       of the flexible webhook response into session parameters. - Key: session
       parameter name - Value: field path in the webhook response
-    password: The password for HTTP Basic authentication.
+    password: Deprecated: Use `secret_version_for_username_password` instead.
+      The password for HTTP Basic authentication.
     requestBody: Optional. Defines a custom JSON object as request body to
       send to flexible webhook.
     requestHeaders: The HTTP request headers to send together with webhook

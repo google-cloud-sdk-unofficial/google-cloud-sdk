@@ -244,6 +244,34 @@ def AddImageFlagsCreate(parser):
   AddImageFamilyFlag(parser, hidden=True)
 
 
+def AddUbuntuKernelTrackFlag(parser, hidden=False):
+  """Adds a --ubuntu-kernel-track flag to the given parser.
+
+  Args:
+    parser: A given parser.
+    hidden: Indicates that the flag is hidden.
+  """
+  help_text = """\
+Ubuntu kernel track to use. Only applicable when
+`--image-type=UBUNTU_CONTAINERD`. Defaults to `ga`.
+"""
+  parser.add_argument(
+      '--ubuntu-kernel-track',
+      choices={
+          'ga': (
+              'General Availability (GA) kernel track with pinned minor'
+              ' version.'
+          ),
+          'hwe': (
+              'Hardware Enablement (HWE) kernel track with rolling updates.'
+          ),
+      },
+      default=None,
+      hidden=hidden,
+      help=help_text,
+  )
+
+
 def AddNodeVersionFlag(parser, hidden=False):
   """Adds a --node-version flag to the given parser."""
   help_text = """\
@@ -670,6 +698,31 @@ def AddManagedAutoscalingFlags(parser, hidden=True):
         Disable GKE managed autoscaling in the cluster.
         This setting disables the GKE-managed Cluster Autoscaler component in the cluster.
         It is used to enable self-hosting of GKE Cluster Autoscaler.
+      """,
+      hidden=hidden,
+  )
+
+
+def AddExpendablePodsPriorityCutoffFlag(
+    parser: parser_arguments.ArgumentInterceptor,
+    hidden: bool = True,
+) -> None:
+  """Adds --expendable-pods-priority-cutoff flag to parser.
+
+  Args:
+    parser: A given parser.
+    hidden: If true, suppress help text for added options.
+  """
+  parser.add_argument(
+      '--expendable-pods-priority-cutoff',
+      type=int,
+      default=None,
+      help="""\
+        Priority cutoff for expendable pods in Cluster Autoscaler. Pods with
+        priority strictly lower than this value do not trigger cluster scale-up
+        and do not prevent node scale-down. If not set, defaults to -10. To
+        reset to the default value, explicitly set
+        `--expendable-pods-priority-cutoff=-10`.
       """,
       hidden=hidden,
   )
@@ -1538,11 +1591,23 @@ def ValidateWizSensorFlags(args, is_update: bool = False) -> None:
           'Wiz Sensor flags are provided.',
       )
   else:
-    if not (args.addons and args.addons.get(api_adapter.WIZ_SENSOR, False)):
+    # `create` turns on Wiz with --addons=WizSensor. `create-auto` has no
+    # --addons flag and uses --enable-wiz-sensor instead.
+    addons = getattr(args, 'addons', None)
+    if not (
+        (addons and addons.get(api_adapter.WIZ_SENSOR, False))
+        or getattr(args, 'enable_wiz_sensor', None)
+    ):
+      if hasattr(args, 'addons'):
+        raise exceptions.InvalidArgumentException(
+            '--addons',
+            '--addons=WizSensor=ENABLED must be specified when '
+            'Wiz Sensor flags are provided.',
+        )
       raise exceptions.InvalidArgumentException(
-          '--addons',
-          '--addons=WizSensor=ENABLED must be specified when '
-          'Wiz Sensor flags are provided.',
+          '--enable-wiz-sensor',
+          '--enable-wiz-sensor must be specified when Wiz Sensor flags are'
+          ' provided.',
       )
 
 
@@ -6164,6 +6229,7 @@ net.ipv4.tcp_congestion_control                    | Supported values for COS: '
 net.ipv4.neigh.default.gc_thresh1                  | Must be between [0, 262144]
 net.ipv4.neigh.default.gc_thresh2                  | Must be between [512, 524288]
 net.ipv4.neigh.default.gc_thresh3                  | Must be between [1024, 1048576]
+net.ipv6.conf.default.forwarding                   | Must be {0, 1}
 net.netfilter.nf_conntrack_max                     | Must be between [65536, 4194304]
 net.netfilter.nf_conntrack_buckets                 | Must be between [65536, 524288]. Recommend setting: nf_conntrack_max = nf_conntrack_buckets * 4
 net.netfilter.nf_conntrack_tcp_timeout_close_wait  | Must be between [60, 3600]
@@ -7648,7 +7714,8 @@ def AddAdditionalNodeNetworkFlag(parser):
       action='append',
       help="""\
       Attach an additional network interface to each node in the pool.
-      This parameter can be specified up to 7 times.
+      This parameter can be specified multiple times. The maximum number of
+      network interfaces depends on the machine type.
 
       E.g., to configure the additional interface with 'dataplane' network, 'subnet-dp' subnetwork and dual-stack, run:
         --additional-node-network network=dataplane,subnetwork=subnet-dp,stack-type=ipv4-ipv6
@@ -7854,7 +7921,7 @@ Examples:
 
   $ {command} example-cluster --autopilot-cluster-policies=no-system-mutation,no-system-impersonation
 
-The only supported policies are 'no-system-mutation', 'no-system-impersonation', 'no-unsafe-webhooks', 'no-standard-node-pools'. Policies should be specified in comma separated list.
+The only supported policies are 'no-system-mutation', 'no-system-impersonation', 'no-unsafe-webhooks', 'no-standard-node-pools'. Policies should be specified in a comma-separated list.
 """
 
   parser.add_argument(
@@ -7881,7 +7948,7 @@ Examples:
 
   $ {command} example-cluster --remove-autopilot-cluster-policies=no-system-mutation,no-system-impersonation
 
-The only supported policies are 'no-system-mutation', 'no-system-impersonation', 'no-unsafe-webhooks', 'no-standard-node-pools'. Policies should be specified in comma separated list.
+The only supported policies are 'no-system-mutation', 'no-system-impersonation', 'no-unsafe-webhooks', 'no-standard-node-pools'. Policies should be specified in a comma-separated list.
 """
 
   parser.add_argument(
@@ -7999,7 +8066,7 @@ def AddDisableL4LbFirewallReconciliationFlag(
     )
 
 
-def AddGranularNatFlag(parser, hidden=True, is_update=False):
+def AddGranularNatFlag(parser, hidden=False, is_update=False):
   """Adds the --enable-granular-nat flag to the given cluster parser.
 
   Args:
@@ -8007,7 +8074,12 @@ def AddGranularNatFlag(parser, hidden=True, is_update=False):
     hidden: Indicates that the flags are hidden.
     is_update: Whether the flag is used for an update operation.
   """
-  help_text = 'Enables Granular NAT for the cluster.'
+  help_text = (
+      'Enable GKE Granular NAT to use Cloud NAT to set the source IP'
+      ' addresses of outbound traffic per Kubernetes namespace. For more'
+      ' information, see'
+      ' https://cloud.google.com/kubernetes-engine/docs/concepts/about-granular-nat.'
+  )
   if is_update:
     parser.add_argument(
         '--enable-granular-nat',
@@ -8016,6 +8088,7 @@ def AddGranularNatFlag(parser, hidden=True, is_update=False):
         hidden=hidden,
     )
   else:
+    help_text += ' Disabled by default.'
     parser.add_argument(
         '--enable-granular-nat',
         action='store_true',
@@ -8025,7 +8098,7 @@ def AddGranularNatFlag(parser, hidden=True, is_update=False):
     )
 
 
-def AddNetworkSuiteFlag(parser, hidden=True):
+def AddNetworkSuiteFlag(parser, hidden=False):
   """Adds the --network-suite flag to the given cluster parser.
 
   Args:
@@ -8156,6 +8229,26 @@ def AddEnableBackupRestoreFlag(parser):
       default=None,
       help=help_text,
       hidden=False,
+  )
+
+
+def AddEnableWizSensorFlag(parser, hidden=False):
+  """Adds --enable-wiz-sensor flag to the given parser.
+
+  Args:
+    parser: A given parser.
+    hidden: Indicates that the flags are hidden.
+  """
+
+  help_text = """\
+    Enable the Wiz Sensor GKE add-on. This add-on is disabled by default.
+    """
+  parser.add_argument(
+      '--enable-wiz-sensor',
+      action='store_true',
+      default=None,
+      help=help_text,
+      hidden=hidden,
   )
 
 

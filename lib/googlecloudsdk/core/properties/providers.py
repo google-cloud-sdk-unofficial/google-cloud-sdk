@@ -29,7 +29,9 @@ def GetRuntimeRoot():
 
 
 def GetAgentName():
-  """Detects and returns the active AI agent name."""
+  """Returns the detected AI agent name for companion CLIs."""
+  # Exposes the detected AI agent via metrics/agent_name for external callers
+  # (such as bq); gcloud itself calls agents.DetectAIAgent() directly.
   return agents.DetectAIAgent()
 
 
@@ -60,7 +62,19 @@ def StorageTrackerFilesDirectory():
   )
 
 
+def CoreDisableUsageReportingDefault():
+  """Returns None so Python preserves unset behavior for disable_usage_reporting.
+
+  Python callers (such as metrics._IsDisabled, config get, crash_handling, and
+  components update) distinguish unset (None) from an explicit false and fall
+  back to config.INSTALLATION_CONFIG only where appropriate. Go instead
+  evaluates this provider dynamically per context.
+  """
+  return None
+
+
 PROVIDERS = {
+    'CoreDisableUsageReportingDefault': CoreDisableUsageReportingDefault,
     'GetRuntimeRoot': GetRuntimeRoot,
     'GetAgentName': GetAgentName,
     'StorageRsyncFilesDirectory': StorageRsyncFilesDirectory,

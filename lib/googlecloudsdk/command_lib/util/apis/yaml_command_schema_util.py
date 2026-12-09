@@ -478,6 +478,20 @@ class _FieldSpecType(usage_text.DefaultArgTypeWrapper, metaclass=abc.ABCMeta):
     """Parses arg_value into apitools message using field specs provided."""
 
 
+@dataclasses.dataclass(frozen=True)
+class CliTreeEnumSpec:
+  """Read-only enum choice metadata for cli_tree schema export.
+
+  Attributes:
+    choices: Sorted list of valid CLI choice strings accepted by the field.
+    choice_norm: Normalization mode ('lower-kebab' or 'lower') applied before
+      choice matching.
+  """
+
+  choices: list[str]
+  choice_norm: str
+
+
 class _FieldType(_FieldSpecType, EquitableType):
   """Type that converts string into apitools field instance.
 
@@ -488,6 +502,42 @@ class _FieldType(_FieldSpecType, EquitableType):
   def __init__(self, choices=None, **kwargs):
     super(_FieldType, self).__init__(**kwargs)
     self.choices = choices
+
+  @property
+  def cli_tree_enum_spec(self) -> CliTreeEnumSpec | None:
+    """Read-only enum choice metadata matching ConvertValue.
+
+    Returns:
+      A `CliTreeEnumSpec` for enum fields with valid choices, or `None` if the
+      field is not an enum or defines no valid choices.
+    """
+    if self.field.variant != apitools_messages.Variant.ENUM:
+      return None
+    enum_names = set(self.field.type.names())
+    roundtrip_names = [
+        name
+        for name in enum_names
+        if arg_utils.ChoiceToEnumName(arg_utils.EnumNameToChoice(name)) == name
+    ]
+    valid = {arg_utils.EnumNameToChoice(name) for name in roundtrip_names}
+    if self.choices:
+      for choice_key, enum_val in self.choices.items():
+        if not isinstance(choice_key, str):
+          continue
+        enum_key = str(enum_val)
+        if (
+            enum_key in enum_names
+            or arg_utils.ChoiceToEnumName(enum_key) in enum_names
+        ):
+          valid.add(choice_key)
+    if not valid:
+      return None
+    if any('_' in key and key.replace('_', '-') not in valid for key in valid):
+      # arg_utils._MapChoice matches self.choices keys via .lower() without
+      # replacing '_' with '-', whereas ChoiceToEnumName accepts both.
+      valid.update(name.lower() for name in roundtrip_names)
+      return CliTreeEnumSpec(choices=sorted(valid), choice_norm='lower')
+    return CliTreeEnumSpec(choices=sorted(valid), choice_norm='lower-kebab')
 
   def __call__(self, arg_value):
     """Converts string into apitools field value."""

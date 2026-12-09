@@ -38,7 +38,7 @@ class _SectionProxy(_Section):
         'port',
         help_text='Port to use when connected to the proxy server.',
     )
-    self.rdns = self._Add(
+    self.rdns = self._AddBool(
         'rdns',
         default=True,
         help_text=(

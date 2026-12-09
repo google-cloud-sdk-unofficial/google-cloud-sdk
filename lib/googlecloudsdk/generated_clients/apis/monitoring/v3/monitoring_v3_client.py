@@ -46,6 +46,8 @@ class MonitoringV3(base_api.BaseApiClient):
     self.projects_collectdTimeSeries = self.ProjectsCollectdTimeSeriesService(self)
     self.projects_groups_members = self.ProjectsGroupsMembersService(self)
     self.projects_groups = self.ProjectsGroupsService(self)
+    self.projects_locations_sloConfigs = self.ProjectsLocationsSloConfigsService(self)
+    self.projects_locations = self.ProjectsLocationsService(self)
     self.projects_metricDescriptors = self.ProjectsMetricDescriptorsService(self)
     self.projects_monitoredResourceDescriptors = self.ProjectsMonitoredResourceDescriptorsService(self)
     self.projects_notificationChannelDescriptors = self.ProjectsNotificationChannelDescriptorsService(self)
@@ -579,6 +581,161 @@ class MonitoringV3(base_api.BaseApiClient):
         response_type_name='Group',
         supports_download=False,
     )
+
+  class ProjectsLocationsSloConfigsService(base_api.BaseApiService):
+    """Service class for the projects_locations_sloConfigs resource."""
+
+    _NAME = 'projects_locations_sloConfigs'
+
+    def __init__(self, client):
+      super(MonitoringV3.ProjectsLocationsSloConfigsService, self).__init__(client)
+      self._upload_configs = {
+          }
+
+    def Create(self, request, global_params=None):
+      r"""Creates a new SloConfig in a given project and location.
+
+      Args:
+        request: (MonitoringProjectsLocationsSloConfigsCreateRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (SloConfig) The response message.
+      """
+      config = self.GetMethodConfig('Create')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Create.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v3/projects/{projectsId}/locations/{locationsId}/sloConfigs',
+        http_method='POST',
+        method_id='monitoring.projects.locations.sloConfigs.create',
+        ordered_params=['parent'],
+        path_params=['parent'],
+        query_params=['sloConfigId'],
+        relative_path='v3/{+parent}/sloConfigs',
+        request_field='sloConfig',
+        request_type_name='MonitoringProjectsLocationsSloConfigsCreateRequest',
+        response_type_name='SloConfig',
+        supports_download=False,
+    )
+
+    def Delete(self, request, global_params=None):
+      r"""Deletes an SloConfig. If any Objective in the SloConfig is referenced by an active AlertPolicy, the request fails with FAILED_PRECONDITION.
+
+      Args:
+        request: (MonitoringProjectsLocationsSloConfigsDeleteRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (Empty) The response message.
+      """
+      config = self.GetMethodConfig('Delete')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Delete.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v3/projects/{projectsId}/locations/{locationsId}/sloConfigs/{sloConfigsId}',
+        http_method='DELETE',
+        method_id='monitoring.projects.locations.sloConfigs.delete',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=[],
+        relative_path='v3/{+name}',
+        request_field='',
+        request_type_name='MonitoringProjectsLocationsSloConfigsDeleteRequest',
+        response_type_name='Empty',
+        supports_download=False,
+    )
+
+    def Get(self, request, global_params=None):
+      r"""Gets an SloConfig by resource name.
+
+      Args:
+        request: (MonitoringProjectsLocationsSloConfigsGetRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (SloConfig) The response message.
+      """
+      config = self.GetMethodConfig('Get')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Get.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v3/projects/{projectsId}/locations/{locationsId}/sloConfigs/{sloConfigsId}',
+        http_method='GET',
+        method_id='monitoring.projects.locations.sloConfigs.get',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=[],
+        relative_path='v3/{+name}',
+        request_field='',
+        request_type_name='MonitoringProjectsLocationsSloConfigsGetRequest',
+        response_type_name='SloConfig',
+        supports_download=False,
+    )
+
+    def List(self, request, global_params=None):
+      r"""Lists SloConfig resources in a given project and location.
+
+      Args:
+        request: (MonitoringProjectsLocationsSloConfigsListRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (ListSloConfigsResponse) The response message.
+      """
+      config = self.GetMethodConfig('List')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    List.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v3/projects/{projectsId}/locations/{locationsId}/sloConfigs',
+        http_method='GET',
+        method_id='monitoring.projects.locations.sloConfigs.list',
+        ordered_params=['parent'],
+        path_params=['parent'],
+        query_params=['filter', 'pageSize', 'pageToken'],
+        relative_path='v3/{+parent}/sloConfigs',
+        request_field='',
+        request_type_name='MonitoringProjectsLocationsSloConfigsListRequest',
+        response_type_name='ListSloConfigsResponse',
+        supports_download=False,
+    )
+
+    def Patch(self, request, global_params=None):
+      r"""Updates an existing SloConfig. If an update removes or renames an Objective that is referenced by an active AlertPolicy, the request fails with FAILED_PRECONDITION.
+
+      Args:
+        request: (MonitoringProjectsLocationsSloConfigsPatchRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (SloConfig) The response message.
+      """
+      config = self.GetMethodConfig('Patch')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Patch.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v3/projects/{projectsId}/locations/{locationsId}/sloConfigs/{sloConfigsId}',
+        http_method='PATCH',
+        method_id='monitoring.projects.locations.sloConfigs.patch',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=['updateMask'],
+        relative_path='v3/{+name}',
+        request_field='sloConfig',
+        request_type_name='MonitoringProjectsLocationsSloConfigsPatchRequest',
+        response_type_name='SloConfig',
+        supports_download=False,
+    )
+
+  class ProjectsLocationsService(base_api.BaseApiService):
+    """Service class for the projects_locations resource."""
+
+    _NAME = 'projects_locations'
+
+    def __init__(self, client):
+      super(MonitoringV3.ProjectsLocationsService, self).__init__(client)
+      self._upload_configs = {
+          }
 
   class ProjectsMetricDescriptorsService(base_api.BaseApiService):
     """Service class for the projects_metricDescriptors resource."""

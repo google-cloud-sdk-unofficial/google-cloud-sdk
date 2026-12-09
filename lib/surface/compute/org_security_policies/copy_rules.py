@@ -43,7 +43,17 @@ class CopyRules(base.UpdateCommand):
   @classmethod
   def Args(cls, parser):
     cls.ORG_SECURITY_POLICY_ARG = flags.OrgSecurityPolicyArgument(
-        required=True, operation='copy the rules to')
+        required=True,
+        operation='copy the rules to',
+        short_help=(
+            'Short name or numeric ID of the destination organization security'
+            ' policy to which the rules are copied. The value must be formatted'
+            " as either a user-defined string representing the policy's short"
+            ' name (for example, `prod-web-policy`, which requires'
+            ' `--organization`) or a sequence of digits representing its'
+            ' system-generated ID (for example, `123456789012`).'
+        ),
+    )
     cls.ORG_SECURITY_POLICY_ARG.AddArgument(parser, operation_type='copy-rules')
     flags.AddArgsCopyRules(parser)
 

@@ -22,6 +22,7 @@ from googlecloudsdk.calliope import base
 from googlecloudsdk.calliope import exceptions as calliope_exceptions
 from googlecloudsdk.command_lib.device_run import resource_args
 from googlecloudsdk.command_lib.device_run import session_submit_ops
+from googlecloudsdk.core import config
 from googlecloudsdk.core import exceptions
 from googlecloudsdk.core import log
 from googlecloudsdk.core import properties
@@ -271,6 +272,7 @@ class AndroidExecutable(base.Command):
     parser.add_argument(
         '--executable',
         required=True,
+        type=session_submit_ops.LocalOrGcsFile(),
         metavar='EXECUTABLE_PATH',
         help=(
             'The path to the Android executable to run.'
@@ -322,7 +324,9 @@ class AndroidExecutable(base.Command):
     parser.add_argument(
         '--other-files-to-push',
         metavar='SOURCE=DEST',
-        type=arg_parsers.ArgDict(operators={'=': None, ' ': None}),
+        type=session_submit_ops.LocalOrGcsFileDict(
+            operators={'=': None, ' ': None}
+        ),
         action=arg_parsers.UpdateAction,
         default={},
         help=(
@@ -443,6 +447,7 @@ The Google Cloud Storage bucket layout will be structured as follows:
 
   def Run(self, args):
     _ValidateArgs(args)
+    session_submit_ops.ValidateFileArgs(args)
 
     location_ref = args.CONCEPTS.location.Parse()
     client = device_run.SessionsClient(api_version='v1alpha')
@@ -509,6 +514,10 @@ The Google Cloud Storage bucket layout will be structured as follows:
         displayName='android-executable-session',
         jobConfigs=job_configs,
         outputDirectoryConfig=output_directory_config,
+        clientInfo=messages.ClientInfo(
+            client='gcloud',
+            version=config.CLOUD_SDK_VERSION,
+        ),
     )
 
     session = messages.Session(sessionConfig=session_config)

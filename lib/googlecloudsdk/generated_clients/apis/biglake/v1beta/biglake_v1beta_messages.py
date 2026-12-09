@@ -91,8 +91,8 @@ class BiglakeHiveV1betaProjectsCatalogsCreateRequest(_messages.Message):
       maximum length is 256 characters.
     parent: Required. The parent resource where this catalog will be created.
       Format: projects/{project_id_or_number}
-    primary_location: Required. The GCP region that specifies where the
-      catalog metadata is stored, e.g. us-central1, EU, etc.
+    primary_location: Required. The Google Cloud region that specifies where
+      the catalog metadata is stored, e.g. us-central1, EU, etc.
   """
 
   hiveCatalog = _messages.MessageField('HiveCatalog', 1)
@@ -478,7 +478,7 @@ class HiveCatalog(_messages.Message):
   Metastore. While creating resources under a catalog, ideally ensure that the
   storage bucket location, spark / hive engine location or any other compute
   location match. Catalog can be viewed as the destination for migrating an
-  on-prem Hive metastore to GCP.
+  on-prem Hive metastore to Google Cloud.
 
   Fields:
     createTime: Output only. The creation time of the catalog.

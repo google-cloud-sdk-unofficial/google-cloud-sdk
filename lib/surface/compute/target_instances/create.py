@@ -19,6 +19,7 @@ from googlecloudsdk.api_lib.compute import base_classes
 from googlecloudsdk.calliope import base
 from googlecloudsdk.command_lib.compute import exceptions as compute_exceptions
 from googlecloudsdk.command_lib.compute import flags as compute_flags
+from googlecloudsdk.command_lib.compute import resource_manager_tags_utils
 from googlecloudsdk.command_lib.compute.instances import (flags as
                                                           instance_flags)
 from googlecloudsdk.command_lib.compute.target_instances import flags
@@ -31,7 +32,7 @@ class CreateHelper(object):
   TARGET_INSTANCE_ARG = None
 
   @classmethod
-  def Args(cls, parser):
+  def Args(cls, parser, support_resource_manager_tags=False):
     """Add flags to create a target instance to the parser."""
     parser.display_info.AddFormat(flags.DEFAULT_LIST_FORMAT)
     cls.INSTANCE_ARG = instance_flags.InstanceArgumentForTargetInstance()
@@ -40,6 +41,8 @@ class CreateHelper(object):
     cls.TARGET_INSTANCE_ARG.AddArgument(parser)
 
     flags.AddNetwork(parser)
+    if support_resource_manager_tags:
+      flags.AddResourceManagerTags(parser)
 
     parser.add_argument(
         '--description',
@@ -77,6 +80,11 @@ class CreateHelper(object):
       target_instance.network = flags.NETWORK_ARG.ResolveAsResource(
           args, holder.resources).SelfLink()
 
+    if args.IsKnownAndSpecified('resource_manager_tags'):
+      target_instance.params = _CreateTargetInstanceParams(
+          client.messages, args.resource_manager_tags
+      )
+
     request = client.messages.ComputeTargetInstancesInsertRequest(
         targetInstance=target_instance,
         project=target_instance_ref.project,
@@ -86,6 +94,23 @@ class CreateHelper(object):
                                  'Insert', request)])
 
 
+def _CreateTargetInstanceParams(messages, resource_manager_tags):
+  resource_manager_tags_map = (
+      resource_manager_tags_utils.GetResourceManagerTags(resource_manager_tags)
+  )
+  params = messages.TargetInstanceParams
+  additional_properties = [
+      params.ResourceManagerTagsValue.AdditionalProperty(key=key, value=value)
+      for key, value in sorted(resource_manager_tags_map.items())
+  ]
+  return params(
+      resourceManagerTags=params.ResourceManagerTagsValue(
+          additionalProperties=additional_properties
+      )
+  )
+
+
+@base.UniverseCompatible
 @base.ReleaseTracks(base.ReleaseTrack.GA, base.ReleaseTrack.PREVIEW)
 class CreateGA(base.CreateCommand):
   """Create a target instance for handling traffic from a forwarding rule.
@@ -98,8 +123,15 @@ class CreateGA(base.CreateCommand):
   """
 
   @classmethod
+  def _SupportResourceManagerTags(cls):
+    return cls.ReleaseTrack() == base.ReleaseTrack.PREVIEW
+
+  @classmethod
   def Args(cls, parser):
-    CreateHelper.Args(parser)
+    CreateHelper.Args(
+        parser,
+        support_resource_manager_tags=cls._SupportResourceManagerTags(),
+    )
 
   def Run(self, args):
     holder = base_classes.ComputeApiHolder(self.ReleaseTrack())

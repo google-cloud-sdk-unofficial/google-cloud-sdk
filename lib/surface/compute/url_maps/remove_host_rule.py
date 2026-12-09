@@ -129,6 +129,7 @@ def _Run(args, holder, url_map_arg):
   return client.MakeRequests([_GetSetRequest(client, url_map_ref, new_object)])
 
 
+@base.UniverseCompatible
 @base.ReleaseTracks(
     base.ReleaseTrack.ALPHA,
     base.ReleaseTrack.BETA,
@@ -143,7 +144,12 @@ class RemoveHostRule(base.UpdateCommand):
 
   @classmethod
   def Args(cls, parser):
-    cls.URL_MAP_ARG = flags.UrlMapArgument()
+    cls.URL_MAP_ARG = flags.UrlMapArgument(
+        detailed_help=(
+            'Name of the existing URL map resource from which to remove the'
+            ' host rule.'
+        )
+    )
     cls.URL_MAP_ARG.AddArgument(parser)
     parser.add_argument(
         '--host',

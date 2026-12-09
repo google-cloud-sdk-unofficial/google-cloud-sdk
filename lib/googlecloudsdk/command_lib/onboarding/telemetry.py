@@ -73,6 +73,8 @@ PENDING_INPUT_UNKNOWN = 'unknown'
 DECISION_CONFIRMED = 'confirmed'
 # The user declined or cancelled at the prompt.
 DECISION_DECLINED = 'declined'
+# Existing projects were declined in favor of creating a new project.
+DECISION_CREATE_NEW = 'create_new'
 # The only available option was selected without prompting.
 DECISION_AUTO_SELECTED = 'auto_selected'
 # The decision was provided via a flag (e.g. --auto-accept-tos-ids, --region)

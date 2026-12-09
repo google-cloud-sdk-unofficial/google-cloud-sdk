@@ -167,6 +167,36 @@ class Collections(enum.Enum):
       ['name'],
       True
   )
+  PROJECTS_LOCATIONS_PUBLISHERS = (
+      'projects.locations.publishers',
+      'projects/{projectsId}/locations/{locationsId}/publishers/'
+      '{publishersId}',
+      {},
+      ['projectsId', 'locationsId', 'publishersId'],
+      True
+  )
+  PROJECTS_LOCATIONS_PUBLISHERS_PERFORMANCECANDIDATES = (
+      'projects.locations.publishers.performanceCandidates',
+      '{+name}',
+      {
+          '':
+              'projects/{projectsId}/locations/{locationsId}/publishers/'
+              '{publishersId}/performanceCandidates/{performanceCandidatesId}',
+      },
+      ['name'],
+      True
+  )
+  PROJECTS_LOCATIONS_PUBLISHERS_PERFORMANCERECIPES = (
+      'projects.locations.publishers.performanceRecipes',
+      '{+name}',
+      {
+          '':
+              'projects/{projectsId}/locations/{locationsId}/publishers/'
+              '{publishersId}/performanceRecipes/{performanceRecipesId}',
+      },
+      ['name'],
+      True
+  )
 
   def __init__(self, collection_name, path, flat_paths, params,
                enable_uri_parsing):

@@ -80,6 +80,8 @@ class ServicesAsyncClient:
     parse_connector_path = staticmethod(ServicesClient.parse_connector_path)
     crypto_key_path = staticmethod(ServicesClient.crypto_key_path)
     parse_crypto_key_path = staticmethod(ServicesClient.parse_crypto_key_path)
+    git_repository_link_path = staticmethod(ServicesClient.git_repository_link_path)
+    parse_git_repository_link_path = staticmethod(ServicesClient.parse_git_repository_link_path)
     mesh_path = staticmethod(ServicesClient.mesh_path)
     parse_mesh_path = staticmethod(ServicesClient.parse_mesh_path)
     policy_path = staticmethod(ServicesClient.policy_path)

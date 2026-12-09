@@ -89,7 +89,14 @@ def _Args(parser):
       type=arg_parsers.ArgDict(min_length=1),
       default={},
       metavar='PATH=SERVICE',
-      help='Rules for mapping request paths to services.',
+      help=(
+          'Comma-separated list of rules mapping HTTP request paths to'
+          ' destination backend services, formatted as `PATH=SERVICE` (for'
+          ' example,'
+          ' `/video/*=video-backend-service,/audio/*=audio-backend-service`).'
+          ' Each path must begin with a forward slash (`/`) and may optionally'
+          ' end with a wildcard (`*`).'
+      ),
   )
 
   host_rule = parser.add_mutually_exclusive_group()
@@ -146,7 +153,13 @@ def _Args(parser):
       type=arg_parsers.ArgDict(min_length=1),
       default={},
       metavar='PATH=SERVICE',
-      help='Rules for mapping request paths to services.',
+      help=(
+          'Comma-separated list of rules mapping URL request paths to'
+          ' destination backend services, formatted as `PATH=SERVICE` (for'
+          ' example, `/video/*=video-service,/audio/*=audio-service`). Each'
+          ' path must begin with a forward slash (`/`) and may optionally end'
+          ' with a wildcard (`*`).'
+      ),
   )
   parser.add_argument(
       '--backend-bucket-path-rules',
@@ -440,7 +453,12 @@ class AddPathMatcher(base.UpdateCommand):
     cls.BACKEND_SERVICE_ARG = (
         backend_service_flags.BackendServiceArgumentForUrlMap()
     )
-    cls.URL_MAP_ARG = flags.UrlMapArgument()
+    cls.URL_MAP_ARG = flags.UrlMapArgument(
+        detailed_help=(
+            'Name of the existing URL map resource to which to add the path'
+            ' matcher.'
+        )
+    )
     cls.URL_MAP_ARG.AddArgument(parser)
 
     _Args(parser)

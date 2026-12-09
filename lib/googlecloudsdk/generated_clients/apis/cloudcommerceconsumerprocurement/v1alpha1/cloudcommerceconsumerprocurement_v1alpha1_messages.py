@@ -2214,11 +2214,13 @@ class GoogleCloudCommerceConsumerProcurementV1alpha1Subscription(_messages.Messa
   r"""Subscription information.
 
   Fields:
-    autoRenewalEnabled: Whether auto renewal is enabled by user choice on
-      current subscription. This field indicates order/subscription status
-      after pending plan change is cancelled or rejected.
-    endTime: The timestamp when the subscription ends, if applicable.
-    startTime: The timestamp when the subscription begins, if applicable.
+    autoRenewalEnabled: Output only. Whether auto renewal is enabled by user
+      choice on current subscription. This field indicates order/subscription
+      status after pending plan change is cancelled or rejected.
+    endTime: Output only. The timestamp when the subscription ends, if
+      applicable.
+    startTime: Output only. The timestamp when the subscription begins, if
+      applicable.
   """
 
   autoRenewalEnabled = _messages.BooleanField(1)

@@ -16,7 +16,6 @@
 """Command for uploading a named set into a Compute Engine router."""
 
 
-import base64
 import json
 import os
 
@@ -111,8 +110,6 @@ class UploadNamedSet(base.SilentCommand):
     named_set = messages_util.DictToMessageWithErrorCheck(
         resource, messages.NamedSet
     )
-    if 'fingerprint' in resource:
-      named_set.fingerprint = base64.b64decode(resource['fingerprint'])
     return named_set
 
   def ParseFile(self, input_file, file_format):

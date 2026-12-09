@@ -170,7 +170,7 @@
                           type: googlecloudsdk.core.util.times:ParseDuration
                           processor: googlecloudsdk.core.util.times:FormatDurationForJson
                           help_text: |-
-                            Delay duration.
+                            Delay duration. Must be greater than 0 and at most 10 seconds.
                 - arg_name: l7-lb-http-fault-forwarding-rule
                   api_field: validation.action.l7LbHttpFault.forwardingRule
                   required: true
@@ -215,8 +215,7 @@
                         api_field: validation.action.gceFailCompute.mig
                         required: false
                         help_text: |-
-                          Details specifying a Managed Instance Group (MIG) and optionally a zone
-                          within it.
+                          Details specifying a Managed Instance Group (MIG)
                         params:
                         - arg_name: gce-fail-compute-mig-instance-group-manager
                           api_field: validation.action.gceFailCompute.mig.instanceGroupManager
@@ -229,18 +228,14 @@
                             `projects/{project}/zones/{zone}/instanceGroupManagers/{instance_group_manager}`
                             or
                             `projects/{project}/regions/{region}/instanceGroupManagers/{instance_group_manager}`
-                        - arg_name: gce-fail-compute-mig-location
-                          api_field: validation.action.gceFailCompute.mig.location
-                          required: false
-                          repeated: false
-                          help_text: |-
-                            Optionally specify a zone location to further restrict a regional MIG.
                     - arg_name: gce-fail-compute-location
                       api_field: validation.action.gceFailCompute.location
                       required: false
                       repeated: false
                       help_text: |-
-                        Specifies that an entire zone or region should be affected.
+                        Specifies that an entire zone or region should be affected. Use a zone
+                        or region ID, for example `us-central1-a` or `us-central1`. It must be
+                        the experiment's region or a zone within it.
                     - group:
                         api_field: validation.action.gceFailCompute.instances
                         required: false
@@ -274,3 +269,4 @@
     api_version: v1alpha
     collection:
     - faulttesting.projects.locations.validations
+    regional_endpoint_compatibility: NOT_SUPPORTED

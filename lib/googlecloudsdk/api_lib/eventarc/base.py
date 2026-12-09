@@ -25,8 +25,20 @@ from googlecloudsdk.core import resources
 class EventarcClientBase(object):
   """Base Client for interaction with of Eventarc API."""
 
-  def __init__(self, api_name, api_version, resource_label):
-    client = apis.GetClientInstance(api_name, api_version)
+  def __init__(self, api_name, api_version, resource_label, location=None):
+    """Initializes the instance.
+
+    Args:
+      api_name: str, the name of the Eventarc API.
+      api_version: str, the version of the Eventarc API.
+      resource_label: str, singular human-readable resource label used in
+        operation progress and error messages.
+      location: str or None, optional region for regional endpoints (REP). If
+        None, regional routing is omitted when optional (global endpoint is
+        used) and raises ValueError when regional endpoints are required.
+    """
+    client = apis.GetClientInstance(api_name, api_version, location=location)
+    self._client = client
     self._operation_service = client.projects_locations_operations
     self._resource_label = resource_label
 
@@ -50,13 +62,29 @@ class EventarcClientBase(object):
     poller = waiter.CloudOperationPollerNoResources(self._operation_service)
     operation_ref = resources.REGISTRY.Parse(
         operation.name, collection='eventarc.projects.locations.operations')
-    resource_name = resource_ref.Name()
-    project_name = resource_ref.Parent().Parent().Name()
-    location_name = resource_ref.Parent().Name()
-    message = ('{} {} [{}] in project [{}], '
-               'location [{}]').format(operation_type, self._resource_label,
-                                       resource_name, project_name,
-                                       location_name)
+    if resource_ref.Collection() == 'eventarc.projects.locations':
+      location_name = resource_ref.Name()
+      project_name = resource_ref.Parent().Name()
+      message = '{} {} in project [{}], location [{}]'.format(
+          operation_type, self._resource_label, project_name, location_name
+      )
+      desc_cmd = 'gcloud eventarc {} describe --location={}'.format(
+          self._resource_label_plural, location_name
+      )
+    else:
+      resource_name = resource_ref.Name()
+      project_name = resource_ref.Parent().Parent().Name()
+      location_name = resource_ref.Parent().Name()
+      message = '{} {} [{}] in project [{}], location [{}]'.format(
+          operation_type,
+          self._resource_label,
+          resource_name,
+          project_name,
+          location_name,
+      )
+      desc_cmd = 'gcloud eventarc {} describe {} --location={}'.format(
+          self._resource_label_plural, resource_name, location_name
+      )
     if loading_msg:
       message = '{}, {}'.format(message, loading_msg)
     try:
@@ -64,9 +92,6 @@ class EventarcClientBase(object):
           poller, operation_ref, message, wait_ceiling_ms=20000
       )
     except apitools_exceptions.HttpForbiddenError as e:
-      desc_cmd = 'gcloud eventarc {} describe {} --location={}'.format(
-          self._resource_label_plural, resource_name, location_name
-      )
       error_message = (
           'Failed to poll status of the operation, but the operation may have '
           'succeeded. {status_message} After fixing the permission issue, '

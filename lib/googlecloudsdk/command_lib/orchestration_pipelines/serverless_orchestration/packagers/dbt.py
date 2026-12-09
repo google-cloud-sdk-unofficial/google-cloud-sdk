@@ -36,6 +36,7 @@ import frozendict
 from googlecloudsdk.command_lib.orchestration_pipelines.serverless_orchestration import errors
 from googlecloudsdk.command_lib.orchestration_pipelines.serverless_orchestration import pipeline_loader
 from googlecloudsdk.command_lib.orchestration_pipelines.serverless_orchestration.packagers import models
+from googlecloudsdk.command_lib.orchestration_pipelines.tools import yaml_processor
 from googlecloudsdk.core import log
 from googlecloudsdk.core import yaml
 
@@ -77,11 +78,7 @@ _TAR_FILE_MODE = 0o644
 _TAR_DIR_MODE = 0o755
 _DBT_DEPS_TIMEOUT_SECONDS = 300
 
-# `dbt_project.yml` files may contain Jinja expressions (`{{ ... }}`,
-# `{% ... %}`, or `{# ... #}`) in fields such as `vars` or hooks, which are not
-# valid raw YAML.
-_JINJA_MASK = "__DBT_JINJA_TEMPLATE__"
-_JINJA_BLOCK_RE = re.compile(r"\{\{.*?\}\}|\{%.*?%\}|\{#.*?#\}")
+_JINJA_OPEN_DELIMITERS = ("{{", "{%", "{#")
 _JINJA_DELIMITERS = ("{{", "}}", "{%", "%}", "{#", "#}")
 
 # `targetConfig` keys copied into `profiles.yml`; dbt-bigquery rejects any
@@ -150,7 +147,7 @@ def ExtractProfileName(dbt_model: pipeline_loader.DbtModelSpec) -> str:
       `profile` string.
   """
   dbt_project_file = _ResolveDbtProjectFile(dbt_model)
-  parsed = _LoadMaskedDbtProjectYaml(dbt_model.id, dbt_project_file)
+  parsed = _LoadDbtProjectYaml(dbt_model.id, dbt_project_file)
   return _RequireNonEmptyUnpaddedLiteralStr(
       parsed.get("profile"),
       label=f"`profile` in '{dbt_project_file}'",
@@ -224,22 +221,10 @@ class DbtPackager:
     Raises:
       errors.PackagingError: If the project is invalid or cannot be archived.
     """
-    if (
-        not isinstance(dbt_model.id, str)
-        or not dbt_model.id.strip()
-        or dbt_model.id in {".", ".."}
-        or "/" in dbt_model.id
-        or "\\" in dbt_model.id
-    ):
-      raise errors.PackagingError(
-          f"Invalid dbt data model ID '{dbt_model.id}': must be a non-empty"
-          " single path segment."
-      )
-    project_dir = dbt_model.project_directory
-    profile_name = ExtractProfileName(dbt_model)
-    profiles_yaml = GenerateProfilesYaml(
-        dbt_model, context.target, profile_name=profile_name
+    profile_name, profiles_yaml = _ValidateAndRenderProfiles(
+        dbt_model, context.target
     )
+    project_dir = dbt_model.project_directory
     archive_name = ARCHIVE_NAME.format(model_id=dbt_model.id)
     archive_path = context.staging_dir / archive_name
     profiles_path = _WriteStagedProfilesYaml(
@@ -260,6 +245,45 @@ class DbtPackager:
             ),
         ),
     )
+
+  def Validate(
+      self,
+      dbt_model: pipeline_loader.DbtModelSpec,
+      target: str,
+  ) -> None:
+    """Validates `dbt_model` locally without running `dbt deps` or archiving.
+
+    Args:
+      dbt_model: The dbt data model to validate.
+      target: The dbt target name (the deployment environment).
+
+    Raises:
+      errors.PackagingError: If the model ID, `dbt_project.yml`, `target`, or
+        `targetConfig` is invalid.
+    """
+    _ValidateAndRenderProfiles(dbt_model, target)
+
+
+def _ValidateAndRenderProfiles(
+    dbt_model: pipeline_loader.DbtModelSpec, target: str
+) -> tuple[str, str]:
+  """Validates `dbt_model` and returns `(profile_name, profiles_yaml)`."""
+  if (
+      not isinstance(dbt_model.id, str)
+      or not dbt_model.id.strip()
+      or dbt_model.id in {".", ".."}
+      or "/" in dbt_model.id
+      or "\\" in dbt_model.id
+  ):
+    raise errors.PackagingError(
+        f"Invalid dbt data model ID '{dbt_model.id}': must be a non-empty"
+        " single path segment."
+    )
+  profile_name = ExtractProfileName(dbt_model)
+  profiles_yaml = GenerateProfilesYaml(
+      dbt_model, target, profile_name=profile_name
+  )
+  return profile_name, profiles_yaml
 
 
 def _ResolveDbtProjectFile(
@@ -292,19 +316,26 @@ def _ResolveDbtProjectFile(
   return dbt_project_file
 
 
-def _LoadMaskedDbtProjectYaml(
+def _LoadDbtProjectYaml(
     model_id: str, path: pathlib.Path
 ) -> Mapping[str, Any]:
-  """Loads `dbt_project.yml` with Jinja expressions masked out."""
+  """Loads and parses `dbt_project.yml` as a YAML mapping."""
   try:
     content = path.read_text(encoding="utf-8")
-    masked_content = _JINJA_BLOCK_RE.sub(_JINJA_MASK, content)
-    for delimiter in _JINJA_DELIMITERS:
-      masked_content = masked_content.replace(delimiter, _JINJA_MASK)
-    parsed = yaml.load(masked_content)
-  except (OSError, UnicodeDecodeError, yaml.Error) as e:
+  except (OSError, UnicodeDecodeError) as e:
     raise errors.PackagingError(
-        f"Data model '{model_id}': failed to parse '{path}': {e}"
+        f"Data model '{model_id}': failed to read '{path}': {e}"
+    ) from e
+  # Parse raw YAML directly to match `dbt-core`, which runs `SafeLoader` before
+  # rendering Jinja inside string values.
+  try:
+    parsed = yaml_processor.safe_load_yaml(content)
+  except yaml.Error as e:
+    hint = ""
+    if any(delimiter in content for delimiter in _JINJA_OPEN_DELIMITERS):
+      hint = '\nQuote Jinja expressions in YAML strings (e.g. "{{ ... }}").'
+    raise errors.PackagingError(
+        f"Data model '{model_id}': failed to parse '{path}': {e}{hint}"
     ) from e
   if not isinstance(parsed, Mapping):
     raise errors.PackagingError(
@@ -342,9 +373,7 @@ def _RequireNonEmptyUnpaddedLiteralStr(
         f"Data model '{model_id}': {label} must not have leading or trailing"
         " whitespace."
     )
-  if _JINJA_MASK in value or any(
-      delimiter in value for delimiter in _JINJA_DELIMITERS
-  ):
+  if any(delimiter in value for delimiter in _JINJA_DELIMITERS):
     raise errors.PackagingError(
         f"Data model '{model_id}': {label} must be a literal string, not a"
         " Jinja template."

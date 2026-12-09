@@ -187,6 +187,18 @@ class RolloutFlags:
         """),
     )
 
+  def AddSkipProgressionGate(self):
+    self.parser.add_argument(
+        '--skip-progression-gate',
+        action='store_true',
+        default=False,
+        hidden=True,
+        help=textwrap.dedent("""\
+            Skip the health check progression gates on the paused rollout stage
+            so that the rollout can resume.
+        """),
+    )
+
   def AddManagedRolloutConfig(self):
     managed_rollout_config_group = self.parser.add_group(
         help='Configurations for the Rollout. Waves are assigned automatically.'
@@ -718,3 +730,7 @@ class RolloutFlagParser:
   def ValidateOnly(self) -> bool:
     """Parses --validate-only flag."""
     return self.args.validate_only
+
+  def SkipProgressionGate(self) -> bool:
+    """Parses --skip-progression-gate flag."""
+    return bool(getattr(self.args, 'skip_progression_gate', False))

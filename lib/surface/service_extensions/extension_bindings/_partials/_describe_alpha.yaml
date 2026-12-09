@@ -30,7 +30,7 @@
   arguments:
     params:
     - help_text: |-
-        A name of the `ExtensionBinding` resource to get. Must be in the format
+        The name of the `ExtensionBinding` resource to get. Must be in the format
         `projects/{project}/locations/{location}/extensionBindings/{extension_binding}`.
       is_positional: true
       is_primary_resource: true

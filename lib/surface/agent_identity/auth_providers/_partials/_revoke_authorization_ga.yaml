@@ -47,5 +47,6 @@
     api_version: v1
     collection:
     - agentidentity.projects.locations.authProviders
+    regional_endpoint_compatibility: SUPPORTED
     method: revokeAuthorization
   command_type: GENERIC

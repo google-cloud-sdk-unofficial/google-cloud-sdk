@@ -519,9 +519,10 @@ class CommandCommon(object):
   def GetRawArgs(self):
     """Returns an ArgumentInterceptor with only the raw arguments.
 
-    The returned interceptor holds only the arguments declared in this
-    command's own Args(). Calliope-injected arguments (-h, --help, --document
-    and _Flags() defaults such as the ListCommand flags) and arguments
+    The returned interceptor holds this command's own _Flags() defaults (such
+    as the ListCommand flags and --endpoint-mode) plus its Args() declarations,
+    including any SetDefault or RemoveFromParser mutations Args() makes to
+    those flags. Calliope help flags (-h, --help, --document) and arguments
     inherited from ancestor groups are omitted.
 
     This is for CLI tree generators (gocloud's calliopedump) only. It is not
@@ -540,8 +541,9 @@ class CommandCommon(object):
         cli_generator=self._cli_generator,
         allow_positional=True,
     )
-    # The command's own Args() only: no _Flags() defaults, no inherited
-    # arguments, no Calliope help flags.
+    # The command's own _Flags() and Args(): no inherited arguments, no
+    # Calliope help flags.
+    self._common_type._Flags(ai)  # pylint: disable=protected-access
     self._common_type.Args(ai)
     return ai
 

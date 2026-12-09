@@ -1075,7 +1075,7 @@ class Saas(_messages.Message):
     conditions: Output only. A set of conditions which indicate the various
       conditions this resource can have.
     createTime: Output only. The timestamp when the resource was created.
-    error: Output only. If the state is FAILED, the corresponding error code
+    error: Output only. If the state is `FAILED`, the corresponding error code
       and message. Defaults to code=OK for all other states.
     etag: Output only. An opaque value that uniquely identifies a version or
       generation of a resource. It can be used to confirm that the client and
@@ -3058,7 +3058,7 @@ class UnitOperation(_messages.Message):
   will be allowed to execute at a time (that can change in the future for non-
   mutating operations). UnitOperations allow different actors interacting with
   the same unit to focus only on the change they have requested. This is a
-  base object that contains the common fields in all unit operations. Next: 22
+  base object that contains the common fields in all unit operations.
 
   Enums:
     ErrorCategoryValueValuesEnum: Optional. Output only.

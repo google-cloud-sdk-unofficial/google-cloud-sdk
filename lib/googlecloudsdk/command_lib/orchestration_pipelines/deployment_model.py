@@ -160,7 +160,7 @@ def _build_artifact_storage(
     storage_def: Mapping[str, Any] | None,
 ) -> ArtifactStorageModel | None:
   """Builds ArtifactStorageModel, handling None input gracefully."""
-  if not storage_def:
+  if storage_def is None:
     return None
   return ArtifactStorageModel(**storage_def)
 

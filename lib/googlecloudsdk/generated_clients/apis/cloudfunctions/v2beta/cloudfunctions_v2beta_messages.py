@@ -244,8 +244,7 @@ class BuildConfig(_messages.Message):
       worker pool. If the project id is not the same as the function, then the
       Cloud Functions Service Agent (service-@gcf-admin-
       robot.iam.gserviceaccount.com) must be granted the role Cloud Build
-      Custom Workers Builder (roles/cloudbuild.customworkers.builder) in the
-      project.
+      WorkerPool User (roles/cloudbuild.workerPoolUser) in the project.
   """
 
   class DockerRegistryValueValuesEnum(_messages.Enum):

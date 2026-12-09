@@ -166,11 +166,11 @@ class RestoreVerificationPlanAssociationsClient(util.BackupDrClientBase):
     Returns:
       The long-running Operation created by the API.
     """
-    trigger_req = self.messages.TriggerRestoreVerificationRequest(
+    trigger_request = self.messages.TriggerRestoreVerificationRequest(
         requestId=request_id
     )
     request = self.messages.BackupdrProjectsLocationsRestoreVerificationPlansAssociationsTriggerRestoreVerificationRequest(
         name=association_resource.RelativeName(),
-        triggerRestoreVerificationRequest=trigger_req,
+        triggerRestoreVerificationRequest=trigger_request,
     )
     return self.service.TriggerRestoreVerification(request)

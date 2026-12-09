@@ -350,8 +350,7 @@ def AddCreateBackupPlanAssociationFlags(parser):
 
       For example:
       * `compute.<UNIVERSE_DOMAIN>/Instance` for Compute Engine instances.
-      * `file.<UNIVERSE_DOMAIN>/Instance` for Filestore instances.
-      * `netapp.<UNIVERSE_DOMAIN>/Volume` for NetApp Volumes."""),
+      * `file.<UNIVERSE_DOMAIN>/Instance` for Filestore instances."""),
   )
 
 
@@ -1275,6 +1274,10 @@ def AddUpdateBackupRule(parser: argparse.ArgumentParser, release_track=None):
       'backup-window-start': arg_parsers.BoundedInt(0, 23),
       'backup-window-end': arg_parsers.BoundedInt(1, 24),
       'time-zone': str,
+      'backup-vault': arg_parsers.ArgObject(
+          value_type=str,
+          hidden=True,
+      ),
       'hourly-frequency': int,
       'days-of-week': ArgListParser(
           util.OptionsMapValidator(DAY_OPTIONS).Parse

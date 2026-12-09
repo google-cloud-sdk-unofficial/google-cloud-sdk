@@ -91,6 +91,198 @@ class AccessConfig(_messages.Message):
   externalIp = _messages.StringField(1)
 
 
+class AgentSessionStart(_messages.Message):
+  r"""An AI agent session started on the instance.
+
+  Enums:
+    AgentValueValuesEnum: Required. The agent.
+    SurfaceValueValuesEnum: Required. Where the user started the session.
+
+  Fields:
+    agent: Required. The agent.
+    surface: Required. Where the user started the session.
+  """
+
+  class AgentValueValuesEnum(_messages.Enum):
+    r"""Required. The agent.
+
+    Values:
+      AGENT_UNSPECIFIED: Not used.
+      ANTIGRAVITY: The Antigravity CLI.
+    """
+    AGENT_UNSPECIFIED = 0
+    ANTIGRAVITY = 1
+
+  class SurfaceValueValuesEnum(_messages.Enum):
+    r"""Required. Where the user started the session.
+
+    Values:
+      SURFACE_UNSPECIFIED: Not used.
+      TERMINAL: An interactive session in a terminal.
+      NON_INTERACTIVE: A single request without the interactive interface.
+      NOTEBOOK_MAGIC: A notebook cell that runs the %%agy magic.
+    """
+    SURFACE_UNSPECIFIED = 0
+    TERMINAL = 1
+    NON_INTERACTIVE = 2
+    NOTEBOOK_MAGIC = 3
+
+  agent = _messages.EnumField('AgentValueValuesEnum', 1)
+  surface = _messages.EnumField('SurfaceValueValuesEnum', 2)
+
+
+class BigQueryFeatureUse(_messages.Message):
+  r"""A use of a feature of the BigQuery JupyterLab plugin.
+
+  Enums:
+    FeatureValueValuesEnum: Required. The feature that was used.
+
+  Fields:
+    feature: Required. The feature that was used.
+  """
+
+  class FeatureValueValuesEnum(_messages.Enum):
+    r"""Required. The feature that was used.
+
+    Values:
+      FEATURE_UNSPECIFIED: Not used.
+      FORMAT_SQL: Format SQL in the query editor.
+      COPY_DATAFRAME_CODE: Copy code that runs the editor's query into a
+        DataFrame.
+      COPY_TABLE_ID: Copy a table's ID.
+      COPY_SELECT_STATEMENT: Copy a SELECT statement for a table.
+      SEARCH: Search tables and datasets.
+      TABLE_PREVIEW: Load a table's preview rows.
+      OPEN_DETAILS: Open a dataset's or table's details.
+      OPEN_HISTORY: Open the query history panel.
+      GENERATE_STATS: Generate statistics for a table's columns.
+      OTHER_FEATURE: Any other feature.
+    """
+    FEATURE_UNSPECIFIED = 0
+    FORMAT_SQL = 1
+    COPY_DATAFRAME_CODE = 2
+    COPY_TABLE_ID = 3
+    COPY_SELECT_STATEMENT = 4
+    SEARCH = 5
+    TABLE_PREVIEW = 6
+    OPEN_DETAILS = 7
+    OPEN_HISTORY = 8
+    GENERATE_STATS = 9
+    OTHER_FEATURE = 10
+
+  feature = _messages.EnumField('FeatureValueValuesEnum', 1)
+
+
+class BigQueryJob(_messages.Message):
+  r"""A query that the BigQuery JupyterLab plugin ran.
+
+  Enums:
+    FailureReasonValueValuesEnum: Optional. Why the query failed. Set only
+      when it failed.
+    OutcomeValueValuesEnum: Required. How the query ended.
+    StatementKindValueValuesEnum: Optional. The kind of statement. Set
+      whatever the outcome when the kind is known.
+    SurfaceValueValuesEnum: Required. Where in the plugin the query ran.
+
+  Fields:
+    cacheHit: Whether BigQuery answered from its cache of query results.
+    durationMs: Optional. Time from submitting the query until it ended, in
+      milliseconds.
+    failureReason: Optional. Why the query failed. Set only when it failed.
+    outcome: Required. How the query ended.
+    processedBytes: Bytes that BigQuery reported as processed.
+    ranSelection: Whether the query editor ran only the selected text.
+    statementKind: Optional. The kind of statement. Set whatever the outcome
+      when the kind is known.
+    surface: Required. Where in the plugin the query ran.
+  """
+
+  class FailureReasonValueValuesEnum(_messages.Enum):
+    r"""Optional. Why the query failed. Set only when it failed.
+
+    Values:
+      FAILURE_REASON_UNSPECIFIED: Not used.
+      ACCESS_DENIED: Access was denied.
+      NOT_FOUND: A resource was not found.
+      INVALID_REQUEST: BigQuery rejected the request.
+      QUOTA_EXCEEDED: A quota or rate limit was exceeded.
+      OTHER_FAILURE: Any other failure.
+      RESOURCES_EXCEEDED: The query needed more resources than it was allowed.
+      RESPONSE_TOO_LARGE: The query's results were too large to return.
+      BILLING_NOT_ENABLED: Billing isn't enabled for the project that runs the
+        query.
+      POLICY_VIOLATION: A policy blocked the query.
+      BACKEND_ERROR: An error inside BigQuery.
+    """
+    FAILURE_REASON_UNSPECIFIED = 0
+    ACCESS_DENIED = 1
+    NOT_FOUND = 2
+    INVALID_REQUEST = 3
+    QUOTA_EXCEEDED = 4
+    OTHER_FAILURE = 5
+    RESOURCES_EXCEEDED = 6
+    RESPONSE_TOO_LARGE = 7
+    BILLING_NOT_ENABLED = 8
+    POLICY_VIOLATION = 9
+    BACKEND_ERROR = 10
+
+  class OutcomeValueValuesEnum(_messages.Enum):
+    r"""Required. How the query ended.
+
+    Values:
+      OUTCOME_UNSPECIFIED: Not used.
+      SUCCEEDED: The query succeeded.
+      FAILED: The query failed.
+      CANCELLED: The user cancelled the query.
+      TIMED_OUT: The plugin stopped waiting for the query to finish.
+    """
+    OUTCOME_UNSPECIFIED = 0
+    SUCCEEDED = 1
+    FAILED = 2
+    CANCELLED = 3
+    TIMED_OUT = 4
+
+  class StatementKindValueValuesEnum(_messages.Enum):
+    r"""Optional. The kind of statement. Set whatever the outcome when the
+    kind is known.
+
+    Values:
+      STATEMENT_KIND_UNSPECIFIED: Not used.
+      SELECT: A SELECT statement.
+      DML: A data manipulation statement.
+      DDL: A data definition statement.
+      SCRIPT: A multi-statement script.
+      OTHER_STATEMENT: Any other statement.
+    """
+    STATEMENT_KIND_UNSPECIFIED = 0
+    SELECT = 1
+    DML = 2
+    DDL = 3
+    SCRIPT = 4
+    OTHER_STATEMENT = 5
+
+  class SurfaceValueValuesEnum(_messages.Enum):
+    r"""Required. Where in the plugin the query ran.
+
+    Values:
+      SURFACE_UNSPECIFIED: Not used.
+      QUERY_EDITOR: The query editor.
+      TABLE_STATS: Generate statistics in a table's details.
+    """
+    SURFACE_UNSPECIFIED = 0
+    QUERY_EDITOR = 1
+    TABLE_STATS = 2
+
+  cacheHit = _messages.BooleanField(1)
+  durationMs = _messages.IntegerField(2)
+  failureReason = _messages.EnumField('FailureReasonValueValuesEnum', 3)
+  outcome = _messages.EnumField('OutcomeValueValuesEnum', 4)
+  processedBytes = _messages.IntegerField(5)
+  ranSelection = _messages.BooleanField(6)
+  statementKind = _messages.EnumField('StatementKindValueValuesEnum', 7)
+  surface = _messages.EnumField('SurfaceValueValuesEnum', 8)
+
+
 class Binding(_messages.Message):
   r"""Associates `members`, or principals, with a `role`.
 
@@ -1165,10 +1357,8 @@ class ListInstancesResponse(_messages.Message):
     nextPageToken: Page token that can be used to continue listing from the
       last result in the next list call.
     unreachable: Unordered list. Locations that could not be reached. For
-      example, ['projects/{project_id}/locations/us-west1-a',
-      'projects/{project_id}/locations/us-central1-b']. A
-      ListInstancesResponse will only contain either instances or
-      unreachables,
+      example, ['us-west1-a', 'us-central1-b']. A ListInstancesResponse will
+      only contain either instances or unreachables,
   """
 
   instances = _messages.MessageField('Instance', 1, repeated=True)
@@ -1528,10 +1718,8 @@ class NotebooksProjectsLocationsInstancesListRequest(_messages.Message):
     pageSize: Optional. Maximum return size of the list call.
     pageToken: Optional. A previous returned page token that can be used to
       continue listing from the last result.
-    parent: Required. The parent of the instance. Formats: -
-      `projects/{project_id}/locations/{location}` to list instances in a
-      specific zone. - `projects/{project_id}/locations/-` to list instances
-      in all locations.
+    parent: Required. Format:
+      `parent=projects/{project_id}/locations/{location}`
   """
 
   filter = _messages.StringField(1)
@@ -2625,6 +2813,10 @@ class UsageEvent(_messages.Message):
   r"""A usage event from a Workbench instance.
 
   Fields:
+    agentSessionStart: An AI agent session started on the instance.
+    bigqueryFeatureUse: The user used a feature of the BigQuery JupyterLab
+      plugin.
+    bigqueryJob: The BigQuery JupyterLab plugin ran a query.
     cellExecution: A notebook cell finished running.
     editingSession: A notebook was open in JupyterLab.
     eventTime: Required. When the event happened on the instance.
@@ -2638,16 +2830,19 @@ class UsageEvent(_messages.Message):
     saveAttempt: JupyterLab tried to save a notebook.
   """
 
-  cellExecution = _messages.MessageField('CellExecution', 1)
-  editingSession = _messages.MessageField('EditingSession', 2)
-  eventTime = _messages.StringField(3)
-  extensionUsage = _messages.MessageField('ExtensionUsage', 4)
-  installedPackages = _messages.MessageField('InstalledPackages', 5)
-  notebookFileAction = _messages.MessageField('NotebookFileAction', 6)
-  notebookInventory = _messages.MessageField('NotebookInventory', 7)
-  resourceUsage = _messages.MessageField('ResourceUsage', 8)
-  runtimeSession = _messages.MessageField('RuntimeSession', 9)
-  saveAttempt = _messages.MessageField('SaveAttempt', 10)
+  agentSessionStart = _messages.MessageField('AgentSessionStart', 1)
+  bigqueryFeatureUse = _messages.MessageField('BigQueryFeatureUse', 2)
+  bigqueryJob = _messages.MessageField('BigQueryJob', 3)
+  cellExecution = _messages.MessageField('CellExecution', 4)
+  editingSession = _messages.MessageField('EditingSession', 5)
+  eventTime = _messages.StringField(6)
+  extensionUsage = _messages.MessageField('ExtensionUsage', 7)
+  installedPackages = _messages.MessageField('InstalledPackages', 8)
+  notebookFileAction = _messages.MessageField('NotebookFileAction', 9)
+  notebookInventory = _messages.MessageField('NotebookInventory', 10)
+  resourceUsage = _messages.MessageField('ResourceUsage', 11)
+  runtimeSession = _messages.MessageField('RuntimeSession', 12)
+  saveAttempt = _messages.MessageField('SaveAttempt', 13)
 
 
 class VmImage(_messages.Message):

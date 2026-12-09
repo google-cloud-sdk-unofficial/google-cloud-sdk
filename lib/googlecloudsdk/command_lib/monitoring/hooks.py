@@ -43,3 +43,27 @@ def ModifyListNotificationChannelsRequest(project_ref, args, list_request):
 
   list_request.filter = filter_expr
   return list_request
+
+
+def SetSloConfigUpdateMask(unused_ref, args, request):
+  """Sets updateMask from --fields, or clears it when omitted.
+
+  UpdateCommandGenerator initializes updateMask to an empty string even when
+  disable_auto_field_mask is true. Clearing it to None prevents apitools from
+  sending an empty updateMask= query parameter so the API updates all populated
+  fields in the payload.
+
+  Args:
+    unused_ref: The SloConfig resource reference.
+    args: The parsed command-line arguments.
+    request: The MonitoringProjectsLocationsSloConfigsPatchRequest message.
+
+  Returns:
+    The modified patch request.
+  """
+  del unused_ref
+  if args.fields:
+    request.updateMask = ','.join(args.fields)
+  else:
+    request.updateMask = None
+  return request

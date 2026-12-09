@@ -33,7 +33,6 @@ class Create(base.CreateCommand):
   """Create a Compute Engine machine image."""
 
   _ALLOW_RSA_ENCRYPTED_CSEK_KEYS = True
-  _SUPPORT_DISK_FILTERING = False
 
   detailed_help = {
       'brief': 'Create a Compute Engine machine image.',
@@ -45,6 +44,12 @@ class Create(base.CreateCommand):
        """
       ),
   }
+
+  @classmethod
+  def _SupportsDiskFiltering(cls):
+    # The PREVIEW track uses the compute `preview` API client, which does not
+    # include the `includedDisks` and `excludedDisks` fields yet.
+    return cls.ReleaseTrack() != base.ReleaseTrack.PREVIEW
 
   @classmethod
   def Args(cls, parser):
@@ -61,7 +66,7 @@ class Create(base.CreateCommand):
     flags.AddSourceDiskCsekKeyArg(parser)
     kms_resource_args.AddKmsKeyResourceArg(parser, 'machine image')
 
-    if cls._SUPPORT_DISK_FILTERING:
+    if cls._SupportsDiskFiltering():
       machine_image_flags.AddDiskFilterArgs(parser)
 
     parser.add_argument(
@@ -120,7 +125,7 @@ class Create(base.CreateCommand):
       machine_image.guestFlush = args.guest_flush
 
     params = None
-    if self._SUPPORT_DISK_FILTERING:
+    if self._SupportsDiskFiltering():
       if args.IsSpecified('include_disks'):
         params = client.messages.MachineImageParams(
             includedDisks=args.include_disks
@@ -200,8 +205,6 @@ class Create(base.CreateCommand):
 class CreateBeta(Create):
   """Create a Compute Engine machine image."""
 
-  _SUPPORT_DISK_FILTERING = True
-
   @classmethod
   def Args(cls, parser):
     super(CreateBeta, cls).Args(parser)
@@ -217,8 +220,6 @@ class CreateBeta(Create):
 @base.ReleaseTracks(base.ReleaseTrack.ALPHA)
 class CreateAlpha(CreateBeta):
   """Create a Compute Engine machine image."""
-
-  _SUPPORT_DISK_FILTERING = True
 
   @classmethod
   def Args(cls, parser):

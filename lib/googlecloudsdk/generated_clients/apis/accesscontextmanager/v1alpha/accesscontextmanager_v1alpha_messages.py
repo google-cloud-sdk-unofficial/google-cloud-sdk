@@ -2188,9 +2188,14 @@ class Principal(_messages.Message):
       Pools in a Google Cloud organization: `principalSet://cloudresourcemanag
       er.googleapis.com/organizations/{organization_id}/type/WorkforcePool`
       Bindings created for all Workforce Pools in a Google Cloud organization
-      support only `scoped_access_settings` with the `restricted_project`
-      client scope and active `session_settings`. No other configurations are
-      allowed.
+      support only `scoped_access_settings` with the `restricted_project` or
+      `restricted_client_application` client scope and active
+      `session_settings`. A `restricted_project` scope applies to all OAuth
+      apps owned by the specified project. For
+      `restricted_client_application`, only supported Google Cloud
+      applications are allowed, and each application must be identified by
+      `name` (for example, `Gemini Enterprise Desktop`); `client_id` isn't
+      supported. No other configurations are allowed.
     serviceAccount: Immutable. Service account email used to assign policies
       to a single service account.
     serviceAccountProjectNumber: Immutable. Project number used to assign

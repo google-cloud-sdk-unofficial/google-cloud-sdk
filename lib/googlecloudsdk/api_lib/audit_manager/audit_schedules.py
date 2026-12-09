@@ -39,6 +39,13 @@ class AuditSchedulesClient(object):
         "odf": audit_report_format_enum.AUDIT_REPORT_FORMAT_ODF
     }
 
+    audit_report_export_format_enum = (
+        self.messages.AuditSchedule.ReportExportFormatsValueListEntryValuesEnum
+    )
+    self.report_export_format_map = {
+        "pdf": audit_report_export_format_enum.REPORT_EXPORT_FORMAT_PDF
+    }
+
     frequency_enum = self.messages.ScheduleConfig.FrequencyValueValuesEnum
     self.frequency_map = {
         "daily": frequency_enum.DAILY,
@@ -63,6 +70,7 @@ class AuditSchedulesClient(object):
       is_parent_folder: bool = False,
       is_parent_organization: bool = False,
       parameter_overrides=None,
+      report_export_formats: list[str] | None = None,
   ):
     """Create an Audit Schedule."""
     if is_parent_folder and is_parent_organization:
@@ -92,6 +100,11 @@ class AuditSchedulesClient(object):
           parameter_overrides,
           self.messages.AuditSchedule.ParameterOverridesValue,
       )
+    if report_export_formats:
+      audit_schedule.reportExportFormats = [
+          self.report_export_format_map[fmt.lower()]
+          for fmt in report_export_formats
+      ]
 
     if is_parent_folder:
       service = self.client.folders_locations_auditSchedules

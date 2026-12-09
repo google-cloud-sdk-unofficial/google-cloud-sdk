@@ -130,6 +130,8 @@ def AddClearHttpKeepAliveTimeoutSec(parser):
       action='store_true',
       default=False,
       help="""\
-      Clears the previously configured HTTP keepalive timeout.
+      If set, clears the previously configured HTTP keepalive timeout on the
+      target proxy and reverts to the default timeout behavior. Cannot be
+      specified together with `--http-keep-alive-timeout-sec`.
       """,
   )

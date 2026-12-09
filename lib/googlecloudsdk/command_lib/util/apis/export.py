@@ -96,31 +96,24 @@ def _NormalizeTypeName(name):
   return s
 
 
-def _IsProtobufStructField(field):
-  """Returns whether the field represents a google.protobuf.Struct message.
+def _GetMapValueField(field):
+  """Returns the map value field spec if field is a proto map, else None.
 
-  google.protobuf.Struct is the following message:
-    message Struct {
-      // Unordered map of dynamically typed values.
-      map<string, Value> fields = 1;
-    }
-
-  In apitools, this corresponds to a message with an additionalProperties
-  field containing a list of AdditionalProperty messages each of which holds a
-  key/value pair, where the value is a extra_types.JsonValue message.
+  apitools encodes map<string, V> as a wrapper message whose only field is a
+  repeated additionalProperties AdditionalProperty {key, value} message. In
+  YAML/JSON the map is an object whose values are V.
 
   Args:
     field: A message spec field dict.
+
   Returns:
-    True iff the field is a google.protobuf.Struct.
+    The message spec field dict for the map value, or None if field isn't a
+    map.
   """
-  maybe_map_value_type = field.get(
-      'fields', {}).get(
-          'additionalProperties', {}).get(
-              'fields', {}).get(
-                  'value', {}).get(
-                      'type', '')
-  return maybe_map_value_type == 'JsonValue'
+  subfields = field.get('fields', {})
+  if set(subfields) != {'additionalProperties'}:
+    return None
+  return subfields['additionalProperties'].get('fields', {}).get('value')
 
 
 def _GetRequiredFields(fields):
@@ -186,12 +179,11 @@ class ExportSchemasGenerator(object):
     with files.FileWriter(file_path) as w:
       w.write(content)
 
-  def _AddFields(self, depth, parent, spec, fields):
+  def _AddFields(self, depth, spec, fields):
     """Adds message fields to the YAML spec.
 
     Args:
       depth: The nested dict depth.
-      parent: The parent spec (nested ordered dict to add fields to) of spec.
       spec: The nested ordered dict to add fields to.
       fields: A message spec fields dict to add to spec.
     """
@@ -223,18 +215,21 @@ class ExportSchemasGenerator(object):
       type_name = value.get('type', 'boolean')
       subfields = value.get('fields', {})
       if is_message_field:
-        if name == 'additionalProperties':
-          # This is proto 'additionalProperties', not JSON schema.
-          del spec[name]
-          properties = collections.OrderedDict()
-          self._AddFields(depth, d, properties, subfields)
-          if properties:
-            parent[name] = properties
-        elif _IsProtobufStructField(value):
-          # A google.protobuf.Struct field is a map of strings to arbitrary JSON
-          # values, so for the corresponding schema we accept an object type
-          # with no constraints on the (jsonschema) additionalProperties.
+        map_value = _GetMapValueField(value)
+        if map_value is not None:
+          # A proto map is a JSON object whose JSON schema additionalProperties
+          # is the map value schema. It's inlined because map wrapper message
+          # names (for example DisksValue) aren't unique across messages.
+          # google.protobuf.Struct (a map of google.protobuf.Value) accepts any
+          # JSON value, so leave it unconstrained.
           d['type'] = 'object'
+          if map_value.get('type') != 'JsonValue':
+            value_properties = collections.OrderedDict()
+            self._AddFields(depth, value_properties, {'value': map_value})
+            if 'value' in value_properties:
+              value_spec = value_properties['value']
+              value_spec.pop('description', None)
+              d['additionalProperties'] = value_spec
         else:
           # Reference another schema file that we'll generate right now.
           d['$ref'] = self._GetSchemaFileName(type_name)
@@ -260,7 +255,8 @@ class ExportSchemasGenerator(object):
     """Recursively generates export/import YAML schemas for message_spec.
 
     The message and nested messages are generated in separate schema files in
-    the destination directory. Pre-existing files are silently overwritten.
+    the destination directory. Map fields are inlined in the schema of the
+    message that contains them. Pre-existing files are silently overwritten.
 
     Args:
       message_name: The API message name for message_spec.
@@ -309,7 +305,7 @@ class ExportSchemasGenerator(object):
     unknown['description'] = 'Unknown API fields that cannot be imported.'
     unknown['items'] = type_string
 
-    self._AddFields(1, spec, properties, message_spec)
+    self._AddFields(1, properties, message_spec)
     self._WriteSchema(message_name, spec)
 
 

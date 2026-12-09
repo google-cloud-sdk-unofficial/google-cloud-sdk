@@ -36,8 +36,9 @@ class AnywhereCache(_messages.Message):
     anywhereCacheId: The ID of the Anywhere cache instance.
     bucket: The name of the bucket containing this cache instance.
     createTime: The creation time of the cache instance in RFC 3339 format.
-    id: The ID of the resource, including the project number, bucket name and
-      anywhere cache ID.
+    id: The ID of the resource, including the bucket name and Anywhere Cache
+      ID, in the format {bucket}/{anywhereCacheId}. For example, example-
+      bucket/us-east1-b.
     ingestOnWrite: Specifies whether objects are ingested into the cache upon
       write.
     kind: The kind of item this is. For Anywhere Cache, this is always
@@ -1564,6 +1565,9 @@ class Object(_messages.Message):
     OwnerValue: The owner of the object. This will always be the uploader of
       the object.
     RetentionValue: A collection of object level retention parameters.
+    ZonalAvailabilityInfoValue: Information about the object's availability in
+      Rapid Cache Ultra (RCU) zonal caches. This field will only populate once
+      the object is loaded into the cache.
 
   Fields:
     acl: Access controls on the object.
@@ -1661,6 +1665,9 @@ class Object(_messages.Message):
       requester, such as modifying custom metadata, as well as changes made by
       Cloud Storage on behalf of a requester, such as changing the storage
       class based on an Object Lifecycle Configuration.
+    zonalAvailabilityInfo: Information about the object's availability in
+      Rapid Cache Ultra (RCU) zonal caches. This field will only populate once
+      the object is loaded into the cache.
   """
 
   class ContextsValue(_messages.Message):
@@ -1762,6 +1769,19 @@ class Object(_messages.Message):
     mode = _messages.StringField(1)
     retainUntilTime = _message_types.DateTimeField(2)
 
+  class ZonalAvailabilityInfoValue(_messages.Message):
+    r"""Information about the object's availability in Rapid Cache Ultra (RCU)
+    zonal caches. This field will only populate once the object is loaded into
+    the cache.
+
+    Fields:
+      availableZones: A list of zones where the object has a zonal copy. The
+        zone names are expected to be in lower-dash case format (e.g., 'us-
+        central1-a').
+    """
+
+    availableZones = _messages.StringField(1, repeated=True)
+
   acl = _messages.MessageField('ObjectAccessControl', 1, repeated=True)
   bucket = _messages.StringField(2)
   cacheControl = _messages.StringField(3)
@@ -1800,6 +1820,7 @@ class Object(_messages.Message):
   timeFinalized = _message_types.DateTimeField(36)
   timeStorageClassUpdated = _message_types.DateTimeField(37)
   updated = _message_types.DateTimeField(38)
+  zonalAvailabilityInfo = _messages.MessageField('ZonalAvailabilityInfoValue', 39)
 
 
 class ObjectAccessControl(_messages.Message):
@@ -2067,8 +2088,9 @@ class RapidCache(_messages.Message):
     cacheType: The type of Rapid Cache this represents. Valid values include:
       "rapid-cache" and "rapid-cache-ultra".
     createTime: The creation time of the cache instance in RFC 3339 format.
-    id: The ID of the resource, including the project number, bucket name and
-      rapid cache ID.
+    id: The ID of the resource, including the bucket name and Rapid Cache ID,
+      in the format {bucket}/{rapidCacheId}. For example, example-bucket/us-
+      east1-b.
     ingestOnWrite: Specifies whether objects are ingested into the cache upon
       write.
     kind: The kind of item this is. For Rapid Cache, this is always

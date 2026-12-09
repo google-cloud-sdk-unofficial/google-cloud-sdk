@@ -317,7 +317,8 @@ def AddBulkCreateNetworkingArgs(
       specified network.
 
       *nic-type*::: Specifies the  Network Interface Controller (NIC) type for
-      the interface. ``NIC_TYPE'' must be one of: `GVNIC`, `VIRTIO_NET`.
+      the interface. ``NIC_TYPE'' must be one of: `GVNIC`, `IDPF`, `IRDMA`,
+      `MRDMA`, `VIRTIO_NET`.
   """
 
   multiple_network_interface_cards_spec['no-address'] = None

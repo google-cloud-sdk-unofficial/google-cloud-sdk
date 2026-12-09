@@ -2022,6 +2022,33 @@ class GkehubV1alpha(base_api.BaseApiClient):
         supports_download=False,
     )
 
+    def RetryProgressionGate(self, request, global_params=None):
+      r"""Retries failed or errored health check progression gates on a paused rollout stage.
+
+      Args:
+        request: (GkehubProjectsLocationsRolloutsRetryProgressionGateRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (Operation) The response message.
+      """
+      config = self.GetMethodConfig('RetryProgressionGate')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    RetryProgressionGate.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1alpha/projects/{projectsId}/locations/{locationsId}/rollouts/{rolloutsId}:retryProgressionGate',
+        http_method='POST',
+        method_id='gkehub.projects.locations.rollouts.retryProgressionGate',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=[],
+        relative_path='v1alpha/{+name}:retryProgressionGate',
+        request_field='retryRolloutProgressionGateRequest',
+        request_type_name='GkehubProjectsLocationsRolloutsRetryProgressionGateRequest',
+        response_type_name='Operation',
+        supports_download=False,
+    )
+
   class ProjectsLocationsScopesNamespacesService(base_api.BaseApiService):
     """Service class for the projects_locations_scopes_namespaces resource."""
 

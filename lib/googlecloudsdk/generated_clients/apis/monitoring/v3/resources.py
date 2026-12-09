@@ -69,6 +69,24 @@ class Collections(enum.Enum):
       ['name'],
       True
   )
+  PROJECTS_LOCATIONS = (
+      'projects.locations',
+      'projects/{projectsId}/locations/{locationsId}',
+      {},
+      ['projectsId', 'locationsId'],
+      True
+  )
+  PROJECTS_LOCATIONS_SLOCONFIGS = (
+      'projects.locations.sloConfigs',
+      '{+name}',
+      {
+          '':
+              'projects/{projectsId}/locations/{locationsId}/sloConfigs/'
+              '{sloConfigsId}',
+      },
+      ['name'],
+      True
+  )
   PROJECTS_METRICDESCRIPTORS = (
       'projects.metricDescriptors',
       '{+name}',

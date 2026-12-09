@@ -203,26 +203,46 @@ def MakeZoneConfiguration(
           )
       )
   zone_configs_parsed: list[messages.Message] = []
-  if len(zone_config) == 1:
-    if not console_io.PromptContinue(
-        "Only one zone configuration was specified. Is it the primary zone? If"
-        " so, should the secondary zone and the reservation affinities"
-        " of the primary zone be inferred automatically?",
-        default=True,
-    ):
-      raise compute_exceptions.AbortedError(
-          "Please rerun the command with both zone configurations specified."
-      )
+  consume_reservation_type_enum = (
+      messages_module.HaControllerZoneConfigurationReservationAffinity.ConsumeReservationTypeValueValuesEnum
+  )
+  specific_reservation_types = (
+      consume_reservation_type_enum.SPECIFIC_RESERVATION,
+      consume_reservation_type_enum.SPECIFIC_THEN_ANY_RESERVATION,
+      consume_reservation_type_enum.SPECIFIC_THEN_NO_RESERVATION,
+  )
   for config in zone_config:
-    if "zone" not in config:
-      continue
+    if not config.get("zone"):
+      raise calliope_exceptions.InvalidArgumentException(
+          "--zone-configuration",
+          "[zone] must be specified for --zone-configuration.",
+      )
     single_zone_config = {}
     if "reservation-affinity" in config:
+      consume_reservation_type = consume_reservation_type_enum(
+          config["reservation-affinity"]
+      )
+      if (
+          consume_reservation_type in specific_reservation_types
+          and not config.get("reservation")
+      ):
+        raise calliope_exceptions.InvalidArgumentException(
+            "--zone-configuration",
+            "[reservation] must be specified when [reservation-affinity] is"
+            " specific.",
+        )
+      if (
+          consume_reservation_type not in specific_reservation_types
+          and "reservation" in config
+      ):
+        raise calliope_exceptions.InvalidArgumentException(
+            "--zone-configuration",
+            "[reservation] cannot be specified unless [reservation-affinity]"
+            " is specific.",
+        )
       single_zone_config["reservationAffinity"] = (
           messages_module.HaControllerZoneConfigurationReservationAffinity(
-              consumeReservationType=messages_module.HaControllerZoneConfigurationReservationAffinity.ConsumeReservationTypeValueValuesEnum(
-                  config["reservation-affinity"],
-              )
+              consumeReservationType=consume_reservation_type
           )
       )
       if "reservation" in config:
@@ -234,6 +254,12 @@ def MakeZoneConfiguration(
         single_zone_config["reservationAffinity"].values = [
             config["reservation"]
         ]
+    elif "reservation" in config:
+      raise calliope_exceptions.InvalidArgumentException(
+          "--zone-configuration",
+          "[reservation-affinity] must be set to [specific-reservation] when"
+          " [reservation] is specified.",
+      )
     node_affinities = _GetNodeAffinities(config, api_version=api_version)
     if node_affinities:
       single_zone_config["nodeAffinities"] = node_affinities
@@ -252,6 +278,16 @@ def MakeZoneConfiguration(
             ),
         )
     )
+  if len(zone_config) == 1:
+    if not console_io.PromptContinue(
+        "Only one zone configuration was specified. Is it the primary zone? If"
+        " so, should the secondary zone and the reservation affinities"
+        " of the primary zone be inferred automatically?",
+        default=True,
+    ):
+      raise compute_exceptions.AbortedError(
+          "Please rerun the command with both zone configurations specified."
+      )
 
   res = messages_module.HaController.ZoneConfigurationsValue(
       additionalProperties=zone_configs_parsed

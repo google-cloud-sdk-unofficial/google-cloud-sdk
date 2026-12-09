@@ -309,7 +309,13 @@ def AddMinMaxControl(parser, max_required=True):
       '--max-num-replicas',
       type=arg_parsers.BoundedInt(0, sys.maxsize),
       required=max_required,
-      help='Maximum number of replicas Autoscaler can set.',
+      help="""\
+      Maximum number of replicas the Autoscaler is permitted to create for
+      the managed instance group. This non-negative integer value establishes a
+      strict upper limit on the group's size during scale-out operations to
+      prevent unbounded resource consumption, and it must be greater than or
+      equal to the configured minimum number of replicas.
+      """,
   )
 
 

@@ -64,11 +64,16 @@ class ListBgpRoutes(base.ListCommand):
         '--policy-applied',
         action='store_true',
         default=True,
-        help="""Routes returned are post-policy evaluation.""",
+        help="""\
+        If set, returns BGP routes after routing policy evaluation (post-policy)
+        instead of raw pre-policy routes.""",
     )
     parser.add_argument(
         '--destination-range',
-        help="""Limit results to prefixes.""",
+        help="""\
+        IPv4 or IPv6 destination network prefix, in CIDR notation (for example,
+        `10.0.0.0/24` or `2001:db8::/32`), used to filter the returned BGP
+        routes.""",
         metavar='CIDR_RANGE',
     )
 

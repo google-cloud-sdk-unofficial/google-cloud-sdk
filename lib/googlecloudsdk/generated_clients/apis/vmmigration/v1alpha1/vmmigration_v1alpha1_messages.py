@@ -1127,6 +1127,8 @@ class ComputeEngineTargetDefaults(_messages.Message):
     secureBoot: Defines whether the instance has Secure Boot enabled. This can
       be set to true only if the VM boot option is EFI.
     serviceAccount: Optional. The service account to associate the VM with.
+      The caller must have the `iam.serviceAccounts.actAs` permission on this
+      service account.
     storagePool: Optional. If specified this will be the storage pool in which
       the disk is created. This is the full path of the storage pool resource,
       for example: "projects/my-project/zones/us-central1-a/storagePools/my-
@@ -1386,7 +1388,9 @@ class ComputeEngineTargetDetails(_messages.Message):
       managing#creating_a_tag_binding
     secureBoot: Defines whether the instance has Secure Boot enabled. This can
       be set to true only if the VM boot option is EFI.
-    serviceAccount: The service account to associate the VM with.
+    serviceAccount: The service account to associate the VM with. The caller
+      must have the `iam.serviceAccounts.actAs` permission on this service
+      account.
     storagePool: Optional. The storage pool used for the VM disks. If
       specified this will be the storage pool in which the disk is created.
       This is the full path of the storage pool resource, for example:
@@ -2133,6 +2137,8 @@ class DisksMigrationVmTargetDefaults(_messages.Message):
     secureBoot: Optional. Defines whether the instance has Secure Boot
       enabled. This can be set to true only if the VM boot option is EFI.
     serviceAccount: Optional. The service account to associate the VM with.
+      The caller must have the `iam.serviceAccounts.actAs` permission on this
+      service account.
     vmName: Required. The name of the VM to create.
   """
 
@@ -3002,7 +3008,8 @@ class MachineImageTargetDetails(_messages.Message):
     osAdaptationParameters: Optional. Use to set the parameters relevant for
       the OS adaptation process.
     serviceAccount: Optional. The service account to assign to the instance
-      created by the machine image.
+      created by the machine image. The caller must have the
+      `iam.serviceAccounts.actAs` permission on this service account.
     shieldedInstanceConfig: Optional. Shielded instance configuration.
     singleRegionStorage: Optional. Set to true to set the machine image
       storageLocations to the single region of the import job. When false, the
@@ -4132,7 +4139,9 @@ class TargetVMDetails(_messages.Message):
     project: Output only. The project in which to create the VM.
     secureBoot: Defines whether the instance has Secure Boot enabled. This can
       be set to true only if the vm boot option is EFI.
-    serviceAccount: The service account to associate the VM with.
+    serviceAccount: The service account to associate the VM with. The caller
+      must have the `iam.serviceAccounts.actAs` permission on this service
+      account.
     subnetwork: The subnetwork to connect the VM to.
     targetProject: The full path of the resource of type TargetProject which
       represents the Compute Engine project in which to create this VM.

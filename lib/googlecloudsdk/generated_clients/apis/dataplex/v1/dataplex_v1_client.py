@@ -53,6 +53,7 @@ class DataplexV1(base_api.BaseApiClient):
     self.projects_locations_dataScans = self.ProjectsLocationsDataScansService(self)
     self.projects_locations_dataTaxonomies_attributes = self.ProjectsLocationsDataTaxonomiesAttributesService(self)
     self.projects_locations_dataTaxonomies = self.ProjectsLocationsDataTaxonomiesService(self)
+    self.projects_locations_entryGroups_changeEvents = self.ProjectsLocationsEntryGroupsChangeEventsService(self)
     self.projects_locations_entryGroups_entries = self.ProjectsLocationsEntryGroupsEntriesService(self)
     self.projects_locations_entryGroups_entryLinks = self.ProjectsLocationsEntryGroupsEntryLinksService(self)
     self.projects_locations_entryGroups = self.ProjectsLocationsEntryGroupsService(self)
@@ -2422,6 +2423,70 @@ class DataplexV1(base_api.BaseApiClient):
         request_field='googleIamV1TestIamPermissionsRequest',
         request_type_name='DataplexProjectsLocationsDataTaxonomiesTestIamPermissionsRequest',
         response_type_name='GoogleIamV1TestIamPermissionsResponse',
+        supports_download=False,
+    )
+
+  class ProjectsLocationsEntryGroupsChangeEventsService(base_api.BaseApiService):
+    """Service class for the projects_locations_entryGroups_changeEvents resource."""
+
+    _NAME = 'projects_locations_entryGroups_changeEvents'
+
+    def __init__(self, client):
+      super(DataplexV1.ProjectsLocationsEntryGroupsChangeEventsService, self).__init__(client)
+      self._upload_configs = {
+          }
+
+    def Get(self, request, global_params=None):
+      r"""Gets details of a single ChangeEvent.
+
+      Args:
+        request: (DataplexProjectsLocationsEntryGroupsChangeEventsGetRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (GoogleCloudDataplexV1ChangeEvent) The response message.
+      """
+      config = self.GetMethodConfig('Get')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Get.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1/projects/{projectsId}/locations/{locationsId}/entryGroups/{entryGroupsId}/changeEvents/{changeEventsId}',
+        http_method='GET',
+        method_id='dataplex.projects.locations.entryGroups.changeEvents.get',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=[],
+        relative_path='v1/{+name}',
+        request_field='',
+        request_type_name='DataplexProjectsLocationsEntryGroupsChangeEventsGetRequest',
+        response_type_name='GoogleCloudDataplexV1ChangeEvent',
+        supports_download=False,
+    )
+
+    def List(self, request, global_params=None):
+      r"""Lists ChangeEvents under an entry group, or across all entry groups in a project and location (using wildcard -). The new_state and old_state fields in the returned ChangeEvent objects are omitted. Use GetChangeEvent to retrieve them.
+
+      Args:
+        request: (DataplexProjectsLocationsEntryGroupsChangeEventsListRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (GoogleCloudDataplexV1ListChangeEventsResponse) The response message.
+      """
+      config = self.GetMethodConfig('List')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    List.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1/projects/{projectsId}/locations/{locationsId}/entryGroups/{entryGroupsId}/changeEvents',
+        http_method='GET',
+        method_id='dataplex.projects.locations.entryGroups.changeEvents.list',
+        ordered_params=['parent'],
+        path_params=['parent'],
+        query_params=['filter', 'orderBy', 'pageSize', 'pageToken'],
+        relative_path='v1/{+parent}/changeEvents',
+        request_field='',
+        request_type_name='DataplexProjectsLocationsEntryGroupsChangeEventsListRequest',
+        response_type_name='GoogleCloudDataplexV1ListChangeEventsResponse',
         supports_download=False,
     )
 

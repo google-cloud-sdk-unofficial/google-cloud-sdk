@@ -240,6 +240,22 @@ entry_group:
     help: |
       Entry group containing Dataplex Entries.
 
+entry_group_default_all:
+  name: entry group
+  collection: dataplex.projects.locations.entryGroups
+  disable_auto_completers: false
+  attributes:
+  - *project
+  - *location
+  - &entry_group_default_all
+    parameter_name: entryGroupsId
+    attribute_name: entry_group
+    help: |
+      Entry group containing Dataplex Entries.
+    fallthroughs:
+    - value: "-"
+      hint: default is all entry groups
+
 aspect_type:
   name: aspect type
   collection: dataplex.projects.locations.aspectTypes
@@ -383,6 +399,20 @@ entry_link:
     attribute_name: entry_link
     help: |
         Entry Link between two entries.
+
+change_event:
+  name: change event
+  collection: dataplex.projects.locations.entryGroups.changeEvents
+  disable_auto_completers: false
+  attributes:
+  - *project
+  - *location
+  - *entry_group
+  - &change_event
+    parameter_name: changeEventsId
+    attribute_name: change_event
+    help: |
+      Identifier of the Dataplex Change Event resource.
 
 data_product:
   name: data product

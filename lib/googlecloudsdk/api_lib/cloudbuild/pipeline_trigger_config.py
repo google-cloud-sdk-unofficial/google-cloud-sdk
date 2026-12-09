@@ -18,8 +18,10 @@ from __future__ import annotations
 
 import collections
 
+from googlecloudsdk.api_lib.cloudbuild import cloudbuild_exceptions
 from googlecloudsdk.api_lib.cloudbuild import cloudbuild_util
 from googlecloudsdk.calliope import exceptions as c_exceptions
+from googlecloudsdk.core import resources
 from googlecloudsdk.core import yaml
 from googlecloudsdk.core.util import files
 
@@ -59,10 +61,52 @@ _IGNORED_FIELDS = (
 )
 
 # Map fields whose user-defined keys must not be converted from snake_case to
-# camelCase by `cloudbuild_util.LoadMessageFromPath`.
+# camelCase by `cloudbuild_util.LoadMessageFromStream`.
 _SKIP_CAMEL_CASE = ['annotations', 'labels', 'params']
 
+# `PipelineTrigger.oneof event_type` fields (both camelCase and snake_case).
+# Every subfield of each filter message is optional, so users may write blank
+# YAML blocks (e.g. `webhook:` or `pubSub:`). YAML parses blank blocks as None,
+# which apitools `DictToMessage` resets/drops unless normalized to `{}`.
+_EVENT_TYPE_FIELDS = frozenset([
+    'branchPush',
+    'branch_push',
+    'mergeQueue',
+    'merge_queue',
+    'pubSub',
+    'pub_sub',
+    'pullRequest',
+    'pull_request',
+    'tagPush',
+    'tag_push',
+    'webhook',
+])
+
 _FRIENDLY_NAME = 'pipeline trigger config'
+
+
+def _NormalizeBlankEventTypes(data):
+  """Returns a shallow copy with None `event_type` values replaced by `{}`."""
+  normalized = dict(data)
+  for key in _EVENT_TYPE_FIELDS:
+    if key in normalized and normalized[key] is None:
+      normalized[key] = {}
+  return normalized
+
+
+def _DecodeTriggerMapping(raw, messages, msg_friendly_name, path):
+  """Converts a raw trigger mapping into a PipelineTrigger message."""
+  normalized = _NormalizeBlankEventTypes(raw)
+  trigger = cloudbuild_util.LoadMessageFromStream(
+      stream=yaml.dump(normalized),
+      msg_type=messages.PipelineTrigger,
+      msg_friendly_name=msg_friendly_name,
+      skip_camel_case=_SKIP_CAMEL_CASE,
+      path=path,
+  )
+  for field in _IGNORED_FIELDS:
+    trigger.reset(field)
+  return trigger
 
 
 def LoadTriggerConfigFromPath(path, messages):
@@ -75,15 +119,17 @@ def LoadTriggerConfigFromPath(path, messages):
   Returns:
     messages.PipelineTrigger, the populated trigger message.
   """
-  trigger = cloudbuild_util.LoadMessageFromPath(
-      path=files.ExpandHomeDir(path),
-      msg_type=messages.PipelineTrigger,
-      msg_friendly_name=_FRIENDLY_NAME,
-      skip_camel_case=_SKIP_CAMEL_CASE,
-  )
-  for field in _IGNORED_FIELDS:
-    trigger.reset(field)
-  return trigger
+  expanded_path = files.ExpandHomeDir(path)
+  with files.FileReader(expanded_path) as f:
+    try:
+      data = yaml.load(f, file_hint=expanded_path)
+    except yaml.Error as e:
+      raise cloudbuild_exceptions.ParserError(expanded_path, e.inner_error)
+  if not isinstance(data, dict):
+    raise cloudbuild_exceptions.ParserError(
+        expanded_path, 'Could not parse as a dictionary.'
+    )
+  return _DecodeTriggerMapping(data, messages, _FRIENDLY_NAME, expanded_path)
 
 
 def ExtractTriggerId(path):
@@ -91,6 +137,10 @@ def ExtractTriggerId(path):
 
   Used by the resource argument fallthrough before `Run()` loads the file, so
   I/O or parse errors return `None` and defer to `LoadTriggerConfigFromPath`.
+  When `name` in the file is a full resource name
+  (`projects/*/locations/*/pipelines/*/triggers/<id>`), only the trailing
+  trigger ID is returned so explicit `--pipeline`, `--region`, and `--project`
+  flags are not silently overridden.
 
   Args:
     path: str, path to the YAML file.
@@ -105,9 +155,20 @@ def ExtractTriggerId(path):
   if not isinstance(data, dict):
     return None
   name = data.get('name')
-  if isinstance(name, str):
-    return name.strip() or None
-  return None
+  if not isinstance(name, str):
+    return None
+  name = name.strip()
+  if not name:
+    return None
+  registry = resources.REGISTRY.Clone()
+  registry.RegisterApiByName('cloudbuild', 'v1')
+  try:
+    return registry.ParseRelativeName(
+        name,
+        collection='cloudbuild.projects.locations.pipelines.triggers',
+    ).Name()
+  except resources.Error:
+    return name
 
 
 def LoadNestedTriggers(triggers, messages, path):
@@ -179,14 +240,7 @@ def _ListEntries(triggers, path):
 
 def _BuildTrigger(raw, messages, trigger_id, path):
   """Converts a single raw trigger mapping into a PipelineTrigger message."""
-  trigger = cloudbuild_util.LoadMessageFromStream(
-      stream=yaml.dump(raw),
-      msg_type=messages.PipelineTrigger,
-      msg_friendly_name='Trigger [{}]'.format(trigger_id),
-      skip_camel_case=_SKIP_CAMEL_CASE,
-      path=path,
+  return _DecodeTriggerMapping(
+      raw, messages, 'Trigger [{}]'.format(trigger_id), path
   )
-  for field in _IGNORED_FIELDS:
-    trigger.reset(field)
-  return trigger
 

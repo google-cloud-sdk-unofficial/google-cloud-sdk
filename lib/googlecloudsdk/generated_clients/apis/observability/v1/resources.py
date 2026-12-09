@@ -152,6 +152,17 @@ class Collections(enum.Enum):
       ['name'],
       True
   )
+  PROJECTS_LOCATIONS_REPORTS = (
+      'projects.locations.reports',
+      '{+name}',
+      {
+          '':
+              'projects/{projectsId}/locations/{locationsId}/reports/'
+              '{reportsId}',
+      },
+      ['name'],
+      True
+  )
   PROJECTS_LOCATIONS_SCOPES = (
       'projects.locations.scopes',
       '{+name}',

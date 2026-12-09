@@ -73,14 +73,10 @@ class TriggerRestoreVerification(base.Command):
       raise exceptions.HttpException(e, util.HTTP_ERROR_FORMAT) from e
 
     if is_async:
-      # pylint: disable=protected-access
-      log._PrintResourceChange(
-          'restore verification trigger',
-          association.RelativeName(),
-          kind='restore verification plan association',
-          is_async=True,
-          details=util.ASYNC_OPERATION_MESSAGE.format(operation.name),
-          failed=None,
+      log.status.Print(
+          'Trigger restore verification in progress for restore verification'
+          f' plan association [{association.RelativeName()}].'
+          f' {util.ASYNC_OPERATION_MESSAGE.format(operation.name)}'
       )
       return operation
 
@@ -93,14 +89,8 @@ class TriggerRestoreVerification(base.Command):
         ),
         has_result=False,
     )
-    # pylint: disable=protected-access
-    log._PrintResourceChange(
-        'restore verification trigger',
-        association.RelativeName(),
-        kind='restore verification plan association',
-        is_async=False,
-        details=None,
-        failed=None,
-        operation_past_tense='restore verification triggered for',
+    log.status.Print(
+        'Triggered restore verification for restore verification plan'
+        f' association [{association.RelativeName()}].'
     )
     return response

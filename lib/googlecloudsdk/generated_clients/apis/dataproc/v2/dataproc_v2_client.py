@@ -180,7 +180,7 @@ class DataprocV2(base_api.BaseApiClient):
     )
 
     def Delete(self, request, global_params=None):
-      r"""Deletes an environment and all of its associated assets and revisions.If an operation is already in progress on the environment (the environment is in CREATING or DELETING state), concurrent requests are rejected with ABORTED.
+      r"""Deletes an environment and all of its associated assets and revisions.An environment can be deleted while it is being created or updated: the deletion then waits for that operation to finish. If the deletion has waited for 2 hours or longer by the time it can start, it fails with DEADLINE_EXCEEDED instead, and the environment is not deleted.
 
       Args:
         request: (DataprocProjectsLocationsEnvironmentsDeleteRequest) input message
@@ -2447,7 +2447,7 @@ class DataprocV2(base_api.BaseApiClient):
     )
 
     def List(self, request, global_params=None):
-      r"""Lists Runs in a given workload.
+      r"""Lists Runs in a given workload, or across all workloads in a location when {workload} is -.
 
       Args:
         request: (DataprocProjectsLocationsWorkloadsRunsListRequest) input message
@@ -2511,7 +2511,7 @@ class DataprocV2(base_api.BaseApiClient):
     )
 
     def Delete(self, request, global_params=None):
-      r"""Deletes a workload.Performs a soft delete, transitioning the workload to DELETED state and retaining it for 30 days. Once soft-deleted, no new runs (scheduled or on-demand) will be triggered.
+      r"""Deletes a workload.Performs a soft delete, transitioning the workload to DELETED state and retaining it for 30 days. Once soft-deleted, no new runs (scheduled or on-demand) will be triggered.Fails with FAILED_PRECONDITION while a run of the workload is not finished. Cancel the run or wait for it to finish, then delete the workload.
 
       Args:
         request: (DataprocProjectsLocationsWorkloadsDeleteRequest) input message

@@ -1,0 +1,74 @@
+# -*- coding: utf-8 -*- #
+# Copyright 2026 Google LLC. All Rights Reserved.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#    http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+- release_tracks:
+  - ALPHA
+  hints:
+    read_only: false
+  # TODO(b/587013460): Remove hidden once v2alpha prod backend (b/580962147),
+  # design review / surface_specs, and E2E CUJ tests are ready.
+  hidden: true
+  command_type: UPDATE
+  help_text:
+    brief: Remove a public verification key from a Binary Authorization authority.
+    description: |-
+      Remove a public verification key from an existing authority by either
+      `--key-id` or its server-computed SHA-256 `--fingerprint`.
+    examples: |-
+      To remove a public key by key ID from authority `my-authority`, run:
+
+        $ {command} my-authority --key-id="key-2026-q4"
+
+      To remove a public key by SHA-256 fingerprint from authority `my-authority`, run:
+
+        $ {command} my-authority --fingerprint="ni:///sha-256;abc123..."
+  arguments:
+    params:
+    - help_text: |-
+        Identifier. Unique resource name of the authority.
+        Example:
+        "projects/123456789/locations/us-central1/authorities/my-authority".
+      is_positional: true
+      is_primary_resource: true
+      resource_spec: !REF googlecloudsdk.command_lib.binauthz.policies_resources:projects_locations_authorities
+      required: true
+    - group:
+        mutex: true
+        required: true
+        help_text: Identifier of the public key to remove.
+        params:
+        - arg_name: key-id
+          required: false
+          repeated: false
+          help_text: User-assigned key ID of the public key to remove.
+        - arg_name: fingerprint
+          required: false
+          repeated: false
+          help_text: |-
+            Server-computed SHA-256 SPKI fingerprint of the public key to remove
+            (for example, `ni:///sha-256;...`).
+  request:
+    api_version: v2alpha
+    collection:
+    - binaryauthorization.projects.locations.authorities
+    modify_request_hooks:
+    - googlecloudsdk.command_lib.binauthz.authorities:RemovePublicKeyFromRequest
+    # TODO(b/589704183): Switch to SUPPORTED once binauthz v2 supports REP.
+    regional_endpoint_compatibility: NOT_SUPPORTED
+  async:
+    collection:
+    - binaryauthorization.projects.locations.operations
+  update:
+    read_modify_update: true
+    disable_auto_field_mask: true

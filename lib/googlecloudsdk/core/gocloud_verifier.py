@@ -209,24 +209,25 @@ def _VerifyCommandPath(py_cmd_path, go_cmd_path, mismatches):
     })
 
 
+def _NormalizeSpecifiedArg(arg_name):
+  """Normalizes a specified argument name while preserving argument kind."""
+  if arg_name.startswith('--'):
+    norm = arg_name[2:].replace('_', '-').lower()
+    if norm.startswith('no-'):
+      norm = norm[3:]
+    return '--' + norm
+  if arg_name.startswith('-'):
+    return '-' + arg_name[1:].replace('_', '-').lower()
+  norm = arg_name.replace('_', '-')
+  if ':' in norm:
+    norm = norm.split(':', 1)[0]
+  return norm.lower()
+
+
 def _VerifySpecifiedArgs(py_specified, go_specified, mismatches):
   """Compares specified argument lists between Python and Go namespaces."""
-  go_spec_norm = set()
-  for s in go_specified:
-    norm = s.lstrip('-').replace('_', '-').lower()
-    if norm.startswith('no-'):
-      norm = norm[3:]
-    go_spec_norm.add(norm)
-
-  py_spec_norm = set()
-  for s in py_specified:
-    norm = s.lstrip('-').replace('_', '-')
-    if ':' in norm:
-      norm = norm.split(':', 1)[0]
-    norm = norm.lower()
-    if norm.startswith('no-'):
-      norm = norm[3:]
-    py_spec_norm.add(norm)
+  go_spec_norm = {_NormalizeSpecifiedArg(s) for s in go_specified}
+  py_spec_norm = {_NormalizeSpecifiedArg(s) for s in py_specified}
 
   if go_spec_norm != py_spec_norm:
     mismatches.append({

@@ -61,7 +61,6 @@ def _PrepareAdcCredentials(cred):
   elif properties.VALUES.auth.token_host.IsExplicitlySet():
     cred._token_uri = properties.VALUES.auth.token_host.Get()
 
-  c_creds.DisableRegionalAccessBoundaryIfNonDefaultUniverse(cred)
   # pylint: enable=protected-access
   return cred
 
@@ -222,7 +221,6 @@ class PrintAccessToken(base.Command):
           creds._source_credentials
       )
       # pylint: enable=protected-access
-      c_creds.DisableRegionalAccessBoundaryIfNonDefaultUniverse(creds)
     else:
       creds = _PrepareAdcCredentials(creds)
 
@@ -255,9 +253,6 @@ class PrintAccessToken(base.Command):
         delegates=delegates,
         target_scopes=args.scopes or [auth_util.CLOUD_PLATFORM_SCOPE],
         lifetime=args.lifetime or _DEFAULT_TOKEN_LIFETIME_SECS,
-    )
-    c_creds.DisableRegionalAccessBoundaryIfNonDefaultUniverse(
-        impersonated_creds
     )
     impersonated_creds.refresh(req)
     return impersonated_creds

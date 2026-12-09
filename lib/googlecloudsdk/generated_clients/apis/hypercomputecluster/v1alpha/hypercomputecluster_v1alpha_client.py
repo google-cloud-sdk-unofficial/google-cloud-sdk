@@ -48,6 +48,9 @@ class HypercomputeclusterV1alpha(base_api.BaseApiClient):
     self.projects_locations_performanceStudies_performanceStudyTasks = self.ProjectsLocationsPerformanceStudiesPerformanceStudyTasksService(self)
     self.projects_locations_performanceStudies = self.ProjectsLocationsPerformanceStudiesService(self)
     self.projects_locations_performanceTrials = self.ProjectsLocationsPerformanceTrialsService(self)
+    self.projects_locations_publishers_performanceCandidates = self.ProjectsLocationsPublishersPerformanceCandidatesService(self)
+    self.projects_locations_publishers_performanceRecipes = self.ProjectsLocationsPublishersPerformanceRecipesService(self)
+    self.projects_locations_publishers = self.ProjectsLocationsPublishersService(self)
     self.projects_locations = self.ProjectsLocationsService(self)
     self.projects = self.ProjectsService(self)
 
@@ -1295,6 +1298,60 @@ class HypercomputeclusterV1alpha(base_api.BaseApiClient):
       self._upload_configs = {
           }
 
+    def Create(self, request, global_params=None):
+      r"""Creates a PerformanceTrial.
+
+      Args:
+        request: (HypercomputeclusterProjectsLocationsPerformanceTrialsCreateRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (Operation) The response message.
+      """
+      config = self.GetMethodConfig('Create')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Create.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1alpha/projects/{projectsId}/locations/{locationsId}/performanceTrials',
+        http_method='POST',
+        method_id='hypercomputecluster.projects.locations.performanceTrials.create',
+        ordered_params=['parent'],
+        path_params=['parent'],
+        query_params=['performanceTrialId', 'validateOnly'],
+        relative_path='v1alpha/{+parent}/performanceTrials',
+        request_field='performanceTrial',
+        request_type_name='HypercomputeclusterProjectsLocationsPerformanceTrialsCreateRequest',
+        response_type_name='Operation',
+        supports_download=False,
+    )
+
+    def Delete(self, request, global_params=None):
+      r"""Deletes a PerformanceTrial.
+
+      Args:
+        request: (HypercomputeclusterProjectsLocationsPerformanceTrialsDeleteRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (Operation) The response message.
+      """
+      config = self.GetMethodConfig('Delete')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Delete.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1alpha/projects/{projectsId}/locations/{locationsId}/performanceTrials/{performanceTrialsId}',
+        http_method='DELETE',
+        method_id='hypercomputecluster.projects.locations.performanceTrials.delete',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=[],
+        relative_path='v1alpha/{+name}',
+        request_field='',
+        request_type_name='HypercomputeclusterProjectsLocationsPerformanceTrialsDeleteRequest',
+        response_type_name='Operation',
+        supports_download=False,
+    )
+
     def Get(self, request, global_params=None):
       r"""Gets a PerformanceTrial.
 
@@ -1348,6 +1405,144 @@ class HypercomputeclusterV1alpha(base_api.BaseApiClient):
         response_type_name='ListPerformanceTrialsResponse',
         supports_download=False,
     )
+
+  class ProjectsLocationsPublishersPerformanceCandidatesService(base_api.BaseApiService):
+    """Service class for the projects_locations_publishers_performanceCandidates resource."""
+
+    _NAME = 'projects_locations_publishers_performanceCandidates'
+
+    def __init__(self, client):
+      super(HypercomputeclusterV1alpha.ProjectsLocationsPublishersPerformanceCandidatesService, self).__init__(client)
+      self._upload_configs = {
+          }
+
+    def Get(self, request, global_params=None):
+      r"""Gets a PerformanceCandidate. Google-published candidates live in a publisher collection under the consumer project (`.../publishers/{publisher}/performanceCandidates/*`); this is the only collection served today.
+
+      Args:
+        request: (HypercomputeclusterProjectsLocationsPublishersPerformanceCandidatesGetRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (PerformanceCandidate) The response message.
+      """
+      config = self.GetMethodConfig('Get')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Get.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1alpha/projects/{projectsId}/locations/{locationsId}/publishers/{publishersId}/performanceCandidates/{performanceCandidatesId}',
+        http_method='GET',
+        method_id='hypercomputecluster.projects.locations.publishers.performanceCandidates.get',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=[],
+        relative_path='v1alpha/{+name}',
+        request_field='',
+        request_type_name='HypercomputeclusterProjectsLocationsPublishersPerformanceCandidatesGetRequest',
+        response_type_name='PerformanceCandidate',
+        supports_download=False,
+    )
+
+    def List(self, request, global_params=None):
+      r"""Lists PerformanceCandidates in a publisher collection.
+
+      Args:
+        request: (HypercomputeclusterProjectsLocationsPublishersPerformanceCandidatesListRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (ListPerformanceCandidatesResponse) The response message.
+      """
+      config = self.GetMethodConfig('List')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    List.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1alpha/projects/{projectsId}/locations/{locationsId}/publishers/{publishersId}/performanceCandidates',
+        http_method='GET',
+        method_id='hypercomputecluster.projects.locations.publishers.performanceCandidates.list',
+        ordered_params=['parent'],
+        path_params=['parent'],
+        query_params=['filter', 'orderBy', 'pageSize', 'pageToken'],
+        relative_path='v1alpha/{+parent}/performanceCandidates',
+        request_field='',
+        request_type_name='HypercomputeclusterProjectsLocationsPublishersPerformanceCandidatesListRequest',
+        response_type_name='ListPerformanceCandidatesResponse',
+        supports_download=False,
+    )
+
+  class ProjectsLocationsPublishersPerformanceRecipesService(base_api.BaseApiService):
+    """Service class for the projects_locations_publishers_performanceRecipes resource."""
+
+    _NAME = 'projects_locations_publishers_performanceRecipes'
+
+    def __init__(self, client):
+      super(HypercomputeclusterV1alpha.ProjectsLocationsPublishersPerformanceRecipesService, self).__init__(client)
+      self._upload_configs = {
+          }
+
+    def Get(self, request, global_params=None):
+      r"""Gets a PerformanceRecipe. Google-published recipes live in a publisher collection under the consumer project (`.../publishers/{publisher}/performanceRecipes/*`); this is the only collection served today.
+
+      Args:
+        request: (HypercomputeclusterProjectsLocationsPublishersPerformanceRecipesGetRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (PerformanceRecipe) The response message.
+      """
+      config = self.GetMethodConfig('Get')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Get.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1alpha/projects/{projectsId}/locations/{locationsId}/publishers/{publishersId}/performanceRecipes/{performanceRecipesId}',
+        http_method='GET',
+        method_id='hypercomputecluster.projects.locations.publishers.performanceRecipes.get',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=[],
+        relative_path='v1alpha/{+name}',
+        request_field='',
+        request_type_name='HypercomputeclusterProjectsLocationsPublishersPerformanceRecipesGetRequest',
+        response_type_name='PerformanceRecipe',
+        supports_download=False,
+    )
+
+    def List(self, request, global_params=None):
+      r"""Lists PerformanceRecipes in a publisher collection. Use `filter` with `spec.candidate_spec.performance_candidate=""` to list the recipes of one candidate.
+
+      Args:
+        request: (HypercomputeclusterProjectsLocationsPublishersPerformanceRecipesListRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (ListPerformanceRecipesResponse) The response message.
+      """
+      config = self.GetMethodConfig('List')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    List.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1alpha/projects/{projectsId}/locations/{locationsId}/publishers/{publishersId}/performanceRecipes',
+        http_method='GET',
+        method_id='hypercomputecluster.projects.locations.publishers.performanceRecipes.list',
+        ordered_params=['parent'],
+        path_params=['parent'],
+        query_params=['filter', 'orderBy', 'pageSize', 'pageToken'],
+        relative_path='v1alpha/{+parent}/performanceRecipes',
+        request_field='',
+        request_type_name='HypercomputeclusterProjectsLocationsPublishersPerformanceRecipesListRequest',
+        response_type_name='ListPerformanceRecipesResponse',
+        supports_download=False,
+    )
+
+  class ProjectsLocationsPublishersService(base_api.BaseApiService):
+    """Service class for the projects_locations_publishers resource."""
+
+    _NAME = 'projects_locations_publishers'
+
+    def __init__(self, client):
+      super(HypercomputeclusterV1alpha.ProjectsLocationsPublishersService, self).__init__(client)
+      self._upload_configs = {
+          }
 
   class ProjectsLocationsService(base_api.BaseApiService):
     """Service class for the projects_locations resource."""

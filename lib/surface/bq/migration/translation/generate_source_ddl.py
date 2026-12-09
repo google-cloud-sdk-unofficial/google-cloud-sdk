@@ -18,8 +18,6 @@ from googlecloudsdk.api_lib.bq import util as api_util
 from googlecloudsdk.calliope import arg_parsers
 from googlecloudsdk.calliope import base
 from googlecloudsdk.command_lib.bq.migration import translation_utils as utils
-from googlecloudsdk.core import properties
-from googlecloudsdk.core import resources
 
 
 @base.RegionalEndpointsSupported
@@ -132,7 +130,6 @@ class GenerateSourceDdl(base.Command):
     messages = client.MESSAGES_MODULE
     migration_service = client.projects_locations_workflows
 
-    project = properties.VALUES.core.project.Get(required=True)
     location = args.location
 
     task_type = utils.get_task_type(args.source_dialect, args.target_dialect)
@@ -149,16 +146,7 @@ class GenerateSourceDdl(base.Command):
     workflow = utils.build_migration_workflow(
         messages, 'schema_generation_task', task
     )
-
-    parent_ref = resources.REGISTRY.Create(
-        'bigquerymigration.projects.locations',
-        projectsId=project,
-        locationsId=location,
-    )
-    request = messages.BigquerymigrationProjectsLocationsWorkflowsCreateRequest(
-        parent=parent_ref.RelativeName(),
-        googleCloudBigqueryMigrationV2MigrationWorkflow=workflow,
-    )
+    request = utils.build_create_workflow_request(messages, location, workflow)
 
     return utils.execute_workflow(
         migration_service=migration_service,
@@ -171,4 +159,5 @@ class GenerateSourceDdl(base.Command):
             'Batch schema generation workflow finished with state'
         ),
         workflow_type_label='batch schema generation',
+        describe_command=' '.join(args.command_path[:-1] + ['describe']),
     )

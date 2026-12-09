@@ -55,6 +55,41 @@
       is_primary_resource: true
       resource_spec: !REF googlecloudsdk.command_lib.vector_search.v1_resources:projects_locations_collections
       required: true
+    - group:
+        mutex: true
+        help_text: |-
+          Arguments for the selector.
+        params:
+        - group:
+            api_field: googleCloudVectorsearchV1ExportDataObjectsRequest.fieldFilter.includedFields
+            required: false
+            help_text: |-
+              Wrapper for a repeated string. Wrapping in a message lets the
+              surrounding `oneof` distinguish "field set to an empty list" (which is
+              rejected as INVALID_ARGUMENT) from "field not set".
+            params:
+            - arg_name: included-fields
+              api_field: googleCloudVectorsearchV1ExportDataObjectsRequest.fieldFilter.includedFields.fields
+              required: true
+              repeated: true
+              help_text: |-
+                The list of top-level Data Object JSON field names. Allowed values
+                are `id`, `data`, `vectors`, `etag`.
+        - group:
+            api_field: googleCloudVectorsearchV1ExportDataObjectsRequest.fieldFilter.excludedFields
+            required: false
+            help_text: |-
+              Wrapper for a repeated string. Wrapping in a message lets the
+              surrounding `oneof` distinguish "field set to an empty list" (which is
+              rejected as INVALID_ARGUMENT) from "field not set".
+            params:
+            - arg_name: excluded-fields
+              api_field: googleCloudVectorsearchV1ExportDataObjectsRequest.fieldFilter.excludedFields.fields
+              required: true
+              repeated: true
+              help_text: |-
+                The list of top-level Data Object JSON field names. Allowed values
+                are `id`, `data`, `vectors`, `etag`.
   request:
     api_version: v1
     collection:

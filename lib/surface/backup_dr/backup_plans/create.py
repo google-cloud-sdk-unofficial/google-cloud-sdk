@@ -69,20 +69,6 @@ class Create(base.CreateCommand):
             --backup-vault <BACKUP-VAULT>
             --backup-rule <BACKUP-RULE>
 
-        To create a new backup plan ``sample-netapp-backup-plan'' for NetApp Volumes
-        in project ``sample-project'',
-        at location ``us-central1'',
-        with resource-type ``netapp.<UNIVERSE_DOMAIN>/Volume'' and
-        backup-vault ``backup-vault''
-        with 1 backup-rule:
-
-        run:
-
-          $ {command} sample-netapp-backup-plan --project=sample-project --location=us-central1
-            --resource-type 'netapp.<UNIVERSE_DOMAIN>/Volume'
-            --backup-vault <BACKUP-VAULT>
-            --backup-rule <BACKUP-RULE>
-
         Backup Rule Examples:
 
         1. Hourly backup rule with hourly backup frequency of 6 hours and store it for 30 days, and expect the backups to run only between 10:00 to 20:00 UTC
@@ -146,8 +132,7 @@ class Create(base.CreateCommand):
 
         For example:
         * `compute.<UNIVERSE_DOMAIN>/Instance` for Compute Engine instances.
-        * `file.<UNIVERSE_DOMAIN>/Instance` for Filestore instances.
-        * `netapp.<UNIVERSE_DOMAIN>/Volume` for NetApp Volumes.""")
+        * `file.<UNIVERSE_DOMAIN>/Instance` for Filestore instances.""")
     )
     flags.AddBackupRule(parser, release_track=cls.ReleaseTrack())
     flags.AddMaxCustomOnDemandRetentionDays(parser)

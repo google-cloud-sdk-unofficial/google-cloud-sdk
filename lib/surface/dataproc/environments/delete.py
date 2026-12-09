@@ -18,6 +18,7 @@ from googlecloudsdk.api_lib.dataproc import dataproc as dp
 from googlecloudsdk.api_lib.dataproc import util
 from googlecloudsdk.calliope import base
 from googlecloudsdk.command_lib.dataproc import flags
+from googlecloudsdk.command_lib.dataproc.environments import util as env_util
 from googlecloudsdk.core import log
 from googlecloudsdk.core.console import console_io
 
@@ -29,11 +30,17 @@ class Delete(base.DeleteCommand):
   """Delete a Managed Service for Apache Spark environment."""
 
   detailed_help = {
-      'EXAMPLES': """\
+      'EXAMPLES': (
+          """\
           To delete an environment named `my-env` in `us-central1`, run:
 
             $ {command} my-env --location=us-central1
-          """,
+
+          To delete `my-env` only if its current etag matches `ETAG`, run:
+
+            $ {command} my-env --location=us-central1 --etag=ETAG
+          """
+      ),
   }
 
   @classmethod
@@ -42,6 +49,7 @@ class Delete(base.DeleteCommand):
     base.ASYNC_FLAG.AddToParser(parser)
     flags.AddTimeoutFlag(parser)
     flags.AddEnvironmentResourceArg(parser, 'delete', dataproc.api_version)
+    env_util.AddEtagFlag(parser)
 
   def Run(self, args):
     environment_ref = args.CONCEPTS.environment.Parse()
@@ -63,6 +71,7 @@ class Delete(base.DeleteCommand):
         dataproc.messages.DataprocProjectsLocationsEnvironmentsDeleteRequest(
             name=environment_ref.RelativeName(),
             requestId=util.GetUniqueId(),
+            etag=args.etag,
         )
     )
     operation = dataproc.client.projects_locations_environments.Delete(request)

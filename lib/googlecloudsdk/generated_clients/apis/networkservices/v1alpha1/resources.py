@@ -602,6 +602,17 @@ class Collections(enum.Enum):
       ['name'],
       True
   )
+  PROJECTS_LOCATIONS_VIRTUALMODELS = (
+      'projects.locations.virtualModels',
+      '{+name}',
+      {
+          '':
+              'projects/{projectsId}/locations/{locationsId}/virtualModels/'
+              '{virtualModelsId}',
+      },
+      ['name'],
+      True
+  )
   PROJECTS_LOCATIONS_WASMACTIONS = (
       'projects.locations.wasmActions',
       '{+name}',

@@ -1,0 +1,150 @@
+# -*- coding: utf-8 -*- #
+# Copyright 2026 Google LLC. All Rights Reserved.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#    http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+- release_tracks:
+  - ALPHA
+  hints:
+    read_only: false
+  # TODO(b/587013460): Remove hidden once ready for public Alpha launch.
+  hidden: true
+  help_text:
+    brief: Create a Binary Authorization policy binding.
+    description: |-
+      Bind a trust policy or pinned trust policy revision to target deployment resources
+      with an enforcement mode (DENY or LOG_ONLY).
+    examples: |-
+      To create policy binding 'bind-prod-cluster' linking policy 'deny-untrusted-builds' to a GKE cluster in the default project and location, run:
+
+        $ {command} bind-prod-cluster \
+            --policy=deny-untrusted-builds \
+            --enforcement-mode=deny \
+            --resource-selectors="path=//container.googleapis.com/projects/my-project/locations/us-central1/clusters/prod-cluster,matchPattern=EXACT" \
+            --custom-gate="prod-release"
+
+      To create policy binding 'bind-prod-ar' linking policy 'deny-untrusted-builds' to an Artifact Registry Docker repository for artifact downloads, run:
+
+        $ {command} bind-prod-ar \
+            --policy=deny-untrusted-builds \
+            --enforcement-mode=deny \
+            --resource-selectors="path=//artifactregistry.googleapis.com/projects/my-project/locations/us-central1/repositories/my-repo,matchPattern=EXACT" \
+            --google-cloud-gate=artifact-registry-download
+  arguments:
+    params:
+    - group:
+        mutex: true
+        required: true
+        help_text: |-
+          Arguments for the policy reference.
+        params:
+        - arg_name: policy
+          help_text: |-
+            Reference to the dynamic TrustPolicy.
+            Example:
+            "projects/my-project/locations/us-central1/trustPolicies/deny-critical-vulns"
+          is_positional: false
+          is_primary_resource: false
+          resource_spec: !REF googlecloudsdk.command_lib.binauthz.policies_resources:projects_locations_policies
+          resource_method_params:
+            trustPolicyBinding.trustPolicy: '{__relative_name__}'
+          required: false
+        - arg_name: policy-revision
+          help_text: |-
+            Reference to a specific pinned TrustPolicyRevision.
+            Example:
+            "projects/my-project/locations/us-central1/trustPolicies/deny-critical-vulns/revisions/a1b2c3d4"
+          is_positional: false
+          is_primary_resource: false
+          resource_spec: !REF googlecloudsdk.command_lib.binauthz.policies_resources:projects_locations_policies_revisions
+          resource_method_params:
+            trustPolicyBinding.trustPolicyRevision: '{__relative_name__}'
+          removed_flags: [policy]
+          required: false
+    - help_text: |-
+        Identifier. Unique resource name of the binding.
+        Example:
+        "projects/123456789/locations/us-central1/trustPolicyBindings/prod-cluster-binding".
+      is_positional: true
+      is_primary_resource: true
+      request_id_field: trustPolicyBindingId
+      resource_spec: !REF googlecloudsdk.command_lib.binauthz.policies_resources:projects_locations_policy_bindings
+      required: true
+    - arg_name: resource-selectors
+      api_field: trustPolicyBinding.resourceSelectors
+      required: true
+      repeated: true
+      help_text: |-
+        Target resources this binding applies to.
+      spec:
+      - api_field: path
+        help_text: |-
+          Full resource path string to match.
+          Supported patterns include:
+          1. Artifact Registry Docker Repositories:
+          "//artifactregistry.googleapis.com/projects/{project}/locations/{location}/repositories/{repository}"
+          2. GKE Clusters:
+          "//container.googleapis.com/projects/{project}/locations/{location}/clusters/{cluster}"
+          3. Cloud Run Services:
+          "//run.googleapis.com/projects/{project}/locations/{location}/services/{service}"
+          4. Skill Registry:
+          "//aiplatform.googleapis.com/projects/{project}/locations/{location}/skills/{skill}"
+      - api_field: matchPattern
+        help_text: |-
+          Enforced match pattern type. Supported values: `EXACT` (exact literal
+          match) and `PREFIX` (prefix match).
+    - arg_name: enforcement-mode
+      api_field: trustPolicyBinding.enforcementMode
+      required: true
+      help_text: |-
+        How the policy is enforced.
+      choices:
+      - arg_value: deny
+        enum_value: ENFORCEMENT_MODE_DENY
+        help_text: |-
+          Actively block non-compliant operations.
+      - arg_value: log-only
+        enum_value: ENFORCEMENT_MODE_LOG_ONLY
+        help_text: |-
+          Log violations but do not block operations.
+    - group:
+        mutex: true
+        required: false
+        help_text: |-
+          Optional gate selector for which this trust policy binding applies.
+        params:
+        - arg_name: custom-gate
+          api_field: trustPolicyBinding.customGate
+          required: false
+          repeated: false
+          help_text: |-
+            Custom lifecycle gate for which this trust policy binding applies
+            (e.g., "staging-deploy", "prod-release").
+        - arg_name: google-cloud-gate
+          api_field: trustPolicyBinding.googleCloudGate
+          required: false
+          help_text: |-
+            Google Cloud product that enforces this trust policy binding.
+          choices:
+          - arg_value: artifact-registry-download
+            enum_value: GOOGLE_CLOUD_GATE_ARTIFACT_REGISTRY_DOWNLOAD
+            help_text: |-
+              Artifact Registry artifact downloads (for example, image pulls).
+  request:
+    api_version: v2alpha
+    collection:
+    - binaryauthorization.projects.locations.trustPolicyBindings
+    # TODO(b/589704183): Switch to SUPPORTED once binauthz v2 supports REP.
+    regional_endpoint_compatibility: NOT_SUPPORTED
+  async:
+    collection:
+    - binaryauthorization.projects.locations.operations

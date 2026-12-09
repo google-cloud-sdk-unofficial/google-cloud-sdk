@@ -80,7 +80,9 @@ class AnswerQueryRequest(_messages.Message):
       "https://docs.cloud.google.com/release-notes"` The `filter` string must
       not exceed 500 characters; values longer than 500 characters will result
       in an `INVALID_ARGUMENT` error.
-    query: Required. The query to answer.
+    query: Required. The query to answer. The query must not exceed 2,000
+      Unicode characters; values longer than 2,000 Unicode characters will
+      result in an `INVALID_ARGUMENT` error.
   """
 
   filter = _messages.StringField(1)
@@ -118,6 +120,8 @@ class ApiReference(_messages.Message):
     name: Identifier. Contains the resource name of the reference data.
       Format: `apiReferences/{uri_without_scheme}` Example:
       `apiReferences/maven.org/com.google.jukebox.v1/methods/GetArtist`
+    tags: Output only. Contains the tags of the reference data, in the form
+      `:`. The list has no duplicates. Example: `programming-language:java`
     title: Output only. Provides the title of the reference data.
     updateTime: Output only. Represents the timestamp when the reference data
       or its metadata was last updated.
@@ -129,10 +133,11 @@ class ApiReference(_messages.Message):
   dataSource = _messages.StringField(1)
   description = _messages.StringField(2)
   name = _messages.StringField(3)
-  title = _messages.StringField(4)
-  updateTime = _messages.StringField(5)
-  uri = _messages.StringField(6)
-  yamlContent = _messages.MessageField('TypedString', 7)
+  tags = _messages.StringField(4, repeated=True)
+  title = _messages.StringField(5)
+  updateTime = _messages.StringField(6)
+  uri = _messages.StringField(7)
+  yamlContent = _messages.MessageField('TypedString', 8)
 
 
 class BatchGetDocumentsResponse(_messages.Message):
@@ -436,6 +441,8 @@ class Document(_messages.Message):
     name: Identifier. Contains the resource name of the document. Format:
       `documents/{uri_without_scheme}` Example:
       `documents/docs.cloud.google.com/storage/docs/creating-buckets`
+    tags: Output only. Contains the tags of the document, in the form `:`. The
+      list has no duplicates. Example: `programming-language:python`
     title: Output only. Provides the title of the document.
     updateTime: Output only. Represents the timestamp when the content or
       metadata of the document was last updated.
@@ -470,10 +477,11 @@ class Document(_messages.Message):
   dataSource = _messages.StringField(3)
   description = _messages.StringField(4)
   name = _messages.StringField(5)
-  title = _messages.StringField(6)
-  updateTime = _messages.StringField(7)
-  uri = _messages.StringField(8)
-  view = _messages.EnumField('ViewValueValuesEnum', 9)
+  tags = _messages.StringField(6, repeated=True)
+  title = _messages.StringField(7)
+  updateTime = _messages.StringField(8)
+  uri = _messages.StringField(9)
+  view = _messages.EnumField('ViewValueValuesEnum', 10)
 
 
 class DocumentChunk(_messages.Message):

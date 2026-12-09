@@ -427,6 +427,33 @@ class MeridianV1alpha(base_api.BaseApiClient):
         supports_download=False,
     )
 
+    def Export(self, request, global_params=None):
+      r"""Exports the artifact to a Cloud Storage bucket in the caller's project, for artifacts too large for `ReadArtifactContent`. Exported objects may incur storage charges until they expire.
+
+      Args:
+        request: (MeridianProjectsLocationsWorkspacesDatasetsModelsArtifactsExportRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (ExportArtifactResponse) The response message.
+      """
+      config = self.GetMethodConfig('Export')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Export.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1alpha/projects/{projectsId}/locations/{locationsId}/workspaces/{workspacesId}/datasets/{datasetsId}/models/{modelsId}/artifacts/{artifactsId}:export',
+        http_method='POST',
+        method_id='meridian.projects.locations.workspaces.datasets.models.artifacts.export',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=[],
+        relative_path='v1alpha/{+name}:export',
+        request_field='exportArtifactRequest',
+        request_type_name='MeridianProjectsLocationsWorkspacesDatasetsModelsArtifactsExportRequest',
+        response_type_name='ExportArtifactResponse',
+        supports_download=False,
+    )
+
     def Get(self, request, global_params=None):
       r"""Gets details of a single ModelArtifact.
 
@@ -600,7 +627,7 @@ class MeridianV1alpha(base_api.BaseApiClient):
     )
 
     def Delete(self, request, global_params=None):
-      r"""Deletes a single Model.
+      r"""Deletes a single Model. Fails with `FAILED_PRECONDITION` if deletion protection is enabled on the parent workspace (`Workspace.deletion_protection = true`).
 
       Args:
         request: (MeridianProjectsLocationsWorkspacesDatasetsModelsDeleteRequest) input message
@@ -907,7 +934,7 @@ class MeridianV1alpha(base_api.BaseApiClient):
     )
 
     def BatchDelete(self, request, global_params=None):
-      r"""Deletes a batch of Datasets in a given project, location, and workspace.
+      r"""Deletes a batch of Datasets in a given project, location, and workspace. Fails with `FAILED_PRECONDITION` if deletion protection is enabled on the parent workspace (`Workspace.deletion_protection = true`).
 
       Args:
         request: (MeridianProjectsLocationsWorkspacesDatasetsBatchDeleteRequest) input message
@@ -1015,7 +1042,7 @@ class MeridianV1alpha(base_api.BaseApiClient):
     )
 
     def Delete(self, request, global_params=None):
-      r"""Deletes a single Dataset.
+      r"""Deletes a single Dataset. Fails with `FAILED_PRECONDITION` if deletion protection is enabled on the parent workspace (`Workspace.deletion_protection = true`).
 
       Args:
         request: (MeridianProjectsLocationsWorkspacesDatasetsDeleteRequest) input message
@@ -1268,7 +1295,7 @@ class MeridianV1alpha(base_api.BaseApiClient):
     )
 
     def Delete(self, request, global_params=None):
-      r"""Deletes a single Workspace.
+      r"""Deletes a single Workspace. Fails with `FAILED_PRECONDITION` if deletion protection is enabled on the workspace (`Workspace.deletion_protection = true`).
 
       Args:
         request: (MeridianProjectsLocationsWorkspacesDeleteRequest) input message

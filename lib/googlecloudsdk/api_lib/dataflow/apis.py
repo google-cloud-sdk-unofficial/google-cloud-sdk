@@ -32,6 +32,7 @@ from googlecloudsdk.calliope import exceptions as calliope_exceptions
 from googlecloudsdk.command_lib.builds import submit_util
 from googlecloudsdk.core import log
 from googlecloudsdk.core import properties
+from googlecloudsdk.core import resources
 from googlecloudsdk.core.util import files
 from googlecloudsdk.generated_clients.apis.dataflow.v1b3 import dataflow_v1b3_messages as messages
 import six
@@ -1473,6 +1474,55 @@ class Templates:
         )
 
   @staticmethod
+  def _WarnIfWorkerPoolUsesLegacyRelease(worker_pool):
+    """Warns if a private pool runs builds on the legacy worker release.
+
+    Builds on a private pool use the worker release configured on the pool
+    (builds may not set their own). A pool without one falls back to Cloud
+    Build's default release, currently `legacy`, which cannot pull some Flex
+    Template base images. This lookup is best effort: callers may only have
+    `cloudbuild.workerpools.use`, so any lookup failure is ignored.
+
+    Args:
+      worker_pool: Full worker pool resource name.
+    """
+    try:
+      client = cloudbuild_util.GetClientInstance()
+      cb_messages = cloudbuild_util.GetMessagesModule()
+      pool = client.projects_locations_workerPools.Get(
+          cb_messages.CloudbuildProjectsLocationsWorkerPoolsGetRequest(
+              name=worker_pool
+          )
+      )
+    except apitools_exceptions.HttpError as e:
+      log.debug('Could not look up worker pool [%s]: %s', worker_pool, e)
+      return
+    config = pool.privatePoolV1Config
+    if not config:
+      return
+    release = config.workerConfig.workerRelease if config.workerConfig else None
+    if release and release != 'legacy':
+      return
+    # The pool may live in another project, and `worker-pools update` resolves
+    # a short pool ID against core/project, so print the project explicitly.
+    pool_ref = resources.REGISTRY.Parse(
+        worker_pool, collection='cloudbuild.projects.locations.workerPools'
+    )
+    log.warning(
+        'Worker pool [{pool}] has no worker release set (or uses legacy), so'
+        ' the build runs on the legacy Cloud Build release, which cannot pull'
+        ' some Flex Template base images (for example PYTHON3). To use the'
+        ' stable release, run:\n  $ gcloud builds worker-pools update {name}'
+        ' --project={project} --region={region}'
+        ' --worker-release=stable'.format(
+            pool=worker_pool,
+            name=pool_ref.workerPoolsId,
+            project=pool_ref.projectsId,
+            region=pool_ref.locationsId,
+        )
+    )
+
+  @staticmethod
   def BuildAndStoreFlexTemplateImage(
       image_gcr_path,
       flex_template_base_image,
@@ -1483,6 +1533,7 @@ class Templates:
       sdk_language,
       gcs_log_dir,
       cloud_build_service_account,
+      cloud_build_worker_pool=None,
   ):
     """Builds the flex template docker container image and stores it in GCR.
 
@@ -1497,6 +1548,10 @@ class Templates:
       gcs_log_dir: Path to Google Cloud Storage directory to store build logs.
       cloud_build_service_account: Service account to be used by Cloud
         Build to build the image.
+      cloud_build_worker_pool: Private Cloud Build worker pool to run the
+        build in, in the format
+        projects/{project}/locations/{region}/workerPools/{workerPool}. The
+        build is submitted to the worker pool's region.
 
     Returns:
       True if container is built and store successfully.
@@ -1572,7 +1627,7 @@ class Templates:
           arg_gcs_log_dir=gcs_log_dir,
           arg_machine_type=None,
           arg_disk_size=None,
-          arg_worker_pool=None,
+          arg_worker_pool=cloud_build_worker_pool,
           arg_dir=None,
           arg_revision=None,
           arg_git_source_dir=None,
@@ -1583,11 +1638,24 @@ class Templates:
               else None
           ),
           buildpack=None,
-          arg_worker_release='stable',
+          # The worker release is configured on the pool itself for private
+          # worker pools; Cloud Build rejects builds that set both.
+          arg_worker_release=None if cloud_build_worker_pool else 'stable',
       )
+      # Private worker pools are regional, so the build must be sent to the
+      # pool's region. Without a pool, keep using the global endpoint.
+      build_region = (
+          cloudbuild_util.WorkerPoolRegion(cloud_build_worker_pool)
+          if cloud_build_worker_pool
+          else cloudbuild_util.DEFAULT_REGION
+      )
+      if cloud_build_worker_pool:
+        Templates._WarnIfWorkerPoolUsesLegacyRelease(cloud_build_worker_pool)
       log.status.Print('Pushing flex template container image to GCR...')
 
-      submit_util.Build(cloudbuild_messages, False, build_config)
+      submit_util.Build(
+          cloudbuild_messages, False, build_config, build_region=build_region
+      )
       return True
 
   @staticmethod

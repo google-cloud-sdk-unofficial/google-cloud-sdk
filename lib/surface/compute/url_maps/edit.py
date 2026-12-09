@@ -440,7 +440,12 @@ class Edit(base.Command):
 
   @classmethod
   def Args(cls, parser):
-    cls.URL_MAP_ARG = flags.UrlMapArgument()
+    cls.URL_MAP_ARG = flags.UrlMapArgument(
+        detailed_help=(
+            'Name of the existing URL map resource to open in a text editor'
+            ' for modification.'
+        )
+    )
     cls.URL_MAP_ARG.AddArgument(parser)
 
   def Run(self, args):

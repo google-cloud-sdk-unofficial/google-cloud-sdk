@@ -14,17 +14,39 @@
 # limitations under the License.
 """Flags and helpers for Cloud Build Pipelines CLI commands."""
 
+import json
 from googlecloudsdk.calliope import arg_parsers
 from googlecloudsdk.calliope import base
 from googlecloudsdk.command_lib.cloudbuild import resource_args
 
+# Server-side `ListPipelineRuns` filter that matches inline pipeline runs. An
+# inline run is created from a definition sent in the request, so it has no
+# parent `pipeline` resource name.
+_INLINE_PIPELINE_RUNS_FILTER = 'NOT pipeline:*'
 
-def AddFileFlag(parser):
+
+def ModifyListPipelineRunsRequest(unused_ref, args, request):
+  """Populates AIP-160 filter from --pipeline, --inline, and --state flags."""
+  filters = []
+  if (pipeline := getattr(args, 'pipeline', None)) is not None:
+    filters.append(f'pipeline={json.dumps(pipeline)}')
+  if args.inline:
+    filters.append(_INLINE_PIPELINE_RUNS_FILTER)
+  if state := getattr(args, 'state', None):
+    filters.append(f'state="{state.strip().upper().replace("-", "_")}"')
+  if filters:
+    request.filter = ' AND '.join(filters)
+  return request
+
+
+def AddFileFlag(parser, required=False, help_text=None):
   """Add the --file flag."""
   parser.add_argument(
       '--file',
-      default='./pipeline.yaml',
-      help='Path to the pipeline definition file (YAML or JSON).',
+      required=required,
+      help=(
+          help_text or 'Path to the pipeline definition file (YAML or JSON).'
+      ),
   )
 
 
@@ -72,13 +94,33 @@ def AddPipelineApplyFlags(parser):
   # Supplies the PIPELINE positional along with --region, and resolves the ID
   # from `name` in the file named by --file when it is omitted.
   resource_args.AddPipelineResourceArg(parser, 'to apply', from_file=True)
-  AddFileFlag(parser)
+  AddFileFlag(parser, required=True)
   AddDryRunFlag(parser)
 
 
 def AddPipelineRunFlags(parser):
   """Add all flags for the `gcloud builds pipelines run` command."""
-  resource_args.AddPipelineResourceArg(parser, 'to run', from_file=False)
+  parser.add_argument(
+      'pipeline',
+      metavar='PIPELINE',
+      nargs='?',
+      help=(
+          'ID of the pipeline or fully qualified identifier for the pipeline '
+          'to run. Mutually exclusive with `--file`; specify either '
+          '`PIPELINE` or `--file`.'
+      ),
+  )
+  AddFileFlag(
+      parser,
+      help_text=(
+          'Path to a local pipeline definition file (YAML or JSON) to run '
+          'inline without creating a persistent Pipeline resource. Mutually '
+          'exclusive with `PIPELINE`; specify either `PIPELINE` or `--file`.'
+      ),
+  )
+  # TODO(b/587473622): Add --service-account in a modal group with --file to
+  # set or override the inline pipeline orchestration service account.
+  resource_args.AddLocationResourceArg(parser, 'for the pipeline run')
   AddParamsFlag(parser)
   execution_group = parser.add_group(mutex=True)
   base.ASYNC_FLAG.AddToParser(execution_group)

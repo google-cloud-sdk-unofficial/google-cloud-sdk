@@ -176,6 +176,17 @@ class Collections(enum.Enum):
       ['name'],
       True
   )
+  PROJECTS_LOCATIONS_ENTRYGROUPS_CHANGEEVENTS = (
+      'projects.locations.entryGroups.changeEvents',
+      '{+name}',
+      {
+          '':
+              'projects/{projectsId}/locations/{locationsId}/entryGroups/'
+              '{entryGroupsId}/changeEvents/{changeEventsId}',
+      },
+      ['name'],
+      True
+  )
   PROJECTS_LOCATIONS_ENTRYGROUPS_ENTRIES = (
       'projects.locations.entryGroups.entries',
       '{+name}',

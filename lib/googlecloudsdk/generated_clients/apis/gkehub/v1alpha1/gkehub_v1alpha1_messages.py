@@ -681,6 +681,8 @@ class Condition(_messages.Message):
         fleet-level scalability limits.
       MODERNIZATION_INCOMPATIBLE_FLEET_QUOTA: Fleet exceeds service mesh
         fleet-level quota limits.
+      MODERNIZATION_ACCESS_APPROVAL_ENABLED: Access Approval is enabled on the
+        fleet, preventing Google-driven modernization.
     """
     CODE_UNSPECIFIED = 0
     MESH_IAM_PERMISSION_DENIED = 1
@@ -753,6 +755,7 @@ class Condition(_messages.Message):
     MODERNIZATION_INCOMPATIBLE = 68
     MODERNIZATION_INCOMPATIBLE_FLEET_SCALE = 69
     MODERNIZATION_INCOMPATIBLE_FLEET_QUOTA = 70
+    MODERNIZATION_ACCESS_APPROVAL_ENABLED = 71
 
   class SeverityValueValuesEnum(_messages.Enum):
     r"""Severity level of the condition.

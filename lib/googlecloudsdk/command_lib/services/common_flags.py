@@ -170,7 +170,7 @@ def _create_key_resource_arg(help_txt, api_version, required=True):
 
 def _get_key_resource_spec(api_version):
   """Return the resource specification for a key."""
-  if api_version == 'v2':
+  if api_version in ('v2', 'v3'):
     return concepts.ResourceSpec(
         'apikeys.projects.locations.keys',
         api_version=api_version,
@@ -189,9 +189,29 @@ def _get_key_resource_spec(api_version):
         projectsId=concepts.DEFAULT_PROJECT_ATTRIBUTE_CONFIG)
 
 
+def _get_key_string_resource_spec(api_version='v3'):
+  """Return the resource specification for a key string."""
+  return concepts.ResourceSpec(
+      'apikeys.projects.locations.keys.keyStrings',
+      api_version=api_version,
+      resource_name='key string',
+      disable_auto_completers=True,
+      keyStringsId=_key_string_attribute_config(),
+      keysId=_key_attribute_config(),
+      locationsId=_location_attribute_config(),
+      projectsId=concepts.DEFAULT_PROJECT_ATTRIBUTE_CONFIG,
+  )
+
+
 def _key_attribute_config():
   return concepts.ResourceParameterAttributeConfig(
       name='key', help_text='Id of the key')
+
+
+def _key_string_attribute_config():
+  return concepts.ResourceParameterAttributeConfig(
+      name='key_string', help_text='Id of the key string.'
+  )
 
 
 def _location_attribute_config():
@@ -219,6 +239,32 @@ def key_flag(parser, suffix='to act on', api_version='v2', required=True):
   ).AddToParser(parser)
 
 
+def parent_key_flag(
+    parser, suffix='for the key string', api_version='v3', required=True
+):
+  """Adds parent --key resource concept to parser."""
+  spec = presentation_specs.ResourcePresentationSpec(
+      '--key',
+      _get_key_resource_spec(api_version),
+      'The parent key {0}.'.format(suffix),
+      required=required,
+  )
+  return concept_parsers.ConceptParser([spec]).AddToParser(parser)
+
+
+def key_string_flag(
+    parser, suffix='to act on', api_version='v3', required=True
+):
+  """Adds positional KEY_STRING and parent --key resource concept."""
+  spec = presentation_specs.ResourcePresentationSpec(
+      'key_string',
+      _get_key_string_resource_spec(api_version),
+      'The name of the key string {0}.'.format(suffix),
+      required=required,
+  )
+  return concept_parsers.ConceptParser([spec]).AddToParser(parser)
+
+
 def display_name_flag(parser, suffix='to act on'):
   base.Argument(
       '--display-name',
@@ -228,6 +274,87 @@ def display_name_flag(parser, suffix='to act on'):
 def key_id_flag(parser, suffix='to act on'):
   base.Argument(
       '--key-id', help='User-specified ID of the key {0}.'.format(suffix)
+  ).AddToParser(parser)
+
+
+def key_string_id_flag(parser, suffix='to create'):
+  base.Argument(
+      '--key-string-id',
+      help='User-specified ID of the key string {0}.'.format(suffix),
+  ).AddToParser(parser)
+
+
+def create_key_string_flag(parser):
+  base.Argument(
+      '--create-key-string',
+      action='store_true',
+      default=True,
+      help=(
+          'Creates an initial child key string alongside the V3 key container.'
+          ' Use `--no-create-key-string` to create only the key container.'
+      ),
+  ).AddToParser(parser)
+
+
+def key_string_description_flag(parser, suffix='to create'):
+  base.Argument(
+      '--description',
+      suggestion_aliases=['--display-name'],
+      help='Human-readable description of the key string {0}.'.format(suffix),
+  ).AddToParser(parser)
+
+
+def key_string_expiry_flag(parser, suffix='for the key string'):
+  base.Argument(
+      '--expire-time',
+      type=arg_parsers.Datetime.Parse,
+      suggestion_aliases=['--expiry-time'],
+      help=(
+          'Expiration timestamp {0} (for example, `2027-01-01T00:00:00Z`).'
+          ' See `$ gcloud topic datetimes` for information on time'
+          ' formats.'.format(suffix)
+      ),
+  ).AddToParser(parser)
+
+
+def add_key_string_update_expiry_args(parser):
+  """Adds mutually exclusive --expire-time and --clear-expiry flags."""
+  expiry_group = parser.add_mutually_exclusive_group(required=True)
+  key_string_expiry_flag(expiry_group, suffix='to update')
+  base.Argument(
+      '--clear-expiry',
+      action='store_const',
+      const=True,
+      help=(
+          'If set, clears the expiration time so the key string never expires.'
+      ),
+  ).AddToParser(expiry_group)
+
+
+def disable_reason_flag(parser):
+  base.ChoiceArgument(
+      '--reason',
+      choices={
+          'user-initiated': (
+              'The key string is disabled manually by a user action.'
+          ),
+          'exposed': (
+              'The key string is disabled because the secret was exposed.'
+          ),
+      },
+      default='user-initiated',
+      help_str='Reason for disabling the key string.',
+  ).AddToParser(parser)
+
+
+def etag_flag(parser, resource_name='key'):
+  base.Argument(
+      '--etag',
+      help=(
+          'Etag of the {0} for optimistic concurrency control.'.format(
+              resource_name
+          )
+      ),
   ).AddToParser(parser)
 
 
@@ -242,13 +369,18 @@ def service_account_flag(parser):
   ).AddToParser(parser)
 
 
-def add_key_undelete_args(parser):
+def add_key_undelete_args(parser, api_version='v2', include_etag=False):
   """Adds args for api-keys undelete command."""
   undelete_set_group = parser.add_mutually_exclusive_group(required=True)
   key_flag(
-      undelete_set_group, suffix='to undelete', api_version='v2', required=False
+      undelete_set_group,
+      suffix='to undelete',
+      api_version=api_version,
+      required=False,
   )
   _key_string_flag(undelete_set_group)
+  if include_etag:
+    etag_flag(parser, resource_name='key')
 
 
 def skip_dependency_flag(parser):
@@ -322,21 +454,23 @@ def add_resource_args(parser):
   _orgnaization_id_flag(resource_group)
 
 
-def add_key_update_args(parser):
+def add_key_update_args(
+    parser,
+    allow_multiple_restrictions=False,
+    include_etag=False,
+):
   """Adds args for api-keys update command."""
-  restriction_group = parser.add_argument_group()
-  client_restriction_group = restriction_group.add_mutually_exclusive_group()
-  _allowed_referrers_arg(client_restriction_group)
-  _allowed_ips_arg(client_restriction_group)
-  _allowed_bundle_ids(client_restriction_group)
-  _allowed_application(client_restriction_group)
-  _api_targets_arg(restriction_group)
+  _add_key_restriction_args(
+      parser, allow_multiple_restrictions=allow_multiple_restrictions
+  )
   update_set_annotation_group = parser.add_mutually_exclusive_group(
       required=False
   )
   _annotations(update_set_annotation_group)
   _add_clear_annotations_arg(update_set_annotation_group)
   check_existing_usage_flag(parser, action='updated')
+  if include_etag:
+    etag_flag(parser, resource_name='key')
 
 
 def check_existing_usage_flag(parser, action='updated'):
@@ -360,6 +494,12 @@ def check_existing_usage_flag(parser, action='updated'):
   ).AddToParser(parser)
 
 
+def get_allow_destructive_change(args):
+  """Resolves whether destructive changes are allowed on a V3 key mutation."""
+  check_existing_usage = getattr(args, 'check_existing_usage', None)
+  return check_existing_usage is not None and not check_existing_usage
+
+
 def get_check_existing_usage_enum(args, enum_cls):
   """Resolves the CheckExistingUsage enum value, defaulting to CHECK.
 
@@ -370,22 +510,36 @@ def get_check_existing_usage_enum(args, enum_cls):
   Returns:
     The CheckExistingUsageValueValuesEnum value (SKIP or CHECK).
   """
-  check_existing_usage = getattr(args, 'check_existing_usage', None)
-  if check_existing_usage is not None and not check_existing_usage:
-    return enum_cls.SKIP
-  return enum_cls.CHECK
+  return enum_cls.SKIP if get_allow_destructive_change(args) else enum_cls.CHECK
 
 
-def add_key_create_args(parser):
+def add_key_create_args(
+    parser,
+    allow_multiple_restrictions=False,
+    include_create_key_string=False,
+):
   """Add args for api-keys create command."""
-  restriction_group = parser.add_argument_group()
-  client_restriction_group = restriction_group.add_mutually_exclusive_group()
+  _add_key_restriction_args(
+      parser, allow_multiple_restrictions=allow_multiple_restrictions
+  )
+  _annotations(parser)
+  if include_create_key_string:
+    create_key_string_flag(parser)
+
+
+def _add_key_restriction_args(parser, allow_multiple_restrictions=False):
+  """Adds API target and client restriction flags to parser."""
+  if allow_multiple_restrictions:
+    restriction_group = parser
+    client_restriction_group = parser
+  else:
+    restriction_group = parser.add_argument_group()
+    client_restriction_group = restriction_group.add_mutually_exclusive_group()
   _allowed_referrers_arg(client_restriction_group)
   _allowed_ips_arg(client_restriction_group)
   _allowed_bundle_ids(client_restriction_group)
   _allowed_application(client_restriction_group)
   _api_targets_arg(restriction_group)
-  _annotations(parser)
 
 
 def _add_clear_annotations_arg(parser):

@@ -1492,7 +1492,7 @@ class Policy(_messages.Message):
     kubernetesServiceAccountAdmissionRules: Optional. Per-kubernetes-service-
       account admission rules. Service account spec format:
       `namespace:serviceaccount`. e.g. `test-ns:default`
-    name: Output only. The resource name, in the format `projects/*/policy`.
+    name: Identifier. The resource name, in the format `projects/*/policy`.
       There is at most one policy per project.
     updateTime: Output only. Time when the policy was last updated.
   """

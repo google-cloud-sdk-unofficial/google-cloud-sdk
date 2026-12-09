@@ -56,7 +56,7 @@ class BiglakeV1beta(base_api.BaseApiClient):
           }
 
     def BatchCreate(self, request, global_params=None):
-      r"""Adds partitions to a table.
+      r"""Creates multiple partitions in a specified Hive table.
 
       Args:
         request: (BiglakeHiveV1betaProjectsCatalogsDatabasesTablesPartitionsBatchCreateRequest) input message
@@ -83,7 +83,7 @@ class BiglakeV1beta(base_api.BaseApiClient):
     )
 
     def BatchDelete(self, request, global_params=None):
-      r"""Deletes partitions from a table.
+      r"""Deletes multiple partitions from a specified Hive table.
 
       Args:
         request: (BiglakeHiveV1betaProjectsCatalogsDatabasesTablesPartitionsBatchDeleteRequest) input message
@@ -110,7 +110,7 @@ class BiglakeV1beta(base_api.BaseApiClient):
     )
 
     def BatchUpdate(self, request, global_params=None):
-      r"""Updates partitions in a table.
+      r"""Updates multiple partitions in a specified Hive table.
 
       Args:
         request: (BiglakeHiveV1betaProjectsCatalogsDatabasesTablesPartitionsBatchUpdateRequest) input message
@@ -137,7 +137,7 @@ class BiglakeV1beta(base_api.BaseApiClient):
     )
 
     def List(self, request, global_params=None):
-      r"""Streams list of partitions from a table.
+      r"""Streams a list of partitions from a specified Hive table.
 
       Args:
         request: (BiglakeHiveV1betaProjectsCatalogsDatabasesTablesPartitionsListRequest) input message
@@ -174,7 +174,7 @@ class BiglakeV1beta(base_api.BaseApiClient):
           }
 
     def Create(self, request, global_params=None):
-      r"""Creates a new hive table.
+      r"""Creates a new Hive table in a specified database.
 
       Args:
         request: (BiglakeHiveV1betaProjectsCatalogsDatabasesTablesCreateRequest) input message
@@ -201,7 +201,7 @@ class BiglakeV1beta(base_api.BaseApiClient):
     )
 
     def Delete(self, request, global_params=None):
-      r"""Deletes an existing table specified by the table name.
+      r"""Deletes a specified Hive table.
 
       Args:
         request: (BiglakeHiveV1betaProjectsCatalogsDatabasesTablesDeleteRequest) input message
@@ -228,7 +228,7 @@ class BiglakeV1beta(base_api.BaseApiClient):
     )
 
     def Get(self, request, global_params=None):
-      r"""Gets the table specified by the resource name.
+      r"""Gets details of a specified Hive table.
 
       Args:
         request: (BiglakeHiveV1betaProjectsCatalogsDatabasesTablesGetRequest) input message
@@ -255,7 +255,7 @@ class BiglakeV1beta(base_api.BaseApiClient):
     )
 
     def List(self, request, global_params=None):
-      r"""List all hive tables in a specified project under the hive catalog and database.
+      r"""Lists all Hive tables in a specified database.
 
       Args:
         request: (BiglakeHiveV1betaProjectsCatalogsDatabasesTablesListRequest) input message
@@ -282,7 +282,7 @@ class BiglakeV1beta(base_api.BaseApiClient):
     )
 
     def Patch(self, request, global_params=None):
-      r"""Updates an existing table specified by the table name.
+      r"""Updates an existing Hive table in a specified database.
 
       Args:
         request: (BiglakeHiveV1betaProjectsCatalogsDatabasesTablesPatchRequest) input message
@@ -319,7 +319,7 @@ class BiglakeV1beta(base_api.BaseApiClient):
           }
 
     def Create(self, request, global_params=None):
-      r"""Creates a new database.
+      r"""Creates a new Hive database in a specified catalog.
 
       Args:
         request: (BiglakeHiveV1betaProjectsCatalogsDatabasesCreateRequest) input message
@@ -346,7 +346,7 @@ class BiglakeV1beta(base_api.BaseApiClient):
     )
 
     def Delete(self, request, global_params=None):
-      r"""Deletes an existing database specified by the database name.
+      r"""Deletes a specified Hive database. The database must be empty before it can be deleted. If the database contains any tables, the request fails with a `FAILED_PRECONDITION` error.
 
       Args:
         request: (BiglakeHiveV1betaProjectsCatalogsDatabasesDeleteRequest) input message
@@ -373,7 +373,7 @@ class BiglakeV1beta(base_api.BaseApiClient):
     )
 
     def Get(self, request, global_params=None):
-      r"""Gets the database specified by the resource name.
+      r"""Gets details of a specified Hive database.
 
       Args:
         request: (BiglakeHiveV1betaProjectsCatalogsDatabasesGetRequest) input message
@@ -400,7 +400,7 @@ class BiglakeV1beta(base_api.BaseApiClient):
     )
 
     def List(self, request, global_params=None):
-      r"""List all databases in a specified catalog.
+      r"""Lists all Hive databases in a specified catalog.
 
       Args:
         request: (BiglakeHiveV1betaProjectsCatalogsDatabasesListRequest) input message
@@ -427,7 +427,7 @@ class BiglakeV1beta(base_api.BaseApiClient):
     )
 
     def Patch(self, request, global_params=None):
-      r"""Updates an existing database specified by the database name.
+      r"""Updates an existing Hive database in a specified catalog.
 
       Args:
         request: (BiglakeHiveV1betaProjectsCatalogsDatabasesPatchRequest) input message
@@ -464,7 +464,7 @@ class BiglakeV1beta(base_api.BaseApiClient):
           }
 
     def Create(self, request, global_params=None):
-      r"""Creates a new hive catalog.
+      r"""Creates a new Hive catalog in a specified project. Catalogs serve as the top-level container for Hive databases and tables.
 
       Args:
         request: (BiglakeHiveV1betaProjectsCatalogsCreateRequest) input message
@@ -491,7 +491,7 @@ class BiglakeV1beta(base_api.BaseApiClient):
     )
 
     def Delete(self, request, global_params=None):
-      r"""Deletes an existing catalog specified by the catalog ID. Delete will fail if the catalog is not empty.
+      r"""Deletes a specified Hive catalog. The catalog must be empty before it can be deleted. If the catalog contains any databases, the request fails with a `FAILED_PRECONDITION` error.
 
       Args:
         request: (BiglakeHiveV1betaProjectsCatalogsDeleteRequest) input message
@@ -518,7 +518,7 @@ class BiglakeV1beta(base_api.BaseApiClient):
     )
 
     def Failover(self, request, global_params=None):
-      r"""Failover the catalog to a new primary replica region.
+      r"""Fails over a specified Hive catalog to a new primary replica region.
 
       Args:
         request: (BiglakeHiveV1betaProjectsCatalogsFailoverRequest) input message
@@ -545,7 +545,7 @@ class BiglakeV1beta(base_api.BaseApiClient):
     )
 
     def Get(self, request, global_params=None):
-      r"""Gets the catalog specified by the resource name.
+      r"""Gets details of a specified Hive catalog.
 
       Args:
         request: (BiglakeHiveV1betaProjectsCatalogsGetRequest) input message
@@ -572,7 +572,7 @@ class BiglakeV1beta(base_api.BaseApiClient):
     )
 
     def List(self, request, global_params=None):
-      r"""List all catalogs in a specified project.
+      r"""Lists all Hive catalogs in a specified project.
 
       Args:
         request: (BiglakeHiveV1betaProjectsCatalogsListRequest) input message
@@ -599,7 +599,7 @@ class BiglakeV1beta(base_api.BaseApiClient):
     )
 
     def Patch(self, request, global_params=None):
-      r"""Updates an existing catalog.
+      r"""Updates an existing Hive catalog in a specified project.
 
       Args:
         request: (BiglakeHiveV1betaProjectsCatalogsPatchRequest) input message

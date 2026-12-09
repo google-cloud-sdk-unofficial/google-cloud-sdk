@@ -3,7 +3,7 @@
     read_only: false
   help_text:
     brief: Update the settings of an existing HA Controller.
-    description: Update an High Availability (HA) Controller to, for example, change the existing HA Controller failover initiation configuration from automatic to manual, or vice-versa.
+    description: Update a High Availability (HA) Controller to, for example, change the existing HA Controller failover initiation configuration from automatic to manual, or vice-versa.
     examples: |
       To update the description of an HA Controller named `my-ha-controller` in the `us-central1` region, run the following command:
 

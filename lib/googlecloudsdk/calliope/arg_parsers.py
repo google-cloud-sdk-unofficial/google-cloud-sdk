@@ -50,9 +50,11 @@ assert res.disk_size == 10737418240
 import argparse
 import collections
 import copy
+import dataclasses
 import decimal
 import json
 import re
+from typing import Any
 
 from dateutil import tz
 
@@ -1268,6 +1270,22 @@ class ArgJSON(usage_text.ArgTypeUsage, ArgType):
     return _LoadJSON(user_input)
 
 
+@dataclasses.dataclass(frozen=True)
+class ChoiceTypeSpec:
+  """Read-only metadata attached to ChoiceType closures for cli_tree export.
+
+  Attributes:
+    element_type: Optional element converter callable applied to each item.
+    choices: Mapping or sequence of valid CLI choice values, or None.
+    hidden_choices: Sequence of hidden CLI choice values omitted from help, or
+      None.
+  """
+
+  element_type: Any
+  choices: Any
+  hidden_choices: Any
+
+
 class ArgList(usage_text.ArgTypeUsage, ArgType):
   """Interpret an argument value as a list.
 
@@ -1333,6 +1351,11 @@ class ArgList(usage_text.ArgTypeUsage, ArgType):
                   [str(c) for c in choices if c not in self.hidden_choices])))
         return typed_value
 
+      ChoiceType.cli_tree_choice_spec = ChoiceTypeSpec(
+          element_type=element_type,
+          choices=choices,
+          hidden_choices=self.hidden_choices,
+      )
       self.element_type = ChoiceType
 
     self.min_length = min_length
@@ -2469,6 +2492,7 @@ def FlattenAction(dedup=True):
     """
 
     cli_tree_action_name = 'FlattenAction'
+    flatten_dedup = bool(dedup)
 
     def __call__(self, parser, namespace, values, option_string=None):
       existing_values = getattr(namespace, self.dest, None)

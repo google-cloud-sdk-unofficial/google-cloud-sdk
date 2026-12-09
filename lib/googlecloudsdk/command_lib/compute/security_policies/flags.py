@@ -103,12 +103,17 @@ def SecurityPolicyRegionalArgumentForTargetResource(
       plural=False,
       required=required,
       regional_collection='compute.regionSecurityPolicies',
-      region_help_text=region_help_text,
+      region_help_text=region_help_text
+      or (
+          'Google Cloud region of the security policy to be operated on,'
+          ' specified as a standard region name (for example, `us-central1`).'
+      ),
       short_help=short_help
       or (
           (
-              'The security policy that will be set for this {0}. To remove the'
-              ' policy from this {0} set the policy to an empty string.'
+              'Name or URI of the Google Cloud Armor security policy to attach'
+              ' to this {0}. To remove the currently attached policy from this'
+              ' {0}, set the value to an empty string (`""`).'
           ).format(resource)
       ),
   )
@@ -179,7 +184,10 @@ def SecurityPolicyArgumentForRules(required=False):
       plural=False,
       required=required,
       global_collection='compute.securityPolicies',
-      short_help='The security policy that this rule belongs to.')
+      short_help=(
+          'Name of the Cloud Armor security policy that this rule belongs to.'
+      ),
+  )
 
 
 def SecurityPolicyMultiScopeArgumentForRules(required=False):
@@ -193,7 +201,10 @@ def SecurityPolicyMultiScopeArgumentForRules(required=False):
       regional_collection='compute.regionSecurityPolicies',
       region_hidden=True,
       scope_flags_usage=compute_flags.ScopeFlagsUsage.USE_EXISTING_SCOPE_FLAGS,
-      short_help='The security policy that this rule belongs to.')
+      short_help=(
+          'Name of the Cloud Armor security policy that this rule belongs to.'
+      ),
+  )
 
 
 def AddCloudArmorAdaptiveProtection(parser, required=False):
@@ -265,11 +276,13 @@ def AddAdvancedOptions(
       metavar='CONTENT_TYPE',
       help=json_custom_content_types_help_text
       or """\
-      A comma-separated list of custom Content-Type header values to apply JSON
-      parsing for preconfigured WAF rules. Only applicable when JSON parsing is
-      enabled, like ``--json-parsing=STANDARD''. When configuring a Content-Type
-      header value, only the type/subtype needs to be specified, and the
-      parameters should be excluded.
+      Comma-separated list of custom HTTP Content-Type header values for which
+      Cloud Armor applies JSON parsing to request bodies when evaluating
+      preconfigured Web Application Firewall (WAF) rules. When configuring a
+      Content-Type header value, specify only the media `type/subtype` (for
+      example, `application/vnd.api+json` or `application/graphql+json`) and
+      exclude any parameters (such as `; charset=utf-8`). Only applicable when
+      JSON parsing is enabled, such as with `--json-parsing=STANDARD`.
       """,
   )
 
@@ -389,3 +402,16 @@ def AddRecaptchaOptions(parser, required=False):
       The reCAPTCHA site key to be used for rules using the ``redirect'' action
       and the ``google-recaptcha'' redirect type under the security policy.
       """)
+
+
+def AddResourceManagerTags(parser):
+  """Adds the --resource-manager-tags flag to the parser."""
+  return parser.add_argument(
+      '--resource-manager-tags',
+      type=arg_parsers.ArgDict(),
+      metavar='KEY=VALUE',
+      help=(
+          'Comma-separated list of Resource Manager tags to apply to the '
+          'security policy.'
+      ),
+  )

@@ -31,7 +31,17 @@ def _AddArgs(parser):
       type=arg_parsers.ArgList(min_length=1),
       metavar='INSTANCE',
       required=True,
-      help='Names of instances to recreate.')
+      help="""\
+      Comma-separated list of instance names to recreate within the target
+      managed instance group. The specified instances must currently exist in
+      the group. Recreating instances deletes the existing underlying virtual
+      machines and provisions new ones based on the current instance template
+      applied to the managed instance group.
+
+      Example:
+
+        $ {command} web-group --zone=us-central1-a --instances=web-node-1,web-node-2
+      """)
   parser.add_argument(
       '--no-graceful-shutdown',
       default=False,

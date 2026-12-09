@@ -47,10 +47,9 @@ pipeline:
     help: Pipeline ID
   disable_auto_completers: false
 
-# Parent location resource used by `gcloud builds pipelines list` and
-# `gcloud builds pipeline-runs list`. The region resolves from --region, then
-# the builds/region property, and finally to `-`, which asks the server for
-# resources in every region rather than failing.
+# Parent location resource used by `gcloud builds pipelines list`. The region
+# resolves from --region, then the builds/region property, and finally to `-`,
+# which asks the server for resources in every region rather than failing.
 pipeline_location:
   name: location
   collection: cloudbuild.projects.locations
@@ -68,6 +67,21 @@ pipeline_location:
     fallthroughs:
     - value: '-'
       hint: defaults to all regions
+  disable_auto_completers: false
+
+# Regional parent location resource used by `gcloud builds pipeline-runs list`.
+pipeline_run_location:
+  name: location
+  collection: cloudbuild.projects.locations
+  attributes:
+  - parameter_name: projectsId
+    attribute_name: project
+    help: Cloud Project ID
+    property: core/project
+  - parameter_name: locationsId
+    attribute_name: region
+    help: The Cloud location to list {resource}s in.
+    property: builds/region
   disable_auto_completers: false
 
 pipeline_run:

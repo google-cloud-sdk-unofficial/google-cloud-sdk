@@ -40,7 +40,7 @@ class ApplyDdl(base.UpdateCommand):
       'EXAMPLES': textwrap.dedent("""\
           To apply a DDL statement to an instance, run:
 
-            $ {command} my-instance-id --ddl="CREATE TABLE Customers (customer_id STRING, profile MAP<BYTES, BYTES>, PRIMARY KEY (customer_id));"
+            $ {command} my-instance-id --ddl="CREATE TABLE Customers (_key BYTES PRIMARY KEY, profile MAP<BYTES, BYTES>);"
 
           To apply DDL statements from a file to an instance, run:
 

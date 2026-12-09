@@ -52,8 +52,8 @@ class Import(base.DescribeCommand):
   a YAML file that composes one or more reusable feature files into an API
   proxy. The template is compiled into a bundle locally before being uploaded.
 
-  When using `--from-template`, any feature files referenced by the template
-  must reside in the same directory as the template file.
+  When using `--from-template`, feature file paths in the template are resolved
+  relative to the directory that contains the template file.
 
   For an overview of defining an API proxy in YAML, see
   link:https://cloud.google.com/apigee/docs/api-platform/fundamentals/configure-proxy-with-yaml[Configuring a proxy with YAML].
@@ -111,8 +111,8 @@ class Import(base.DescribeCommand):
             "Path to an Apigee Feature Template YAML file to import the API "
             "proxy from.\n\n"
             "The template composes one or more reusable feature files into "
-            "an API proxy. Any feature files referenced by the template must "
-            "reside in the same directory as the template file.\n\n"
+            "an API proxy. Feature file paths in the template are resolved "
+            "relative to the directory that contains the template file.\n\n"
             "The template is compiled into an API proxy bundle locally before "
             "being uploaded to Apigee.\n\n"
             "For an overview of defining an API proxy in YAML, see "

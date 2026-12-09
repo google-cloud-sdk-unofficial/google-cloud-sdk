@@ -3157,8 +3157,8 @@ class EntityDdl(_messages.Message):
     DdlKindValueValuesEnum: The DDL Kind selected for apply, or UNSPECIFIED if
       the entity wasn't converted yet.
     EditedDdlKindValueValuesEnum: If ddl_kind is USER_EDIT, this holds the DDL
-      kind of the original content - DETERMINISTIC or AI. Otherwise, this is
-      DDL_KIND_UNSPECIFIED.
+      kind of the original content - DETERMINISTIC, AI, or AI_EDIT. Otherwise,
+      this is DDL_KIND_UNSPECIFIED.
     EntityTypeValueValuesEnum: The entity type (if the DDL is for a sub
       entity).
 
@@ -3168,7 +3168,7 @@ class EntityDdl(_messages.Message):
       wasn't converted yet.
     ddlType: Type of DDL (Create, Alter).
     editedDdlKind: If ddl_kind is USER_EDIT, this holds the DDL kind of the
-      original content - DETERMINISTIC or AI. Otherwise, this is
+      original content - DETERMINISTIC, AI, or AI_EDIT. Otherwise, this is
       DDL_KIND_UNSPECIFIED.
     entity: The name of the database entity the ddl refers to.
     entityType: The entity type (if the DDL is for a sub entity).
@@ -3185,16 +3185,19 @@ class EntityDdl(_messages.Message):
       DETERMINISTIC: Deterministic converted DDL
       AI: Gemini AI converted DDL
       USER_EDIT: User edited DDL
+      AI_EDIT: AI edited DDL
     """
     DDL_KIND_UNSPECIFIED = 0
     SOURCE = 1
     DETERMINISTIC = 2
     AI = 3
     USER_EDIT = 4
+    AI_EDIT = 5
 
   class EditedDdlKindValueValuesEnum(_messages.Enum):
     r"""If ddl_kind is USER_EDIT, this holds the DDL kind of the original
-    content - DETERMINISTIC or AI. Otherwise, this is DDL_KIND_UNSPECIFIED.
+    content - DETERMINISTIC, AI, or AI_EDIT. Otherwise, this is
+    DDL_KIND_UNSPECIFIED.
 
     Values:
       DDL_KIND_UNSPECIFIED: The kind of the DDL is unknown.
@@ -3202,12 +3205,14 @@ class EntityDdl(_messages.Message):
       DETERMINISTIC: Deterministic converted DDL
       AI: Gemini AI converted DDL
       USER_EDIT: User edited DDL
+      AI_EDIT: AI edited DDL
     """
     DDL_KIND_UNSPECIFIED = 0
     SOURCE = 1
     DETERMINISTIC = 2
     AI = 3
     USER_EDIT = 4
+    AI_EDIT = 5
 
   class EntityTypeValueValuesEnum(_messages.Enum):
     r"""The entity type (if the DDL is for a sub entity).
@@ -3592,10 +3597,10 @@ class EntityStatusView(_messages.Message):
     DraftDdlKindValueValuesEnum: The DDL Kind selected for apply. If
       UNSPECIFIED, the entity wasn't converted yet. For SUMMARY view, this
       rolls up from descendants with the logic of UNSPECIFIED < DETERMINISTIC
-      < AI. USER_EDIT is not propagated.
+      < AI. USER_EDIT and AI_EDIT are not propagated.
     EditedDdlKindValueValuesEnum: If ddl_kind is USER_EDIT, this holds the DDL
-      kind of the original content - DETERMINISTIC or AI. Otherwise, this is
-      DDL_KIND_UNSPECIFIED. Relevant only for FULL view.
+      kind of the original content - DETERMINISTIC, AI, or AI_EDIT. Otherwise,
+      this is DDL_KIND_UNSPECIFIED. Relevant only for FULL view.
 
   Fields:
     dependencies: Optional. The set of entities that this entity directly
@@ -3604,11 +3609,11 @@ class EntityStatusView(_messages.Message):
       according to the request tree type.
     draftDdlKind: The DDL Kind selected for apply. If UNSPECIFIED, the entity
       wasn't converted yet. For SUMMARY view, this rolls up from descendants
-      with the logic of UNSPECIFIED < DETERMINISTIC < AI. USER_EDIT is not
-      propagated.
+      with the logic of UNSPECIFIED < DETERMINISTIC < AI. USER_EDIT and
+      AI_EDIT are not propagated.
     draftEntity: The entity short name and type from the DRAFT tree.
     editedDdlKind: If ddl_kind is USER_EDIT, this holds the DDL kind of the
-      original content - DETERMINISTIC or AI. Otherwise, this is
+      original content - DETERMINISTIC, AI, or AI_EDIT. Otherwise, this is
       DDL_KIND_UNSPECIFIED. Relevant only for FULL view.
     issues: Unresolved issues information according to the current Draft
       DdlKind.
@@ -3624,7 +3629,8 @@ class EntityStatusView(_messages.Message):
   class DraftDdlKindValueValuesEnum(_messages.Enum):
     r"""The DDL Kind selected for apply. If UNSPECIFIED, the entity wasn't
     converted yet. For SUMMARY view, this rolls up from descendants with the
-    logic of UNSPECIFIED < DETERMINISTIC < AI. USER_EDIT is not propagated.
+    logic of UNSPECIFIED < DETERMINISTIC < AI. USER_EDIT and AI_EDIT are not
+    propagated.
 
     Values:
       DDL_KIND_UNSPECIFIED: The kind of the DDL is unknown.
@@ -3632,17 +3638,19 @@ class EntityStatusView(_messages.Message):
       DETERMINISTIC: Deterministic converted DDL
       AI: Gemini AI converted DDL
       USER_EDIT: User edited DDL
+      AI_EDIT: AI edited DDL
     """
     DDL_KIND_UNSPECIFIED = 0
     SOURCE = 1
     DETERMINISTIC = 2
     AI = 3
     USER_EDIT = 4
+    AI_EDIT = 5
 
   class EditedDdlKindValueValuesEnum(_messages.Enum):
     r"""If ddl_kind is USER_EDIT, this holds the DDL kind of the original
-    content - DETERMINISTIC or AI. Otherwise, this is DDL_KIND_UNSPECIFIED.
-    Relevant only for FULL view.
+    content - DETERMINISTIC, AI, or AI_EDIT. Otherwise, this is
+    DDL_KIND_UNSPECIFIED. Relevant only for FULL view.
 
     Values:
       DDL_KIND_UNSPECIFIED: The kind of the DDL is unknown.
@@ -3650,12 +3658,14 @@ class EntityStatusView(_messages.Message):
       DETERMINISTIC: Deterministic converted DDL
       AI: Gemini AI converted DDL
       USER_EDIT: User edited DDL
+      AI_EDIT: AI edited DDL
     """
     DDL_KIND_UNSPECIFIED = 0
     SOURCE = 1
     DETERMINISTIC = 2
     AI = 3
     USER_EDIT = 4
+    AI_EDIT = 5
 
   dependencies = _messages.MessageField('EntityId', 1, repeated=True)
   draftDdlKind = _messages.EnumField('DraftDdlKindValueValuesEnum', 2)
@@ -6237,10 +6247,14 @@ class PostgresHomogeneousConfig(_messages.Message):
     isNativeLogical: Required. Whether the migration is native logical.
     maxAdditionalSubscriptions: Optional. Maximum number of additional
       subscriptions to use for the migration job.
+    skipBinaryReplication: Optional. Indicates whether binary format for
+      initial data copy and logical replication (CDC) should be skipped
+      (falling back to text format).
   """
 
   isNativeLogical = _messages.BooleanField(1)
   maxAdditionalSubscriptions = _messages.IntegerField(2, variant=_messages.Variant.INT32)
+  skipBinaryReplication = _messages.BooleanField(3)
 
 
 class PostgresSourceConfig(_messages.Message):
@@ -6954,29 +6968,32 @@ class SetDraftEntityDdlRequest(_messages.Message):
   r"""Request message for DataMigrationService.SetDraftEntityDdl.
 
   Enums:
-    BasedOnDdlKindValueValuesEnum: Optional. Which DDL (Deterministic/AI) the
-      updated DDL is based on. Defaults to DETERMINISTIC if not specified.
-    DdlKindValueValuesEnum: Optional. The updated DDL Kind. Can be either
-      USER_EDIT (default) or AI.
+    BasedOnDdlKindValueValuesEnum: Optional. Which DDL (DETERMINISTIC, AI,
+      AI_EDIT, or USER_EDIT) the updated DDL is based on when ddl_kind is
+      USER_EDIT. Defaults to DETERMINISTIC if not specified.
+    DdlKindValueValuesEnum: Optional. The updated DDL Kind. Can be USER_EDIT
+      (default), AI, or AI_EDIT.
     EntityTypeValueValuesEnum: Required. The type of the database entity
       (table, view, index, ...).
 
   Fields:
-    basedOnDdlKind: Optional. Which DDL (Deterministic/AI) the updated DDL is
-      based on. Defaults to DETERMINISTIC if not specified.
+    basedOnDdlKind: Optional. Which DDL (DETERMINISTIC, AI, AI_EDIT, or
+      USER_EDIT) the updated DDL is based on when ddl_kind is USER_EDIT.
+      Defaults to DETERMINISTIC if not specified.
     ddl: Required. The DDL to set.
-    ddlKind: Optional. The updated DDL Kind. Can be either USER_EDIT (default)
-      or AI.
+    ddlKind: Optional. The updated DDL Kind. Can be USER_EDIT (default), AI,
+      or AI_EDIT.
     entityName: Required. The draft entity full name from the tree. .
     entityType: Required. The type of the database entity (table, view, index,
       ...).
     explanation: Optional. An optional explanation of the generated DDL if
-      ddl_kind is AI.
+      ddl_kind is AI or AI_EDIT.
   """
 
   class BasedOnDdlKindValueValuesEnum(_messages.Enum):
-    r"""Optional. Which DDL (Deterministic/AI) the updated DDL is based on.
-    Defaults to DETERMINISTIC if not specified.
+    r"""Optional. Which DDL (DETERMINISTIC, AI, AI_EDIT, or USER_EDIT) the
+    updated DDL is based on when ddl_kind is USER_EDIT. Defaults to
+    DETERMINISTIC if not specified.
 
     Values:
       DDL_KIND_UNSPECIFIED: The kind of the DDL is unknown.
@@ -6984,16 +7001,18 @@ class SetDraftEntityDdlRequest(_messages.Message):
       DETERMINISTIC: Deterministic converted DDL
       AI: Gemini AI converted DDL
       USER_EDIT: User edited DDL
+      AI_EDIT: AI edited DDL
     """
     DDL_KIND_UNSPECIFIED = 0
     SOURCE = 1
     DETERMINISTIC = 2
     AI = 3
     USER_EDIT = 4
+    AI_EDIT = 5
 
   class DdlKindValueValuesEnum(_messages.Enum):
-    r"""Optional. The updated DDL Kind. Can be either USER_EDIT (default) or
-    AI.
+    r"""Optional. The updated DDL Kind. Can be USER_EDIT (default), AI, or
+    AI_EDIT.
 
     Values:
       DDL_KIND_UNSPECIFIED: The kind of the DDL is unknown.
@@ -7001,12 +7020,14 @@ class SetDraftEntityDdlRequest(_messages.Message):
       DETERMINISTIC: Deterministic converted DDL
       AI: Gemini AI converted DDL
       USER_EDIT: User edited DDL
+      AI_EDIT: AI edited DDL
     """
     DDL_KIND_UNSPECIFIED = 0
     SOURCE = 1
     DETERMINISTIC = 2
     AI = 3
     USER_EDIT = 4
+    AI_EDIT = 5
 
   class EntityTypeValueValuesEnum(_messages.Enum):
     r"""Required. The type of the database entity (table, view, index, ...).
@@ -7485,10 +7506,14 @@ class SqlServerDagConfig(_messages.Message):
       source SQL Server instance. Only used by DAG migrations.
     sourceAg: Required. The name of the source availability group. Only used
       by DAG migrations.
+    useManualSeeding: Optional. Whether to use manual seeding via backups in
+      Cloud Storage before joining the Distributed Availability Group. Only
+      used by DAG migrations.
   """
 
   linkedServer = _messages.StringField(1)
   sourceAg = _messages.StringField(2)
+  useManualSeeding = _messages.BooleanField(3)
 
 
 class SqlServerDatabaseBackup(_messages.Message):

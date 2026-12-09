@@ -83,7 +83,7 @@ class RestoreTables(base.RestoreCommand):
         table_kwargs['deletionProtection'] = args.deletion_protection
         update_mask_list.append('deletion_protection')
       # 2. Handle automated backup policy
-      policy = tables.BuildAutomatedBackupPolicyFromArgs(
+      policy = tables.BuildAutomatedBackupPolicyFromCreateTableArgs(
           args, locations=args.automated_backup_locations
       )
       if policy is not None:

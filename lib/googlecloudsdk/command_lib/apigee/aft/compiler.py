@@ -298,6 +298,10 @@ class ApigeeCompiler:
         "name": template_dict["name"],
         "description": template_dict["description"],
         "displayName": template_dict.get("displayName"),
+        # proxyOperationMode is a whole-proxy authoring field carried straight
+        # from the template onto the compiled Proxy (features never contribute
+        # it). from_dict re-validates it via ProxyOperationMode.__post_init__.
+        "proxyOperationMode": template_dict.get("proxyOperationMode"),
         "parameters": template_dict["parameters"],
         "priority": template_dict.get("priority"),
         "tests": template_dict.get("tests"),

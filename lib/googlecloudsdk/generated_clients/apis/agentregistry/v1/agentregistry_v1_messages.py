@@ -45,6 +45,8 @@ class Agent(_messages.Message):
       `agentregistry.googleapis.com/system/RuntimeReference`: {"uri": "//..."}
       - the URI of the underlying resource hosting the Agent, for example, the
       Reasoning Engine URI.
+    LabelsValue: Optional. User-defined labels for the Agent. Follows standard
+      Google Cloud resource label format and constraints.
 
   Fields:
     agentId: Output only. A stable, globally unique identifier for agents.
@@ -63,6 +65,8 @@ class Agent(_messages.Message):
       from the A2A Agent Card. Empty if Agent Card has no description.
     displayName: Output only. The display name of the agent, often obtained
       from the A2A Agent Card.
+    labels: Optional. User-defined labels for the Agent. Follows standard
+      Google Cloud resource label format and constraints.
     location: Output only. The location where agent is hosted. The value is
       defined by the hosting environment (i.e. cloud provider).
     name: Identifier. The resource name of an Agent. Format:
@@ -138,20 +142,46 @@ class Agent(_messages.Message):
 
     additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
 
+  @encoding.MapUnrecognizedFields('additionalProperties')
+  class LabelsValue(_messages.Message):
+    r"""Optional. User-defined labels for the Agent. Follows standard Google
+    Cloud resource label format and constraints.
+
+    Messages:
+      AdditionalProperty: An additional property for a LabelsValue object.
+
+    Fields:
+      additionalProperties: Additional properties of type LabelsValue
+    """
+
+    class AdditionalProperty(_messages.Message):
+      r"""An additional property for a LabelsValue object.
+
+      Fields:
+        key: Name of the additional property.
+        value: A string attribute.
+      """
+
+      key = _messages.StringField(1)
+      value = _messages.StringField(2)
+
+    additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
+
   agentId = _messages.StringField(1)
   attributes = _messages.MessageField('AttributesValue', 2)
   card = _messages.MessageField('Card', 3)
   createTime = _messages.StringField(4)
   description = _messages.StringField(5)
   displayName = _messages.StringField(6)
-  location = _messages.StringField(7)
-  name = _messages.StringField(8)
-  networkConfig = _messages.MessageField('NetworkConfig', 9)
-  protocols = _messages.MessageField('Protocol', 10, repeated=True)
-  skills = _messages.MessageField('A2ASkill', 11, repeated=True)
-  uid = _messages.StringField(12)
-  updateTime = _messages.StringField(13)
-  version = _messages.StringField(14)
+  labels = _messages.MessageField('LabelsValue', 7)
+  location = _messages.StringField(8)
+  name = _messages.StringField(9)
+  networkConfig = _messages.MessageField('NetworkConfig', 10)
+  protocols = _messages.MessageField('Protocol', 11, repeated=True)
+  skills = _messages.MessageField('A2ASkill', 12, repeated=True)
+  uid = _messages.StringField(13)
+  updateTime = _messages.StringField(14)
+  version = _messages.StringField(15)
 
 
 class AgentSpec(_messages.Message):
@@ -1899,6 +1929,8 @@ class Endpoint(_messages.Message):
       `agentregistry.googleapis.com/system/RuntimeReference`: {"uri": "//..."}
       - the URI of the underlying resource hosting the Endpoint, for example,
       the GKE Deployment.
+    LabelsValue: Optional. User-defined labels for the Endpoint. Follows
+      standard Google Cloud resource label format and constraints.
 
   Fields:
     attributes: Output only. Attributes of the Endpoint. Valid values: *
@@ -1911,6 +1943,8 @@ class Endpoint(_messages.Message):
     endpointId: Output only. A stable, globally unique identifier for
       Endpoint.
     interfaces: Required. The connection details for the Endpoint.
+    labels: Optional. User-defined labels for the Endpoint. Follows standard
+      Google Cloud resource label format and constraints.
     name: Identifier. The resource name of the Endpoint. Format:
       `projects/{project}/locations/{location}/endpoints/{endpoint}`.
     networkConfig: Optional. Google Cloud specific infrastructure routing
@@ -1972,15 +2006,41 @@ class Endpoint(_messages.Message):
 
     additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
 
+  @encoding.MapUnrecognizedFields('additionalProperties')
+  class LabelsValue(_messages.Message):
+    r"""Optional. User-defined labels for the Endpoint. Follows standard
+    Google Cloud resource label format and constraints.
+
+    Messages:
+      AdditionalProperty: An additional property for a LabelsValue object.
+
+    Fields:
+      additionalProperties: Additional properties of type LabelsValue
+    """
+
+    class AdditionalProperty(_messages.Message):
+      r"""An additional property for a LabelsValue object.
+
+      Fields:
+        key: Name of the additional property.
+        value: A string attribute.
+      """
+
+      key = _messages.StringField(1)
+      value = _messages.StringField(2)
+
+    additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
+
   attributes = _messages.MessageField('AttributesValue', 1)
   createTime = _messages.StringField(2)
   description = _messages.StringField(3)
   displayName = _messages.StringField(4)
   endpointId = _messages.StringField(5)
   interfaces = _messages.MessageField('Interface', 6, repeated=True)
-  name = _messages.StringField(7)
-  networkConfig = _messages.MessageField('NetworkConfig', 8)
-  updateTime = _messages.StringField(9)
+  labels = _messages.MessageField('LabelsValue', 7)
+  name = _messages.StringField(8)
+  networkConfig = _messages.MessageField('NetworkConfig', 9)
+  updateTime = _messages.StringField(10)
 
 
 class EndpointSpec(_messages.Message):
@@ -2894,6 +2954,8 @@ class McpServer(_messages.Message):
       Server. * `agentregistry.googleapis.com/system/RuntimeReference`:
       {"uri": "//..."} - the URI of the underlying resource hosting the MCP
       Server, for example, the GKE Deployment.
+    LabelsValue: Optional. User-defined labels for the MCP Server. Follows
+      standard Google Cloud resource label format and constraints.
 
   Fields:
     attributes: Output only. Attributes of the MCP Server. Valid values: *
@@ -2906,6 +2968,8 @@ class McpServer(_messages.Message):
     description: Output only. The description of the MCP Server.
     displayName: Output only. The display name of the MCP Server.
     interfaces: Output only. The connection details for the MCP Server.
+    labels: Optional. User-defined labels for the MCP Server. Follows standard
+      Google Cloud resource label format and constraints.
     mcpServerId: Output only. A stable, globally unique identifier for MCP
       Servers.
     name: Identifier. The resource name of the MCP Server. Format:
@@ -2972,16 +3036,42 @@ class McpServer(_messages.Message):
 
     additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
 
+  @encoding.MapUnrecognizedFields('additionalProperties')
+  class LabelsValue(_messages.Message):
+    r"""Optional. User-defined labels for the MCP Server. Follows standard
+    Google Cloud resource label format and constraints.
+
+    Messages:
+      AdditionalProperty: An additional property for a LabelsValue object.
+
+    Fields:
+      additionalProperties: Additional properties of type LabelsValue
+    """
+
+    class AdditionalProperty(_messages.Message):
+      r"""An additional property for a LabelsValue object.
+
+      Fields:
+        key: Name of the additional property.
+        value: A string attribute.
+      """
+
+      key = _messages.StringField(1)
+      value = _messages.StringField(2)
+
+    additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
+
   attributes = _messages.MessageField('AttributesValue', 1)
   createTime = _messages.StringField(2)
   description = _messages.StringField(3)
   displayName = _messages.StringField(4)
   interfaces = _messages.MessageField('Interface', 5, repeated=True)
-  mcpServerId = _messages.StringField(6)
-  name = _messages.StringField(7)
-  networkConfig = _messages.MessageField('NetworkConfig', 8)
-  tools = _messages.MessageField('Tool', 9, repeated=True)
-  updateTime = _messages.StringField(10)
+  labels = _messages.MessageField('LabelsValue', 6)
+  mcpServerId = _messages.StringField(7)
+  name = _messages.StringField(8)
+  networkConfig = _messages.MessageField('NetworkConfig', 9)
+  tools = _messages.MessageField('Tool', 10, repeated=True)
+  updateTime = _messages.StringField(11)
 
 
 class McpServerSpec(_messages.Message):

@@ -18,6 +18,7 @@
 from googlecloudsdk.api_lib.compute import base_classes
 from googlecloudsdk.api_lib.compute.network_edge_security_services import client
 from googlecloudsdk.calliope import base
+from googlecloudsdk.command_lib.compute import resource_manager_tags_utils
 from googlecloudsdk.command_lib.compute.network_edge_security_services import flags
 from googlecloudsdk.command_lib.compute.security_policies import (
     flags as security_policy_flags)
@@ -49,6 +50,10 @@ class Create(base.CreateCommand):
   SECURITY_POLICY_ARG = None
 
   @classmethod
+  def _SupportResourceManagerTags(cls):
+    return cls.ReleaseTrack() == base.ReleaseTrack.PREVIEW
+
+  @classmethod
   def Args(cls, parser):
     cls.NETWORK_EDGE_SECURITY_SERVICE_ARG = (
         flags.NetworkEdgeSecurityServiceArgument())
@@ -78,6 +83,8 @@ class Create(base.CreateCommand):
         '--description',
         help=('An optional, textual description for the network edge security '
               'service.'))
+    if cls._SupportResourceManagerTags():
+      flags.AddResourceManagerTags(parser)
 
     parser.display_info.AddCacheUpdater(
         flags.NetworkEdgeSecurityServicesCompleter)
@@ -95,6 +102,26 @@ class Create(base.CreateCommand):
       security_policy_ref = self.SECURITY_POLICY_ARG.ResolveAsResource(
           args, holder.resources).SelfLink()
       resource.securityPolicy = security_policy_ref
+    if args.IsKnownAndSpecified('resource_manager_tags'):
+      resource.params = _CreateNetworkEdgeSecurityServiceParams(
+          holder.client.messages, args.resource_manager_tags
+      )
 
     return network_edge_security_service.Create(resource)
+
+
+def _CreateNetworkEdgeSecurityServiceParams(messages, resource_manager_tags):
+  resource_manager_tags_map = (
+      resource_manager_tags_utils.GetResourceManagerTags(resource_manager_tags)
+  )
+  params = messages.NetworkEdgeSecurityServiceParams
+  additional_properties = [
+      params.ResourceManagerTagsValue.AdditionalProperty(key=key, value=value)
+      for key, value in sorted(resource_manager_tags_map.items())
+  ]
+  return params(
+      resourceManagerTags=params.ResourceManagerTagsValue(
+          additionalProperties=additional_properties
+      )
+  )
 

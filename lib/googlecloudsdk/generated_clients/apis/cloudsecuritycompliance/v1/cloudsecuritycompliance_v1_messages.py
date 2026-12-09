@@ -2907,6 +2907,9 @@ class FrameworkAudit(_messages.Message):
       UPLOADING: The audit results are being uploaded.
       FAILED: The audit failed.
       SUCCEEDED: The audit completed successfully.
+      DONE_WITH_ERRORS: The audit completed and the mandatory report was
+        generated, but an optional additional report export (for example, PDF)
+        failed.
     """
     STATE_UNSPECIFIED = 0
     SCHEDULED = 1
@@ -2914,6 +2917,7 @@ class FrameworkAudit(_messages.Message):
     UPLOADING = 3
     FAILED = 4
     SUCCEEDED = 5
+    DONE_WITH_ERRORS = 6
 
   cloudControlAuditDetails = _messages.MessageField('CloudControlAuditDetails', 1, repeated=True)
   cloudControlGroupAuditDetails = _messages.MessageField('CloudControlGroupAuditDetails', 2, repeated=True)

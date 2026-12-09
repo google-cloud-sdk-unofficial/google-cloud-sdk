@@ -24,7 +24,6 @@ from apitools.base.py import exceptions as apitools_exceptions
 from googlecloudsdk.api_lib.container import kubeconfig
 from googlecloudsdk.api_lib.run import container_resource
 from googlecloudsdk.api_lib.run import global_methods
-from googlecloudsdk.api_lib.run import instance
 from googlecloudsdk.api_lib.run import k8s_object
 from googlecloudsdk.api_lib.run import revision
 from googlecloudsdk.api_lib.run import service
@@ -654,6 +653,28 @@ def AddRevisionArg(parser):
       '--revision',
       required=False,
       help='Name of a specific revision to SSH into.',
+  )
+
+
+def AddExecutionArg(parser):
+  """Add an execution arg for SSH."""
+  parser.add_argument(
+      '--execution',
+      required=True,
+      help='Name of a specific execution to SSH into.',
+  )
+
+
+def AddTaskArg(parser):
+  """Add a task arg for SSH."""
+  parser.add_argument(
+      '--task',
+      type=arg_parsers.BoundedInt(lower_bound=0),
+      required=False,
+      help=(
+          'Index of a specific task to SSH into. Defaults to 0 if the execution'
+          ' has only 1 task; required if the execution has multiple tasks.'
+      ),
   )
 
 
@@ -1739,6 +1760,14 @@ def AddDescriptionFlag(parser):
   parser.add_argument(
       '--description',
       help='Provides an optional, human-readable description of the service.',
+  )
+
+
+def AddMessageFlag(parser):
+  parser.add_argument(
+      '--message',
+      hidden=True,
+      help='Human-readable message describing the revision change.',
   )
 
 
@@ -4077,6 +4106,12 @@ def GetServiceConfigurationChanges(args, release_track=base.ReleaseTrack.GA):
       changes.append(config_changes.SetAnnotationChange(key, value))
   if FlagIsExplicitlySet(args, 'revision_suffix'):
     changes.append(config_changes.RevisionNameChanges(args.revision_suffix))
+  if FlagIsExplicitlySet(args, 'message'):
+    changes.append(
+        config_changes.SetTemplateAnnotationChange(
+            revision.CHANGE_MESSAGE_ANNOTATION, args.message
+        )
+    )
   if 'connectivity' in args and args.connectivity:
     if args.connectivity == 'internal':
       changes.append(config_changes.EndpointVisibilityChange(True))
@@ -4133,13 +4168,13 @@ def GetServiceConfigurationChanges(args, release_track=base.ReleaseTrack.GA):
     if args.ssh:
       changes.append(
           config_changes.SetAnnotationChange(
-              service.SERVICE_SSH_ENABLED_ANNOTATION, 'true'
+              k8s_object.SSH_ENABLED_ANNOTATION, 'true'
           )
       )
     else:
       changes.append(
           config_changes.SetAnnotationChange(
-              service.SERVICE_SSH_ENABLED_ANNOTATION, 'false'
+              k8s_object.SSH_ENABLED_ANNOTATION, 'false'
           )
       )
 
@@ -4265,6 +4300,19 @@ def GetJobConfigurationChanges(args, release_track=base.ReleaseTrack.GA):
     )
   if 'gpu_type' in args and args.gpu_type:
     changes.append(config_changes.GpuTypeChange(gpu_type=args.gpu_type))
+  if FlagIsExplicitlySet(args, 'ssh'):
+    if args.ssh:
+      changes.append(
+          config_changes.SetTemplateAnnotationChange(
+              k8s_object.SSH_ENABLED_ANNOTATION, 'true'
+          )
+      )
+    else:
+      changes.append(
+          config_changes.SetTemplateAnnotationChange(
+              k8s_object.SSH_ENABLED_ANNOTATION, 'false'
+          )
+      )
 
   _PrependClientNameAndVersionChange(args, changes)
 
@@ -4324,13 +4372,13 @@ def GetInstanceConfigurationChanges(args, release_track=base.ReleaseTrack.GA):
     if args.ssh:
       changes.append(
           config_changes.SetAnnotationChange(
-              instance.Instance.INSTANCE_SSH_ENABLED_ANNOTATION, 'true'
+              k8s_object.SSH_ENABLED_ANNOTATION, 'true'
           )
       )
     else:
       changes.append(
           config_changes.SetAnnotationChange(
-              instance.Instance.INSTANCE_SSH_ENABLED_ANNOTATION, 'false'
+              k8s_object.SSH_ENABLED_ANNOTATION, 'false'
           )
       )
 

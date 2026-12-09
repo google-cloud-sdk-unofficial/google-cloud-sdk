@@ -1626,6 +1626,9 @@ class DnsArmorSecurityPolicyAssociation(_messages.Message):
   r"""Message describing DnsArmorSecurityPolicyAssociation object.
 
   Enums:
+    FailureModeValueValuesEnum: Optional. Behavior when the policy engine
+      fails to evaluate a DNS query. If unspecified, the association will fail
+      closed (`FAIL_CLOSED`).
     StateValueValuesEnum: Output only. Current state of the resource.
 
   Messages:
@@ -1639,18 +1642,36 @@ class DnsArmorSecurityPolicyAssociation(_messages.Message):
       network. Format: projects/{project}/locations/{location}/dnsArmorSecurit
       yPolicies/{dns_armor_security_policy}
     etag: An opaque tag indicating the current version of the association.
+    failureMode: Optional. Behavior when the policy engine fails to evaluate a
+      DNS query. If unspecified, the association will fail closed
+      (`FAIL_CLOSED`).
     labels: Optional. Labels as key value pairs.
     name: Identifier. Name of the DnsArmorSecurityPolicyAssociation resource.
       Format: projects/{project}/locations/{location}/dnsArmorSecurityPolicyAs
       sociations/{dns_armor_security_policy_association}
     network: Required. Network associated with the security policy. Format:
       projects/{project}/global/networks/{network}
-    priority: Required. Priority of the rule. Must be an integer between 0 and
-      2147483647. Lower numbers have higher priority. Each association within
-      a network must have a unique priority.
+    priority: Required. Priority of the association. Must be an integer
+      between 0 and 2147483647. Lower numbers have higher priority. Each
+      association within a network must have a unique priority.
     state: Output only. Current state of the resource.
     updateTime: Output only. Most recent update time of the resource.
   """
+
+  class FailureModeValueValuesEnum(_messages.Enum):
+    r"""Optional. Behavior when the policy engine fails to evaluate a DNS
+    query. If unspecified, the association will fail closed (`FAIL_CLOSED`).
+
+    Values:
+      FAILURE_MODE_UNSPECIFIED: Unspecified failure mode.
+      FAIL_OPEN: Allow DNS queries to proceed to resolution when policy
+        evaluation fails.
+      FAIL_CLOSED: Block DNS queries with a `SERVFAIL` response when policy
+        evaluation fails.
+    """
+    FAILURE_MODE_UNSPECIFIED = 0
+    FAIL_OPEN = 1
+    FAIL_CLOSED = 2
 
   class StateValueValuesEnum(_messages.Enum):
     r"""Output only. Current state of the resource.
@@ -1696,12 +1717,13 @@ class DnsArmorSecurityPolicyAssociation(_messages.Message):
   description = _messages.StringField(2)
   dnsArmorSecurityPolicy = _messages.StringField(3)
   etag = _messages.StringField(4)
-  labels = _messages.MessageField('LabelsValue', 5)
-  name = _messages.StringField(6)
-  network = _messages.StringField(7)
-  priority = _messages.IntegerField(8, variant=_messages.Variant.INT32)
-  state = _messages.EnumField('StateValueValuesEnum', 9)
-  updateTime = _messages.StringField(10)
+  failureMode = _messages.EnumField('FailureModeValueValuesEnum', 5)
+  labels = _messages.MessageField('LabelsValue', 6)
+  name = _messages.StringField(7)
+  network = _messages.StringField(8)
+  priority = _messages.IntegerField(9, variant=_messages.Variant.INT32)
+  state = _messages.EnumField('StateValueValuesEnum', 10)
+  updateTime = _messages.StringField(11)
 
 
 class DnsArmorSecurityPolicyRule(_messages.Message):
@@ -1822,8 +1844,6 @@ class DnsArmorSecurityPolicyRuleBlockResponse(_messages.Message):
 
   Fields:
     errorCode: Return the specified DNS response error code.
-    extendedDnsErrorConfig: Return REFUSED with Extended DNS Error (RFC 8914)
-      configuration.
     overrideData: Return the specified custom DNS override data.
   """
 
@@ -1840,22 +1860,7 @@ class DnsArmorSecurityPolicyRuleBlockResponse(_messages.Message):
     NOERROR = 2
 
   errorCode = _messages.EnumField('ErrorCodeValueValuesEnum', 1)
-  extendedDnsErrorConfig = _messages.MessageField('DnsArmorSecurityPolicyRuleBlockResponseExtendedDnsErrorConfig', 2)
-  overrideData = _messages.MessageField('DnsArmorSecurityPolicyRuleBlockResponseOverrideData', 3)
-
-
-class DnsArmorSecurityPolicyRuleBlockResponseExtendedDnsErrorConfig(_messages.Message):
-  r"""Configuration for Extended DNS Error (RFC 8914) responses.
-
-  Fields:
-    extraText: Optional. Diagnostic text appended to the EDE EXTRA-TEXT field.
-    infoCode: Optional. Extended DNS Error Info-Code (RFC 8914) to include in
-      the OPT pseudo-RR. Supported codes: 15 (Blocked, default), 16
-      (Censored), 17 (Filtered), 18 (Prohibited).
-  """
-
-  extraText = _messages.StringField(1)
-  infoCode = _messages.IntegerField(2, variant=_messages.Variant.INT32)
+  overrideData = _messages.MessageField('DnsArmorSecurityPolicyRuleBlockResponseOverrideData', 2)
 
 
 class DnsArmorSecurityPolicyRuleBlockResponseOverrideData(_messages.Message):
@@ -3931,10 +3936,15 @@ class ListAuthorizationPoliciesResponse(_messages.Message):
       response, then `next_page_token` is included. To get the next set of
       results, call this method again using the value of `next_page_token` as
       `page_token`.
+    unreachable: Unordered list. Unreachable resources. Populated when the
+      request opts into `return_partial_success` and reading across
+      collections e.g. when attempting to list all resources across all
+      supported locations.
   """
 
   authorizationPolicies = _messages.MessageField('AuthorizationPolicy', 1, repeated=True)
   nextPageToken = _messages.StringField(2)
+  unreachable = _messages.StringField(3, repeated=True)
 
 
 class ListAuthzPoliciesResponse(_messages.Message):
@@ -6701,11 +6711,18 @@ class NetworksecurityProjectsLocationsAuthorizationPoliciesListRequest(_messages
     parent: Required. The project and location from which the
       AuthorizationPolicies should be listed, specified in the format
       `projects/{project}/locations/{location}`.
+    returnPartialSuccess: Optional. Setting this field to `true` will opt the
+      request into returning the resources that are reachable, and into
+      including the names of those that were unreachable in the
+      [ListAuthorizationPoliciesResponse.unreachable] field. This can only be
+      `true` when reading across collections e.g. when `parent` is set to
+      `"projects/example/locations/-"`.
   """
 
   pageSize = _messages.IntegerField(1, variant=_messages.Variant.INT32)
   pageToken = _messages.StringField(2)
   parent = _messages.StringField(3, required=True)
+  returnPartialSuccess = _messages.BooleanField(4)
 
 
 class NetworksecurityProjectsLocationsAuthorizationPoliciesPatchRequest(_messages.Message):
@@ -10613,8 +10630,8 @@ class NetworksecurityProjectsLocationsTlsInspectionPoliciesPatchRequest(_message
   Fields:
     name: Required. Name of the resource. Name is of the form projects/{projec
       t}/locations/{location}/tlsInspectionPolicies/{tls_inspection_policy}
-      tls_inspection_policy should match the
-      pattern:(^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$).
+      tls_inspection_policy should match the pattern:
+      `(^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$)`.
     tlsInspectionPolicy: A TlsInspectionPolicy resource to be passed as the
       request body.
     updateMask: Optional. Field mask is used to specify the fields to be
@@ -13243,8 +13260,8 @@ class TlsInspectionPolicy(_messages.Message):
       honor this field.
     name: Required. Name of the resource. Name is of the form projects/{projec
       t}/locations/{location}/tlsInspectionPolicies/{tls_inspection_policy}
-      tls_inspection_policy should match the
-      pattern:(^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$).
+      tls_inspection_policy should match the pattern:
+      `(^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$)`.
     tlsFeatureProfile: Optional. The selected Profile. If this is not set,
       then the default value is to allow the broadest set of clients and
       servers ("PROFILE_COMPATIBLE"). Setting this to more restrictive values

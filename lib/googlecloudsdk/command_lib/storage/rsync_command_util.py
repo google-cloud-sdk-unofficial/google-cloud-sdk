@@ -16,6 +16,7 @@
 
 from __future__ import annotations
 
+import copy
 import enum
 import os
 from typing import Iterator
@@ -654,11 +655,16 @@ def _compare_equal_object_urls_to_get_task_and_iteration_instruction(
     return (None, _IterateResource.BOTH)
 
   if isinstance(destination_object, resource_reference.ObjectResource):
+    if user_request_args.resource_args:
+      patch_user_request_args = copy.deepcopy(user_request_args)
+      patch_user_request_args.resource_args.storage_class = None
+    else:
+      patch_user_request_args = user_request_args
     return (
         patch_object_task.PatchObjectTask(
             destination_object,
             posix_to_set=posix_to_set,
-            user_request_args=user_request_args,
+            user_request_args=patch_user_request_args,
         ),
         _IterateResource.BOTH,
     )

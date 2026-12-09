@@ -6370,6 +6370,20 @@ class FallbackReason(_messages.Message):
   fallbackReason = _messages.StringField(2)
 
 
+class FieldVisibility(_messages.Message):
+  r"""Visibility rules for individual tool parameters (fields). This allows
+  producers to hide specific fields in tools/list and tools/call.
+
+  Fields:
+    restriction: The visibility restriction labels for this field (comma-
+      separated).
+    selector: The name of the parameter in the input_schema or output_schema.
+  """
+
+  restriction = _messages.StringField(1)
+  selector = _messages.StringField(2)
+
+
 class FlexibleInstanceGroupConfig(_messages.Message):
   r"""The configuration for High Obtainability (HO) flexible instance groups.
   Flexible instance group configs serve as the single source of truth for
@@ -6403,22 +6417,22 @@ class FlexibleInstanceGroupConfig(_messages.Message):
       STANDARD: Standard hardware class. Provides a balanced compute
         configuration with approximately 4GB of memory per vCPU and standard
         disk storage tiers.Candidate machine types include n4-standard,
-        n4d-standard, n2-standard, and n2d-standard (Rank 0), and c4-standard
-        and c4d-standard (Rank 1) (for requested core counts 2, 4, 8, 16,
-        32).Warning: The specific machine families and types selected for this
-        hardware class are subject to change. Users should not take a
-        dependency on the underlying machine type selection.
+        n4d-standard, n2-standard, and n2d-standard (Rank 0), and c4-standard,
+        c4d-standard, and c2d-standard (Rank 1) (for requested core counts 2,
+        4, 8, 16, 32).Warning: The specific machine families and types
+        selected for this hardware class are subject to change. Users should
+        not take a dependency on the underlying machine type selection.
       PERFORMANCE: Performance hardware class. Provides a high-performance
         configuration with approximately 8GB of memory per vCPU (e.g. high-
         memory machine types) and higher-tier disk configurations (e.g. higher
         IOPS and throughput).Candidate machine types include n4-highmem,
-        n4d-highmem, n2-highmem, and n2d-highmem (Rank 0), and c4-highmem and
-        c4d-highmem (Rank 1) (for requested core counts 2, 4, 8, 16, 32). n4,
-        n4d, c4, and c4d use Hyperdisk Balanced with provisioned storage,
-        whereas n2 and n2d use SSD persistent disks.Warning: The specific
-        machine families and types selected for this hardware class are
-        subject to change. Users should not take a dependency on the
-        underlying machine type selection.
+        n4d-highmem, n2-highmem, and n2d-highmem (Rank 0), and c4-highmem,
+        c4d-highmem, and c2d-highmem (Rank 1) (for requested core counts 2, 4,
+        8, 16, 32). n4, n4d, c4, and c4d use Hyperdisk Balanced with
+        provisioned storage, whereas n2, n2d, and c2d use SSD persistent
+        disks.Warning: The specific machine families and types selected for
+        this hardware class are subject to change. Users should not take a
+        dependency on the underlying machine type selection.
     """
     HARDWARE_CLASS_UNSPECIFIED = 0
     STANDARD = 1
@@ -8901,6 +8915,44 @@ class MasterDriverRunner(_messages.Message):
   r"""The default mode of executing drivers: on master nodes"""
 
 
+class McpToolVisibility(_messages.Message):
+  r"""Profile describing the visibility restriction of an MCP tool. Key:
+  "google.com/tool.profiles/visibility.restriction"
+
+  Enums:
+    VisibilityEnforcementStrategyValueValuesEnum: The strategy used to enforce
+      visibility restrictions. DO NOT USE. This field is not yet implemented.
+
+  Fields:
+    fieldVisibility: A list of field-level visibility restrictions.
+    visibilityEnforcementStrategy: The strategy used to enforce visibility
+      restrictions. DO NOT USE. This field is not yet implemented.
+    visibilityRestriction: The visibility restriction labels for the tool
+      itself (e.g., "PRODUCER_DEFINED_PREVIEW"). Multiple labels can be
+      provided as a comma-separated string.
+  """
+
+  class VisibilityEnforcementStrategyValueValuesEnum(_messages.Enum):
+    r"""The strategy used to enforce visibility restrictions. DO NOT USE. This
+    field is not yet implemented.
+
+    Values:
+      VISIBILITY_ENFORCEMENT_STRATEGY_UNSPECIFIED: Default. Equivalent to
+        COMBINE.
+      COMBINE: The principal must satisfy both API-level tool-level)
+        visibility restrictions.
+      OVERRIDE: Bypasses the API-level visibility restrictions check; access
+        is determined solely by the tool-level visibility restrictions.
+    """
+    VISIBILITY_ENFORCEMENT_STRATEGY_UNSPECIFIED = 0
+    COMBINE = 1
+    OVERRIDE = 2
+
+  fieldVisibility = _messages.MessageField('FieldVisibility', 1, repeated=True)
+  visibilityEnforcementStrategy = _messages.EnumField('VisibilityEnforcementStrategyValueValuesEnum', 2)
+  visibilityRestriction = _messages.StringField(3)
+
+
 class MemoryMetrics(_messages.Message):
   r"""A MemoryMetrics object.
 
@@ -9021,7 +9073,7 @@ class MultiZoneConfig(_messages.Message):
     Values:
       TARGET_SHAPE_UNSPECIFIED: Target shape is unspecified. Setting this will
         cause error.
-      ANY: Instances may exist in any Zones within the Region.
+      ANY: Instances may exist in any zone within the region.
       EVEN: Instances are spread evenly across all zones. Intended only for
         testing purposes to force multi-zones.
     """

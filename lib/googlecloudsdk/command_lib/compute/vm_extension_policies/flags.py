@@ -140,15 +140,12 @@ def AddExtensionConfigs(parser: parser_arguments.ArgumentInterceptor) -> None:
       action=arg_parsers.StoreOnceAction,
       required=False,
       help=textwrap.dedent("""\
-      A comma separated key:value list where the key is the extension name and the value is the
-      desired config for the given extension. The extension name must be one of the extensions
-      specified in the --extensions flag.
-
-      E.g. --config=filestore='filestore config',ops-agent='ops agent config'
-
-      Raises:
-        ArgumentTypeError: If the extension name is not specified in the
-        --extensions flag.
+      Comma-separated list of `KEY=VALUE` pairs defining configuration settings
+      for VM extensions, where each key is the extension name and each value is
+      the configuration string for that extension (for example,
+      `--config=filestore='filestore config',ops-agent='ops agent config'`).
+      Every extension name specified in `--config` must also be listed in
+      `--extensions`.
       """),
   )
 
@@ -165,12 +162,14 @@ def AddExtensionConfigsFromFile(
       action=arg_parsers.StoreOnceAction,
       required=False,
       help=textwrap.dedent("""\
-      Same as --config except that the value for the entry will be read from a
-      local file. The extension name must be one of the extensions specified in
-      the --extensions flag.
+      Comma-separated list of `KEY=FILE_PATH` pairs mapping VM extension names
+      to local file paths containing their configuration settings (for example,
+      `--config-from-file=filestore=./filestore.json,ops-agent=./ops-agent.yaml`).
+      Every extension name specified in `--config-from-file` must also be
+      listed in `--extensions`.
 
-      It is an error to specify the same extension in both --config and
-      --config-from-file.
+      An extension cannot be specified in both `--config` and
+      `--config-from-file`.
       """),
   )
 

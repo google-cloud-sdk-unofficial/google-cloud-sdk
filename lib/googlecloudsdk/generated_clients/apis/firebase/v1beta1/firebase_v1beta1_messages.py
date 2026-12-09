@@ -2352,7 +2352,14 @@ class WebApp(_messages.Message):
       slash (`/`). `firebase.*/` prefixes are reserved for Firebase-service
       use, and `express.cloud/` is reserved for Google Cloud Express. In
       update requests, `labels` is only replaced when explicitly named in
-      `update_mask` or populated in the request.
+      `update_mask` or populated in the request. To change one label, name it
+      in `update_mask` as `labels.`, for example `labels.env`. If the
+      request's `labels` doesn't have that key, the label is removed. Write
+      keys in lowercase. In REST requests, `update_mask` uses the [JSON
+      encoding](https://protobuf.dev/programming-guides/json/), which converts
+      each path from lowerCamelCase to snake_case, keys included. So
+      `labels.myKey` becomes `labels.my_key`, and `labels.Env` becomes
+      `labels.env`.
 
   Fields:
     apiKeyId: The globally unique, Google-assigned identifier (UID) for the
@@ -2392,7 +2399,14 @@ class WebApp(_messages.Message):
       (`/`). `firebase.*/` prefixes are reserved for Firebase-service use, and
       `express.cloud/` is reserved for Google Cloud Express. In update
       requests, `labels` is only replaced when explicitly named in
-      `update_mask` or populated in the request.
+      `update_mask` or populated in the request. To change one label, name it
+      in `update_mask` as `labels.`, for example `labels.env`. If the
+      request's `labels` doesn't have that key, the label is removed. Write
+      keys in lowercase. In REST requests, `update_mask` uses the [JSON
+      encoding](https://protobuf.dev/programming-guides/json/), which converts
+      each path from lowerCamelCase to snake_case, keys included. So
+      `labels.myKey` becomes `labels.my_key`, and `labels.Env` becomes
+      `labels.env`.
     name: The resource name of the WebApp, in the format:
       projects/PROJECT_IDENTIFIER /webApps/APP_ID * PROJECT_IDENTIFIER: the
       parent Project's
@@ -2438,7 +2452,14 @@ class WebApp(_messages.Message):
     (`/`). `firebase.*/` prefixes are reserved for Firebase-service use, and
     `express.cloud/` is reserved for Google Cloud Express. In update requests,
     `labels` is only replaced when explicitly named in `update_mask` or
-    populated in the request.
+    populated in the request. To change one label, name it in `update_mask` as
+    `labels.`, for example `labels.env`. If the request's `labels` doesn't
+    have that key, the label is removed. Write keys in lowercase. In REST
+    requests, `update_mask` uses the [JSON
+    encoding](https://protobuf.dev/programming-guides/json/), which converts
+    each path from lowerCamelCase to snake_case, keys included. So
+    `labels.myKey` becomes `labels.my_key`, and `labels.Env` becomes
+    `labels.env`.
 
     Messages:
       AdditionalProperty: An additional property for a LabelsValue object.

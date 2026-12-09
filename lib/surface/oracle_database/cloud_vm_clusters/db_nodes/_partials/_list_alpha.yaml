@@ -43,5 +43,6 @@
     collection:
     - oracledatabase.projects.locations.cloudVmClusters.dbNodes
     - oracledatabase.projects.locations.exadbVmClusters.dbNodes
+    regional_endpoint_compatibility: NOT_SUPPORTED
   response:
     id_field: name

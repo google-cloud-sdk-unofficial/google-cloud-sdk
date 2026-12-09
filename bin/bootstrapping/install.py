@@ -19,6 +19,7 @@ import sys
 from googlecloudsdk.calliope import exceptions
 from googlecloudsdk.calliope import property_actions
 from googlecloudsdk.core import config
+from googlecloudsdk.core import log
 from googlecloudsdk.core import platforms_install
 from googlecloudsdk.core import properties
 from googlecloudsdk.core.console import console_io
@@ -243,8 +244,14 @@ def Install(
   # components. Ensure those components are up to date. This ensures
   # upgrades outside of `gcloud components update` still update installed
   # components.
-  if (update_installed_components and
-      (installed_components := GetInstalledComponents())):
+  installed_components = (
+      GetInstalledComponents()
+      if (not update or update_installed_components)
+      else []
+  )
+  gsutil_preinstalled = not update and 'gsutil' in installed_components
+
+  if update_installed_components and installed_components:
     to_install.extend(installed_components)
 
   if additional_components:
@@ -256,6 +263,9 @@ def Install(
   # Show the list of components if there were no pre-configured ones.
   if not to_install:
     _CLI.Execute(['--quiet', 'components', 'list'])
+
+  if gsutil_preinstalled:
+    log.warning(update_manager.GSUTIL_UNBUNDLING_WARNING)
 
 
 def ReInstall(component_ids, compile_python):

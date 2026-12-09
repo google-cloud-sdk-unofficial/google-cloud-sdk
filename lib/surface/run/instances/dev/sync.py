@@ -37,11 +37,19 @@ from googlecloudsdk.command_lib.util.concepts import concept_parsers
 from googlecloudsdk.command_lib.util.concepts import presentation_specs
 from googlecloudsdk.core import execution_utils
 from googlecloudsdk.core import log
+from googlecloudsdk.core import properties
 from googlecloudsdk.core import resources
 from googlecloudsdk.core.console import console_io
 
 _DEFAULT_PROXY_PORT = '8080'
 _NO_PROXY_HINT = 'Use --no-proxy to sync without starting a local proxy.'
+
+
+def _ValidateDefaultUniverse():
+  if not properties.IsDefaultUniverse():
+    raise exceptions.ConfigurationError(
+        'Cloud Run dev sync is only supported in the default universe domain.'
+    )
 
 
 def ContainerArgGroup(release_track=base.ReleaseTrack.GA):
@@ -87,7 +95,7 @@ def NecessaryChangesForInstancesDevSync(args):
       # TODO(b/535075776): Add SSH Enabled annotation once the annotation is
       # available.
       # config_changes.SetAnnotationChange(
-      #     service.SERVICE_SSH_ENABLED_ANNOTATION, 'true'
+      #     k8s_object.SSH_ENABLED_ANNOTATION, 'true'
       # ),
   ]
   if getattr(args, 'port', None) is None:
@@ -244,6 +252,7 @@ class Sync(base.Command):
     return local_proxy
 
   def Run(self, args):
+    _ValidateDefaultUniverse()
     flags.ValidatePublicFlags(args)
 
     args.release_track = self.ReleaseTrack()
@@ -283,6 +292,7 @@ class Sync(base.Command):
 
     args.deployment_name = instance_ref.Name()
     instance = self._GetInstance(args, instance_ref)
+    _ValidateDefaultUniverse()
     existing_instance = instance is not None
 
     if existing_instance:

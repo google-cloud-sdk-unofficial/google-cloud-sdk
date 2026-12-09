@@ -14,13 +14,18 @@
 # limitations under the License.
 """Command to validate orchestration pipeline configurations."""
 
+import argparse
+from collections.abc import Mapping
 import pathlib
+from typing import Any
+
 from googlecloudsdk.calliope import arg_parsers
 from googlecloudsdk.calliope import base as calliope_base
 from googlecloudsdk.calliope import exceptions as calliope_exceptions
 from googlecloudsdk.command_lib.orchestration_pipelines import deployment_model
 from googlecloudsdk.command_lib.orchestration_pipelines import gcp_deployer
 from googlecloudsdk.command_lib.orchestration_pipelines.handlers import registry
+from googlecloudsdk.command_lib.orchestration_pipelines.serverless_orchestration import validator as serverless_validator
 from googlecloudsdk.command_lib.orchestration_pipelines.tools import gcs_utils
 from googlecloudsdk.command_lib.orchestration_pipelines.tools import yaml_processor
 from googlecloudsdk.core import exceptions as core_exceptions
@@ -83,7 +88,10 @@ class Validate(calliope_base.Command):
     )
     yaml_processor.add_substitution_flags(parser)
 
-  def Run(self, args):
+  def Run(self, args: argparse.Namespace) -> Mapping[str, Any] | None:
+    if serverless_validator.IsServerlessOrchestrationValidation(args):
+      return serverless_validator.Validate(args)
+
     work_dir = pathlib.Path.cwd()
 
     # 1. Collect all variables from substitutions file and environment variables

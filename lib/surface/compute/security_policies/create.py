@@ -53,6 +53,10 @@ class Create(base.CreateCommand):
   SECURITY_POLICY_ARG = None
 
   @classmethod
+  def _SupportResourceManagerTags(cls):
+    return cls.ReleaseTrack() == base.ReleaseTrack.PREVIEW
+
+  @classmethod
   def Args(cls, parser):
     cls.SECURITY_POLICY_ARG = flags.SecurityPolicyMultiScopeArgument()
     cls.SECURITY_POLICY_ARG.AddArgument(parser, operation_type='create')
@@ -82,6 +86,8 @@ class Create(base.CreateCommand):
     parser.add_argument(
         '--description',
         help=('An optional, textual description for the security policy.'))
+    if cls._SupportResourceManagerTags():
+      flags.AddResourceManagerTags(parser)
 
     parser.display_info.AddCacheUpdater(flags.GlobalSecurityPoliciesCompleter)
 
@@ -127,6 +133,11 @@ class Create(base.CreateCommand):
       else:
         template = holder.client.messages.SecurityPolicy(
             name=ref.Name(), description=args.description)
+
+    if args.IsKnownAndSpecified('resource_manager_tags'):
+      template.params = security_policies_utils.CreateSecurityPolicyParams(
+          holder.client.messages, args.resource_manager_tags
+      )
 
     return security_policy.Create(template)
 

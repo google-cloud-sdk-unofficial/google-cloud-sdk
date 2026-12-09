@@ -3291,14 +3291,17 @@ class PullRequestReviewComment(_messages.Message):
     body: Required. The body of the comment.
     commitId: Output only. The commit SHA the comment was actually applied to.
       Ignored in requests; to choose the commit to comment on, set
-      `AddGitRepositoryLinkPullRequestReviewCommentRequest.commit_id`.
+      `AddGitRepositoryLinkPullRequestReviewCommentRequest.commit_id` or
+      `BatchAddGitRepositoryLinkPullRequestReviewCommentsRequest.commit_id`.
     createTime: Output only. When the comment was created.
     firstLine: Optional. The first line of the comment range (inclusive). If
       not specified, the comment applies only to the `last_line`.
     id: Output only. The ID of the comment.
-    lastLine: Required. The last line of the comment range (inclusive). If
+    lastLine: Optional. The last line of the comment range (inclusive). If
       `first_line` is not specified, the comment applies only to this line.
-    path: Required. The file path to comment on.
+      Required when adding a new review comment on a diff.
+    path: Optional. The file path to comment on. Required when adding a new
+      review comment on a diff.
     side: Optional. The side of the diff to comment on. Defaults to HEAD.
     updateTime: Output only. When the comment was updated.
   """

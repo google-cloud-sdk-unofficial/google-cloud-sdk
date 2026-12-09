@@ -23,7 +23,9 @@ from googlecloudsdk.command_lib.compute.ssl_policies import ssl_policies_utils
 from googlecloudsdk.command_lib.iam import iam_util
 
 
-@base.ReleaseTracks(base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA)
+@base.ReleaseTracks(
+    base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA, base.ReleaseTrack.GA
+)
 @base.DefaultUniverseOnly
 class RemoveIamPolicyBinding(base.Command):
   """Remove an IAM policy binding from a Compute Engine SSL policy."""
@@ -46,7 +48,8 @@ class RemoveIamPolicyBinding(base.Command):
         scope_lister=compute_flags.GetDefaultScopeLister(holder.client),
     )
     policy = ssl_policies_utils.GetIamPolicy(ssl_policy_ref, client)
-    iam_util.RemoveBindingFromIamPolicy(policy, args.member, args.role)
+    policy.version = iam_util.MAX_LIBRARY_IAM_SUPPORTED_VERSION
+    ssl_policies_utils.RemoveIamPolicyBinding(policy, args.member, args.role)
     return ssl_policies_utils.SetIamPolicy(ssl_policy_ref, client, policy)
 
 
@@ -54,7 +57,7 @@ RemoveIamPolicyBinding.detailed_help = {
     'brief': 'Remove an IAM policy binding from a Compute Engine SSL policy.',
     'DESCRIPTION': (
         """\
-Remove an IAM policy binding from a Compute Engine SSL policy.  """
+Removes an IAM policy binding from a Compute Engine SSL policy.  """
     ),
     'EXAMPLES': (
         """\

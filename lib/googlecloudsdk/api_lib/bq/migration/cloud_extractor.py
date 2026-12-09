@@ -24,6 +24,8 @@ from googlecloudsdk.api_lib.util import waiter
 from googlecloudsdk.core import exceptions
 from googlecloudsdk.core import log
 from googlecloudsdk.core import resources
+from googlecloudsdk.core.util import encoding
+from googlecloudsdk.core.util import pkg_resources
 import six
 
 DEFAULT_MACHINE_TYPE = 'e2-micro'
@@ -60,6 +62,11 @@ def _FormatCloudArtifactTarget(output_uri):
   if output_uri.lower().endswith('.zip') or output_uri.endswith('/'):
     return output_uri
   return output_uri + '/'
+
+
+def _GetDefaultStartupScript():
+  """Returns the bundled GCE launcher script content."""
+  return encoding.Decode(pkg_resources.GetResource(__name__, 'gce_launcher.sh'))
 
 
 def CreateExtractorInstance(
@@ -106,18 +113,21 @@ def CreateExtractorInstance(
   client = compute_client or apis.GetClientInstance('compute', 'v1')
   m = client.MESSAGES_MODULE
 
-  resolved_script_url = (
-      startup_script_url
-      or 'gs://bqms-cloud-extractor-{}/launcher/gce_launcher.sh'.format(region)
-  )
-  log.status.Print('Using startup script URL: {}'.format(resolved_script_url))
+  if startup_script_url:
+    log.status.Print('Using startup script URL: {}'.format(startup_script_url))
+    startup_metadata_item = m.Metadata.ItemsValueListEntry(
+        key='startup-script-url', value=startup_script_url
+    )
+  else:
+    log.status.Print('Using embedded launcher script.')
+    startup_metadata_item = m.Metadata.ItemsValueListEntry(
+        key='startup-script', value=_GetDefaultStartupScript()
+    )
   artifact_target = _FormatCloudArtifactTarget(output_uri)
 
   metadata = m.Metadata(
       items=[
-          m.Metadata.ItemsValueListEntry(
-              key='startup-script-url', value=resolved_script_url
-          ),
+          startup_metadata_item,
           m.Metadata.ItemsValueListEntry(key='dwh_onfinish', value='delete'),
           m.Metadata.ItemsValueListEntry(key='connector', value=connector),
           m.Metadata.ItemsValueListEntry(

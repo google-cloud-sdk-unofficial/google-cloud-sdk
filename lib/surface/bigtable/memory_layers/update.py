@@ -39,7 +39,9 @@ def _UpdateMemoryLayer(cluster_ref, args):
 
 
 @base.UniverseCompatible
-@base.ReleaseTracks(base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA)
+@base.ReleaseTracks(
+    base.ReleaseTrack.GA, base.ReleaseTrack.BETA, base.ReleaseTrack.ALPHA
+)
 class UpdateMemoryLayer(base.UpdateCommand):
   """Update a Bigtable memory layer."""
 

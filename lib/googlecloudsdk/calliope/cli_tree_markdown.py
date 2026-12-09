@@ -141,10 +141,10 @@ def Argument(d):
     return Flag(d)
   group = type(GROUP_TYPE_NAME, (object,), d)
   group.arguments = [Argument(a) for a in d.get(cli_tree.LOOKUP_ARGUMENTS, [])]
-  group.category = None
+  group.category = d.get(cli_tree.LOOKUP_CATEGORY) or None
   group.help = group.description
   group.is_global = False
-  group.is_hidden = False
+  group.is_hidden = d.get(cli_tree.LOOKUP_IS_HIDDEN, d.get('hidden', False))
   group.sort_args = True
   group.disable_default_heading = False
   return group

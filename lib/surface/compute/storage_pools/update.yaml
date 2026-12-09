@@ -40,7 +40,11 @@
     - arg_name: provisioned-capacity
       api_field: storagePoolResource.poolProvisionedCapacityGb
       help_text: |
-        Provisioned capacity of the storage pool.
+        Total provisioned storage capacity for the storage pool, specified as an
+        integer followed by a binary size unit such as `GB` or `TB` (for
+        example, `20TB` or `20480GB`). Must remain large enough to accommodate
+        all existing disks in the pool and comply with the limits for the
+        storage pool type.
       type: 'googlecloudsdk.calliope.arg_parsers:BinarySize:'
       # TODO(b/283676448), this processor can be effectively eliminated.
       processor: googlecloudsdk.api_lib.compute.storage_pools.processors:convert_to_gb
@@ -54,13 +58,19 @@
     - arg_name: provisioned-iops
       api_field: storagePoolResource.poolProvisionedIops
       help_text: |
-        IOPS to provision the pool with.
+        Total number of provisioned Input/Output Operations Per Second (IOPS) to
+        allocate to the storage pool, specified as a positive integer (for
+        example, `25000`). Must fall within the allowed limits for the
+        configured storage pool type and location.
       type: int
 
     - arg_name: provisioned-throughput
       api_field: storagePoolResource.poolProvisionedThroughput
       help_text: |
-        Throughput in MB/s provision the pool with.
+        Provisioned throughput for the storage pool, specified as an integer in
+        megabytes per second (MB/s) (for example, `2500`). Defines the maximum
+        combined read and write data transfer rate allocated across all disks in
+        the pool, within the limits supported by the storage pool type.
       type: int
 
     - arg_name: exapool-capacity-optimized-capacity

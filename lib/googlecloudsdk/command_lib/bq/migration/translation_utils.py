@@ -328,11 +328,22 @@ def build_source_target_mappings(
 
 def build_translation_details(
     messages,
-    target_gcs_path: str,
+    target_gcs_path: typing.Optional[str],
     source_target_mapping: typing.Sequence[typing.Any],
     target_types: typing.Sequence[str],
 ):
-  """Builds a TranslationDetails message."""
+  """Builds a TranslationDetails message.
+
+  Args:
+    messages: The bigquerymigration messages module.
+    target_gcs_path: The Cloud Storage URI the task writes its outputs to, or
+      None for tasks that don't write to Cloud Storage, such as lineage jobs.
+    source_target_mapping: The SourceTargetMapping messages of the inputs.
+    target_types: The output types to generate.
+
+  Returns:
+    A `GoogleCloudBigqueryMigrationV2TranslationDetails` message.
+  """
   return messages.GoogleCloudBigqueryMigrationV2TranslationDetails(
       targetBaseUri=target_gcs_path,
       sourceTargetMapping=list(source_target_mapping),
@@ -348,6 +359,20 @@ def build_migration_workflow(messages, task_key: str, task):
       additionalProperties=[prop_cls(key=task_key, value=task)]
   )
   return workflow_cls(tasks=workflow_tasks_value)
+
+
+def build_create_workflow_request(messages, location: str, workflow):
+  """Builds the request that creates `workflow` in the current project."""
+  project = properties.VALUES.core.project.Get(required=True)
+  parent_ref = resources.REGISTRY.Create(
+      'bigquerymigration.projects.locations',
+      projectsId=project,
+      locationsId=location,
+  )
+  return messages.BigquerymigrationProjectsLocationsWorkflowsCreateRequest(
+      parent=parent_ref.RelativeName(),
+      googleCloudBigqueryMigrationV2MigrationWorkflow=workflow,
+  )
 
 
 def get_workflow(workflow_id: str, location: str):
@@ -369,6 +394,74 @@ def get_workflow(workflow_id: str, location: str):
   return client.projects_locations_workflows.Get(request)
 
 
+def get_workflow_task(workflow, task_key: str):
+  """Returns the task stored under `task_key` in a workflow, or None.
+
+  Args:
+    workflow: A `GoogleCloudBigqueryMigrationV2MigrationWorkflow` message.
+    task_key: The key of the task in the workflow's task map.
+  """
+  if not workflow.tasks:
+    return None
+  for prop in workflow.tasks.additionalProperties:
+    if prop.key == task_key:
+      return prop.value
+  return None
+
+
+def get_task_output(task, output_type: str):
+  """Returns the task output of the given type (for example `LINEAGE`), or None.
+
+  Args:
+    task: A `GoogleCloudBigqueryMigrationV2MigrationTask` message.
+    output_type: The key of the output in the task result's output map.
+  """
+  if not task.taskResult or not task.taskResult.taskOutputs:
+    return None
+  for prop in task.taskResult.taskOutputs.additionalProperties:
+    if prop.key == output_type:
+      return prop.value
+  return None
+
+
+def get_task_error(task):
+  """Returns the most specific processing error of a task, or None.
+
+  Tasks on the push orchestration infrastructure, such as lineage jobs, only
+  carry a generic `FAILED_ARTIFACTS` error themselves and store the error that
+  explains the failure on the failed task output.
+
+  Args:
+    task: A `GoogleCloudBigqueryMigrationV2MigrationTask` message.
+  """
+  if task.taskResult and task.taskResult.taskOutputs:
+    for prop in task.taskResult.taskOutputs.additionalProperties:
+      if prop.value.processingError:
+        return prop.value.processingError
+  return task.processingError
+
+
+def format_error_info(error_info) -> str:
+  """Formats a `GoogleRpcErrorInfo` message for an error message."""
+  if error_info is None:
+    return 'Unknown error'
+  parts = [error_info.reason] if error_info.reason else []
+  metadata = {}
+  if error_info.metadata:
+    metadata = {
+        prop.key: prop.value
+        for prop in error_info.metadata.additionalProperties
+    }
+  details = metadata.get('error_details') or metadata.get('message')
+  if details:
+    parts.append(details)
+  elif metadata:
+    parts.append(
+        ', '.join(f'{key}={value}' for key, value in sorted(metadata.items()))
+    )
+  return ': '.join(parts) if parts else 'Unknown error'
+
+
 def execute_workflow(
     migration_service,
     workflow_request,
@@ -378,22 +471,60 @@ def execute_workflow(
     operation_message: str = 'Running batch translation',
     completion_message: str = 'Batch translation workflow finished with state',
     workflow_type_label: str = 'batch translation',
+    submitted_message: str = 'Translation request submitted successfully.',
+    id_label: str = 'Translation ID',
+    describe_command: str = 'gcloud bq migration translation describe',
+    task_key: typing.Optional[str] = None,
+    result_extractor: typing.Optional[
+        typing.Callable[[typing.Any], typing.Mapping[str, typing.Any]]
+    ] = None,
 ) -> dict[str, typing.Any]:
-  """Creates workflow and handles async response or sync waiter polling."""
+  """Creates workflow and handles async response or sync waiter polling.
+
+  Args:
+    migration_service: The workflows API service.
+    workflow_request: The CreateMigrationWorkflow request to send.
+    task_type: The migration task type, echoed in the result.
+    is_async: Whether to return right after the workflow is created.
+    location: The location of the workflow.
+    operation_message: Progress message shown while waiting for the workflow.
+    completion_message: Message printed with the final workflow state.
+    workflow_type_label: Human-readable workflow type used in error messages.
+    submitted_message: Message printed when the workflow is created in async
+      mode.
+    id_label: Label of the workflow ID in status messages, for example
+      `Translation ID`.
+    describe_command: The gcloud command that describes the workflow, printed in
+      status messages.
+    task_key: Optional key of the workflow's task. When set, a workflow that
+      completes with the task in state `FAILED` raises an error with the task's
+      processing error instead of being reported as finished.
+    result_extractor: Optional callable that receives the workflow returned by
+      the API and returns extra entries to merge into the result.
+
+  Returns:
+    A dict with the workflow `name`, `type` and `state`, plus any entries
+    returned by `result_extractor`.
+
+  Raises:
+    exceptions.Error: If `task_key` is set and the task failed.
+    waiter.TimeoutError: If the workflow does not finish in time.
+  """
   response = migration_service.Create(workflow_request)
 
   workflow_ref = resources.REGISTRY.ParseRelativeName(
       response.name,
-      collection='bigquerymigration.projects.locations.workflows',
+      collection=_WORKFLOWS_COLLECTION,
+  )
+  workflow_id = workflow_ref.Name()
+  describe_hint = (
+      'To check the status of this request, run:\n'
+      f'{describe_command} {workflow_id} --location={location}'
   )
 
   if is_async:
-    translation_id = workflow_ref.Name()
     log.status.Print(
-        'Translation request submitted successfully.\nTranslation ID:'
-        f' {translation_id}\n\nTo check the status of this request,'
-        f' run:\ngcloud bq migration translation describe {translation_id}'
-        f' --location={location}'
+        f'{submitted_message}\n{id_label}: {workflow_id}\n\n{describe_hint}'
     )
     if hasattr(response.state, 'name'):
       state = response.state.name
@@ -401,11 +532,14 @@ def execute_workflow(
       state = str(response.state)
     else:
       state = 'PENDING'
-    return {
+    result = {
         'name': response.name,
         'type': task_type,
         'state': state,
     }
+    if result_extractor:
+      result.update(result_extractor(response))
+    return result
 
   poller = command_utils.BqMigrationWorkflowPoller(migration_service)
 
@@ -416,14 +550,20 @@ def execute_workflow(
         message=f'{operation_message} [{response.name}]',
     )
   except waiter.TimeoutError as exc:
-    translation_id = workflow_ref.Name()
     raise waiter.TimeoutError(
         f'The {workflow_type_label} is taking longer than expected to complete'
         ' and has timed out locally. The operation may still be underway'
-        f' remotely.\n\nTranslation ID: {translation_id}\n\nTo check the'
-        ' status of this request, run:\ngcloud bq migration translation'
-        f' describe {translation_id} --location={location}'
+        f' remotely.\n\n{id_label}: {workflow_id}\n\n{describe_hint}'
     ) from exc
+
+  if task_key:
+    task = get_workflow_task(wait_response, task_key)
+    if task is not None and task.state and task.state.name == 'FAILED':
+      raise exceptions.Error(
+          f'The {workflow_type_label} failed:'
+          f' {format_error_info(get_task_error(task))}\n\n'
+          f'{id_label}: {workflow_id}\n\n{describe_hint}'
+      )
 
   if hasattr(wait_response.state, 'name'):
     state = wait_response.state.name
@@ -432,10 +572,13 @@ def execute_workflow(
   else:
     state = 'COMPLETED'
   log.status.Print(f'{completion_message}: {state}')
-  log.status.Print(f'Translation ID: {workflow_ref.Name()}')
+  log.status.Print(f'{id_label}: {workflow_id}')
 
-  return {
+  result = {
       'name': wait_response.name,
       'type': task_type,
       'state': state,
   }
+  if result_extractor:
+    result.update(result_extractor(wait_response))
+  return result

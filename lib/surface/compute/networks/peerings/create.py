@@ -104,8 +104,30 @@ class Create(base.Command):
 
     base.ASYNC_FLAG.AddToParser(parser)
 
-    flags.AddImportCustomRoutesFlag(parser)
-    flags.AddExportCustomRoutesFlag(parser)
+    flags.AddImportCustomRoutesFlag(
+        parser,
+        help_text=(
+            'Import custom routes (including static routes and dynamic routes'
+            ' learned via Cloud Router) into the local VPC network from the'
+            ' specified peer network. When enabled, eligible custom routes'
+            ' exported by the peer are integrated into the local'
+            " network's routing table. Automatically created subnet routes are"
+            ' always exchanged between peered networks and are not affected by'
+            ' this setting. Use `--no-import-custom-routes` to explicitly'
+            ' disable this behavior.'
+        ),
+    )
+    flags.AddExportCustomRoutesFlag(
+        parser,
+        help_text=(
+            'Export custom routes (specifically static routes and dynamic BGP'
+            ' routes) from the local VPC network to the peered network. When'
+            ' this boolean flag is provided, the local network shares its'
+            ' custom routes across the peering connection. Use'
+            ' `--no-export-custom-routes` to explicitly disable this route'
+            ' propagation.'
+        ),
+    )
 
     flags.AddImportSubnetRoutesWithPublicIpFlag(parser)
     flags.AddExportSubnetRoutesWithPublicIpFlag(parser)

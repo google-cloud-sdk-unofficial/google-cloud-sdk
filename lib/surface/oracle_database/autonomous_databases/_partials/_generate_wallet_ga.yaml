@@ -73,5 +73,6 @@
     api_version: v1
     collection:
     - oracledatabase.projects.locations.autonomousDatabases
+    regional_endpoint_compatibility: NOT_SUPPORTED
     method: generateWallet
   command_type: GENERIC

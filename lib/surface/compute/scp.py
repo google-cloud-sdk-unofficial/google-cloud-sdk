@@ -139,15 +139,33 @@ class Scp(base.Command):
     """
     scp_utils.BaseScpHelper.Args(parser)
 
-    parser.add_argument('--port', help='The port to connect to.')
+    parser.add_argument(
+        '--port',
+        help=(
+            'Network port number used to connect to the Compute Engine'
+            ' instance over SSH (for example, `2222`). If not specified,'
+            ' defaults to port `22`.'
+        ),
+    )
 
     parser.add_argument(
         '--recurse',
         action='store_true',
-        help='Upload directories recursively.')
+        help=(
+            'If set, copies directories and their nested contents'
+            ' recursively. This flag is required when the specified source'
+            ' is a directory.'
+        ),
+    )
 
     parser.add_argument(
-        '--compress', action='store_true', help='Enable compression.')
+        '--compress',
+        action='store_true',
+        help=(
+            'If set, enables inline data compression in the underlying SSH'
+            ' connection during the file transfer.'
+        ),
+    )
 
     parser.add_argument(
         '--scp-flag',

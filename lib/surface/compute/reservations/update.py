@@ -24,6 +24,11 @@ from googlecloudsdk.command_lib.compute.reservations import flags as r_flags
 from googlecloudsdk.command_lib.compute.reservations import resource_args
 from googlecloudsdk.command_lib.compute.reservations import util
 
+_RESERVATION_HELP_TEXT = (
+    'The name or URI of the existing Compute Engine reservation that you'
+    ' want to update in the specified zone.'
+)
+
 
 def _ValidateArgs(
     args,
@@ -624,9 +629,9 @@ class Update(base.UpdateCommand):
 
   @classmethod
   def Args(cls, parser):
-    resource_args.GetReservationResourceArg().AddArgument(
-        parser, operation_type='update'
-    )
+    resource_args.GetReservationResourceArg(
+        help_text=_RESERVATION_HELP_TEXT
+    ).AddArgument(parser, operation_type='update')
     r_flags.GetAddShareWithFlag().AddToParser(parser)
     r_flags.GetRemoveShareWithFlag().AddToParser(parser)
     r_flags.GetAddShareWithProjectFlag().AddToParser(parser)
@@ -842,9 +847,9 @@ class UpdateBeta(Update):
 
   @classmethod
   def Args(cls, parser):
-    resource_args.GetReservationResourceArg().AddArgument(
-        parser, operation_type='update'
-    )
+    resource_args.GetReservationResourceArg(
+        help_text=_RESERVATION_HELP_TEXT
+    ).AddArgument(parser, operation_type='update')
     r_flags.GetShareWithFlag().AddToParser(parser)
     r_flags.GetAddShareWithFlag().AddToParser(parser)
     r_flags.GetRemoveShareWithFlag().AddToParser(parser)
@@ -886,9 +891,9 @@ class UpdateAlpha(Update):
 
   @classmethod
   def Args(cls, parser):
-    resource_args.GetReservationResourceArg().AddArgument(
-        parser, operation_type='update'
-    )
+    resource_args.GetReservationResourceArg(
+        help_text=_RESERVATION_HELP_TEXT
+    ).AddArgument(parser, operation_type='update')
     r_flags.GetShareWithFlag(support_folder_share_setting=True).AddToParser(
         parser
     )

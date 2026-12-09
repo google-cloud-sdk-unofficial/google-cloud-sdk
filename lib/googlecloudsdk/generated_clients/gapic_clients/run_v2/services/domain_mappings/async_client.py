@@ -334,7 +334,7 @@ class DomainMappingsAsyncClient:
                 It must be a valid domain name that the caller is
                 authorized to map, and must contain fewer than 254
                 characters. The name of the domain mapping becomes
-                ``{parent}/domainMappings/{domain_mapping_id}``.
+                ``{parent}/domainmappings/{domain_mapping_id}``.
 
                 This corresponds to the ``domain_mapping_id`` field
                 on the ``request`` instance; if ``request`` is provided, this
@@ -460,7 +460,7 @@ class DomainMappingsAsyncClient:
                 DomainMapping by its full name.
             name (:class:`str`):
                 Required. The full name of the DomainMapping. Format:
-                ``projects/{project}/locations/{location}/domainMappings/{domain_mapping}``,
+                ``projects/{project}/locations/{location}/domainmappings/{domain_mapping}``,
                 where ``{project}`` can be project id or number.
 
                 This corresponds to the ``name`` field
@@ -843,7 +843,7 @@ class DomainMappingsAsyncClient:
                 DomainMapping by its full name.
             name (:class:`str`):
                 Required. The full name of the DomainMapping. Format:
-                ``projects/{project}/locations/{location}/domainMappings/{domain_mapping}``,
+                ``projects/{project}/locations/{location}/domainmappings/{domain_mapping}``,
                 where ``{project}`` can be project id or number.
 
                 This corresponds to the ``name`` field

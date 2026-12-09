@@ -608,7 +608,7 @@ class NetworkservicesV1beta1(base_api.BaseApiClient):
     )
 
     def List(self, request, global_params=None):
-      r"""Lists `CdnEdgeExtensions` resources in a given project and location.
+      r"""Lists `CdnEdgeExtension` resources in a given project and location.
 
       Args:
         request: (NetworkservicesProjectsLocationsCdnEdgeExtensionsListRequest) input message

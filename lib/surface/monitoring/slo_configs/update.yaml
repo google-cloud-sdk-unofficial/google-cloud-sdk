@@ -1,0 +1,64 @@
+- release_tracks: [ALPHA]
+  hints:
+    read_only: false
+
+  help_text:
+    brief: Update a Cloud Monitoring SLO configuration.
+    description: |
+      Update a Cloud Monitoring SLO configuration. Specify the updated
+      configuration as a JSON or YAML string using the `--config` flag, or as a
+      file using the `--config-from-file` flag.
+    examples: |
+      To update an SLO configuration from a file, run:
+
+        $ {command} my-slo --config-from-file=slo-config.yaml
+
+      To update only specific fields of an SLO configuration, run:
+
+        $ {command} my-slo --config-from-file=slo-config.yaml --fields=display_name,description
+
+      To update an SLO configuration with an inline YAML config, run:
+
+        $ {command} my-slo --fields=display_name --config='''
+          displayName: Updated Checkout Availability
+          '''
+
+  arguments:
+    resource:
+      help_text: SLO configuration to update.
+      is_positional: true
+      spec: !REF googlecloudsdk.command_lib.monitoring.resources:slo_config
+      removed_flags: [location]
+    params:
+    - group:
+        mutex: true
+        required: true
+        params:
+        - arg_name: config
+          api_field: sloConfig
+          processor: googlecloudsdk.core.yaml:load
+          help_text: |
+            SLO configuration, in either JSON or YAML format, as a string.
+        - arg_name: config-from-file
+          api_field: sloConfig
+          type: "googlecloudsdk.calliope.arg_parsers:FileContents:"
+          processor: googlecloudsdk.core.yaml:load
+          help_text: |
+            Path to a JSON or YAML file containing the SLO configuration.
+    - arg_name: fields
+      type: "googlecloudsdk.calliope.arg_parsers:ArgList:"
+      metavar: FIELD
+      help_text: |
+        Comma-separated list of fields to update. If omitted, all populated
+        fields in the provided configuration are updated.
+
+  request:
+    collection: monitoring.projects.locations.sloConfigs
+    method: patch
+    api_version: v3
+    regional_endpoint_compatibility: NOT_SUPPORTED
+    modify_request_hooks:
+    - googlecloudsdk.command_lib.monitoring.hooks:SetSloConfigUpdateMask
+
+  update:
+    disable_auto_field_mask: true

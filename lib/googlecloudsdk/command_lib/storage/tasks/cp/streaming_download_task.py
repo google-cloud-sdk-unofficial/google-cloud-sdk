@@ -124,7 +124,7 @@ class StreamingDownloadTask(copy_util.ObjectCopyTask):
 
   @property
   def is_bidi_download(self):
-    return bucket_detection_util.is_gcs_zonal_bucket(
+    return bucket_detection_util.is_bidi_download_eligible(
         provider=self._source_resource.storage_url.scheme,
         bucket_name=self._source_resource.storage_url.bucket_name,
     )
@@ -164,10 +164,14 @@ class StreamingDownloadTask(copy_util.ObjectCopyTask):
         user_request_args=self._user_request_args,
     )
 
-    args = [self._source_resource.storage_url.scheme]
-    if properties.VALUES.storage.enable_zonal_buckets_bidi_streaming.GetBool():
-      args.append(self._source_resource.storage_url.bucket_name)
-    api = api_factory.get_api(*args)
+    use_bidi_streaming = (
+        properties.VALUES.storage.enable_grpc_bidi_streaming.GetBool()
+        and self.is_bidi_download
+    )
+    api = api_factory.get_api(
+        self._source_resource.storage_url.scheme,
+        use_bidi_streaming=use_bidi_streaming,
+    )
     is_full_download = (
         not self._follow
         and self._start_byte == 0
@@ -202,7 +206,14 @@ class StreamingDownloadTask(copy_util.ObjectCopyTask):
     if self._follow:
       if not (
           self.is_bidi_download
-          and properties.VALUES.storage.enable_zonal_buckets_bidi_streaming.GetBool()
+          and properties.VALUES.storage.enable_grpc_bidi_streaming.GetBool()
+          and (
+              self._source_resource.storage_class == 'RAPID'
+              or bucket_detection_util.is_zonal_bucket(
+                  provider=self._source_resource.storage_url.scheme,
+                  bucket_name=self._source_resource.storage_url.bucket_name,
+              )
+          )
       ):
         raise errors.Error(
             'The --follow flag is only supported for appendable objects in'

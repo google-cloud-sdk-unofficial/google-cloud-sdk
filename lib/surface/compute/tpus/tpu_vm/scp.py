@@ -37,22 +37,46 @@ def AddSCPArgs(parser):
   parser.add_argument(
       'sources',
       completer=FilesCompleter,
-      help='Specifies the files to copy.',
+      help=(
+          'One or more of either local file paths or remote Cloud TPU VM paths'
+          ' to copy to the target destination. Remote paths must be formatted'
+          ' as `[USER@]INSTANCE:SRC` (for example,'
+          ' `my-user@my-tpu-vm:~/dataset/`). Multiple source paths can be'
+          ' specified as a space-separated list.'
+      ),
       metavar='[[USER@]INSTANCE:]SRC',
       nargs='+')
 
   parser.add_argument(
       'destination',
-      help='Specifies a destination for the source files.',
+      help=(
+          'Target file path or directory for the copied source files. Can be a'
+          ' local file system path or a remote Cloud TPU VM destination'
+          ' formatted as `[USER@]INSTANCE:DEST` (for example,'
+          ' `my-tpu-instance:/home/ml-user/`). If multiple source files are'
+          ' provided, the destination must be an existing directory.'
+      ),
       metavar='[[USER@]INSTANCE:]DEST')
 
   parser.add_argument(
-      '--recurse', action='store_true', help='Upload directories recursively.')
+      '--recurse',
+      action='store_true',
+      help=(
+          'If set, transfers directories and all of their nested contents'
+          ' recursively between the local file system and the Cloud TPU VM.'
+          ' Required when any source path is a directory.'
+      ))
 
   parser.add_argument(
-      '--compress', action='store_true', help='Enable compression.')
+      '--compress',
+      action='store_true',
+      help=(
+          'If set, enables SSH/SCP data compression for the file transfer'
+          ' between the local machine and the Cloud TPU VM.'
+      ))
 
 
+@base.DefaultUniverseOnly
 @base.ReleaseTracks(base.ReleaseTrack.GA)
 class Scp(base.Command):
   """Copy files to and from a Cloud TPU VM via SCP."""

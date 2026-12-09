@@ -22,12 +22,16 @@ from googlecloudsdk.calliope import exceptions as c_exceptions
 from googlecloudsdk.command_lib.run import exceptions
 from googlecloudsdk.command_lib.run import flags
 from googlecloudsdk.command_lib.run import local_build
+from googlecloudsdk.core import log
 from googlecloudsdk.core.console import console_io
 
 _IMAGE_URI_REGEX = (
     r'(?P<region>[\w-]+)-docker\.pkg\.dev/(?P<project_id>[\w-]+)/'
     r'(?P<repo_name>[\w-]+)/(?P<service_name>[\w-]+)(?:/(.+))?$'
 )
+
+# Matches the name of a static runtime base image, such as `static24`.
+_STATIC_BASE_IMAGE_NAME_REGEX = re.compile(r'^static\d+$')
 
 
 def _IsIngressContainer(container):
@@ -60,9 +64,8 @@ def ValidateNoAutomaticUpdatesForContainers(
   for name, container in containers.items():
     if container.IsSpecified('automatic_updates'):
       is_not_source = name not in deploy_from_source
-      is_no_build = (
-          release_track != base.ReleaseTrack.GA
-          and container.IsSpecified('no_build')
+      is_no_build = release_track != base.ReleaseTrack.GA and getattr(
+          container, 'no_build', False
       )
       if is_not_source or is_no_build:
         raise c_exceptions.InvalidArgumentException(
@@ -70,6 +73,37 @@ def ValidateNoAutomaticUpdatesForContainers(
             '--automatic-updates can only be specified in the container that'
             ' builds from source.',
         )
+
+
+def ValidateBaseImageFlags(source_containers: Mapping[str, Any]) -> None:
+  """Validates base image flag combinations for unified build containers.
+
+  `--base-image=automatic` needs a source build to detect the runtime in, and
+  `--clear-base-image` leaves nothing to enroll in automatic updates.
+
+  Args:
+    source_containers: The map of source container name to container object.
+
+  Raises:
+    InvalidArgumentException: If the flags contradict each other.
+  """
+  for container in source_containers.values():
+    base_image = getattr(container, 'base_image', None)
+    automatic_updates = getattr(container, 'automatic_updates', None)
+    is_automatic = bool(base_image) and base_image.lower() == 'automatic'
+    if is_automatic and not IsSourceBuild(container):
+      raise c_exceptions.InvalidArgumentException(
+          '--base-image',
+          '--base-image=automatic cannot be used with --no-build or'
+          ' --local-build.',
+      )
+    if getattr(container, 'clear_base_image', False) and automatic_updates:
+      raise c_exceptions.InvalidArgumentException(
+          '--clear-base-image',
+          '--clear-base-image cannot be combined with --automatic-updates. Use'
+          ' --base-image=automatic --automatic-updates to enable automatic'
+          ' runtime detection instead.',
+      )
 
 
 def ValidateImplicitSourceContainers(
@@ -173,7 +207,65 @@ def IsNoBuildFromSource(release_track, container_args):
   if release_track == base.ReleaseTrack.GA:
     return False
 
-  return container_args.IsSpecified('no_build')
+  # Read the attribute instead of IsSpecified:
+  # ApplyStaticBaseImageNoBuildDefault turns no_build on for static base images
+  # without the flag being passed.
+  return bool(getattr(container_args, 'no_build', False))
+
+
+def IsStaticBaseImage(base_image: str | None) -> bool:
+  """Checks if the base image is a static runtime, such as `static24`.
+
+  Args:
+    base_image: The --base-image value: a runtime alias (`static24`) or a full
+      image path whose last segment is the runtime name, optionally followed by
+      a tag or digest.
+
+  Returns:
+    True if the base image is a static runtime.
+  """
+  if not base_image:
+    return False
+  name = base_image.rsplit('/', 1)[-1]
+  name = name.split('@', 1)[0].split(':', 1)[0]
+  return bool(_STATIC_BASE_IMAGE_NAME_REGEX.match(name))
+
+
+def ApplyStaticBaseImageNoBuildDefault(
+    source_containers: Mapping[str, Any],
+    release_track: base.ReleaseTrack,
+) -> None:
+  """Makes source deployments on a static base image skip Cloud Build.
+
+  Static runtimes serve the source files as they are, so there is nothing to
+  build. A source container that passes --base-image with a static runtime is
+  treated as if --no-build was passed. Alpha only.
+
+  Must be called after ValidateImplicitSourceContainers, which resolves the
+  implicit source, and before anything reads the container's no_build value.
+
+  Args:
+    source_containers: The map of source container name to container object.
+    release_track: The release track of the command.
+  """
+  if release_track != base.ReleaseTrack.ALPHA:
+    return
+
+  for container_args in source_containers.values():
+    if not getattr(container_args, 'source', None):
+      continue
+    if getattr(container_args, 'no_build', False) or getattr(
+        container_args, 'local_build', False
+    ):
+      continue
+    base_image = getattr(container_args, 'base_image', None)
+    if not IsStaticBaseImage(base_image):
+      continue
+    container_args.no_build = True
+    log.status.Print(
+        'Static base image [{}] deploys the source without a build. Skipping'
+        ' build.'.format(base_image)
+    )
 
 
 def IsLocalBuildFromSource(release_track, container_args):
@@ -253,4 +345,24 @@ def ValidateServiceNameFromImage(image_uri, service_id):
         '--image',
         'The service name found in the Artifact Registry repository path, '
         f'{image_uri}, does not match the service name, {service_id}.',
+    )
+
+
+def ValidateCmekSource(source: str) -> None:
+  """Checks that a CMEK deployment source is a pre-configured GCS object.
+
+  Args:
+    source: The source location, either a local path or a `gs://` URL.
+
+  Raises:
+    exceptions.ArgumentError: If the source is not a `gs://` URL.
+  """
+  if not (isinstance(source, str) and source.startswith('gs://')):
+    raise exceptions.ArgumentError(
+        f'Invalid source location: {source}.'
+        ' Deployments encrypted with a customer-managed encryption key (CMEK)'
+        ' expect the source to be passed in a pre-configured Cloud Storage'
+        ' bucket. See'
+        ' https://cloud.google.com/run/docs/securing/using-cmek#source-deploy'
+        ' for more details.'
     )

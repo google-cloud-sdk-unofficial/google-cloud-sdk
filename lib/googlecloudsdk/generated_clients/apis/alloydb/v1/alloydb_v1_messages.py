@@ -1042,8 +1042,9 @@ class AutomatedBackupPolicy(_messages.Message):
       canceled and considered failed. The backup window must be at least 5
       minutes long. There is no upper bound on the window. If not set, it
       defaults to 1 hour.
-    enabled: Whether automated automated backups are enabled. If not set,
-      defaults to true.
+    enabled: Whether automated backups are enabled. Automated backups are
+      disabled by default; if not set, defaults to false. Must be explicitly
+      set to true to enable automated backups.
     encryptionConfig: Optional. The encryption config can be specified to
       encrypt the backups with a customer-managed encryption key (CMEK). When
       this field is not specified, the backup will use the cluster's
@@ -1525,12 +1526,14 @@ class Cluster(_messages.Message):
   Fields:
     annotations: Annotations to allow client tools to store small amount of
       arbitrary data. This is distinct from labels. https://google.aip.dev/128
-    automatedBackupPolicy: The automated backup policy for this cluster. If no
-      policy is provided then the default policy will be used. If backups are
-      supported for the cluster, the default policy takes one backup a day,
-      has a backup window of 1 hour, and retains backups for 14 days. For more
-      information on the defaults, consult the documentation for the message
-      type.
+    automatedBackupPolicy: The automated backup policy for this cluster.
+      Automated backups are disabled by default and must be explicitly enabled
+      by setting `enabled` to true. If no policy is provided then the default
+      policy (with `enabled` set to false) will be used. When enabled with
+      default settings on a supported cluster, the policy takes one backup a
+      day, has a backup window of 1 hour, and retains backups for 14 days. For
+      more information on the defaults, consult the documentation for the
+      message type.
     backupSource: Output only. Cluster created from backup.
     backupdrBackupSource: Output only. Cluster created from a BackupDR backup.
     backupdrInfo: Output only. Output only information about BackupDR
@@ -3356,7 +3359,7 @@ class ObservabilityInstanceConfig(_messages.Message):
     preserveComments: Preserve comments in query string for an instance. This
       flag is turned "off" by default.
     queryPlansPerMinute: Number of query execution plans captured by Insights
-      per minute for all queries combined. The default value is 200. Any
+      per minute for all queries combined. The default value is 20. Any
       integer between 0 to 200 is considered valid.
     recordApplicationTags: Record application tags for an instance. This flag
       is turned "off" by default.
@@ -6905,12 +6908,15 @@ class WeeklySchedule(_messages.Message):
     DaysOfWeekValueListEntryValuesEnum:
 
   Fields:
-    daysOfWeek: The days of the week to perform a backup. If this field is
-      left empty, the default of every day of the week is used.
+    daysOfWeek: The days of the week to perform a backup. At least one day of
+      the week is required when automated backups are enabled and
+      `weekly_schedule` is set. Every day of the week is used by default only
+      when `weekly_schedule` is omitted.
     startTimes: The times during the day to start a backup. The start times
-      are assumed to be in UTC and to be an exact hour (e.g., 04:00:00). If no
-      start times are provided, a single fixed start time is chosen
-      arbitrarily.
+      are assumed to be in UTC and to be an exact hour (e.g., 04:00:00). At
+      least one start time is required when automated backups are enabled and
+      `weekly_schedule` is set. An arbitrary start time is chosen only when
+      `weekly_schedule` is omitted.
   """
 
   class DaysOfWeekValueListEntryValuesEnum(_messages.Enum):

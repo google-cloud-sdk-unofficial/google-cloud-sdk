@@ -411,12 +411,12 @@ def AddTieredStorageConfigUpdateTableArgs():
 
 
 def AddAutomatedBackupPolicyCreateTableArgs():
-  """Adds automated backup policy commands to create/update/restore table CLI.
+  """Adds automated backup policy commands to create/restore table CLI.
 
-  This can't be defined in the yaml because that automatically generates the
-  inverse for any boolean args and we don't want the nonsensical
-  `no-enable-automated-backup`. We use store_const to only allow
-  `enable-automated-backup` argument.
+  `--enable-automated-backup` is a Boolean flag with no default, so it has three
+  values: unset sends no policy, `--enable-automated-backup` sends the default
+  policy, and the generated `--no-enable-automated-backup` sends a disabled
+  policy.
 
   Returns:
     Argument group containing automated backup args.
@@ -430,8 +430,10 @@ def AddAutomatedBackupPolicyCreateTableArgs():
               ' (retention_period=7d, frequency=1d) for the table.'
               ' Defaults to no automated backup policy if omitted.'
           ),
-          action='store_const',
-          const=True,
+          # TODO(b/524277902): Use arg_parsers.StoreTrueFalseAction to document
+          # --no-enable-automated-backup when disabled is supported.
+          action='store_true',
+          default=None,
       )
   )
 
@@ -588,7 +590,7 @@ def HandleChangeStreamArgs(unused_ref, args, req):
 
 def HandleAutomatedBackupPolicyCreateTableArgs(unused_ref, args, req):
   """Handles automated backup policy args for create table CLI."""
-  policy = BuildAutomatedBackupPolicyFromArgs(
+  policy = BuildAutomatedBackupPolicyFromCreateTableArgs(
       args, locations=args.automated_backup_locations
   )
   if policy is not None:
@@ -699,6 +701,15 @@ def CreateAutomatedBackupPolicy(
   return policy
 
 
+def CreateDisabledAutomatedBackupPolicy():
+  """Constructs an AutomatedBackupPolicy message that disables automated backup.
+
+  Returns:
+    AutomatedBackupPolicy with only `disabled` set.
+  """
+  return util.GetAdminMessages().AutomatedBackupPolicy(disabled=True)
+
+
 def CreateDefaultAutomatedBackupPolicy():
   """Constructs AutomatedBackupPolicy message with default values.
 
@@ -804,6 +815,25 @@ def ParseRowKeySchemaFromDefinitionFile(definition_file, pre_encoded):
         )
     )
   return parsed_row_key_schema
+
+
+def BuildAutomatedBackupPolicyFromCreateTableArgs(args, locations=None):
+  """Returns the AutomatedBackupPolicy implied by create or restore args.
+
+  `--no-enable-automated-backup` sends a disabled policy, so that the table
+  doesn't get a default automated backup policy.
+
+  Args:
+    args: the input arguments.
+    locations: the automated backup locations, or None if unset.
+
+  Returns:
+    The AutomatedBackupPolicy, or None if no automated backup args are set.
+  """
+  enable_automated_backup = getattr(args, 'enable_automated_backup', None)
+  if enable_automated_backup is not None and not enable_automated_backup:
+    return CreateDisabledAutomatedBackupPolicy()
+  return BuildAutomatedBackupPolicyFromArgs(args, locations=locations)
 
 
 def BuildAutomatedBackupPolicyFromArgs(args, locations=None):

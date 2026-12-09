@@ -325,7 +325,17 @@ class Import(base.CreateCommand):
     )
 
     parser.add_argument(
-        '--family', help='Family to set for the imported image.'
+        '--family', help="""\
+          Name of the image family to assign to the imported image.
+          Grouping related images into a family makes it easier to reference
+          the most recent non-deprecated image in that group without needing its
+          exact name. The family name must be a string consisting only of
+          lowercase letters, numbers, and hyphens.
+
+          Example:
+
+            $ {command} web-frontend-v1 --source-file=gs://images-bucket/ubuntu-disk.vmdk --os=ubuntu-2204 --family=web-frontend-servers --cmd-deprecated
+          """
     )
 
     parser.add_argument(

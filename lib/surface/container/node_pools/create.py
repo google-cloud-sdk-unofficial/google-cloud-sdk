@@ -97,6 +97,7 @@ VM)`.
   flags.AddImageFlag(parser)
   flags.AddImageProjectFlag(parser)
   flags.AddImageFamilyFlag(parser, hidden=True)
+  flags.AddUbuntuKernelTrackFlag(parser, hidden=True)
   flags.AddLabelsFlag(parser, for_node_pool=True)
   flags.AddNodeLabelsFlag(parser, for_node_pool=True)
   flags.AddTagsFlag(
@@ -186,6 +187,7 @@ def ParseCreateNodePoolOptionsBase(args):
       image=args.image,
       image_project=args.image_project,
       image_family=args.image_family,
+      ubuntu_kernel_track=args.ubuntu_kernel_track,
       preemptible=args.preemptible,
       enable_autorepair=enable_autorepair,
       enable_autoupgrade=cmd_util.GetAutoUpgrade(args),

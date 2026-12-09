@@ -179,13 +179,15 @@ class OrchestrationClient:
       pipeline_name: Full pipeline resource name.
       run_id: Run identifier; auto-generated if None.
       variables: Optional runtime parameter key/value pairs; omitted if None.
-      request_id: Optional idempotency UUID; omitted from the request if None.
+      request_id: Optional idempotency UUID; auto-generated if None.
 
     Returns:
       The created `PipelineRun` resource mapping.
     """
     _, pipeline_id = _SplitPipelineName(pipeline_name)
     resolved_run_id = run_id or _GenerateRunId(pipeline_id)
+    # Lets the API ignore a retried request if the first one timed out.
+    resolved_request_id = request_id or str(uuid.uuid4())
     messages = self._messages
     pipeline_run = messages.PipelineRun(
         name=f"{pipeline_name}/runs/{resolved_run_id}",
@@ -199,7 +201,7 @@ class OrchestrationClient:
         parent=pipeline_name,
         pipelineRun=pipeline_run,
         pipelineRunId=resolved_run_id,
-        requestId=request_id,
+        requestId=resolved_request_id,
     )
     return _CallApi(
         self._GetApiClient().projects_locations_pipelines_runs.Create, request
@@ -213,6 +215,63 @@ class OrchestrationClient:
     )
     return _CallApi(
         self._GetApiClient().projects_locations_pipelines_runs.Get, request
+    )
+
+  def DeletePipeline(
+      self, name: str, request_id: str | None = None
+  ) -> Mapping[str, Any]:
+    """Deletes `name` and returns the long-running operation."""
+    resolved_request_id = request_id or str(uuid.uuid4())
+    messages = self._messages
+    request = messages.OrchestrationProjectsLocationsPipelinesDeleteRequest(
+        name=name,
+        requestId=resolved_request_id,
+    )
+    return _CallApi(
+        self._GetApiClient().projects_locations_pipelines.Delete, request
+    )
+
+  def ListPipelines(self, parent: str) -> Mapping[str, Any]:
+    """Lists pipelines under `parent` (`projects/<p>/locations/<l>`)."""
+    req_cls = self._messages.OrchestrationProjectsLocationsPipelinesListRequest
+    svc = self._GetApiClient().projects_locations_pipelines
+    return _CollectPages(
+        lambda token: _CallApi(
+            svc.List, req_cls(parent=parent, pageToken=token)
+        ),
+        "pipelines",
+    )
+
+  def ListPipelineRuns(
+      self,
+      pipeline_name: str,
+      order_by: str | None = None,
+  ) -> Mapping[str, Any]:
+    """Lists runs of `pipeline_name`."""
+    req_cls = (
+        self._messages.OrchestrationProjectsLocationsPipelinesRunsListRequest
+    )
+    svc = self._GetApiClient().projects_locations_pipelines_runs
+    return _CollectPages(
+        lambda token: _CallApi(
+            svc.List,
+            req_cls(parent=pipeline_name, orderBy=order_by, pageToken=token),
+        ),
+        "pipelineRuns",
+    )
+
+  def QueryPipelineRunGraph(self, run_name: str) -> Mapping[str, Any]:
+    """Returns the node execution graph of `run_name`."""
+    req_cls = (
+        self._messages.OrchestrationProjectsLocationsPipelinesRunsQueryPipelineRunGraphRequest
+    )
+    svc = self._GetApiClient().projects_locations_pipelines_runs
+    return _CollectPages(
+        lambda token: _CallApi(
+            svc.QueryPipelineRunGraph,
+            req_cls(name=run_name, pageToken=token),
+        ),
+        "nodeRuns",
     )
 
   def GetOperation(self, name: str) -> Mapping[str, Any]:
@@ -430,3 +489,29 @@ def _FormatOperationError(error: Any) -> str:
   if extra_details:
     return f"{message} ({'; '.join(extra_details)})"
   return message
+
+
+def _CollectPages(
+    fetch_page: Callable[[str | None], Mapping[str, Any]],
+    items_key: str,
+) -> Mapping[str, Any]:
+  """Aggregates all pages of `items_key` returned by `fetch_page`."""
+  items: list[Any] = []
+  seen_tokens: set[str] = set()
+  token: str | None = None
+  while True:
+    page = fetch_page(token)
+    page_items = page.get(items_key)
+    if isinstance(page_items, list):
+      items.extend(page_items)
+    next_token = page.get("nextPageToken")
+    if not isinstance(next_token, str) or not next_token:
+      break
+    if next_token in seen_tokens:
+      raise errors.OrchestrationApiError(
+          f"Pagination loop detected while listing '{items_key}': repeated"
+          f" nextPageToken '{next_token}'."
+      )
+    seen_tokens.add(next_token)
+    token = next_token
+  return {items_key: items} if items else {}

@@ -41,5 +41,6 @@
     api_version: v1alpha
     collection:
     - oracledatabase.projects.locations.goldengateConnectionAssignments
+    regional_endpoint_compatibility: NOT_SUPPORTED
   response:
     id_field: name

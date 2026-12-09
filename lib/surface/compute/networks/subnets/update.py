@@ -65,7 +65,15 @@ class Update(base.UpdateCommand):
     cls.SUBNETWORK_ARG = flags.SubnetworkArgument()
     cls.SUBNETWORK_ARG.AddArgument(parser, operation_type='update')
 
-    flags.IpCollectionArgument().AddArgument(parser, operation_type='update')
+    flags.IpCollectionArgument(
+        region_help_text=(
+            'Google Cloud region of the IP collection to update, specified as a'
+            ' valid region name string (for example, `us-central1`). This value'
+            ' is used to explicitly target and resolve the IP collection'
+            ' resource associated with the subnetwork being modified, ensuring'
+            ' the update operation applies to the correct geographic location.'
+        )
+    ).AddArgument(parser, operation_type='update')
 
     flags.AddUpdateArgs(
         parser,
@@ -174,6 +182,7 @@ class Update(base.UpdateCommand):
     )
 
 
+@base.UniverseCompatible
 @base.ReleaseTracks(base.ReleaseTrack.BETA)
 class UpdateBeta(Update):
   """Updates properties of an existing Compute Engine subnetwork."""
@@ -183,6 +192,7 @@ class UpdateBeta(Update):
   _include_ipv6_network_tier = True
 
 
+@base.UniverseCompatible
 @base.ReleaseTracks(base.ReleaseTrack.ALPHA)
 class UpdateAlpha(UpdateBeta):
   """Updates properties of an existing Compute Engine subnetwork."""

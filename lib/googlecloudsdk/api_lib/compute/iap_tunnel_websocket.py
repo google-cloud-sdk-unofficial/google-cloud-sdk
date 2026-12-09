@@ -30,6 +30,7 @@ from googlecloudsdk.core import exceptions
 from googlecloudsdk.core import log
 from googlecloudsdk.core import properties
 from googlecloudsdk.core.credentials import exceptions as creds_exceptions
+from googlecloudsdk.core.credentials import google_auth_credentials as c_google_auth
 from googlecloudsdk.core.util import retry
 import six
 from six.moves import queue
@@ -90,15 +91,6 @@ class SubprotocolOutOfOrderAckError(exceptions.Error):
   pass
 
 
-# google.auth errors that indicate transient network or I/O problems. These are
-# typically raised without an explicit retryable flag (which defaults to False),
-# so they must be classified by type rather than by `retryable`.
-_TRANSIENT_GOOGLE_AUTH_ERRORS = (
-    google_auth_exceptions.TransportError,
-    google_auth_exceptions.TimeoutError,
-    google_auth_exceptions.ResponseError,
-)
-
 # gcloud credential errors that always require user action (re-login, reauth,
 # or a context aware access policy change), so retrying cannot help.
 _FATAL_CREDS_ERRORS = (
@@ -112,11 +104,11 @@ _FATAL_CREDS_ERRORS = (
 def _IsNonRetryableAuthError(exc):
   """Returns True if exc is an auth error that retrying will not resolve.
 
-  Transient errors (network failures, timeouts, and refresh errors explicitly
-  marked retryable such as 5xx responses) return False so the reconnect loop
-  keeps retrying. Permanent errors (e.g. an OAuth/STS invalid_grant, or errors
-  requiring the user to re-login) return True so the tunnel fails fast instead
-  of repeatedly calling the token endpoint.
+  Transient errors (network failures, timeouts, and token endpoint server
+  errors) return False so the reconnect loop keeps retrying. Permanent errors
+  (e.g. an OAuth/STS invalid_grant, or errors requiring the user to re-login)
+  return True so the tunnel fails fast instead of repeatedly calling the token
+  endpoint.
 
   Args:
     exc: Exception, the exception raised while attempting to reconnect.
@@ -127,20 +119,8 @@ def _IsNonRetryableAuthError(exc):
   if isinstance(exc, _FATAL_CREDS_ERRORS):
     return True
   if isinstance(exc, creds_exceptions.TokenRefreshError):
-    # TokenRefreshError wraps the underlying google.auth error. Classify based
-    # on the cause; if it is unknown, keep the previous (retry) behavior.
-    cause = exc.__cause__ or exc.__context__
-    if isinstance(cause, google_auth_exceptions.GoogleAuthError):
-      return _IsNonRetryableAuthError(cause)
-    return False
-  if isinstance(exc, _TRANSIENT_GOOGLE_AUTH_ERRORS):
-    return False
-  if isinstance(
-      exc,
-      (google_auth_exceptions.RefreshError, google_auth_exceptions.OAuthError),
-  ):
     return not exc.retryable
-  return False
+  return c_google_auth.IsNonRetryableRefreshError(exc)
 
 
 class IapTunnelWebSocket(object):

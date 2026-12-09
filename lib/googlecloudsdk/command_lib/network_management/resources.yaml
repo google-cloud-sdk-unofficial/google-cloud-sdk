@@ -9,6 +9,12 @@ project:
       The project ID.
     property: core/project
 
+globalLocation:
+  name: global location
+  collection: networkmanagement.projects.locations.global
+  attributes:
+  - *project
+
 connectivityTest:
   name: connectivity test
   collection: networkmanagement.projects.locations.global.connectivityTests

@@ -143,17 +143,6 @@ class Collections(enum.Enum):
       ['name'],
       True
   )
-  PROJECTS_LOCATIONS_VPNCONNECTIONS = (
-      'projects.locations.vpnConnections',
-      '{+name}',
-      {
-          '':
-              'projects/{projectsId}/locations/{locationsId}/vpnConnections/'
-              '{vpnConnectionsId}',
-      },
-      ['name'],
-      True
-  )
   PROJECTS_LOCATIONS_ZONALSERVICES = (
       'projects.locations.zonalServices',
       '{+name}',

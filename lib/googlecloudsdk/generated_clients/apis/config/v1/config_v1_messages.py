@@ -1408,8 +1408,8 @@ class Deployment(_messages.Message):
     LockStateValueValuesEnum: Output only. Current lock state of the
       deployment.
     QuotaValidationValueValuesEnum: Optional. Input to control quota checks
-      for resources in terraform configuration files. There are limited
-      resources on which quota validation applies.
+      for resources in configuration files. There are limited resources on
+      which quota validation applies.
     StateValueValuesEnum: Output only. Current state of the deployment.
 
   Messages:
@@ -1441,14 +1441,14 @@ class Deployment(_messages.Message):
       operation.
     errorCode: Output only. Error code describing errors that may have
       occurred.
-    errorLogs: Output only. Location of Terraform error logs in Google Cloud
-      Storage. Format: `gs://{bucket}/{object}`.
+    errorLogs: Output only. Location of actuation engine error logs in Google
+      Cloud Storage. Format: `gs://{bucket}/{object}`.
     importExistingResources: By default, Infra Manager will return a failure
-      when Terraform encounters a 409 code (resource conflict error) during
-      actuation. If this flag is set to true, Infra Manager will instead
-      attempt to automatically import the resource into the Terraform state
-      (for supported resource types) and continue actuation. Not all resource
-      types are supported, refer to documentation.
+      when the actuation engine encounters a 409 code (resource conflict
+      error) during actuation. If this flag is set to true, Infra Manager will
+      instead attempt to automatically import the resource into the state (for
+      supported resource types) and continue actuation. Not all resource types
+      are supported, refer to documentation.
     labels: Optional. User-defined metadata for the deployment.
     latestRevision: Output only. Revision name that was most recently applied.
       Format:
@@ -1460,8 +1460,8 @@ class Deployment(_messages.Message):
     providerConfig: Optional. This field specifies the provider
       configurations.
     quotaValidation: Optional. Input to control quota checks for resources in
-      terraform configuration files. There are limited resources on which
-      quota validation applies.
+      configuration files. There are limited resources on which quota
+      validation applies.
     serviceAccount: Required. User-specified Service Account (SA) credentials
       to be used when actuating resources. Format:
       `projects/{projectID}/serviceAccounts/{serviceAccount}`
@@ -1540,19 +1540,17 @@ class Deployment(_messages.Message):
     UNLOCK_FAILED = 6
 
   class QuotaValidationValueValuesEnum(_messages.Enum):
-    r"""Optional. Input to control quota checks for resources in terraform
-    configuration files. There are limited resources on which quota validation
-    applies.
+    r"""Optional. Input to control quota checks for resources in configuration
+    files. There are limited resources on which quota validation applies.
 
     Values:
       QUOTA_VALIDATION_UNSPECIFIED: The default value. QuotaValidation on
-        terraform configuration files will be disabled in this case.
-      ENABLED: Enable computing quotas for resources in terraform
-        configuration files to get visibility on resources with insufficient
-        quotas.
+        configuration files will be disabled in this case.
+      ENABLED: Enable computing quotas for resources in configuration files to
+        get visibility on resources with insufficient quotas.
       ENFORCED: Enforce quota checks so deployment fails if there isn't
-        sufficient quotas available to deploy resources in terraform
-        configuration files.
+        sufficient quotas available to deploy resources in configuration
+        files.
     """
     QUOTA_VALIDATION_UNSPECIFIED = 0
     ENABLED = 1
@@ -1875,6 +1873,13 @@ class DeploymentOperationMetadata(_messages.Message):
       FAILED: Operation failed
       VALIDATING_REPOSITORY: Validating the provided repository.
       RUNNING_QUOTA_VALIDATION: Running quota validation
+      RUNNING_ENGINE_INIT: Initializing the actuation engine.
+      RUNNING_ENGINE_PLAN: Generating an execution plan using the actuation
+        engine.
+      RUNNING_ENGINE_APPLY: Actuating resources using the actuation engine.
+      RUNNING_ENGINE_DESTROY: Destroying resources using the actuation engine.
+      RUNNING_ENGINE_VALIDATE: Validating the uploaded state file when
+        unlocking a deployment.
     """
     DEPLOYMENT_STEP_UNSPECIFIED = 0
     PREPARING_STORAGE_BUCKET = 1
@@ -1889,6 +1894,11 @@ class DeploymentOperationMetadata(_messages.Message):
     FAILED = 10
     VALIDATING_REPOSITORY = 11
     RUNNING_QUOTA_VALIDATION = 12
+    RUNNING_ENGINE_INIT = 13
+    RUNNING_ENGINE_PLAN = 14
+    RUNNING_ENGINE_APPLY = 15
+    RUNNING_ENGINE_DESTROY = 16
+    RUNNING_ENGINE_VALIDATE = 17
 
   applyResults = _messages.MessageField('ApplyResults', 1)
   applyResultsAvailable = _messages.BooleanField(2)
@@ -1940,6 +1950,13 @@ class DeploymentOperationSummary(_messages.Message):
       FAILED: Operation failed
       VALIDATING_REPOSITORY: Validating the provided repository.
       RUNNING_QUOTA_VALIDATION: Running quota validation
+      RUNNING_ENGINE_INIT: Initializing the actuation engine.
+      RUNNING_ENGINE_PLAN: Generating an execution plan using the actuation
+        engine.
+      RUNNING_ENGINE_APPLY: Actuating resources using the actuation engine.
+      RUNNING_ENGINE_DESTROY: Destroying resources using the actuation engine.
+      RUNNING_ENGINE_VALIDATE: Validating the uploaded state file when
+        unlocking a deployment.
     """
     DEPLOYMENT_STEP_UNSPECIFIED = 0
     PREPARING_STORAGE_BUCKET = 1
@@ -1954,6 +1971,11 @@ class DeploymentOperationSummary(_messages.Message):
     FAILED = 10
     VALIDATING_REPOSITORY = 11
     RUNNING_QUOTA_VALIDATION = 12
+    RUNNING_ENGINE_INIT = 13
+    RUNNING_ENGINE_PLAN = 14
+    RUNNING_ENGINE_APPLY = 15
+    RUNNING_ENGINE_DESTROY = 16
+    RUNNING_ENGINE_VALIDATE = 17
 
   artifacts = _messages.StringField(1)
   build = _messages.StringField(2)
@@ -1969,7 +1991,10 @@ class DeploymentSource(_messages.Message):
     deployment: Required. The resource name of the source Deployment to import
       the output from. Format:
       projects/{project}/locations/{location}/deployments/{deployment} The
-      source deployment must be in the same project and location.
+      source deployment must be in the same project and location. A request
+      that sets or applies this reference requires the
+      `config.deployments.get` and `config.revisions.get` IAM permissions on
+      the source deployment.
     outputName: Required. The name of the output variable in the source
       deployment's latest successfully applied revision.
   """
@@ -2532,8 +2557,8 @@ class LockInfo(_messages.Message):
     info: Extra information to store with the lock, provided by the caller.
     lockId: Unique ID for the lock to be overridden with generation ID in the
       backend.
-    operation: Terraform operation, provided by the caller.
-    version: Terraform version
+    operation: Actuation engine operation, provided by the caller.
+    version: Actuation engine version
     who: user@hostname when available
   """
 
@@ -2807,8 +2832,8 @@ class Preview(_messages.Message):
       relevant fields from the deployment unless explicitly specified in the
       preview create request.
     errorCode: Output only. Code describing any errors that may have occurred.
-    errorLogs: Output only. Link to tf-error.ndjson file, which contains the
-      full list of the errors encountered during a Terraform preview. Format:
+    errorLogs: Output only. Link to the error log file, which contains the
+      full list of the errors encountered during a preview. Format:
       `gs://{bucket}/{object}`.
     errorStatus: Output only. Additional information regarding the current
       state.
@@ -3030,6 +3055,8 @@ class PreviewOperationMetadata(_messages.Message):
       SUCCEEDED: Operation was successful.
       FAILED: Operation failed.
       VALIDATING_REPOSITORY: Validating the provided repository.
+      RUNNING_ENGINE_INIT: Initializing the engine.
+      RUNNING_ENGINE_PLAN: Generating an execution plan using the engine.
     """
     PREVIEW_STEP_UNSPECIFIED = 0
     PREPARING_STORAGE_BUCKET = 1
@@ -3042,6 +3069,8 @@ class PreviewOperationMetadata(_messages.Message):
     SUCCEEDED = 8
     FAILED = 9
     VALIDATING_REPOSITORY = 10
+    RUNNING_ENGINE_INIT = 11
+    RUNNING_ENGINE_PLAN = 12
 
   build = _messages.StringField(1)
   logs = _messages.StringField(2)
@@ -3452,8 +3481,8 @@ class Revision(_messages.Message):
     ErrorCodeValueValuesEnum: Output only. Code describing any errors that may
       have occurred.
     QuotaValidationValueValuesEnum: Optional. Input to control quota checks
-      for resources in terraform configuration files. There are limited
-      resources on which quota validation applies.
+      for resources in configuration files. There are limited resources on
+      which quota validation applies.
     StateValueValuesEnum: Output only. Current state of the revision.
 
   Fields:
@@ -3464,14 +3493,14 @@ class Revision(_messages.Message):
       revision.
     createTime: Output only. Time when the revision was created.
     errorCode: Output only. Code describing any errors that may have occurred.
-    errorLogs: Output only. Location of Terraform error logs in Google Cloud
-      Storage. Format: `gs://{bucket}/{object}`.
+    errorLogs: Output only. Location of actuation engine error logs in Google
+      Cloud Storage. Format: `gs://{bucket}/{object}`.
     importExistingResources: Output only. By default, Infra Manager will
-      return a failure when Terraform encounters a 409 code (resource conflict
-      error) during actuation. If this flag is set to true, Infra Manager will
-      instead attempt to automatically import the resource into the Terraform
-      state (for supported resource types) and continue actuation. Not all
-      resource types are supported, refer to documentation.
+      return a failure when the actuation engine encounters a 409 code
+      (resource conflict error) during actuation. If this flag is set to true,
+      Infra Manager will instead attempt to automatically import the resource
+      into the state (for supported resource types) and continue actuation.
+      Not all resource types are supported, refer to documentation.
     logs: Output only. Location of Revision operation logs in
       `gs://{bucket}/{object}` format.
     name: Revision name. Format:
@@ -3480,8 +3509,8 @@ class Revision(_messages.Message):
     providerConfig: Output only. This field specifies the provider
       configurations.
     quotaValidation: Optional. Input to control quota checks for resources in
-      terraform configuration files. There are limited resources on which
-      quota validation applies.
+      configuration files. There are limited resources on which quota
+      validation applies.
     quotaValidationResults: Output only. Cloud Storage path containing quota
       validation results. This field is set when a user sets
       Deployment.quota_validation field to ENABLED or ENFORCED. Format:
@@ -3494,7 +3523,7 @@ class Revision(_messages.Message):
     terraformBlueprint: Output only. A blueprint described using Terraform's
       HashiCorp Configuration Language as a root module.
     tfErrors: Output only. Errors encountered when creating or updating this
-      deployment. Errors are truncated to 10 entries, see `delete_results` and
+      deployment. Errors are truncated to 10 entries, see `apply_results` and
       `error_logs` for full details.
     tfVersion: Output only. The version of Terraform used to create the
       Revision. It is in the format of "Major.Minor.Patch", for example,
@@ -3539,8 +3568,8 @@ class Revision(_messages.Message):
         updating a deployment could not be started.
       APPLY_BUILD_RUN_FAILED: Cloud Build job associated with creating or
         updating a deployment was started but failed.
-      QUOTA_VALIDATION_FAILED: quota validation failed for one or more
-        resources in terraform configuration files.
+      QUOTA_VALIDATION_FAILED: Quota validation failed for one or more
+        resources in configuration files.
       EXTERNAL_VALUE_SOURCE_IMPORT_FAILED: Failed to import values from an
         external source.
     """
@@ -3552,19 +3581,17 @@ class Revision(_messages.Message):
     EXTERNAL_VALUE_SOURCE_IMPORT_FAILED = 5
 
   class QuotaValidationValueValuesEnum(_messages.Enum):
-    r"""Optional. Input to control quota checks for resources in terraform
-    configuration files. There are limited resources on which quota validation
-    applies.
+    r"""Optional. Input to control quota checks for resources in configuration
+    files. There are limited resources on which quota validation applies.
 
     Values:
       QUOTA_VALIDATION_UNSPECIFIED: The default value. QuotaValidation on
-        terraform configuration files will be disabled in this case.
-      ENABLED: Enable computing quotas for resources in terraform
-        configuration files to get visibility on resources with insufficient
-        quotas.
+        configuration files will be disabled in this case.
+      ENABLED: Enable computing quotas for resources in configuration files to
+        get visibility on resources with insufficient quotas.
       ENFORCED: Enforce quota checks so deployment fails if there isn't
-        sufficient quotas available to deploy resources in terraform
-        configuration files.
+        sufficient quotas available to deploy resources in configuration
+        files.
     """
     QUOTA_VALIDATION_UNSPECIFIED = 0
     ENABLED = 1
@@ -3690,7 +3717,7 @@ class StandardQueryParameters(_messages.Message):
 
 
 class Statefile(_messages.Message):
-  r"""Contains info about a Terraform state file
+  r"""Contains info about a state file.
 
   Fields:
     signedUri: Output only. Cloud Storage signed URI used for downloading or
@@ -3829,7 +3856,7 @@ class TerraformBlueprint(_messages.Message):
 
 
 class TerraformError(_messages.Message):
-  r"""Errors encountered during actuation using Terraform
+  r"""Errors encountered during actuation using Terraform.
 
   Fields:
     error: Output only. Original error response from underlying Google API, if

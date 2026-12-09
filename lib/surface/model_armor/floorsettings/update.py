@@ -104,6 +104,7 @@ class Update(base.Command):
     )
     model_armor_args.AddMaliciousUriFilterSettingsEnforcement(parser)
     model_armor_args.AddPIJBFilterSettingsGroup(parser)
+    model_armor_args.AddCsamFilterSettingsGroup(parser)
     model_armor_args.AddSDPFilterBasicConfigGroup(parser)
     model_armor_args.AddRaiFilterSettingsGroup(parser)
     model_armor_args.AddIntegratedServices(parser)
@@ -335,6 +336,12 @@ class Update(base.Command):
         'pi_and_jailbreak_filter_settings_enforcement'
     ) or args.IsSpecified('pi_and_jailbreak_filter_settings_confidence_level'):
       update_mask.append('filter_config.pi_and_jailbreak_filter_settings')
+    if args.IsSpecified('csam_filter_settings_enforcement'):
+      update_mask.append(
+          'filter_config.csam_filter_settings.filter_enforcement'
+      )
+    if args.IsSpecified('csam_filter_settings_confidence_level'):
+      update_mask.append('filter_config.csam_filter_settings.confidence_level')
     if args.IsSpecified('malicious_uri_filter_settings_enforcement'):
       update_mask.append('filter_config.malicious_uri_filter_settings')
     if (
@@ -388,6 +395,8 @@ class Update(base.Command):
       possible_args = [
           '--pi-and-jailbreak-filter-settings-enforcement',
           '--pi-and-jailbreak-filter-settings-confidence-level',
+          '--csam-filter-settings-enforcement',
+          '--csam-filter-settings-confidence-level',
           '--malicious-uri-filter-settings-enforcement',
           '--basic-config-filter-enforcement',
           '--advanced-config-inspect-template',
@@ -421,6 +430,11 @@ class Update(base.Command):
 
     if 'filter_config.pi_and_jailbreak_filter_settings' in update_mask:
       self._UpdatePiAndJailbreakSettings(messages, args, floor_setting_updated)
+
+    if args.IsSpecified('csam_filter_settings_enforcement') or args.IsSpecified(
+        'csam_filter_settings_confidence_level'
+    ):
+      self._UpdateCsamSettings(messages, args, floor_setting_updated)
 
     if 'filter_config.malicious_uri_filter_settings' in update_mask:
       self._UpdateMaliciousUriSettings(messages, args, floor_setting_updated)
@@ -580,6 +594,30 @@ class Update(base.Command):
         floor_setting_updated.filterConfig.piAndJailbreakFilterSettings.confidenceLevel = messages.PiAndJailbreakFilterSettings.ConfidenceLevelValueValuesEnum(
             pi_and_jailbreak_filter_settings_confidence_level
         )
+
+  def _UpdateCsamSettings(self, messages, args, floor_setting_updated):
+    """Updates the CsamFilterSettings in the FloorSetting."""
+    if floor_setting_updated.filterConfig.csamFilterSettings is None:
+      floor_setting_updated.filterConfig.csamFilterSettings = (
+          messages.CsamFilterSettings()
+      )
+    csam_settings = floor_setting_updated.filterConfig.csamFilterSettings
+    if args.IsSpecified('csam_filter_settings_enforcement'):
+      enforcement = self._GetEnumValue(args.csam_filter_settings_enforcement)
+      csam_settings.filterEnforcement = (
+          messages.CsamFilterSettings.FilterEnforcementValueValuesEnum(
+              enforcement
+          )
+      )
+    if args.IsSpecified('csam_filter_settings_confidence_level'):
+      confidence_level = self._GetEnumValue(
+          args.csam_filter_settings_confidence_level
+      )
+      csam_settings.confidenceLevel = (
+          messages.CsamFilterSettings.ConfidenceLevelValueValuesEnum(
+              confidence_level
+          )
+      )
 
   def _UpdateMultiLanguageDetection(
       self, messages, args, floor_setting_updated

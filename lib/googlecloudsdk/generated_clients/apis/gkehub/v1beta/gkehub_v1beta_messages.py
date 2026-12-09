@@ -266,6 +266,37 @@ class AutoUpgradeConfig(_messages.Message):
   rolloutCreationScope = _messages.MessageField('RolloutCreationScope', 2)
 
 
+class AutotunedDeviationStrategy(_messages.Message):
+  r"""Evaluates the metric after the upgrade against its values before the
+  upgrade.
+
+  Enums:
+    FailingDeviationDirectionValueValuesEnum: Required. Specifies the
+      direction of deviation that fails the check.
+
+  Fields:
+    failingDeviationDirection: Required. Specifies the direction of deviation
+      that fails the check.
+  """
+
+  class FailingDeviationDirectionValueValuesEnum(_messages.Enum):
+    r"""Required. Specifies the direction of deviation that fails the check.
+
+    Values:
+      DEVIATION_DIRECTION_UNSPECIFIED: Indicates that no deviation direction
+        is specified.
+      INCREASE: Indicates an increase of the metric.
+      DECREASE: Indicates a decrease of the metric.
+      BOTH: Indicates either an increase or a decrease of the metric.
+    """
+    DEVIATION_DIRECTION_UNSPECIFIED = 0
+    INCREASE = 1
+    DECREASE = 2
+    BOTH = 3
+
+  failingDeviationDirection = _messages.EnumField('FailingDeviationDirectionValueValuesEnum', 1)
+
+
 class BinaryAuthorizationConfig(_messages.Message):
   r"""BinaryAuthorizationConfig defines the fleet level configuration of
   binary authorization feature.
@@ -384,6 +415,20 @@ class Binding(_messages.Message):
   condition = _messages.MessageField('Expr', 2)
   members = _messages.StringField(3, repeated=True)
   role = _messages.StringField(4)
+
+
+class BooleanAssertionStrategy(_messages.Message):
+  r"""Evaluates each data point of the metric against an exact expected value.
+
+  Fields:
+    expectedValue: Optional. Specifies the expected value of the metric.
+      Defaults to `1.0` if unspecified.
+    toleranceCount: Optional. Specifies the number of data points that may
+      differ from `expected_value` before the check fails.
+  """
+
+  expectedValue = _messages.FloatField(1)
+  toleranceCount = _messages.IntegerField(2, variant=_messages.Variant.INT32)
 
 
 class CancelOperationRequest(_messages.Message):
@@ -893,7 +938,11 @@ class CommonFleetDefaultMemberConfigSpec(_messages.Message):
     helloworld: Hello World-specific spec.
     identityservice: Identity Service-specific spec.
     mesh: Anthos Service Mesh-specific spec
-    policycontroller: Policy Controller spec.
+    policycontroller: Deprecated: Use Kubernetes ValidatingAdmissionPolicies,
+      Pod Security Admission, or self-managed OPA Gatekeeper instead. Policy
+      Controller reaches end of support on December 31, 2027. For migration
+      steps, see https://cloud.google.com/kubernetes-
+      engine/docs/deprecations/policy-controller. Policy Controller spec.
   """
 
   configmanagement = _messages.MessageField('ConfigManagementMembershipSpec', 1)
@@ -3066,6 +3115,24 @@ class FleetObservabilityRoutingConfig(_messages.Message):
   mode = _messages.EnumField('ModeValueValuesEnum', 1)
 
 
+class FloatThresholdStrategy(_messages.Message):
+  r"""Evaluates the metric against fixed limits. At least one of `lower_limit`
+  and `upper_limit` must be set.
+
+  Fields:
+    lowerLimit: Optional. Specifies the lower limit. The check fails if the
+      metric drops below this value.
+    upperLimit: Optional. Specifies the upper limit. The check fails if the
+      metric exceeds this value.
+    violationDuration: Optional. Specifies the consecutive duration for which
+      the metric may violate the limits before the check fails.
+  """
+
+  lowerLimit = _messages.FloatField(1)
+  upperLimit = _messages.FloatField(2)
+  violationDuration = _messages.StringField(3)
+
+
 class ForceCompleteRolloutStageRequest(_messages.Message):
   r"""Request message for force-completing a rollout stage.
 
@@ -4301,6 +4368,20 @@ class GkehubProjectsLocationsRolloutsResumeRequest(_messages.Message):
   resumeRolloutRequest = _messages.MessageField('ResumeRolloutRequest', 2)
 
 
+class GkehubProjectsLocationsRolloutsRetryProgressionGateRequest(_messages.Message):
+  r"""A GkehubProjectsLocationsRolloutsRetryProgressionGateRequest object.
+
+  Fields:
+    name: Required. The name of the rollout. Format:
+      projects/{project}/locations/{location}/rollouts/{rollout}
+    retryRolloutProgressionGateRequest: A RetryRolloutProgressionGateRequest
+      resource to be passed as the request body.
+  """
+
+  name = _messages.StringField(1, required=True)
+  retryRolloutProgressionGateRequest = _messages.MessageField('RetryRolloutProgressionGateRequest', 2)
+
+
 class GkehubProjectsLocationsScopesCreateRequest(_messages.Message):
   r"""A GkehubProjectsLocationsScopesCreateRequest object.
 
@@ -4685,6 +4766,155 @@ class GoogleRpcStatus(_messages.Message):
   code = _messages.IntegerField(1, variant=_messages.Variant.INT32)
   details = _messages.MessageField('DetailsValueListEntry', 2, repeated=True)
   message = _messages.StringField(3)
+
+
+class HealthCheck(_messages.Message):
+  r"""Defines configuration for a health check gate, which evaluates a Cloud
+  Monitoring metric on the clusters of the stage after a 10-minute post-
+  upgrade delay.
+
+  Enums:
+    UpgradeTypesValueListEntryValuesEnum:
+    WindowOperationValueValuesEnum: Required. Specifies the window operation
+      applied to the metric.
+
+  Fields:
+    booleanStrategy: Optional. Evaluates the metric against an exact expected
+      value.
+    checkName: Required. Identifies the health check. Must be unique within
+      the stage.
+    description: Optional. Describes the goal of the health check.
+    deviationStrategy: Optional. Evaluates the metric against its values
+      before the upgrade.
+    dryRun: Optional. Indicates whether this health check is evaluated and
+      reported without pausing the rollout. If `false`, a failure of this
+      health check pauses the rollout.
+    immediatePauseEnabled: Optional. Indicates whether a failure of this
+      health check pauses the rollout as soon as `min_passing_ratio` can no
+      longer be reached, while clusters of the stage are still being upgraded.
+      If `false`, a failure pauses the rollout only after all clusters of the
+      stage are upgraded. Has no pausing effect when `dry_run` is `true`,
+      though an unreachable `min_passing_ratio` is still reported as `FAILED`
+      early.
+    metricName: Required. Specifies the name of the Cloud Monitoring metric to
+      evaluate.
+    minPassingRatio: Required. Specifies the minimum ratio of clusters in the
+      stage that must pass this health check. Must be greater than `0.0` and
+      at most `1.0`.
+    monitoredResourceType: Required. Specifies the Cloud Monitoring monitored
+      resource type of the metric. Supported values: - `k8s_container` -
+      `k8s_pod` - `k8s_node` - `k8s_cluster` - `k8s_control_plane_component` -
+      `prometheus_target`
+    namespaces: Optional. Restricts the health check to these Kubernetes
+      namespaces, given as exact names. Only supported for the resource types
+      `k8s_container`, `k8s_pod`, and `prometheus_target`.
+    thresholdStrategy: Optional. Evaluates the metric against fixed limits.
+    upgradeTypes: Optional. Filters the upgrade types that trigger this health
+      check gate, matching both user-initiated and automatic rollouts. If
+      empty, defaults to gating all `UpgradeType` values
+      (`CONTROL_PLANE_MINOR`, `CONTROL_PLANE_PATCH`, `NODE_MINOR`, and
+      `NODE_PATCH`). Enforced upgrades, downgrades, and non-version rollouts
+      (such as Config Sync) bypass health check gates.
+    windowOperation: Required. Specifies the window operation applied to the
+      metric.
+  """
+
+  class UpgradeTypesValueListEntryValuesEnum(_messages.Enum):
+    r"""UpgradeTypesValueListEntryValuesEnum enum type.
+
+    Values:
+      UPGRADE_TYPE_UNSPECIFIED: Default value. Should not be used.
+      CONTROL_PLANE_MINOR: Control plane minor version upgrades (e.g. 1.33 to
+        1.34).
+      CONTROL_PLANE_PATCH: Control plane patch version upgrades (e.g. 1.33.1
+        to 1.33.2).
+      NODE_MINOR: Node minor version upgrades (e.g. 1.33 to 1.34 or 1.33 to
+        1.35).
+      NODE_PATCH: Node patch version upgrades (e.g. 1.33.1 to 1.33.2).
+    """
+    UPGRADE_TYPE_UNSPECIFIED = 0
+    CONTROL_PLANE_MINOR = 1
+    CONTROL_PLANE_PATCH = 2
+    NODE_MINOR = 3
+    NODE_PATCH = 4
+
+  class WindowOperationValueValuesEnum(_messages.Enum):
+    r"""Required. Specifies the window operation applied to the metric.
+
+    Values:
+      WINDOW_OPERATION_UNSPECIFIED: Indicates that no window operation is
+        specified.
+      ALIGN: Interpolates gauge metrics. Not valid for cumulative metrics.
+      DELTA: Computes the total change of the metric per alignment window.
+      RATE: Computes the per-second rate of change of the metric over the
+        alignment window.
+    """
+    WINDOW_OPERATION_UNSPECIFIED = 0
+    ALIGN = 1
+    DELTA = 2
+    RATE = 3
+
+  booleanStrategy = _messages.MessageField('BooleanAssertionStrategy', 1)
+  checkName = _messages.StringField(2)
+  description = _messages.StringField(3)
+  deviationStrategy = _messages.MessageField('AutotunedDeviationStrategy', 4)
+  dryRun = _messages.BooleanField(5)
+  immediatePauseEnabled = _messages.BooleanField(6)
+  metricName = _messages.StringField(7)
+  minPassingRatio = _messages.FloatField(8)
+  monitoredResourceType = _messages.StringField(9)
+  namespaces = _messages.StringField(10, repeated=True)
+  thresholdStrategy = _messages.MessageField('FloatThresholdStrategy', 11)
+  upgradeTypes = _messages.EnumField('UpgradeTypesValueListEntryValuesEnum', 12, repeated=True)
+  windowOperation = _messages.EnumField('WindowOperationValueValuesEnum', 13)
+
+
+class HealthCheckState(_messages.Message):
+  r"""Represents the state of a health check gate on a stage.
+
+  Enums:
+    StateValueValuesEnum: Output only. Indicates the current state of the
+      health check gate.
+
+  Fields:
+    checkName: Output only. Identifies the health check that this state
+      tracks. Matches the `check_name` of a `health_check` gate configured on
+      the stage.
+    evaluateTime: Output only. Records the timestamp when the health check was
+      last evaluated.
+    logsUri: Output only. Links to the logs with details of the health check
+      evaluation.
+    state: Output only. Indicates the current state of the health check gate.
+  """
+
+  class StateValueValuesEnum(_messages.Enum):
+    r"""Output only. Indicates the current state of the health check gate.
+
+    Values:
+      STATE_UNSPECIFIED: Indicates that no state is specified. Unused.
+      PENDING: Indicates that the stage has not yet reached the evaluation of
+        this health check.
+      EVALUATING: Indicates that the health check is being evaluated.
+      PASSED: Indicates that the health check passed.
+      FAILED: Indicates that the health check failed.
+      ERROR: Indicates that the health check could not be evaluated.
+      SKIPPED: Indicates that the gate was bypassed (for example, mandatory
+        enforcement intent, downgrade, unmatched upgrade type, no-op stage,
+        force-completed stage, gate removed via sequence update, or skipped by
+        the user when resuming the rollout).
+    """
+    STATE_UNSPECIFIED = 0
+    PENDING = 1
+    EVALUATING = 2
+    PASSED = 3
+    FAILED = 4
+    ERROR = 5
+    SKIPPED = 6
+
+  checkName = _messages.StringField(1)
+  evaluateTime = _messages.StringField(2)
+  logsUri = _messages.StringField(3)
+  state = _messages.EnumField('StateValueValuesEnum', 4)
 
 
 class HelloWorldFeatureSample(_messages.Message):
@@ -5677,11 +5907,144 @@ class ManagedRolloutConfig(_messages.Message):
 
 
 class ManualApproval(_messages.Message):
-  r"""Defines configuration for a manual approval gate."""
+  r"""Defines configuration for a post-soak manual approval gate.
+
+  Enums:
+    TimeoutActionValueValuesEnum: Optional. Specifies the action taken when
+      `timeout_duration` elapses. Defaults to
+      `PROGRESSION_GATE_TIMEOUT_ACTION_CANCEL` if unspecified.
+    UpgradeTypesValueListEntryValuesEnum:
+
+  Fields:
+    timeoutAction: Optional. Specifies the action taken when
+      `timeout_duration` elapses. Defaults to
+      `PROGRESSION_GATE_TIMEOUT_ACTION_CANCEL` if unspecified.
+    timeoutDuration: Optional. Specifies the maximum wait duration for manual
+      approval on this stage. Defaults to 7 days if unspecified. Must be
+      positive and at most 30 days, and the total effective `soak_duration`
+      plus `manual_approval.timeout_duration` across all stages must not
+      exceed 90 days.
+    upgradeTypes: Optional. Filters the upgrade types that trigger this manual
+      approval gate, matching both user-initiated and automatic rollouts. If
+      empty, defaults to gating all `UpgradeType` values
+      (`CONTROL_PLANE_MINOR`, `CONTROL_PLANE_PATCH`, `NODE_MINOR`, and
+      `NODE_PATCH`). Enforced upgrades, downgrades, and non-version rollouts
+      (such as Config Sync) bypass manual approval gates.
+  """
+
+  class TimeoutActionValueValuesEnum(_messages.Enum):
+    r"""Optional. Specifies the action taken when `timeout_duration` elapses.
+    Defaults to `PROGRESSION_GATE_TIMEOUT_ACTION_CANCEL` if unspecified.
+
+    Values:
+      PROGRESSION_GATE_TIMEOUT_ACTION_UNSPECIFIED: Indicates that no timeout
+        action was specified.
+      PROGRESSION_GATE_TIMEOUT_ACTION_CANCEL: Cancels the rollout when the
+        gate timeout expires.
+      PROGRESSION_GATE_TIMEOUT_ACTION_PROCEED: Proceeds past the gate when the
+        gate timeout expires.
+    """
+    PROGRESSION_GATE_TIMEOUT_ACTION_UNSPECIFIED = 0
+    PROGRESSION_GATE_TIMEOUT_ACTION_CANCEL = 1
+    PROGRESSION_GATE_TIMEOUT_ACTION_PROCEED = 2
+
+  class UpgradeTypesValueListEntryValuesEnum(_messages.Enum):
+    r"""UpgradeTypesValueListEntryValuesEnum enum type.
+
+    Values:
+      UPGRADE_TYPE_UNSPECIFIED: Default value. Should not be used.
+      CONTROL_PLANE_MINOR: Control plane minor version upgrades (e.g. 1.33 to
+        1.34).
+      CONTROL_PLANE_PATCH: Control plane patch version upgrades (e.g. 1.33.1
+        to 1.33.2).
+      NODE_MINOR: Node minor version upgrades (e.g. 1.33 to 1.34 or 1.33 to
+        1.35).
+      NODE_PATCH: Node patch version upgrades (e.g. 1.33.1 to 1.33.2).
+    """
+    UPGRADE_TYPE_UNSPECIFIED = 0
+    CONTROL_PLANE_MINOR = 1
+    CONTROL_PLANE_PATCH = 2
+    NODE_MINOR = 3
+    NODE_PATCH = 4
+
+  timeoutAction = _messages.EnumField('TimeoutActionValueValuesEnum', 1)
+  timeoutDuration = _messages.StringField(2)
+  upgradeTypes = _messages.EnumField('UpgradeTypesValueListEntryValuesEnum', 3, repeated=True)
 
 
 class ManualApprovalState(_messages.Message):
-  r"""Represents the state of a manual approval gate on a stage."""
+  r"""Represents the state of a manual approval gate on a stage.
+
+  Enums:
+    StateValueValuesEnum: Output only. Indicates the current state of the
+      manual approval gate.
+    TimeoutActionValueValuesEnum: Output only. Reports the configured action
+      taken when `expire_time` is reached.
+
+  Fields:
+    approveTime: Output only. Records the timestamp when the gate entered
+      `APPROVED` or `TIMED_OUT_PROCEEDED`.
+    expireTime: Output only. Records the timestamp when `AWAITING_APPROVAL`
+      times out. Populated when the gate enters `AWAITING_APPROVAL` and
+      retained after terminal transition.
+    startTime: Output only. Records the timestamp when the gate entered
+      `AWAITING_APPROVAL`.
+    state: Output only. Indicates the current state of the manual approval
+      gate.
+    timeoutAction: Output only. Reports the configured action taken when
+      `expire_time` is reached.
+    timeoutDuration: Output only. Reports the configured maximum wait duration
+      snapshotted for this stage's manual approval gate.
+  """
+
+  class StateValueValuesEnum(_messages.Enum):
+    r"""Output only. Indicates the current state of the manual approval gate.
+
+    Values:
+      STATE_UNSPECIFIED: Indicates that no state is specified. Unused.
+      PENDING: Indicates that the stage has not yet reached the post-soak
+        manual approval gate.
+      AWAITING_APPROVAL: Indicates that the rollout is paused at the end of
+        this stage awaiting user approval.
+      APPROVED: Indicates that a user approved progression past this stage.
+      SKIPPED: Indicates that the gate was bypassed (for example, mandatory
+        enforcement intent, unmatched upgrade type, no-op stage, force-
+        completed stage, or gate removed via sequence update).
+      EXPIRED: Indicates that approval timed out and cancelled the rollout
+        with `CANCELLED_APPROVAL_EXPIRED`.
+      TIMED_OUT_PROCEEDED: Indicates that approval timed out and progressed
+        under the `PROGRESSION_GATE_TIMEOUT_ACTION_PROCEED` timeout action.
+    """
+    STATE_UNSPECIFIED = 0
+    PENDING = 1
+    AWAITING_APPROVAL = 2
+    APPROVED = 3
+    SKIPPED = 4
+    EXPIRED = 5
+    TIMED_OUT_PROCEEDED = 6
+
+  class TimeoutActionValueValuesEnum(_messages.Enum):
+    r"""Output only. Reports the configured action taken when `expire_time` is
+    reached.
+
+    Values:
+      PROGRESSION_GATE_TIMEOUT_ACTION_UNSPECIFIED: Indicates that no timeout
+        action was specified.
+      PROGRESSION_GATE_TIMEOUT_ACTION_CANCEL: Cancels the rollout when the
+        gate timeout expires.
+      PROGRESSION_GATE_TIMEOUT_ACTION_PROCEED: Proceeds past the gate when the
+        gate timeout expires.
+    """
+    PROGRESSION_GATE_TIMEOUT_ACTION_UNSPECIFIED = 0
+    PROGRESSION_GATE_TIMEOUT_ACTION_CANCEL = 1
+    PROGRESSION_GATE_TIMEOUT_ACTION_PROCEED = 2
+
+  approveTime = _messages.StringField(1)
+  expireTime = _messages.StringField(2)
+  startTime = _messages.StringField(3)
+  state = _messages.EnumField('StateValueValuesEnum', 4)
+  timeoutAction = _messages.EnumField('TimeoutActionValueValuesEnum', 5)
+  timeoutDuration = _messages.StringField(6)
 
 
 class Membership(_messages.Message):
@@ -6005,7 +6368,11 @@ class MembershipFeatureSpec(_messages.Message):
       default. This field can be updated by users by either overriding a
       Membership config (updated to USER implicitly) or setting to FLEET
       explicitly.
-    policycontroller: Policy Controller spec.
+    policycontroller: Deprecated: Use Kubernetes ValidatingAdmissionPolicies,
+      Pod Security Admission, or self-managed OPA Gatekeeper instead. Policy
+      Controller reaches end of support on December 31, 2027. For migration
+      steps, see https://cloud.google.com/kubernetes-
+      engine/docs/deprecations/policy-controller. Policy Controller spec.
   """
 
   cloudbuild = _messages.MessageField('MembershipSpec', 1)
@@ -6030,7 +6397,12 @@ class MembershipFeatureState(_messages.Message):
     helloworld: Hello World-specific state.
     identityservice: Identity Service-specific state.
     metering: Metering-specific state.
-    policycontroller: Policycontroller-specific state.
+    policycontroller: Deprecated: Use Kubernetes ValidatingAdmissionPolicies,
+      Pod Security Admission, or self-managed OPA Gatekeeper instead. Policy
+      Controller reaches end of support on December 31, 2027. For migration
+      steps, see https://cloud.google.com/kubernetes-
+      engine/docs/deprecations/policy-controller. Policycontroller-specific
+      state.
     servicemesh: Service Mesh-specific state.
     state: The high-level state of this Feature for a single membership.
     workloadidentity: Workload Identity membership specific state.
@@ -6862,8 +7234,12 @@ class PolicyControllerHubConfig(_messages.Message):
 
 
 class PolicyControllerMembershipSpec(_messages.Message):
-  r"""**Policy Controller**: Configuration for a single cluster. Intended to
-  parallel the PolicyController CR.
+  r"""Deprecated: Use Kubernetes ValidatingAdmissionPolicies, Pod Security
+  Admission, or self-managed OPA Gatekeeper instead. Policy Controller reaches
+  end of support on December 31, 2027. For migration steps, see
+  https://cloud.google.com/kubernetes-engine/docs/deprecations/policy-
+  controller. **Policy Controller**: Configuration for a single cluster.
+  Intended to parallel the PolicyController CR.
 
   Fields:
     policyControllerHubConfig: Policy Controller configuration for the
@@ -6876,7 +7252,11 @@ class PolicyControllerMembershipSpec(_messages.Message):
 
 
 class PolicyControllerMembershipState(_messages.Message):
-  r"""**Policy Controller**: State for a single cluster.
+  r"""Deprecated: Use Kubernetes ValidatingAdmissionPolicies, Pod Security
+  Admission, or self-managed OPA Gatekeeper instead. Policy Controller reaches
+  end of support on December 31, 2027. For migration steps, see
+  https://cloud.google.com/kubernetes-engine/docs/deprecations/policy-
+  controller. **Policy Controller**: State for a single cluster.
 
   Enums:
     StateValueValuesEnum: The overall Policy Controller lifecycle state
@@ -7301,21 +7681,33 @@ class ProgressionGate(_messages.Message):
   stage.
 
   Fields:
-    manualApproval: Optional. Configures a manual approval gate.
+    healthCheck: Optional. Configures a health check gate. This is evaluated
+      on each cluster of the stage after it is upgraded, and must pass before
+      the `soak_duration` of the stage starts. A gate with
+      `immediate_pause_enabled` set can fail while clusters of the stage are
+      still being upgraded. At most 2 `health_check` gates may be configured
+      per stage, and `health_check` is not allowed on the final stage.
+    manualApproval: Optional. Configures a manual approval gate. This is
+      evaluated after the `soak_duration` of the stage elapses. At most one
+      `manual_approval` gate may be configured per stage, and
+      `manual_approval` is not allowed on the final stage.
   """
 
-  manualApproval = _messages.MessageField('ManualApproval', 1)
+  healthCheck = _messages.MessageField('HealthCheck', 1)
+  manualApproval = _messages.MessageField('ManualApproval', 2)
 
 
 class ProgressionGateState(_messages.Message):
   r"""Represents the state of a progression gate configured on a stage.
 
   Fields:
+    healthCheckState: Output only. Reports the state of a health check gate.
     manualApprovalState: Output only. Reports the state of a manual approval
       gate.
   """
 
-  manualApprovalState = _messages.MessageField('ManualApprovalState', 1)
+  healthCheckState = _messages.MessageField('HealthCheckState', 1)
+  manualApprovalState = _messages.MessageField('ManualApprovalState', 2)
 
 
 class QualifiedVersion(_messages.Message):
@@ -7555,13 +7947,28 @@ class ResumeRolloutRequest(_messages.Message):
   r"""Request message for resuming a rollout.
 
   Fields:
+    progressionGateApproved: Optional. Indicates that the manual approval
+      progression gate on the paused stage is approved. Must be set to `true`
+      to resume a rollout awaiting manual user approval.
+    progressionGateSkipped: Optional. Indicates that the health check
+      progression gates on the paused stage are skipped. Must be set to `true`
+      to resume a rollout paused by a health check progression gate.
     scheduleOffset: Optional. The duration to offset the Rollout schedule by.
     validateOnly: Optional. If set, resume rollout will be executed in dry-run
       mode.
   """
 
-  scheduleOffset = _messages.StringField(1)
-  validateOnly = _messages.BooleanField(2)
+  progressionGateApproved = _messages.BooleanField(1)
+  progressionGateSkipped = _messages.BooleanField(2)
+  scheduleOffset = _messages.StringField(3)
+  validateOnly = _messages.BooleanField(4)
+
+
+class RetryRolloutProgressionGateRequest(_messages.Message):
+  r"""Request message for retrying health check progression gates on the
+  paused rollout stage.
+  """
+
 
 
 class Role(_messages.Message):
@@ -7728,6 +8135,11 @@ class Rollout(_messages.Message):
         number of stages, fleet projects or label selectors than the rollout.
       CANCELLED_SUPERSEDED_BY_USER_ROLLOUT: Cancelled because of a new user-
         triggered rollout.
+      PAUSED_BY_PROGRESSION_GATE: Paused by a stage progression gate (for
+        example, awaiting manual user approval or blocked by a stage health
+        check).
+      CANCELLED_APPROVAL_EXPIRED: Cancelled by the system because the manual
+        approval gate timed out.
     """
     STATE_REASON_TYPE_UNSPECIFIED = 0
     PAUSED_BY_USER = 1
@@ -7738,6 +8150,8 @@ class Rollout(_messages.Message):
     CANCELLED_SUPERSEDED = 6
     CANCELLED_INCOMPATIBLE_ROLLOUT_SEQUENCE = 7
     CANCELLED_SUPERSEDED_BY_USER_ROLLOUT = 8
+    PAUSED_BY_PROGRESSION_GATE = 9
+    CANCELLED_APPROVAL_EXPIRED = 10
 
   class StateValueValuesEnum(_messages.Enum):
     r"""Output only. State specifies various states of the Rollout.
@@ -7966,11 +8380,13 @@ class RolloutMembershipState(_messages.Message):
 
 
 class RolloutSequence(_messages.Message):
-  r"""RolloutSequence defines the desired order of upgrades. Next ID: 22
+  r"""RolloutSequence defines the desired order of upgrades.
 
   Enums:
     ComputedReleaseChannelValueValuesEnum: Output only. The computed release
       channel used for the Rollout Sequence.
+    MigrationModeValueValuesEnum: Optional. Migration mode of a
+      RolloutSequence migrated from V1.
 
   Messages:
     AnnotationsValue: Optional. Internal-only annotations for development and
@@ -8016,6 +8432,8 @@ class RolloutSequence(_messages.Message):
     lastQualifiedControlPlaneVersion: Output only. The last qualified control
       plane version.
     lastQualifiedNodeVersion: Output only. The last qualified node version.
+    migrationMode: Optional. Migration mode of a RolloutSequence migrated from
+      V1.
     name: Identifier. Name of the rollout sequence in the format of:
       projects/{PROJECT_ID}/locations/global/rolloutSequences/{NAME}
     operationalState: Output only. Operational state of the Rollout Sequence.
@@ -8030,6 +8448,10 @@ class RolloutSequence(_messages.Message):
       different uid.
     updateTime: Output only. The timestamp at which the Rollout Sequence was
       last updated.
+    v1Fleet: Optional. Immutable. Reference to a V1 sequence (a fleet in the
+      V1 sequence, e.g. `projects/{project}` or
+      `projects/{project}/locations/{location}/fleets/{fleet}`) from which
+      this RolloutSequence was migrated.
   """
 
   class ComputedReleaseChannelValueValuesEnum(_messages.Enum):
@@ -8052,6 +8474,21 @@ class RolloutSequence(_messages.Message):
     STABLE = 3
     EXTENDED = 4
     NO_CHANNEL = 5
+
+  class MigrationModeValueValuesEnum(_messages.Enum):
+    r"""Optional. Migration mode of a RolloutSequence migrated from V1.
+
+    Values:
+      MIGRATION_MODE_UNSPECIFIED: The migration mode is not specified (e.g.,
+        native V2 sequence).
+      ROLLBACK_SAFE: The sequence is in rollback-safe migration mode. Changes
+        that break V1 compatibility are rejected, and V1 state is dual-
+        populated on read.
+      COMPLETED: The migration is complete. Full V2 capabilities are unlocked.
+    """
+    MIGRATION_MODE_UNSPECIFIED = 0
+    ROLLBACK_SAFE = 1
+    COMPLETED = 2
 
   @encoding.MapUnrecognizedFields('additionalProperties')
   class AnnotationsValue(_messages.Message):
@@ -8118,13 +8555,15 @@ class RolloutSequence(_messages.Message):
   labels = _messages.MessageField('LabelsValue', 12)
   lastQualifiedControlPlaneVersion = _messages.StringField(13)
   lastQualifiedNodeVersion = _messages.StringField(14)
-  name = _messages.StringField(15)
-  operationalState = _messages.MessageField('OperationalState', 16)
-  stages = _messages.MessageField('Stage', 17, repeated=True)
-  targetControlPlaneVersion = _messages.StringField(18)
-  targetNodeVersion = _messages.StringField(19)
-  uid = _messages.StringField(20)
-  updateTime = _messages.StringField(21)
+  migrationMode = _messages.EnumField('MigrationModeValueValuesEnum', 15)
+  name = _messages.StringField(16)
+  operationalState = _messages.MessageField('OperationalState', 17)
+  stages = _messages.MessageField('Stage', 18, repeated=True)
+  targetControlPlaneVersion = _messages.StringField(19)
+  targetNodeVersion = _messages.StringField(20)
+  uid = _messages.StringField(21)
+  updateTime = _messages.StringField(22)
+  v1Fleet = _messages.StringField(23)
 
 
 class RolloutStage(_messages.Message):
@@ -8141,7 +8580,10 @@ class RolloutStage(_messages.Message):
     fleetProjects: Output only. The fleet projects from the sequence that was
       used to create this stage. Expected format: projects/{project_number}
     progressionGateStates: Output only. Reports the states of progression
-      gates configured on this stage.
+      gates configured on this stage. Each configured `health_check` gate has
+      its own entry.
+    progressionGates: Output only. Reports the progression gates configured
+      for this stage, snapshotted from the `RolloutSequence`.
     runningPauseDuration: Output only. The duration for which the current
       stage of the Rollout was paused while the stage was in `RUNNING` state.
     soakDuration: Optional. Duration to soak after this stage before starting
@@ -8176,12 +8618,13 @@ class RolloutStage(_messages.Message):
   endTime = _messages.StringField(2)
   fleetProjects = _messages.StringField(3, repeated=True)
   progressionGateStates = _messages.MessageField('ProgressionGateState', 4, repeated=True)
-  runningPauseDuration = _messages.StringField(5)
-  soakDuration = _messages.StringField(6)
-  soakingPauseDuration = _messages.StringField(7)
-  stageNumber = _messages.IntegerField(8, variant=_messages.Variant.INT32)
-  startTime = _messages.StringField(9)
-  state = _messages.EnumField('StateValueValuesEnum', 10)
+  progressionGates = _messages.MessageField('ProgressionGate', 5, repeated=True)
+  runningPauseDuration = _messages.StringField(6)
+  soakDuration = _messages.StringField(7)
+  soakingPauseDuration = _messages.StringField(8)
+  stageNumber = _messages.IntegerField(9, variant=_messages.Variant.INT32)
+  startTime = _messages.StringField(10)
+  state = _messages.EnumField('StateValueValuesEnum', 11)
 
 
 class RolloutTarget(_messages.Message):
@@ -8640,6 +9083,8 @@ class ServiceMeshCondition(_messages.Message):
         fleet-level scalability limits.
       MODERNIZATION_INCOMPATIBLE_FLEET_QUOTA: Fleet exceeds service mesh
         fleet-level quota limits.
+      MODERNIZATION_ACCESS_APPROVAL_ENABLED: Access Approval is enabled on the
+        fleet, preventing Google-driven modernization.
     """
     CODE_UNSPECIFIED = 0
     MESH_IAM_PERMISSION_DENIED = 1
@@ -8712,6 +9157,7 @@ class ServiceMeshCondition(_messages.Message):
     MODERNIZATION_INCOMPATIBLE = 68
     MODERNIZATION_INCOMPATIBLE_FLEET_SCALE = 69
     MODERNIZATION_INCOMPATIBLE_FLEET_QUOTA = 70
+    MODERNIZATION_ACCESS_APPROVAL_ENABLED = 71
 
   class SeverityValueValuesEnum(_messages.Enum):
     r"""Severity level of the condition.
@@ -8977,6 +9423,8 @@ class ServiceMeshFeatureCondition(_messages.Message):
         fleet-level scalability limits.
       MODERNIZATION_INCOMPATIBLE_FLEET_QUOTA: Fleet exceeds service mesh
         fleet-level quota limits.
+      MODERNIZATION_ACCESS_APPROVAL_ENABLED: Access Approval is enabled on the
+        fleet, preventing Google-driven modernization.
     """
     CODE_UNSPECIFIED = 0
     MESH_IAM_PERMISSION_DENIED = 1
@@ -9049,6 +9497,7 @@ class ServiceMeshFeatureCondition(_messages.Message):
     MODERNIZATION_INCOMPATIBLE = 68
     MODERNIZATION_INCOMPATIBLE_FLEET_SCALE = 69
     MODERNIZATION_INCOMPATIBLE_FLEET_QUOTA = 70
+    MODERNIZATION_ACCESS_APPROVAL_ENABLED = 71
 
   class SeverityValueValuesEnum(_messages.Enum):
     r"""Severity level of the condition.
@@ -9287,6 +9736,9 @@ class Stage(_messages.Message):
   Fields:
     clusterSelector: Optional. Filter members of fleets (above) to a subset of
       clusters. If not specified, all clusters in the fleets are selected.
+    effectiveProgressionGates: Output only. Reports the resolved progression
+      gates in effect for this stage, with server defaults populated for any
+      unset fields in `progression_gates`.
     fleetProjects: Required. List of Fleet projects to select the clusters
       from. Expected format: projects/{project}
     lastQualifiedControlPlaneVersions: Output only. Map of minor version to
@@ -9298,7 +9750,9 @@ class Stage(_messages.Message):
       value contains details of the last qualified patch version for that
       minor version (e.g. `1.28.1-gke.100`).
     progressionGates: Optional. Configures progression gates that must pass
-      before advancing to the next stage.
+      for the rollout to progress past this stage. `health_check` gates are
+      evaluated before the stage soaks, and `manual_approval` gates after it
+      soaks.
     soakDuration: Optional. Soak time after upgrading all the clusters in the
       stage.
   """
@@ -9363,11 +9817,12 @@ class Stage(_messages.Message):
     additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
 
   clusterSelector = _messages.MessageField('ClusterSelector', 1)
-  fleetProjects = _messages.StringField(2, repeated=True)
-  lastQualifiedControlPlaneVersions = _messages.MessageField('LastQualifiedControlPlaneVersionsValue', 3)
-  lastQualifiedNodeVersions = _messages.MessageField('LastQualifiedNodeVersionsValue', 4)
-  progressionGates = _messages.MessageField('ProgressionGate', 5, repeated=True)
-  soakDuration = _messages.StringField(6)
+  effectiveProgressionGates = _messages.MessageField('ProgressionGate', 2, repeated=True)
+  fleetProjects = _messages.StringField(3, repeated=True)
+  lastQualifiedControlPlaneVersions = _messages.MessageField('LastQualifiedControlPlaneVersionsValue', 4)
+  lastQualifiedNodeVersions = _messages.MessageField('LastQualifiedNodeVersionsValue', 5)
+  progressionGates = _messages.MessageField('ProgressionGate', 6, repeated=True)
+  soakDuration = _messages.StringField(7)
 
 
 class StandardQueryParameters(_messages.Message):
@@ -9604,11 +10059,15 @@ class VersionUpgrade(_messages.Message):
   Enums:
     TypeValueValuesEnum: Optional. Type of version upgrade specifies which
       component should be upgraded.
+    UpgradeScopeValueValuesEnum: Output only. Scope of the version upgrade
+      recorded at rollout creation time.
 
   Fields:
     desiredVersion: Optional. Desired version of the component.
     type: Optional. Type of version upgrade specifies which component should
       be upgraded.
+    upgradeScope: Output only. Scope of the version upgrade recorded at
+      rollout creation time.
   """
 
   class TypeValueValuesEnum(_messages.Enum):
@@ -9626,8 +10085,26 @@ class VersionUpgrade(_messages.Message):
     TYPE_NODE_POOL = 2
     TYPE_CONFIG_SYNC = 3
 
+  class UpgradeScopeValueValuesEnum(_messages.Enum):
+    r"""Output only. Scope of the version upgrade recorded at rollout creation
+    time.
+
+    Values:
+      UPGRADE_SCOPE_UNSPECIFIED: Default value when upgrade scope was not
+        recorded at rollout creation.
+      MINOR: Minor version upgrade relative to the sequence's baseline version
+        at rollout creation time.
+      PATCH: Patch version upgrade relative to the sequence's baseline version
+        at rollout creation time (or a `PARTIAL_PATCH` rollout). Individual
+        clusters on an older minor version may still receive a minor upgrade.
+    """
+    UPGRADE_SCOPE_UNSPECIFIED = 0
+    MINOR = 1
+    PATCH = 2
+
   desiredVersion = _messages.StringField(1)
   type = _messages.EnumField('TypeValueValuesEnum', 2)
+  upgradeScope = _messages.EnumField('UpgradeScopeValueValuesEnum', 3)
 
 
 class WaveSchedule(_messages.Message):

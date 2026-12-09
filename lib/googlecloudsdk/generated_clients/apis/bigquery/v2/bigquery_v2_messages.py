@@ -698,6 +698,8 @@ class BigLakeConfiguration(_messages.Message):
       allowed. The URI should be in the format `gs://bucket/path_to_table/`
     tableFormat: Optional. The table format the metadata only snapshots are
       stored in.
+    tableFormatVersion: Optional. The format version of the table. ICEBERG
+      supported format versions: "2" (Default), "3".
   """
 
   class FileFormatValueValuesEnum(_messages.Enum):
@@ -738,6 +740,7 @@ class BigLakeConfiguration(_messages.Message):
   metadataExportMode = _messages.EnumField('MetadataExportModeValueValuesEnum', 3)
   storageUri = _messages.StringField(4)
   tableFormat = _messages.EnumField('TableFormatValueValuesEnum', 5)
+  tableFormatVersion = _messages.StringField(6)
 
 
 class BigQueryModelTraining(_messages.Message):
@@ -807,16 +810,17 @@ class BigqueryDatasetsGetRequest(_messages.Message):
     is returned. By default, metadata and ACL information are returned.
 
     Values:
-      DATASET_VIEW_UNSPECIFIED: The default value. Default to the FULL view.
+      DATASET_VIEW_UNSPECIFIED: The default value. Defaults to the BASIC view.
       METADATA: View metadata information for the dataset, such as
         friendlyName, description, labels, etc.
       ACL: View ACL information for the dataset, which defines dataset access
         for one or more entities.
-      FULL: View both dataset metadata and ACL information.
+      FULL: Includes everything from BASIC_REPLICA_METADATA_VIEW plus full
+        replica information.
       BASIC: View both dataset metadata and ACL information.
       BASIC_REPLICA_METADATA_VIEW: Includes everything from the BASIC view
-        plus replication information. However, it will not include sync_status
-        or other fields requiring cross-region requests.
+        plus basic replication metadata, excluding fields that require cross-
+        region requests.
     """
     DATASET_VIEW_UNSPECIFIED = 0
     METADATA = 1
@@ -2636,10 +2640,11 @@ class Dataset(_messages.Message):
       dataset defined in data catalogs outside of BigQuery. Filled out when
       the dataset type is EXTERNAL.
     failoverReservationId: Optional. The failover reservation associated with
-      the dataset in the regionless format. Example: .. To learn about about
-      failover reservations see:
-      https://docs.cloud.google.com/bigquery/docs/managed-disaster-
-      recovery#overview
+      the dataset, in regionless format. For example,
+      `{admin_project}.{failover_reservation}`. To learn about failover
+      reservations, see [Managed disaster recovery
+      overview](https://cloud.google.com/bigquery/docs/managed-disaster-
+      recovery#overview).
     friendlyName: Optional. A descriptive name for the dataset.
     id: Output only. The fully-qualified unique name of the dataset in the
       format projectId:datasetId. The dataset name without the project name is
@@ -3291,6 +3296,54 @@ class EncryptionConfiguration(_messages.Message):
   """
 
   kmsKeyName = _messages.StringField(1)
+
+
+class EndpointGenAiStats(_messages.Message):
+  r"""GenAi stats for a single model endpoint and traffic type.
+
+  Enums:
+    TrafficTypeValueValuesEnum: Traffic type. This shows whether a request
+      consumes Pay-As-You-Go or Provisioned Throughput quota.
+
+  Fields:
+    cacheTokensDetails: List of modalities that were cached in the request
+      input. There will be one ModalityTokenCount per modality and hence
+      cache_tokens_details will be at most size N where N is the number of
+      supported modalities.
+    candidatesTokensDetails: List of modalities that were returned in the
+      response. There will be one ModalityTokenCount per modality and hence
+      candidates_tokens_details will be at most size N where N is the number
+      of supported modalities.
+    endpoint: Name of model endpoint that returns token information. e.g.
+      gemini-2.0-flash, text-embedding-004, etc
+    promptTokensDetails: List of modalities that were processed in the request
+      input. There will be one ModalityTokenCount per modality and hence
+      prompt_tokens_details will be at most size N where N is the number of
+      supported modalities.
+    thoughtsTokenCount: Total number of tokens present in thoughts output.
+    trafficType: Traffic type. This shows whether a request consumes Pay-As-
+      You-Go or Provisioned Throughput quota.
+  """
+
+  class TrafficTypeValueValuesEnum(_messages.Enum):
+    r"""Traffic type. This shows whether a request consumes Pay-As-You-Go or
+    Provisioned Throughput quota.
+
+    Values:
+      TRAFFIC_TYPE_UNSPECIFIED: Unspecified request traffic type.
+      ON_DEMAND: Type for Pay-As-You-Go traffic.
+      PROVISIONED_THROUGHPUT: Type for Provisioned Throughput traffic.
+    """
+    TRAFFIC_TYPE_UNSPECIFIED = 0
+    ON_DEMAND = 1
+    PROVISIONED_THROUGHPUT = 2
+
+  cacheTokensDetails = _messages.MessageField('ModalityTokenCount', 1, repeated=True)
+  candidatesTokensDetails = _messages.MessageField('ModalityTokenCount', 2, repeated=True)
+  endpoint = _messages.StringField(3)
+  promptTokensDetails = _messages.MessageField('ModalityTokenCount', 4, repeated=True)
+  thoughtsTokenCount = _messages.IntegerField(5)
+  trafficType = _messages.EnumField('TrafficTypeValueValuesEnum', 6)
 
 
 class Entry(_messages.Message):
@@ -4114,6 +4167,10 @@ class GenAiStats(_messages.Message):
   r"""GenAi stats for the query job.
 
   Fields:
+    endpointStats: List of GenAiStats for the query job. Each item in the list
+      represents the token consumption for each model endpoint and traffic
+      type that the query was inferencing against. We only reports up to 50
+      items.
     errorStats: Job level error stats across all GenAi functions
     functionStats: Function level stats for GenAI Functions. For more
       information, see [Generative AI
@@ -4121,8 +4178,9 @@ class GenAiStats(_messages.Message):
       overview).
   """
 
-  errorStats = _messages.MessageField('GenAiErrorStats', 1)
-  functionStats = _messages.MessageField('GenAiFunctionStats', 2, repeated=True)
+  endpointStats = _messages.MessageField('EndpointGenAiStats', 1, repeated=True)
+  errorStats = _messages.MessageField('GenAiErrorStats', 2)
+  functionStats = _messages.MessageField('GenAiFunctionStats', 3, repeated=True)
 
 
 class GeneratedColumn(_messages.Message):
@@ -5603,6 +5661,11 @@ class JobConfigurationTableCopy(_messages.Message):
       expires. Expired tables will be deleted and their storage reclaimed.
     destinationTable: [Required] The destination table.
     operationType: Optional. Supported operation types in table copy job.
+    recoverFromFailsafeStorage: Optional. Optional. Indicates whether to
+      recover a table from fail-safe storage when copying from a source table
+      with a time-travel decorator (`table@`). Only supported for single-
+      region `COPY` operations (`operation_type` is `COPY` or
+      `OPERATION_TYPE_UNSPECIFIED`).
     sourceTable: [Pick one] Source table to copy.
     sourceTables: [Pick one] Source tables to copy.
     writeDisposition: Optional. Specifies the action that occurs if the
@@ -5641,9 +5704,10 @@ class JobConfigurationTableCopy(_messages.Message):
   destinationExpirationTime = _messages.StringField(3)
   destinationTable = _messages.MessageField('TableReference', 4)
   operationType = _messages.EnumField('OperationTypeValueValuesEnum', 5)
-  sourceTable = _messages.MessageField('TableReference', 6)
-  sourceTables = _messages.MessageField('TableReference', 7, repeated=True)
-  writeDisposition = _messages.StringField(8)
+  recoverFromFailsafeStorage = _messages.BooleanField(6)
+  sourceTable = _messages.MessageField('TableReference', 7)
+  sourceTables = _messages.MessageField('TableReference', 8, repeated=True)
+  writeDisposition = _messages.StringField(9)
 
 
 class JobCreationReason(_messages.Message):
@@ -6844,6 +6908,39 @@ class MlStatistics(_messages.Message):
   maxIterations = _messages.IntegerField(3)
   modelType = _messages.EnumField('ModelTypeValueValuesEnum', 4)
   trainingType = _messages.EnumField('TrainingTypeValueValuesEnum', 5)
+
+
+class ModalityTokenCount(_messages.Message):
+  r"""Modality token count for a single modality.
+
+  Enums:
+    ModalityValueValuesEnum: The modality associated with this token count.
+
+  Fields:
+    modality: The modality associated with this token count.
+    tokenCount: Number of tokens.
+  """
+
+  class ModalityValueValuesEnum(_messages.Enum):
+    r"""The modality associated with this token count.
+
+    Values:
+      MODALITY_UNSPECIFIED: Unspecified modality.
+      TEXT: Plain text.
+      IMAGE: Image.
+      VIDEO: Video.
+      AUDIO: Audio.
+      DOCUMENT: Document, e.g. PDF.
+    """
+    MODALITY_UNSPECIFIED = 0
+    TEXT = 1
+    IMAGE = 2
+    VIDEO = 3
+    AUDIO = 4
+    DOCUMENT = 5
+
+  modality = _messages.EnumField('ModalityValueValuesEnum', 1)
+  tokenCount = _messages.IntegerField(2)
 
 
 class Model(_messages.Message):
@@ -8428,59 +8525,58 @@ class RemoteModelInfo(_messages.Message):
 
 class Replica(_messages.Message):
   r"""The replica metadata of the dataset. If the dataset has two or more
-  replicas, it's considered a cross region replicated (CRR) dataset.
+  replicas, it's considered a cross-region replicated (CRR) dataset.
 
   Enums:
-    ReplicaStateValueValuesEnum: Output only. Gives an explicit indicator of
-      the replica primary state.
+    ReplicaStateValueValuesEnum: Output only. The current replication state of
+      the replica.
 
   Fields:
     backfillCompletionTime: Output only. The time when the backfill was
-      completed and replica is ready to use.
+      completed and the replica is ready to use.
     creationTime: Output only. The timestamp when the replica was created. For
-      any dataset's first replica, this should be set to the dataset's
-      creation_time.
-    failoverReservationUri: Output only. Failover reservation ID for the
-      replica's region if this replica is used for DR. Fully-qualified format,
-      e.g. "projects/some-project/locations/US/reservations/some-reservation"
-      The location portion of the format is upper case if "US" or "EU",
-      otherwise a lower case cloud region like "asia-northeast1".
+      any dataset's first replica, this matches the dataset's `creation_time`.
+    failoverReservationUri: Output only. The failover reservation resource
+      name for the replica's region if this replica is used for disaster
+      recovery (DR). Fully-qualified format, for example:
+      "projects/{project}/locations/{location}/reservations/{reservation}".
+      The location portion of the format is uppercase if "US" or "EU",
+      otherwise a lowercase cloud region like "asia-northeast1".
     id: Required. The user-visible string identifier for this dataset replica.
-      This is generally named after the region.
-    location: Required. The logical bigquery region where this replica is
-      located. This is upper case if "US" or "EU", otherwise a lower case
-      cloud region like "asia-northeast1".
+      For example, `us-east4-replica`.
+    location: Required. The logical BigQuery region where this replica is
+      located. This is uppercase if "US" or "EU", otherwise a lowercase cloud
+      region like "asia-northeast1". For more information, see [Dataset
+      locations](https://cloud.google.com/bigquery/docs/locations).
     primaryAssignmentCompletionTime: Output only. After a new primary
       assignment is made, this is the time that the dataset's data has been
-      fully replicated to the replica, and after which the system will use
-      current reads in the new primary replica.
+      fully replicated to the replica, and after which the system uses current
+      reads in the new primary replica.
     primaryAssignmentTime: Output only. The time at which the replica was
-      assigned primary. Only one replica will have this field populated at any
+      assigned primary. Only one replica has this field populated at any
       point.
-    replicaOptions: Optional. Contains modify options on the replica such as
-      set a kms key on the replica.
-    replicaState: Output only. Gives an explicit indicator of the replica
-      primary state.
+    replicaOptions: Optional. Contains modification options for the replica,
+      such as setting a Cloud KMS key.
+    replicaState: Output only. The current replication state of the replica.
   """
 
   class ReplicaStateValueValuesEnum(_messages.Enum):
-    r"""Output only. Gives an explicit indicator of the replica primary state.
+    r"""Output only. The current replication state of the replica.
 
     Values:
       REPLICA_STATE_UNSPECIFIED: Should never be set.
-      PRIMARY: Denotes that the replica is the primary. All routing by default
-        goes to the primary and only the primary is writable.
-      SECONDARY: Denotes that the replica is the secondary and is only
-        readable.
-      ASSIGNED_PRIMARY: This value for the replica where the new primary is
-        going to be. At most one replica can have this value, and its only
-        present when the dataset has a primary switch in progress.
-      PREVIOUSLY_ASSIGNED_PRIMARY: This value for the replica where the last
-        primary was, but is no longer assigned the primary. All routing still
+      PRIMARY: The replica is the primary. All routing by default goes to the
+        primary, and only the primary is writable.
+      SECONDARY: The replica is the secondary and is read-only.
+      ASSIGNED_PRIMARY: The replica where the new primary is going to be. At
+        most one replica can have this value, and it's only present when the
+        dataset has a primary switch in progress.
+      PREVIOUSLY_ASSIGNED_PRIMARY: The replica that was previously the
+        primary, but is no longer assigned as the primary. All routing still
         goes to this replica, but it is no longer writable. Only set on the
         old primary during a primary switch. At most one replica at any moment
         can have this value.
-      BACKFILLING: The replica is not queriable yet since it's still
+      BACKFILLING: The replica is not queryable yet since it's still
         backfilling.
     """
     REPLICA_STATE_UNSPECIFIED = 0
@@ -8508,7 +8604,8 @@ class ReplicaOptions(_messages.Message):
   be overwritten in the destination region.
 
   Fields:
-    defaultKmsKeyName: Optional. Default KMS encryption key name.
+    defaultKmsKeyName: Optional. The default Cloud KMS encryption key resource
+      name for the replica.
   """
 
   defaultKmsKeyName = _messages.StringField(1)

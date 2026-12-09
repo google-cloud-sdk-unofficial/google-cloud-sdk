@@ -17,9 +17,8 @@
 from googlecloudsdk.calliope import base
 
 
-@base.Hidden
 @base.DefaultUniverseOnly
-@base.ReleaseTracks(base.ReleaseTrack.ALPHA, base.ReleaseTrack.PREVIEW)
+@base.ReleaseTracks(base.ReleaseTrack.PREVIEW)
 class HaControllers(base.Group):
   """Manage HA Controllers.
 
@@ -29,3 +28,15 @@ class HaControllers(base.Group):
   """
 
   category = base.COMPUTE_CATEGORY
+
+
+@base.Hidden
+@base.DefaultUniverseOnly
+@base.ReleaseTracks(base.ReleaseTrack.ALPHA)
+class HaControllersAlpha(HaControllers):
+  """Manage HA Controllers.
+
+  Manage High Availability (HA) Controllers. An HA Controller is a regional
+  resource that provides high availability for a virtual machine (VM) instance
+  in case of a zonal outage by offering a failover path to a VM in another zone.
+  """

@@ -582,6 +582,7 @@ class AlphaDeploy(BetaDeploy):
     flags.AddWorkerPoolAddPubsubSubscriptionFlag(parser)
     flags.AddWorkerPoolRemovePubsubSubscriptionFlag(parser)
     flags.AddWorkerPoolClearPubsubSubscriptionsFlag(parser)
+    flags.AddSshFlag(parser, hidden=True)
 
 
 AlphaDeploy.__doc__ = Deploy.__doc__

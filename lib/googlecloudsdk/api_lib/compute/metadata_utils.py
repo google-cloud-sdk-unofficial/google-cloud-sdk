@@ -277,10 +277,16 @@ def AddMetadataArgs(parser, required=False):
       action=arg_parsers.StoreOnceAction)
 
   metadata_from_file_help = """\
-      Same as ``--metadata'' except that the value for the entry will
-      be read from a local file. A value can be read from standard input
-      by specifying ``-'' as the file path. This is useful for values that are
-      too large such as ``startup-script'' contents.
+      Comma-separated list of key-value pairs where the key is the metadata
+      entry name and the value is the path to a local file containing the
+      metadata content (for example,
+      `startup-script=./startup.sh,ssh-keys=./keys.pub`). If a file path
+      contains spaces, then enclose the path or the flag value in double quotes
+      (for example, `"startup-script=./my script.sh"`). You can also read a
+      value from standard input by specifying `'-'` as the file path. This flag
+      reads values directly from the local filesystem and is functionally
+      equivalent to the `--metadata` flag, but is suitable for payloads that are
+      too large to pass inline.
       """
   if required:
     metadata_from_file_help += """\n

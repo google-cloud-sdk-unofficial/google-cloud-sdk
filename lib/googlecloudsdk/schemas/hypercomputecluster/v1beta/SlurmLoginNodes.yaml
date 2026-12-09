@@ -64,6 +64,9 @@ properties:
     type: array
     items:
       type: string
+  serviceAccount:
+    description: Service account to be used by login node instances.
+    $ref: ServiceAccount.yaml
   startupScript:
     description: |-
       [Startup

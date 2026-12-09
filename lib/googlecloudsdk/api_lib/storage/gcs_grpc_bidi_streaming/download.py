@@ -137,7 +137,12 @@ def _get_bidi_read_object_request(
 
 def _update_digesters(digesters, data, chunk_crc32c=None):
   """Updates digesters with data."""
-  if digesters is None or chunk_crc32c is None:
+  if not digesters:
+    return
+  if hash_util.HashAlgorithm.MD5 in digesters:
+    digesters[hash_util.HashAlgorithm.MD5].update(data)
+
+  if chunk_crc32c is None:
     return
   if hash_util.HashAlgorithm.CRC32C not in digesters or isinstance(
       digesters[hash_util.HashAlgorithm.CRC32C],

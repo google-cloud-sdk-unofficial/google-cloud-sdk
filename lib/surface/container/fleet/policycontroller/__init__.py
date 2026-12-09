@@ -21,7 +21,23 @@ from googlecloudsdk.calliope import base
 @base.ReleaseTracks(
     base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA, base.ReleaseTrack.GA
 )
+@base.DefaultUniverseOnly
 class Policycontroller(base.Group):
-  """Manage Policy Controller Feature."""
+  """Manage Policy Controller Feature.
+
+  (DEPRECATED) Policy Controller is deprecated as of November 12, 2026, and
+  reaches end of support on December 31, 2027. Starting January 31, 2027, you
+  can't enable Policy Controller in fleet host projects that don't already have
+  Policy Controller enabled. Google Kubernetes Engine (GKE) blocks upgrades to
+  version 1.39 and later for clusters that have Policy Controller installed, and
+  clusters that run GKE version 1.39 and later don't support Policy Controller.
+
+  To keep enforcing admission policies, migrate to Kubernetes
+  ValidatingAdmissionPolicies, Pod Security Admission, or self-managed Open
+  Policy Agent (OPA) Gatekeeper. For migration steps, see
+  https://cloud.google.com/kubernetes-engine/docs/deprecations/policy-controller.
+  For more information, see
+  https://cloud.google.com/kubernetes-engine/docs/deprecations.
+  """
 
   category = base.COMPUTE_CATEGORY

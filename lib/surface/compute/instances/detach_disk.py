@@ -26,6 +26,7 @@ from googlecloudsdk.command_lib.compute.instances import flags
 from googlecloudsdk.core import log
 
 
+@base.UniverseCompatible
 @base.ReleaseTracks(
     base.ReleaseTrack.GA,
     base.ReleaseTrack.BETA,
@@ -43,6 +44,10 @@ class DetachDisk(base.UpdateCommand):
   ssh into the instance and run:
 
       $ sudo umount /dev/disk/by-id/google-DEVICE_NAME
+
+  For Linux instances, you must also remove or comment out the disk's
+  entry from the `/etc/fstab` file after you detach the disk, to
+  prevent boot errors on subsequent reboots of the instance.
   """
 
   detailed_help = {

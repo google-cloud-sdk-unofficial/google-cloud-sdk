@@ -127,6 +127,11 @@ except AttributeError:
       return getattr(self.proc, name)
 
 
+# How often _Communicate wakes the main thread while waiting on a child, so
+# pending signal handlers can run.
+_COMMUNICATE_POLL_INTERVAL_SEC = 0.5
+
+
 # Doesn't work in par or stub files.
 def GetPythonExecutable(sdk_root=None):
   """Gets the path to the Python interpreter that should be used.
@@ -405,6 +410,50 @@ def _ReplaceSignal(signo, handler):
     signal.signal(signo, old_handler)
 
 
+def _Communicate(process, in_str):
+  """Runs process.communicate on a helper thread so the main thread can poll.
+
+  In multi-threaded hosts (such as gocloud), a signal sent while
+  _posixsubprocess.fork_exec masks signals on the main thread can be delivered
+  to another thread; CPython trips its signal flag there, which is only
+  processed when the main thread returns to the Python bytecode loop. Running
+  a single blocking communicate() on a helper thread avoids both an unbounded
+  waitpid() on the main thread and CPython's communicate(timeout=...) stdin
+  retry bug (gh-141473).
+
+  Args:
+    process: subprocess.Popen, The running subprocess.
+    in_str: bytes or None, Input to pass to process.communicate().
+
+  Returns:
+    tuple: Raw (stdout, stderr) from process.communicate().
+  """
+  # Only the main thread runs Python signal handlers, so non-main threads can
+  # call communicate() directly without spawning a helper thread.
+  # pylint:disable=protected-access
+  if not isinstance(threading.current_thread(), threading._MainThread):
+    # pylint:enable=protected-access
+    return process.communicate(input=in_str)
+
+  result = []
+  error = []
+
+  def _Run():
+    try:
+      result.append(process.communicate(input=in_str))
+    except BaseException as err:  # pylint:disable=broad-except
+      error.append(err)
+
+  thread = threading.Thread(target=_Run, daemon=True)
+  thread.start()
+  while thread.is_alive():
+    thread.join(timeout=_COMMUNICATE_POLL_INTERVAL_SEC)
+
+  if error:
+    raise error[0]
+  return result[0]
+
+
 def _Exec(args,
           process_holder,
           env=None,
@@ -444,7 +493,7 @@ def _Exec(args,
 
   if isinstance(in_str, six.text_type):
     in_str = in_str.encode('utf-8')
-  stdout, stderr = list(map(encoding.Decode, p.communicate(input=in_str)))
+  stdout, stderr = list(map(encoding.Decode, _Communicate(p, in_str)))
 
   if out_func:
     out_func(stdout)

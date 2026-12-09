@@ -43,10 +43,29 @@ class Update(base.UpdateCommand):
 
   SSL_POLICY_ARG = None  # type: compute_flags.ResourceArgument
 
+  detailed_help = {
+      'EXAMPLES': (
+          'To update an SSL policy named `my-ssl-policy` to use the `CUSTOM`'
+          ' profile with specific custom cipher suites, run:\n\n'
+          '  $ {command} my-ssl-policy \\\n'
+          '      --profile=CUSTOM \\\n'
+          '      --custom-features=TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,'
+          'TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384\n'
+      ),
+  }
+
   @classmethod
   def Args(cls, parser):
     parser.display_info.AddFormat(flags.DEFAULT_LIST_FORMAT)
-    cls.SSL_POLICY_ARG = flags.GetSslPolicyMultiScopeArgument()
+    cls.SSL_POLICY_ARG = flags.GetSslPolicyMultiScopeArgument(
+        help_text=(
+            'Name of the existing Compute Engine SSL policy to update. This'
+            ' string identifier must match an existing SSL policy in the'
+            ' project to apply in-place updates (such as changing the minimum'
+            ' TLS version, profile, or custom cipher suites) without deleting'
+            ' and recreating the resource.'
+        )
+    )
     cls.SSL_POLICY_ARG.AddArgument(parser, operation_type='patch')
     flags.GetProfileFlag().AddToParser(parser)
     flags.GetMinTlsVersionFlag().AddToParser(parser)

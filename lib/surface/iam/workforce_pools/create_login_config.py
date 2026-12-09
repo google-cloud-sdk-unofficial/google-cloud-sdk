@@ -131,6 +131,9 @@ class CreateLoginConfig(base.CreateCommand):
     token_endpoint_builder = cred_config.StsEndpoints(
         enable_mtls=enable_mtls, universe_domain=universe_domain
     )
+    cloudoauth_endpoint_builder = cred_config.CloudOauthEndpoints(
+        enable_mtls=enable_mtls, universe_domain=universe_domain
+    )
     output = {
         'universe_domain': universe_domain,
         'universe_cloud_web_domain': universe_cloud_web_domain,
@@ -141,6 +144,7 @@ class CreateLoginConfig(base.CreateCommand):
         ),
         'token_url': token_endpoint_builder.oauth_token_url,
         'token_info_url': token_endpoint_builder.token_info_url,
+        'revoke_url': cloudoauth_endpoint_builder.revoke_url,
     }
 
     files.WriteFileContents(args.output_file, json.dumps(output, indent=2))

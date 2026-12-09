@@ -40,3 +40,4 @@
     api_version: v1
     collection:
     - oracledatabase.projects.locations.cloudVmClusters
+    regional_endpoint_compatibility: NOT_SUPPORTED

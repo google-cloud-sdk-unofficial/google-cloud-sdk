@@ -589,7 +589,13 @@ class Import(base.UpdateCommand):
 
   @classmethod
   def Args(cls, parser):
-    cls.URL_MAP_ARG = flags.UrlMapArgument()
+    cls.URL_MAP_ARG = flags.UrlMapArgument(
+        detailed_help=(
+            'Name of the URL map resource into which to import the'
+            ' configuration. If the URL map already exists, its configuration'
+            ' is overwritten.'
+        )
+    )
     cls.URL_MAP_ARG.AddArgument(parser, operation_type='import')
     export_util.AddImportFlags(
         parser, _GetSchemaPath(cls.ReleaseTrack(), for_help=True))

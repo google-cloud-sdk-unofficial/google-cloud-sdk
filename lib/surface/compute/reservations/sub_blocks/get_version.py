@@ -71,9 +71,12 @@ class GetVersion(base.Command):
 
   @staticmethod
   def Args(parser):
-    resource_args.GetReservationResourceArg().AddArgument(
-        parser, operation_type='get-version'
-    )
+    resource_args.GetReservationResourceArg(
+        help_text=(
+            'The name or URI of the existing Compute Engine reservation that'
+            ' contains the sub-block that you want to view.'
+        )
+    ).AddArgument(parser, operation_type='get-version')
     flags.AddGetVersionFlags(parser)
 
   def Run(self, args):

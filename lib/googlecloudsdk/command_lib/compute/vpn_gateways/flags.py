@@ -69,9 +69,11 @@ def GetVpnGatewayArgumentForOtherResource(required=False):
                   'HA VPN tunnels.'),
       region_explanation=('Should be the same as region, if not specified, '
                           'it will be automatically set.'),
-      detailed_help="""\
-        Reference to a Highly Available VPN gateway.
-        """)
+      detailed_help=(
+          'Name or URI of the Highly Available (HA) VPN gateway to which the'
+          ' VPN tunnel is attached. Required when configuring HA VPN tunnels'
+          ' and mutually exclusive with `--target-vpn-gateway`.'
+      ))
 
 
 def GetPeerVpnGatewayArgumentForOtherResource(required=False):

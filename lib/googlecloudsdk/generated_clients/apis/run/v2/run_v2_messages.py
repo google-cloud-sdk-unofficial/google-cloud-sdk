@@ -719,6 +719,28 @@ class GoogleCloudRunV2CpuScaling(_messages.Message):
   cpuUtilization = _messages.FloatField(1, variant=_messages.Variant.FLOAT)
 
 
+class GoogleCloudRunV2DeveloperConnectConfig(_messages.Message):
+  r"""Configuration for fetching source code from a Git repository via
+  Developer Connect.
+
+  Fields:
+    dir: Optional. Directory, relative to the repository root, in which to run
+      the build. Must be a clean relative path if specified.
+    gitRepositoryLink: Required. The Developer Connect GitRepositoryLink
+      resource name, formatted as `projects/{project}/locations/{location}/con
+      nections/{connection}/gitRepositoryLinks/{git_repository_link}`.
+      `{location}` must match the Cloud Run service region, and the parent
+      connection must be a GitHub connection.
+    revision: Required. The revision to fetch from the Git repository, such as
+      a branch name, tag, commit SHA, or full Git ref (for example, `main`,
+      `v1.2.0`, `refs/heads/main`).
+  """
+
+  dir = _messages.StringField(1)
+  gitRepositoryLink = _messages.StringField(2)
+  revision = _messages.StringField(3)
+
+
 class GoogleCloudRunV2DockerBuild(_messages.Message):
   r"""Build the source using Docker. This means the source has a Dockerfile.
   """
@@ -811,13 +833,11 @@ class GoogleCloudRunV2DomainMapping(_messages.Message):
       whether the resource uses preview features. For example, if ALPHA is
       provided as input, but only BETA and GA-level features are used, this
       field will be BETA on output.
-    mappedService: Output only. The name of the service that the mapping
-      currently points to.
     name: Identifier. The fully qualified name of this DomainMapping. In
       CreateDomainMappingRequest, this field is ignored, and instead composed
       from CreateDomainMappingRequest.parent and
       CreateDomainMappingRequest.domain_mapping_id. Format:
-      projects/{project}/locations/{location}/domainMappings/{domain_mapping}
+      projects/{project}/locations/{location}/domainmappings/{domain_mapping}
     observedGeneration: Output only. The generation of this DomainMapping
       currently serving traffic. See comments in `reconciling` for additional
       information on reconciliation process in Cloud Run. Please note that
@@ -829,22 +849,24 @@ class GoogleCloudRunV2DomainMapping(_messages.Message):
       will asynchronously perform all necessary steps to bring the
       DomainMapping to the desired serving state. This process is called
       reconciliation. While reconciliation is in process,
-      `observed_generation` and `mapped_service` will have transient values
-      that might mismatch the intended state: Once reconciliation is over (and
-      this field is false), there are two possible outcomes: reconciliation
-      succeeded and the serving state matches the DomainMapping, or there was
-      an error, and reconciliation failed. This state can be found in
-      `terminal_condition.state`. If reconciliation succeeded, the following
-      fields will match: `service` and `mapped_service`, `observed_generation`
-      and `generation`. If reconciliation failed, `observed_generation` and
-      `mapped_service` will have the state of the last serving revision, or
-      empty for newly created DomainMappings. Additional information on the
-      failure can be found in `terminal_condition` and `conditions`.
+      `observed_generation` will have a transient value that might mismatch
+      the intended state: Once reconciliation is over (and this field is
+      false), there are two possible outcomes: reconciliation succeeded and
+      the serving state matches the DomainMapping, or there was an error, and
+      reconciliation failed. This state can be found in
+      `terminal_condition.state`. If reconciliation succeeded,
+      `observed_generation` and `generation` will match. If reconciliation
+      failed, `observed_generation` will have the state of the last serving
+      revision, or empty for newly created DomainMappings. Additional
+      information on the failure can be found in `terminal_condition` and
+      `conditions`.
     resourceRecords: Output only. The resource records required to configure
       this domain mapping. These records must be added to the domain's DNS
       configuration in order to serve the application via this domain mapping.
-    service: Required. The name of the Service that this DomainMapping applies
-      to. The service must exist.
+    service: Required. The full name of the Service that this DomainMapping
+      applies to, in the form
+      projects/{project}/locations/{location}/services/{service}, where
+      {project} can be project id or number. The service must exist.
     terminalCondition: Output only. The Condition of this DomainMapping,
       containing its readiness status, and detailed error information in case
       it did not reach a serving state. See comments in `reconciling` for
@@ -984,15 +1006,14 @@ class GoogleCloudRunV2DomainMapping(_messages.Message):
   labels = _messages.MessageField('LabelsValue', 11)
   lastModifier = _messages.StringField(12)
   launchStage = _messages.EnumField('LaunchStageValueValuesEnum', 13)
-  mappedService = _messages.StringField(14)
-  name = _messages.StringField(15)
-  observedGeneration = _messages.IntegerField(16)
-  reconciling = _messages.BooleanField(17)
-  resourceRecords = _messages.MessageField('GoogleCloudRunV2ResourceRecord', 18, repeated=True)
-  service = _messages.StringField(19)
-  terminalCondition = _messages.MessageField('GoogleCloudRunV2Condition', 20)
-  uid = _messages.StringField(21)
-  updateTime = _messages.StringField(22)
+  name = _messages.StringField(14)
+  observedGeneration = _messages.IntegerField(15)
+  reconciling = _messages.BooleanField(16)
+  resourceRecords = _messages.MessageField('GoogleCloudRunV2ResourceRecord', 17, repeated=True)
+  service = _messages.StringField(18)
+  terminalCondition = _messages.MessageField('GoogleCloudRunV2Condition', 19)
+  uid = _messages.StringField(20)
+  updateTime = _messages.StringField(21)
 
 
 class GoogleCloudRunV2EmptyDirVolumeSource(_messages.Message):
@@ -3856,6 +3877,9 @@ class GoogleCloudRunV2SourceCode(_messages.Message):
 
   Fields:
     cloudStorageSource: The source is a Cloud Storage bucket.
+    developerConnectConfig: Optional. Build source fetched via Developer
+      Connect from a Git repository. Supported only when container
+      `build_config` is set.
     inlinedSource: Optional. Input only. Source code inlined in the request.
       Cloud Run will store the inlined_source to Cloud Storage and replace the
       field with cloud_storage_source. This field is only supported in Cloud
@@ -3863,7 +3887,8 @@ class GoogleCloudRunV2SourceCode(_messages.Message):
   """
 
   cloudStorageSource = _messages.MessageField('GoogleCloudRunV2CloudStorageSource', 1)
-  inlinedSource = _messages.MessageField('GoogleCloudRunV2InlinedSource', 2)
+  developerConnectConfig = _messages.MessageField('GoogleCloudRunV2DeveloperConnectConfig', 2)
+  inlinedSource = _messages.MessageField('GoogleCloudRunV2InlinedSource', 3)
 
 
 class GoogleCloudRunV2SourceFile(_messages.Message):
@@ -4726,6 +4751,7 @@ class GoogleCloudRunV2WorkerPool(_messages.Message):
       on the failure can be found in `terminal_condition` and `conditions`.
     satisfiesPzs: Output only. Reserved for future use.
     scaling: Optional. Specifies worker-pool-level scaling settings
+    sshEnabled: Optional. Enables SSH access to the WorkerPool.
     template: Required. The template used to create revisions for this
       WorkerPool.
     terminalCondition: Output only. The Condition of this WorkerPool,
@@ -4882,11 +4908,12 @@ class GoogleCloudRunV2WorkerPool(_messages.Message):
   reconciling = _messages.BooleanField(23)
   satisfiesPzs = _messages.BooleanField(24)
   scaling = _messages.MessageField('GoogleCloudRunV2WorkerPoolScaling', 25)
-  template = _messages.MessageField('GoogleCloudRunV2WorkerPoolRevisionTemplate', 26)
-  terminalCondition = _messages.MessageField('GoogleCloudRunV2Condition', 27)
-  threatDetectionEnabled = _messages.BooleanField(28)
-  uid = _messages.StringField(29)
-  updateTime = _messages.StringField(30)
+  sshEnabled = _messages.BooleanField(26)
+  template = _messages.MessageField('GoogleCloudRunV2WorkerPoolRevisionTemplate', 27)
+  terminalCondition = _messages.MessageField('GoogleCloudRunV2Condition', 28)
+  threatDetectionEnabled = _messages.BooleanField(29)
+  uid = _messages.StringField(30)
+  updateTime = _messages.StringField(31)
 
 
 class GoogleCloudRunV2WorkerPoolRevisionTemplate(_messages.Message):
@@ -5628,6 +5655,7 @@ class GoogleDevtoolsCloudbuildV1BuildOptions(_messages.Message):
     logging: Option to specify the logging mode, which determines if and where
       build logs are stored.
     machineType: Compute Engine machine type on which to run the build.
+    metrics: Optional. Custom build metrics configuration.
     minCpuCount: Optional. The minimum amount of vCPUs required for this
       build. The build's requirements will be matched to a [pre-sized machine
       type](/compute/docs/general-purpose-machines) which is available in the
@@ -5839,21 +5867,22 @@ class GoogleDevtoolsCloudbuildV1BuildOptions(_messages.Message):
   logStreamingOption = _messages.EnumField('LogStreamingOptionValueValuesEnum', 8)
   logging = _messages.EnumField('LoggingValueValuesEnum', 9)
   machineType = _messages.EnumField('MachineTypeValueValuesEnum', 10)
-  minCpuCount = _messages.IntegerField(11)
-  minMemoryGb = _messages.IntegerField(12)
-  pool = _messages.MessageField('GoogleDevtoolsCloudbuildV1PoolOption', 13)
-  provisionedMachineType = _messages.StringField(14)
-  pubsubTopic = _messages.StringField(15)
-  rankedMachineSeries = _messages.EnumField('RankedMachineSeriesValueListEntryValuesEnum', 16, repeated=True)
-  requestedVerifyOption = _messages.EnumField('RequestedVerifyOptionValueValuesEnum', 17)
-  resolvedWorkerRelease = _messages.StringField(18)
-  secretEnv = _messages.StringField(19, repeated=True)
-  sourceProvenanceHash = _messages.EnumField('SourceProvenanceHashValueListEntryValuesEnum', 20, repeated=True)
-  substitutionOption = _messages.EnumField('SubstitutionOptionValueValuesEnum', 21)
-  supportedArchitectures = _messages.EnumField('SupportedArchitecturesValueListEntryValuesEnum', 22, repeated=True)
-  volumes = _messages.MessageField('GoogleDevtoolsCloudbuildV1Volume', 23, repeated=True)
-  workerPool = _messages.StringField(24)
-  workerRelease = _messages.StringField(25)
+  metrics = _messages.MessageField('GoogleDevtoolsCloudbuildV1Metrics', 11)
+  minCpuCount = _messages.IntegerField(12)
+  minMemoryGb = _messages.IntegerField(13)
+  pool = _messages.MessageField('GoogleDevtoolsCloudbuildV1PoolOption', 14)
+  provisionedMachineType = _messages.StringField(15)
+  pubsubTopic = _messages.StringField(16)
+  rankedMachineSeries = _messages.EnumField('RankedMachineSeriesValueListEntryValuesEnum', 17, repeated=True)
+  requestedVerifyOption = _messages.EnumField('RequestedVerifyOptionValueValuesEnum', 18)
+  resolvedWorkerRelease = _messages.StringField(19)
+  secretEnv = _messages.StringField(20, repeated=True)
+  sourceProvenanceHash = _messages.EnumField('SourceProvenanceHashValueListEntryValuesEnum', 21, repeated=True)
+  substitutionOption = _messages.EnumField('SubstitutionOptionValueValuesEnum', 22)
+  supportedArchitectures = _messages.EnumField('SupportedArchitecturesValueListEntryValuesEnum', 23, repeated=True)
+  volumes = _messages.MessageField('GoogleDevtoolsCloudbuildV1Volume', 24, repeated=True)
+  workerPool = _messages.StringField(25)
+  workerRelease = _messages.StringField(26)
 
 
 class GoogleDevtoolsCloudbuildV1BuildResourceUsage(_messages.Message):
@@ -6459,6 +6488,17 @@ class GoogleDevtoolsCloudbuildV1MavenArtifact(_messages.Message):
   path = _messages.StringField(4)
   repository = _messages.StringField(5)
   version = _messages.StringField(6)
+
+
+class GoogleDevtoolsCloudbuildV1Metrics(_messages.Message):
+  r"""Configuration for custom build metrics.
+
+  Fields:
+    samplingInterval: Optional. Configures the rate at which metrics are
+      sampled during a build. Valid values are between 5s to 60s.
+  """
+
+  samplingInterval = _messages.StringField(1)
 
 
 class GoogleDevtoolsCloudbuildV1NpmPackage(_messages.Message):
@@ -7726,14 +7766,14 @@ class RunProjectsLocationsBuildsSubmitRequest(_messages.Message):
   parent = _messages.StringField(2, required=True)
 
 
-class RunProjectsLocationsDomainMappingsCreateRequest(_messages.Message):
-  r"""A RunProjectsLocationsDomainMappingsCreateRequest object.
+class RunProjectsLocationsDomainmappingsCreateRequest(_messages.Message):
+  r"""A RunProjectsLocationsDomainmappingsCreateRequest object.
 
   Fields:
     domainMappingId: Required. The unique identifier for the DomainMapping. It
       must be a valid domain name that the caller is authorized to map, and
       must contain fewer than 254 characters. The name of the domain mapping
-      becomes `{parent}/domainMappings/{domain_mapping_id}`.
+      becomes `{parent}/domainmappings/{domain_mapping_id}`.
     googleCloudRunV2DomainMapping: A GoogleCloudRunV2DomainMapping resource to
       be passed as the request body.
     parent: Required. The location and project in which this DomainMapping
@@ -7751,14 +7791,14 @@ class RunProjectsLocationsDomainMappingsCreateRequest(_messages.Message):
   validateOnly = _messages.BooleanField(4)
 
 
-class RunProjectsLocationsDomainMappingsDeleteRequest(_messages.Message):
-  r"""A RunProjectsLocationsDomainMappingsDeleteRequest object.
+class RunProjectsLocationsDomainmappingsDeleteRequest(_messages.Message):
+  r"""A RunProjectsLocationsDomainmappingsDeleteRequest object.
 
   Fields:
     etag: Optional. A system-generated fingerprint for this version of the
       resource. May be used to detect modification conflict during updates.
     name: Required. The full name of the DomainMapping. Format:
-      `projects/{project}/locations/{location}/domainMappings/{domain_mapping}
+      `projects/{project}/locations/{location}/domainmappings/{domain_mapping}
       `, where `{project}` can be project id or number.
     validateOnly: Optional. Indicates that the request should be validated
       without actually deleting any resources.
@@ -7769,20 +7809,20 @@ class RunProjectsLocationsDomainMappingsDeleteRequest(_messages.Message):
   validateOnly = _messages.BooleanField(3)
 
 
-class RunProjectsLocationsDomainMappingsGetRequest(_messages.Message):
-  r"""A RunProjectsLocationsDomainMappingsGetRequest object.
+class RunProjectsLocationsDomainmappingsGetRequest(_messages.Message):
+  r"""A RunProjectsLocationsDomainmappingsGetRequest object.
 
   Fields:
     name: Required. The full name of the DomainMapping. Format:
-      `projects/{project}/locations/{location}/domainMappings/{domain_mapping}
+      `projects/{project}/locations/{location}/domainmappings/{domain_mapping}
       `, where `{project}` can be project id or number.
   """
 
   name = _messages.StringField(1, required=True)
 
 
-class RunProjectsLocationsDomainMappingsListRequest(_messages.Message):
-  r"""A RunProjectsLocationsDomainMappingsListRequest object.
+class RunProjectsLocationsDomainmappingsListRequest(_messages.Message):
+  r"""A RunProjectsLocationsDomainmappingsListRequest object.
 
   Fields:
     pageSize: Optional. Maximum number of DomainMappings to return in this
@@ -7803,8 +7843,8 @@ class RunProjectsLocationsDomainMappingsListRequest(_messages.Message):
   showDeleted = _messages.BooleanField(4)
 
 
-class RunProjectsLocationsDomainMappingsPatchRequest(_messages.Message):
-  r"""A RunProjectsLocationsDomainMappingsPatchRequest object.
+class RunProjectsLocationsDomainmappingsPatchRequest(_messages.Message):
+  r"""A RunProjectsLocationsDomainmappingsPatchRequest object.
 
   Fields:
     allowMissing: Optional. If set to true, and if the DomainMapping does not
@@ -7817,7 +7857,7 @@ class RunProjectsLocationsDomainMappingsPatchRequest(_messages.Message):
       CreateDomainMappingRequest, this field is ignored, and instead composed
       from CreateDomainMappingRequest.parent and
       CreateDomainMappingRequest.domain_mapping_id. Format:
-      projects/{project}/locations/{location}/domainMappings/{domain_mapping}
+      projects/{project}/locations/{location}/domainmappings/{domain_mapping}
     updateMask: Optional. The list of fields to be updated.
     validateOnly: Optional. Indicates that the request should be validated and
       default values populated, without persisting the request or updating any

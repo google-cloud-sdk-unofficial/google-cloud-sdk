@@ -78,6 +78,8 @@ class WorkerPoolsAsyncClient:
     parse_connector_path = staticmethod(WorkerPoolsClient.parse_connector_path)
     crypto_key_path = staticmethod(WorkerPoolsClient.crypto_key_path)
     parse_crypto_key_path = staticmethod(WorkerPoolsClient.parse_crypto_key_path)
+    git_repository_link_path = staticmethod(WorkerPoolsClient.git_repository_link_path)
+    parse_git_repository_link_path = staticmethod(WorkerPoolsClient.parse_git_repository_link_path)
     mesh_path = staticmethod(WorkerPoolsClient.mesh_path)
     parse_mesh_path = staticmethod(WorkerPoolsClient.parse_mesh_path)
     policy_path = staticmethod(WorkerPoolsClient.policy_path)

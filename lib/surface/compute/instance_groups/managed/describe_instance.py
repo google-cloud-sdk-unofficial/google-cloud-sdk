@@ -31,6 +31,7 @@ from googlecloudsdk.command_lib.compute.instance_groups import flags as instance
     base.ReleaseTrack.ALPHA,
     base.ReleaseTrack.PREVIEW,
 )
+@base.UniverseCompatible
 class DescribeInstance(base.DescribeCommand):
   """Describe an instance in a managed instance group."""
 
@@ -42,7 +43,15 @@ class DescribeInstance(base.DescribeCommand):
     parser.add_argument(
         '--instance',
         required=True,
-        help='Name of the managed instance to describe.')
+        help="""\
+        Name of the managed instance to describe. The specified
+        value must be a string that resolves to an existing compute instance
+        currently belonging to the target managed instance group.
+
+        Example:
+
+          $ {command} web-server-group --instance=web-server-group-a1b2 --zone=us-central1-a
+        """)
 
   def Run(self, args):
     """Retrieves response with instance in the instance group."""

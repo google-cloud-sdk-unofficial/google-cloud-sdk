@@ -834,31 +834,57 @@ def add_dataset_config_location_flag(parser, is_required=True):
   )
 
 
-def add_dataset_config_create_update_flags(parser, is_update=False):
+def add_dataset_config_create_update_flags(
+    parser, is_update=False, is_alpha=False
+):
   """Adds the flags for the dataset-config create and update commands.
 
   Args:
     parser (parser_arguments.ArgumentInterceptor): Parser passed to surface.
     is_update (bool): True if flags are for the dataset-configs update command.
+    is_alpha (bool): True if flags are for the ALPHA release track.
   """
-  parser.add_argument(
+  bigquery_target = parser
+  retention_period_help = 'Provide retention period for the config.'
+  activity_retention_help = (
+      'Provide retention period for the activity data in the config. This'
+      ' overrides the retention period for activity data. Otherwise, the'
+      ' `retention_period_days` value is used for activity data as well.'
+  )
+  if is_alpha:
+    bigquery_target = parser.add_group(
+        required=False,
+        help='Options for delivering dataset metadata to BigQuery.',
+    )
+    retention_suffix = '.'
+    if not is_update:
+      retention_suffix = (
+          ' and is required on creation when `bigquery` is enabled.'
+      )
+    retention_period_help = (
+        'Provide retention period (in days) for data in the BigQuery sink.'
+        ' Applies only when the `bigquery` sink is enabled'
+        f'{retention_suffix}'
+    )
+    activity_retention_help = (
+        f'{activity_retention_help} Applies only when the `bigquery` sink is'
+        ' enabled.'
+    )
+
+  bigquery_target.add_argument(
       '--retention-period-days',
       type=int,
       metavar='RETENTION_DAYS',
       required=not is_update,
-      help='Provide retention period for the config.',
+      help=retention_period_help,
   )
 
-  parser.add_argument(
+  bigquery_target.add_argument(
       '--activity-data-retention-period-days',
       type=int,
       metavar='ACTIVITY_DATA_RETENTION_DAYS',
       required=False,
-      help=(
-          'Provide retention period for the activity data in the config. This'
-          ' overrides the retention period for activity data. Otherwise, the'
-          ' `retention_period_days` value is used for activity data as well.'
-      ),
+      help=activity_retention_help,
   )
 
   parser.add_argument(
@@ -996,6 +1022,74 @@ def add_dataset_config_create_update_flags(parser, is_update=False):
       type=arg_parsers.ArgList(),
       metavar='LIST_OF_SOURCE_LOCATIONS',
       help='List of locations for projects to be excluded.',
+  )
+
+
+def add_dataset_config_sink_flags(parser, is_update=False):
+  """Adds sink flags for ALPHA dataset-configs create and update commands.
+
+  Args:
+    parser (parser_arguments.ArgumentInterceptor): Parser passed to surface.
+    is_update (bool): True if flags are for the dataset-configs update command.
+  """
+  parser.add_argument(
+      '--sinks',
+      type=arg_parsers.ArgList(
+          element_type=str.lower,
+          choices=['bigquery', 'cloud-storage'],
+          min_length=1,
+      ),
+      action=arg_parsers.FlattenAction(dedup=True),
+      metavar='SINKS',
+      required=False,
+      help=(
+          'Comma-separated list of active sinks for the dataset config.'
+          ' Supported values are `bigquery` and `cloud-storage`. Defaults to'
+          ' `bigquery` on creation if omitted.'
+      ),
+  )
+
+  cloud_storage_sink_group = parser.add_group(
+      required=False,
+      help='Options for delivering dataset metadata to Cloud Storage.',
+  )
+  cloud_storage_sink_group.add_argument(
+      '--cloud-storage-destinations',
+      type=arg_parsers.ArgList(min_length=1),
+      metavar='BUCKET',
+      required=not is_update,
+      help=(
+          'Comma-separated list of destination Cloud Storage buckets for'
+          ' Parquet metadata exports. Accepts bare bucket names (`my-bucket`)'
+          ' or bucket URLs (`gs://my-bucket`).'
+      ),
+  )
+  destination_path_help = (
+      'Destination path prefix template within destination buckets.'
+      ' Supports Hive partitions (`key=value`) and dynamic keywords'
+      ' `dataset-config-id`, `bucket-name`, and `date` enclosed in'
+      ' double curly braces.'
+  )
+  if is_update:
+    destination_path_help += (
+        ' Pass an empty string (`""`) to reset the destination path to the'
+        ' bucket root.'
+    )
+  cloud_storage_sink_group.add_argument(
+      '--cloud-storage-destination-path',
+      type=str,
+      metavar='PATH_TEMPLATE',
+      help=destination_path_help,
+  )
+  cloud_storage_sink_group.add_argument(
+      '--cloud-storage-schedule-repeats',
+      type=str.lower,
+      choices=['daily', 'weekly'],
+      metavar='FREQUENCY',
+      help=(
+          'Export frequency for the Cloud Storage sink. Defaults to `daily`'
+          ' on the server when the `cloud-storage` sink is enabled.'
+      ),
   )
 
 

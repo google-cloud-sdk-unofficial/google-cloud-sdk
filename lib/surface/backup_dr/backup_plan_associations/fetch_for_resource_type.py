@@ -77,8 +77,7 @@ class FetchForResourceType(base.ListCommand):
 
         For example:
         * `compute.<UNIVERSE_DOMAIN>/Instance` for Compute Engine instances.
-        * `file.<UNIVERSE_DOMAIN>/Instance` for Filestore instances.
-        * `netapp.<UNIVERSE_DOMAIN>/Volume` for NetApp Volumes."""),
+        * `file.<UNIVERSE_DOMAIN>/Instance` for Filestore instances."""),
     )
     flags.AddOutputFormat(parser, FetchForResourceType.DEFAULT_LIST_FORMAT)
 

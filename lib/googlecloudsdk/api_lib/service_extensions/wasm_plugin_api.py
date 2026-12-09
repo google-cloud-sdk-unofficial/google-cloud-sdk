@@ -17,7 +17,6 @@
 
 from googlecloudsdk.api_lib.service_extensions import util
 from googlecloudsdk.api_lib.util import waiter
-from googlecloudsdk.calliope import base
 from googlecloudsdk.core import resources
 
 
@@ -37,7 +36,6 @@ class Client:
     self._resource_parser.RegisterApiByName(
         'networkservices', util.API_VERSION_FOR_TRACK.get(release_track)
     )
-    self._release_track = release_track
 
   def CreateWasmPlugin(
       self,
@@ -51,23 +49,14 @@ class Client:
       kms_key_name=None,
   ):
     """Calls the CreateWasmPlugin API."""
-    if self._release_track in [base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA]:
-      wasm_plugin = self.messages.WasmPlugin(
-          description=description,
-          labels=labels,
-          logConfig=log_config,
-          mainVersionId=main_version,
-          versions=versions,
-          kmsKeyName=kms_key_name,
-      )
-    else:
-      wasm_plugin = self.messages.WasmPlugin(
-          description=description,
-          labels=labels,
-          logConfig=log_config,
-          mainVersionId=main_version,
-          versions=versions,
-      )
+    wasm_plugin = self.messages.WasmPlugin(
+        description=description,
+        labels=labels,
+        logConfig=log_config,
+        mainVersionId=main_version,
+        versions=versions,
+        kmsKeyName=kms_key_name,
+    )
     request = (
         self.messages.NetworkservicesProjectsLocationsWasmPluginsCreateRequest(
             parent=parent,
@@ -88,21 +77,13 @@ class Client:
       kms_key_name=None,
   ):
     """Calls the UpdateWasmPlugin API."""
-    if self._release_track in [base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA]:
-      wasm_plugin = self.messages.WasmPlugin(
-          mainVersionId=main_version,
-          description=description,
-          labels=labels,
-          logConfig=log_config,
-          kmsKeyName=kms_key_name,
-      )
-    else:
-      wasm_plugin = self.messages.WasmPlugin(
-          mainVersionId=main_version,
-          description=description,
-          labels=labels,
-          logConfig=log_config,
-      )
+    wasm_plugin = self.messages.WasmPlugin(
+        mainVersionId=main_version,
+        description=description,
+        labels=labels,
+        logConfig=log_config,
+        kmsKeyName=kms_key_name,
+    )
     request = (
         self.messages.NetworkservicesProjectsLocationsWasmPluginsPatchRequest(
             name=name,

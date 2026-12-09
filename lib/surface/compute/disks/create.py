@@ -408,7 +408,11 @@ class Create(base.Command):
   def Args(cls, parser):
     messages = cls._GetApiHolder(no_http=True).client.messages
     Create.disks_arg = disks_flags.MakeDiskArg(plural=True)
-    _CommonArgs(messages, parser)
+    _CommonArgs(
+        messages,
+        parser,
+        support_gmi_restore=cls._SupportsGmiRestore(),
+    )
     image_utils.AddGuestOsFeaturesArg(parser, messages)
     _AddReplicaZonesArg(parser)
     disks_flags.AddKmsKeyArg(parser)
@@ -573,11 +577,11 @@ class Create(base.Command):
       return None
     # The machine image is the same for all disks, so we can use the project
     # from the first disk to resolve it.
-    project = disk_refs[0].project
-    return compute_holder.resources.Parse(
-        args.source_machine_image,
-        collection='compute.machineImages',
-        params={'project': project},
+    return disks_flags.SOURCE_MACHINE_IMAGE_ARG.ResolveAsResource(
+        args,
+        compute_holder.resources,
+        default_scope=compute_scope.ScopeEnum.GLOBAL,
+        source_project=disk_refs[0].project,
     ).SelfLink()
 
   def GetAsyncPrimaryDiskUri(self, args, compute_holder):
@@ -629,8 +633,18 @@ class Create(base.Command):
   def _GetApiHolder(cls, no_http=False):
     return base_classes.ComputeApiHolder(cls.ReleaseTrack(), no_http)
 
+  @classmethod
+  def _SupportsGmiRestore(cls):
+    # The Compute preview API does not support restoring a disk from a source
+    # machine image, so only enable it for the GA track.
+    return cls.ReleaseTrack() == base.ReleaseTrack.GA
+
   def Run(self, args):
-    return self._Run(args, supports_kms_keys=True)
+    return self._Run(
+        args,
+        supports_kms_keys=True,
+        support_gmi_restore=self._SupportsGmiRestore(),
+    )
 
   def _Run(
       self,
@@ -830,7 +844,7 @@ class Create(base.Command):
         disk.storagePool = self.GetStoragePoolUri(args, compute_holder)
 
       if support_gmi_restore:
-        _SetSourceMachineImageOptions(args, disk)
+        _SetSourceMachineImageOptions(args, disk, source_machine_image_uri)
 
       if args.IsSpecified('resource_manager_tags'):
         disk.params = _CreateDiskParams(
@@ -1003,12 +1017,16 @@ def _ValidateAndParseDiskRefsRegionalReplica(args, compute_holder):
   return disk_refs
 
 
-def _SetSourceMachineImageOptions(args, disk):
+def _SetSourceMachineImageOptions(args, disk, source_machine_image_uri):
   """Sets source machine image options on the disk.
 
   Args:
     args: The arguments namespace.
     disk: The disk message.
+    source_machine_image_uri: The resolved self-link of the source machine
+      image (a full compute API URL ending in
+      `/compute/v1/projects/my-project/global/machineImages/my-machine-image`),
+      or None if --source-machine-image is not specified.
 
   Raises:
     exceptions.RequiredArgumentException: If only one of the source machine
@@ -1039,7 +1057,7 @@ def _SetSourceMachineImageOptions(args, disk):
     disk.sourceMachineImageDiskDeviceName = (
         args.source_machine_image_disk_device_name
     )
-    disk.sourceMachineImage = args.source_machine_image
+    disk.sourceMachineImage = source_machine_image_uri
 
 
 Create.detailed_help = DETAILED_HELP

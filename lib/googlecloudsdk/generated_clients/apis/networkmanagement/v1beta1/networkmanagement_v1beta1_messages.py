@@ -26,9 +26,8 @@ class AbortInfo(_messages.Message):
       request but lacks access to. In this case, analysis is aborted with the
       PERMISSION_DENIED cause.
     resourceUri: URI of the resource that caused the abort. Format: *
-      `projects/{project_id}/global/networks/{network_id}` (VPC network) *
-      `projects/{project_id}/zones/{zone}/instances/{instance_id}` (VM
-      instance)
+      `projects/{project}/global/networks/{network}` (VPC network) *
+      `projects/{project}/zones/{zone}/instances/{instance}` (VM instance)
   """
 
   class CauseValueValuesEnum(_messages.Enum):
@@ -221,7 +220,7 @@ class AppEngineVersionInfo(_messages.Message):
     environment: App Engine execution environment for a version.
     runtime: Runtime of the App Engine version.
     uri: URI of the App Engine version. Format:
-      `apps/{app_id}/services/{service_id}/versions/{version_id}`
+      `apps/{app}/services/{service}/versions/{version}`
   """
 
   displayName = _messages.StringField(1)
@@ -401,7 +400,7 @@ class CloudFunctionInfo(_messages.Message):
     displayName: Name of a Cloud Function.
     location: Location in which the Cloud Function is deployed.
     uri: URI of the Cloud Function. Format:
-      `projects/{project_id}/locations/{location}/functions/{function_id}`
+      `projects/{project}/locations/{location}/functions/{function}`
     versionId: Latest successfully deployed version id of the Cloud Function.
   """
 
@@ -418,7 +417,7 @@ class CloudRunJobInfo(_messages.Message):
     displayName: Name of a Cloud Run job.
     location: Location in which this job is deployed.
     uri: URI of the Cloud Run job. Format:
-      `projects/{project_id}/locations/{location}/jobs/{job_id}`
+      `projects/{project}/locations/{location}/jobs/{job}`
   """
 
   displayName = _messages.StringField(1)
@@ -437,10 +436,15 @@ class CloudRunRevisionEndpoint(_messages.Message):
     uri: A [Cloud Run](https://cloud.google.com/run) [revision](https://cloud.
       google.com/run/docs/reference/rest/v1/namespaces.revisions/get) URI. The
       format is: projects/{project}/locations/{location}/revisions/{revision}
+    workerPoolUri: Output only. The URI of the worker pool that the revision
+      belongs to. The format is:
+      projects/{project}/locations/{location}/workerPools/{workerPool}.
+      Mutually exclusive with service_uri.
   """
 
   serviceUri = _messages.StringField(1)
   uri = _messages.StringField(2)
+  workerPoolUri = _messages.StringField(3)
 
 
 class CloudRunRevisionInfo(_messages.Message):
@@ -453,13 +457,14 @@ class CloudRunRevisionInfo(_messages.Message):
       trace. Populated for `ARRIVE_AT_CLOUD_RUN_REVISION` steps.
     location: Location in which this revision is deployed.
     serviceUri: URI of Cloud Run service this revision belongs to. Format:
-      `projects/{project_id}/locations/{location}/services/{service_id}`
-      Mutually exclusive with `worker_pool_uri`.
+      `projects/{project}/locations/{location}/services/{service}` Mutually
+      exclusive with `worker_pool_uri`.
     uri: URI of the Cloud Run revision. Format:
-      `projects/{project_id}/locations/{location}/revisions/{revision_id}`
+      `projects/{project}/locations/{location}/revisions/{revision}`
     workerPoolUri: URI of Cloud Run worker pool this revision belongs to.
-      Format: `projects/{project_id}/locations/{location}/workerPools/{worker_
-      pool_id}` Mutually exclusive with `service_uri`.
+      Format:
+      `projects/{project}/locations/{location}/workerPools/{worker_pool}`
+      Mutually exclusive with `service_uri`.
   """
 
   displayName = _messages.StringField(1)
@@ -623,7 +628,9 @@ class DeliverInfo(_messages.Message):
         rules https://cloud.google.com/dns/docs/policies#firewall-rules
       PRIVATE_GOOGLE_ACCESS: private.googleapis.com and
         restricted.googleapis.com
-      SERVERLESS_VPC_ACCESS: Google API via Serverless VPC Access.
+      SERVERLESS_VPC_ACCESS: Google API via Private Service Connect.
+        https://cloud.google.com/vpc/docs/configure-private-service-connect-
+        apis Google API via Serverless VPC Access.
         https://cloud.google.com/vpc/docs/serverless-vpc-access
     """
     GOOGLE_SERVICE_TYPE_UNSPECIFIED = 0
@@ -659,8 +666,7 @@ class DeliverInfo(_messages.Message):
       CLOUD_FUNCTION: Target is a Cloud Function. Used only for return traces.
       APP_ENGINE_VERSION: Target is a App Engine service version. Used only
         for return traces.
-      CLOUD_RUN_REVISION: Target is a Cloud Run revision. Used only for return
-        traces.
+      CLOUD_RUN_REVISION: Target is a Cloud Run revision.
       GOOGLE_MANAGED_SERVICE: Target is a Google-managed service. Used only
         for return traces.
       REDIS_INSTANCE: Target is a Redis Instance.
@@ -709,13 +715,13 @@ class DirectVpcEgressConnectionInfo(_messages.Message):
 
   Fields:
     networkUri: URI of the VPC network for direct egress. Format:
-      `projects/{project_id}/global/networks/{network_id}`
+      `projects/{project}/global/networks/{network}`
     region: Region in which the Direct VPC egress is deployed.
     selectedIpAddress: Selected starting IP address, from the selected IP
       range.
     selectedIpRange: Selected IP range.
     subnetworkUri: URI of the subnetwork for direct egress. Format:
-      `projects/{project_id}/regions/{region}/subnetworks/{subnetwork_id}`
+      `projects/{project}/regions/{region}/subnetworks/{subnetwork}`
   """
 
   networkUri = _messages.StringField(1)
@@ -723,6 +729,31 @@ class DirectVpcEgressConnectionInfo(_messages.Message):
   selectedIpAddress = _messages.StringField(3)
   selectedIpRange = _messages.StringField(4)
   subnetworkUri = _messages.StringField(5)
+
+
+class DirectVpcIngressConnectionInfo(_messages.Message):
+  r"""For display only. Metadata associated with resolving an endpoint
+  supporting direct VPC ingress.
+
+  Fields:
+    endpointUri: URI of the endpoint to which the destination IP address is
+      resolved.
+    networkUri: URI of the VPC network for direct ingress. Format:
+      `projects/{project}/global/networks/{network}`
+    region: Region in which the Direct VPC ingress is deployed.
+    selectedIpAddress: Selected destination IP address, from the selected IP
+      range.
+    selectedIpRange: Selected IP range.
+    subnetworkUri: URI of the subnetwork for direct ingress. Format:
+      `projects/{project}/regions/{region}/subnetworks/{subnetwork}`
+  """
+
+  endpointUri = _messages.StringField(1)
+  networkUri = _messages.StringField(2)
+  region = _messages.StringField(3)
+  selectedIpAddress = _messages.StringField(4)
+  selectedIpRange = _messages.StringField(5)
+  subnetworkUri = _messages.StringField(6)
 
 
 class DropInfo(_messages.Message):
@@ -738,8 +769,11 @@ class DropInfo(_messages.Message):
     destinationIp: Destination IP address of the dropped packet (if relevant).
     region: Region of the dropped packet (if relevant).
     resourceUri: URI of the resource that caused the drop. Format: *
-      `projects/{project_id}/global/firewalls/{firewall_id}` (firewall rule) *
-      `projects/{project_id}/global/routes/{route_id}` (route)
+      `projects/{project}/global/firewalls/{firewall}` (firewall rule) *
+      `projects/{project}/global/routes/{route}` (subnet, static or peering
+      subnet route) *
+      `projects/{project}/locations/{location}/policyBasedRoutes/{route}`
+      (policy-based route)
     sourceGeolocationCode: Geolocation (region code) of the source IP address
       (if relevant).
     sourceIp: Source IP address of the dropped packet (if relevant).
@@ -1391,7 +1425,9 @@ class Endpoint(_messages.Message):
       projects/{project}/locations/{location}/jobs/{job}
     cloudRunRevision: A [Cloud Run](https://cloud.google.com/run) [revision](h
       ttps://cloud.google.com/run/docs/reference/rest/v1/namespaces.revisions/
-      get) Applicable only to source endpoint.
+      get). Applicable to source endpoints for Cloud Run service and worker
+      pool revisions, and to destination endpoints for Cloud Run worker pool
+      revisions.
     cloudSqlInstance: A [Cloud SQL](https://cloud.google.com/sql) instance
       URI.
     datastreamPrivateConnection: A [Datastream Private Connection](https://doc
@@ -1558,14 +1594,14 @@ class EndpointInfo(_messages.Message):
   Fields:
     destinationIp: Destination IP address.
     destinationNetworkUri: URI of the network where this packet is sent to.
-      Format: `projects/{project_id}/global/networks/{network_id}`
+      Format: `projects/{project}/global/networks/{network}`
     destinationPort: Destination port. Only valid when protocol is TCP or UDP.
     protocol: IP protocol in string format, for example: "TCP", "UDP", "ICMP".
     sourceAgentUri: URI of the source telemetry agent this packet originates
       from.
     sourceIp: Source IP address.
     sourceNetworkUri: URI of the network where this packet originates from.
-      Format: `projects/{project_id}/global/networks/{network_id}`
+      Format: `projects/{project}/global/networks/{network}`
     sourcePort: Source port. Only valid when protocol is TCP or UDP.
   """
 
@@ -1577,6 +1613,57 @@ class EndpointInfo(_messages.Message):
   sourceIp = _messages.StringField(6)
   sourceNetworkUri = _messages.StringField(7)
   sourcePort = _messages.IntegerField(8, variant=_messages.Variant.INT32)
+
+
+class ExecuteConnectivityTestRequest(_messages.Message):
+  r"""Request for the `ExecuteConnectivityTest` method.
+
+  Fields:
+    bypassFirewallChecks: Optional. Whether the analysis should skip firewall
+      checking. Default value is false.
+    destination: Required. Destination specification of the Connectivity Test
+      defined by the Endpoint structure.
+    protocol: Optional. IP Protocol of the test, conforming to standard IANA
+      protocol names. When not provided, "TCP" is assumed. Examples: "TCP",
+      "UDP", "ICMP".
+    relatedProjects: Optional. Other projects that may be relevant for
+      reachability analysis. This is applicable to scenarios where a test can
+      cross project boundaries.
+    roundTrip: Optional. Whether to run analysis for the return path from
+      destination to source. Default value is false.
+    source: Required. Source specification of the Connectivity Test defined by
+      the Endpoint structure.
+  """
+
+  bypassFirewallChecks = _messages.BooleanField(1)
+  destination = _messages.MessageField('Endpoint', 2)
+  protocol = _messages.StringField(3)
+  relatedProjects = _messages.StringField(4, repeated=True)
+  roundTrip = _messages.BooleanField(5)
+  source = _messages.MessageField('Endpoint', 6)
+
+
+class ExecuteConnectivityTestResponse(_messages.Message):
+  r"""Response for the `ExecuteConnectivityTest` method.
+
+  Fields:
+    destination: The destination endpoint of the test as analyzed: the
+      requested destination with details derived during the analysis, such as
+      its network and project.
+    probingDetails: The probing details of this test, present for use cases
+      applicable to probing.
+    reachabilityDetails: The reachability details of forward trace result.
+    returnReachabilityDetails: The reachability details of return trace
+      result.
+    source: The source endpoint of the test as analyzed: the requested source
+      with details derived during the analysis.
+  """
+
+  destination = _messages.MessageField('Endpoint', 1)
+  probingDetails = _messages.MessageField('ProbingDetails', 2)
+  reachabilityDetails = _messages.MessageField('ReachabilityDetails', 3)
+  returnReachabilityDetails = _messages.MessageField('ReachabilityDetails', 4)
+  source = _messages.MessageField('Endpoint', 5)
 
 
 class Expr(_messages.Message):
@@ -1641,21 +1728,25 @@ class FirewallInfo(_messages.Message):
       implied VPC firewall rules.
     policyUri: The URI of the firewall policy that this rule is associated
       with. This field is not applicable to VPC firewall rules and implied VPC
-      firewall rules. Format: *
-      `locations/global/firewallPolicies/{policy_id}` (hierarchical policy) *
-      `projects/{project_id}/global/firewallPolicies/{policy_id}` (global
-      network firewall policy) *
-      `projects/{project_id}/regions/{region}/firewallPolicies/{policy_id}`
-      (regional network firewall policy)
+      firewall rules. Format: * `locations/global/firewallPolicies/{policy}`
+      (hierarchical policy) *
+      `projects/{project}/global/firewallPolicies/{policy}` (global network
+      firewall policy) *
+      `projects/{project}/regions/{region}/firewallPolicies/{policy}`
     priority: The priority of the firewall rule.
     targetServiceAccounts: The target service accounts specified by the
       firewall rule.
     targetTags: The target tags defined by the VPC firewall rule. This field
       is not applicable to firewall policy rules.
     targetType: Target type of the firewall rule.
-    uri: The URI of the firewall rule in format
-      "projects/{project}/global/firewalls/{firewall}". This field is not
-      applicable to implied VPC firewall rules.
+    uri: The URI of the firewall rule in format *
+      `locations/global/firewallPolicies/{policy}/priority/{priority}`
+      (hierarchical policy) * `projects/{project}/global/firewallPolicies/{pol
+      icy}/priority/{priority}` (global network firewall policy) * `projects/{
+      project}/regions/{region}/firewallPolicies/{policy}/priority/{priority}`
+      (regional network firewall policy) *
+      `projects/{project}/global/firewalls/{firewall}` (VPC firewall rule).
+      This field is not applicable to implied VPC firewall rules.
   """
 
   class FirewallRuleTypeValueValuesEnum(_messages.Enum):
@@ -1753,10 +1844,9 @@ class ForwardInfo(_messages.Message):
   Fields:
     ipAddress: IP address of the target (if applicable).
     resourceUri: URI of the resource that the packet is forwarded to. Format:
-      * `projects/{project_id}/global/networks/{network_id}` (VPC peering
-      network) *
-      `projects/{project_id}/regions/{region}/vpnGateways/{vpn_gateway_id}`
-      (VPN gateway)
+      * `projects/{project}/global/networks/{network}` (VPC peering network) *
+      `projects/{project}/regions/{region}/vpnGateways/{vpn_gateway}` (VPN
+      gateway)
     target: Target type where this packet is forwarded to.
   """
 
@@ -1890,11 +1980,10 @@ class GKEMasterInfo(_messages.Message):
 
   Fields:
     clusterNetworkUri: URI of the GKE cluster network. Format:
-      `projects/{project_id}/global/networks/{network_id}`
+      `projects/{project}/global/networks/{network}`
     clusterUri: URI of the GKE cluster. Format: *
-      `projects/{project_id}/locations/{location}/clusters/{cluster_id}`
-      (regional cluster) *
-      `projects/{project_id}/zones/{zone}/clusters/{cluster_id}` (zonal
+      `projects/{project}/locations/{location}/clusters/{cluster}` (regional
+      cluster) * `projects/{project}/zones/{zone}/clusters/{cluster}` (zonal
       cluster)
     dnsEndpoint: DNS endpoint of a GKE cluster control plane.
     externalIp: External IP address of a GKE cluster control plane.
@@ -1974,7 +2063,7 @@ class GkePodInfo(_messages.Message):
     ipAddress: IP address of a GKE Pod. If the Pod is dual-stack, this is the
       IP address relevant to the trace.
     networkUri: URI of the network containing the GKE Pod. Format:
-      `projects/{project_id}/global/networks/{network_id}`
+      `projects/{project}/global/networks/{network}`
     podUri: URI of a GKE Pod. For Pods in regional Clusters, the URI format
       is: `projects/{project}/locations/{location}/clusters/{cluster}/k8s/name
       spaces/{namespace}/pods/{pod}` For Pods in zonal Clusters, the URI
@@ -2047,7 +2136,7 @@ class HybridSubnetInfo(_messages.Message):
     region: Name of a Google Cloud region where the hybrid subnet is
       configured.
     uri: URI of the hybrid subnet. Format:
-      `projects/{project_id}/regions/{region}/subnetworks/{subnetwork_id}`
+      `projects/{project}/regions/{region}/subnetworks/{subnetwork}`
   """
 
   displayName = _messages.StringField(1)
@@ -2113,17 +2202,18 @@ class InterconnectAttachmentInfo(_messages.Message):
 
   Fields:
     cloudRouterUri: URI of the Cloud Router to be used for dynamic routing.
-      Format: `projects/{project_id}/regions/{region}/routers/{router_id}`
+      Format: `projects/{project}/regions/{region}/routers/{router}`
     displayName: Name of an Interconnect attachment.
     interconnectUri: URI of the Interconnect. Format:
-      `projects/{project_id}/global/interconnects/{interconnect_id}`
+      `projects/{project}/global/interconnects/{interconnect}`
     l2AttachmentMatchedIpAddress: Appliance IP address that was matched for
       L2_DEDICATED attachments.
     region: Name of a Google Cloud region where the Interconnect attachment is
       configured.
     type: The type of interconnect attachment this is.
-    uri: URI of the Interconnect attachment. Format: `projects/{project_id}/re
-      gions/{region}/interconnectAttachments/{attachment_id}`
+    uri: URI of the Interconnect attachment. Format:
+      `projects/{project}/regions/{region}/interconnectAttachments/{attachment
+      }`
   """
 
   class TypeValueValuesEnum(_messages.Enum):
@@ -2303,13 +2393,11 @@ class LoadBalancerBackend(_messages.Message):
     healthCheckFirewallState: State of the health check firewall
       configuration.
     uri: URI of the backend instance or network endpoint. Format: *
-      `projects/{project_id}/zones/{zone}/instances/{instance_id}` (instance)
-      * `projects/{project_id}/zones/{zone}/networkEndpointGroups/{neg_id}`
-      (zonal NEG) *
-      `projects/{project_id}/regions/{region}/networkEndpointGroups/{neg_id}`
-      (regional NEG) *
-      `projects/{project_id}/global/networkEndpointGroups/{neg_id}` (global
-      NEG)
+      `projects/{project}/zones/{zone}/instances/{instance}` (instance) *
+      `projects/{project}/zones/{zone}/networkEndpointGroups/{neg}` (zonal
+      NEG) * `projects/{project}/regions/{region}/networkEndpointGroups/{neg}`
+      (regional NEG) * `projects/{project}/global/networkEndpointGroups/{neg}`
+      (global NEG)
   """
 
   class HealthCheckFirewallStateValueValuesEnum(_messages.Enum):
@@ -2367,10 +2455,9 @@ class LoadBalancerBackendInfo(_messages.Message):
       balancing/docs/firewall-rules
     healthCheckUri: URI of the health check attached to this backend (if
       applicable). Format: *
-      `projects/{project_id}/global/healthChecks/{health_check_id}` *
-      `projects/{project_id}/regions/{region}/healthChecks/{health_check_id}`
-      * `projects/{project_id}/global/httpHealthChecks/{health_check_id}`
-      (legacy)
+      `projects/{project}/global/healthChecks/{health_check}` *
+      `projects/{project}/regions/{region}/healthChecks/{health_check}` *
+      `projects/{project}/global/httpHealthChecks/{health_check}` (legacy)
     instanceGroupUri: URI of the instance group this backend belongs to (if
       applicable) in format
       "projects/{project}/zones/{zone}/instanceGroups/{instance_group}".
@@ -2382,12 +2469,10 @@ class LoadBalancerBackendInfo(_messages.Message):
       zonal network endpoint group backends.
     networkEndpointGroupUri: URI of the network endpoint group this backend
       belongs to (if applicable) Format: *
-      `projects/{project_id}/zones/{zone}/networkEndpointGroups/{neg_id}`
-      (zonal NEG) *
-      `projects/{project_id}/regions/{region}/networkEndpointGroups/{neg_id}`
-      (regional NEG) *
-      `projects/{project_id}/global/networkEndpointGroups/{neg_id}` (global
-      NEG)
+      `projects/{project}/zones/{zone}/networkEndpointGroups/{neg}` (zonal
+      NEG) * `projects/{project}/regions/{region}/networkEndpointGroups/{neg}`
+      (regional NEG) * `projects/{project}/global/networkEndpointGroups/{neg}`
+      (global NEG)
     pscGoogleApiTarget: PSC Google API target this PSC NEG backend targets (if
       applicable).
     pscServiceAttachmentUri: URI of the PSC service attachment this PSC NEG
@@ -2449,12 +2534,11 @@ class LoadBalancerInfo(_messages.Message):
   Fields:
     backendType: Type of load balancer's backend configuration.
     backendUri: URI of the backend associated with the load balancer. Format:
-      * `projects/{project_id}/regions/{region}/backendServices/{backend_servi
-      ce_id}` *
-      `projects/{project_id}/global/backendServices/{backend_service_id}` *
-      `projects/{project_id}/regions/{region}/targetPools/{target_pool_id}` *
-      `projects/{project_id}/zones/{zone}/targetInstances/{target_instance_id}
-      `
+      *
+      `projects/{project}/regions/{region}/backendServices/{backend_service}`
+      * `projects/{project}/global/backendServices/{backend_service}` *
+      `projects/{project}/regions/{region}/targetPools/{target_pool}` *
+      `projects/{project}/zones/{zone}/targetInstances/{target_instance}`
     backends: Information for the loadbalancer backends.
     healthCheckUri: URI of the health check for the load balancer. Deprecated
       and no longer populated as different load balancer backends might have
@@ -2595,7 +2679,7 @@ class NatInfo(_messages.Message):
     natGatewayName: The name of Cloud NAT Gateway. Only valid when type is
       CLOUD_NAT.
     networkUri: URI of the VPC network where NAT translation takes place.
-      Format: `projects/{project_id}/global/networks/{network_id}`
+      Format: `projects/{project}/global/networks/{network}`
     newDestinationIp: Destination IP address after NAT translation.
     newDestinationPort: Destination port after NAT translation. Only valid
       when protocol is TCP or UDP.
@@ -2610,7 +2694,7 @@ class NatInfo(_messages.Message):
       protocol is TCP or UDP.
     protocol: IP protocol in string format, for example: "TCP", "UDP", "ICMP".
     routerUri: URI of the Cloud Router. Only valid when type is CLOUD_NAT.
-      Format: `projects/{project_id}/regions/{region}/routers/{router_id}`
+      Format: `projects/{project}/regions/{region}/routers/{router}`
     ruleNumber: The number of the NAT rule that was matched. Only valid when
       `type` is CLOUD_NAT.
     type: Type of NAT.
@@ -3070,6 +3154,21 @@ class NetworkmanagementProjectsLocationsGlobalConnectivityTestsTestIamPermission
   testIamPermissionsRequest = _messages.MessageField('TestIamPermissionsRequest', 2)
 
 
+class NetworkmanagementProjectsLocationsGlobalExecuteConnectivityTestRequest(_messages.Message):
+  r"""A NetworkmanagementProjectsLocationsGlobalExecuteConnectivityTestRequest
+  object.
+
+  Fields:
+    executeConnectivityTestRequest: A ExecuteConnectivityTestRequest resource
+      to be passed as the request body.
+    parent: Required. The location resource of the Connectivity Test to
+      execute: `projects/{project_id}/locations/global`
+  """
+
+  executeConnectivityTestRequest = _messages.MessageField('ExecuteConnectivityTestRequest', 1)
+  parent = _messages.StringField(2, required=True)
+
+
 class NetworkmanagementProjectsLocationsGlobalOperationsCancelRequest(_messages.Message):
   r"""A NetworkmanagementProjectsLocationsGlobalOperationsCancelRequest
   object.
@@ -3307,8 +3406,8 @@ class NgfwPacketInspectionInfo(_messages.Message):
 
   Fields:
     securityProfileGroupUri: URI of the security profile group associated with
-      this firewall packet inspection. Format: `organizations/{organization_id
-      }/locations/global/securityProfileGroups/{security_profile_group_id}`
+      this firewall packet inspection. Format: `organizations/{organization}/l
+      ocations/global/securityProfileGroups/{security_profile_group}`
   """
 
   securityProfileGroupUri = _messages.StringField(1)
@@ -3528,8 +3627,8 @@ class PrivateConnectionInfo(_messages.Message):
   r"""For display only. Metadata associated with a Private Connection.
 
   Fields:
-    uri: URI of the Private Connection in format "projects/{project_id}/locati
-      ons/{location}/privateConnections/{private_connection_id}"
+    uri: URI of the Private Connection in format "projects/{project}/locations
+      /{location}/privateConnections/{private_connection}"
   """
 
   uri = _messages.StringField(1)
@@ -3616,7 +3715,7 @@ class ProxyConnectionInfo(_messages.Message):
 
   Fields:
     networkUri: URI of the VPC network where connection is proxied. Format:
-      `projects/{project_id}/global/networks/{network_id}`
+      `projects/{project}/global/networks/{network}`
     newDestinationIp: Destination IP address of a new connection.
     newDestinationPort: Destination port of a new connection. Only valid when
       protocol is TCP or UDP.
@@ -3631,7 +3730,7 @@ class ProxyConnectionInfo(_messages.Message):
       protocol is TCP or UDP.
     protocol: IP protocol in string format, for example: "TCP", "UDP", "ICMP".
     subnetUri: URI of the proxy subnet. Format:
-      `projects/{project_id}/regions/{region}/subnetworks/{subnetwork_id}`
+      `projects/{project}/regions/{region}/subnetworks/{subnetwork}`
   """
 
   networkUri = _messages.StringField(1)
@@ -3726,11 +3825,11 @@ class RedisClusterInfo(_messages.Message):
     location: Name of the region in which the Redis Cluster is defined. For
       example, "us-central1".
     networkUri: URI of the network containing the Redis Cluster endpoints in
-      format "projects/{project_id}/global/networks/{network_id}".
+      format "projects/{project}/global/networks/{network}".
     secondaryEndpointIpAddress: Secondary endpoint IP address of a Redis
       Cluster.
     uri: URI of a Redis Cluster in format
-      "projects/{project_id}/locations/{location}/clusters/{cluster_id}"
+      "projects/{project}/locations/{location}/clusters/{cluster}"
   """
 
   discoveryEndpointIpAddress = _messages.StringField(1)
@@ -3794,8 +3893,8 @@ class RouteInfo(_messages.Message):
     instanceTags: Instance tags of the route.
     nccHubRouteUri: For PEERING_SUBNET and PEERING_DYNAMIC routes that are
       advertised by NCC Hub, the URI of the corresponding route in NCC Hub's
-      routing table. Format: `projects/{project_id}/locations/global/hubs/{hub
-      _id}/routeTables/{route_table_id}/routes/{route_id}`
+      routing table. Format: `projects/{project}/locations/global/hubs/{hub}/r
+      outeTables/{route_table}/routes/{route}`
     nccHubUri: URI of the NCC Hub the route is advertised by in format
       "projects/{project}/locations/global/hubs/{hub}". PEERING_SUBNET and
       PEERING_DYNAMIC routes that are advertised by NCC Hub only.
@@ -3818,7 +3917,7 @@ class RouteInfo(_messages.Message):
       SUBNET/STATIC/DYNAMIC route.
     originatingRouteUri: For PEERING_SUBNET and PEERING_STATIC routes, the URI
       of the originating SUBNET/STATIC route. Format:
-      `projects/{project_id}/global/routes/{route_id}`
+      `projects/{project}/global/routes/{route}`
     priority: Priority of the route.
     protocols: Protocols of the route. POLICY_BASED routes only.
     region: Region of the route. DYNAMIC, PEERING_DYNAMIC, POLICY_BASED and
@@ -3832,9 +3931,11 @@ class RouteInfo(_messages.Message):
     srcIpRange: Source IP address range of the route. POLICY_BASED routes
       only.
     srcPortRanges: Source port ranges of the route. POLICY_BASED routes only.
-    uri: URI of a route in format "projects/{project}/global/routes/{route}".
-      SUBNET, STATIC, PEERING_SUBNET (only for peering network) and
-      POLICY_BASED routes only.
+    uri: For SUBNET, STATIC and PEERING_SUBNET (only for peering network) URI
+      of a route in format "projects/{project}/global/routes/{route}". For
+      POLICY_BASED routes URI of a route in format
+      "projects/{project}/locations/{location}/policyBasedRoutes/{route}". Not
+      set for other route types.
   """
 
   class NextHopTypeValueValuesEnum(_messages.Enum):
@@ -3948,6 +4049,42 @@ class RouteInfo(_messages.Message):
   srcIpRange = _messages.StringField(22)
   srcPortRanges = _messages.StringField(23, repeated=True)
   uri = _messages.StringField(24)
+
+
+class ServerlessEndpointInfo(_messages.Message):
+  r"""For display only. Metadata associated with ARRIVE_AT_SERVERLESS_ENDPOINT
+  state.
+
+  Enums:
+    EndpointTypeValueValuesEnum: Type of the serverless endpoint.
+
+  Fields:
+    endpointType: Type of the serverless endpoint.
+    ipAddress: IP address of the serverless endpoint.
+    networkUri: URI of the serverless endpoint network. Format:
+      `projects/{project}/global/networks/{network}`
+    uri: URI of the serverless endpoint. Currently only Cloud Run worker pool
+      revisions are supported, in format:
+      `projects/{project}/locations/{location}/revisions/{revision}`
+    workerPoolUri: URI of the worker pool that is parent to the revision (if
+      relevant).
+  """
+
+  class EndpointTypeValueValuesEnum(_messages.Enum):
+    r"""Type of the serverless endpoint.
+
+    Values:
+      SERVERLESS_ENDPOINT_TYPE_UNSPECIFIED: Unused default value.
+      CLOUD_RUN_WORKER_POOL_REVISION: Cloud Run worker pool revision.
+    """
+    SERVERLESS_ENDPOINT_TYPE_UNSPECIFIED = 0
+    CLOUD_RUN_WORKER_POOL_REVISION = 1
+
+  endpointType = _messages.EnumField('EndpointTypeValueValuesEnum', 1)
+  ipAddress = _messages.StringField(2)
+  networkUri = _messages.StringField(3)
+  uri = _messages.StringField(4)
+  workerPoolUri = _messages.StringField(5)
 
 
 class ServerlessExternalConnectionInfo(_messages.Message):
@@ -4193,6 +4330,8 @@ class Step(_messages.Message):
       state.
     directVpcEgressConnection: Display information of a serverless direct VPC
       egress connection.
+    directVpcIngressConnection: Display information of a serverless direct VPC
+      ingress connection.
     dmsPrivateConnection: Display information of a DMS Private Connection.
     drop: Display information of the final state "drop" and reason.
     endpoint: Display information of the source and destination under
@@ -4228,6 +4367,7 @@ class Step(_messages.Message):
     redisCluster: Display information of a Redis Cluster.
     redisInstance: Display information of a Redis Instance.
     route: Display information of a Compute Engine route.
+    serverlessEndpoint: Display information of a Serverless endpoint.
     serverlessExternalConnection: Display information of a serverless public
       (external) connection.
     serverlessNeg: Display information of a Serverless network endpoint group
@@ -4324,6 +4464,11 @@ class Step(_messages.Message):
         interconnect attachment.
       ARRIVE_AT_VPC_CONNECTOR: Forwarding state: arriving at a VPC connector.
       ARRIVE_AT_GKE_POD: Forwarding state: arriving at a GKE Pod.
+      ARRIVE_AT_SERVERLESS_ENDPOINT: Forwarding state: arriving at a
+        serverless endpoint.
+      RESOLVE_DIRECT_VPC_INGRESS_DESTINATION_IP_ADDRESS: Forwarding state:
+        resolving the destination IP address for a Cloud Run endpoint using
+        Direct VPC ingress.
       DIRECT_VPC_EGRESS_CONNECTION: Forwarding state: for packets originating
         from a serverless endpoint forwarded through Direct VPC egress.
       SERVERLESS_EXTERNAL_CONNECTION: Forwarding state: for packets
@@ -4390,21 +4535,23 @@ class Step(_messages.Message):
     ARRIVE_AT_INTERCONNECT_ATTACHMENT = 31
     ARRIVE_AT_VPC_CONNECTOR = 32
     ARRIVE_AT_GKE_POD = 33
-    DIRECT_VPC_EGRESS_CONNECTION = 34
-    SERVERLESS_EXTERNAL_CONNECTION = 35
-    NGFW_PACKET_INSPECTION = 36
-    NAT = 37
-    SKIP_GKE_POD_IP_MASQUERADING = 38
-    SKIP_GKE_INGRESS_NETWORK_POLICY = 39
-    SKIP_GKE_EGRESS_NETWORK_POLICY = 40
-    APPLY_INGRESS_GKE_NETWORK_POLICY = 41
-    APPLY_EGRESS_GKE_NETWORK_POLICY = 42
-    PROXY_CONNECTION = 43
-    DELIVER = 44
-    DROP = 45
-    FORWARD = 46
-    ABORT = 47
-    VIEWER_PERMISSION_MISSING = 48
+    ARRIVE_AT_SERVERLESS_ENDPOINT = 34
+    RESOLVE_DIRECT_VPC_INGRESS_DESTINATION_IP_ADDRESS = 35
+    DIRECT_VPC_EGRESS_CONNECTION = 36
+    SERVERLESS_EXTERNAL_CONNECTION = 37
+    NGFW_PACKET_INSPECTION = 38
+    NAT = 39
+    SKIP_GKE_POD_IP_MASQUERADING = 40
+    SKIP_GKE_INGRESS_NETWORK_POLICY = 41
+    SKIP_GKE_EGRESS_NETWORK_POLICY = 42
+    APPLY_INGRESS_GKE_NETWORK_POLICY = 43
+    APPLY_EGRESS_GKE_NETWORK_POLICY = 44
+    PROXY_CONNECTION = 45
+    DELIVER = 46
+    DROP = 47
+    FORWARD = 48
+    ABORT = 49
+    VIEWER_PERMISSION_MISSING = 50
 
   abort = _messages.MessageField('AbortInfo', 1)
   appEngineVersion = _messages.MessageField('AppEngineVersionInfo', 2)
@@ -4417,39 +4564,41 @@ class Step(_messages.Message):
   deliver = _messages.MessageField('DeliverInfo', 9)
   description = _messages.StringField(10)
   directVpcEgressConnection = _messages.MessageField('DirectVpcEgressConnectionInfo', 11)
-  dmsPrivateConnection = _messages.MessageField('PrivateConnectionInfo', 12)
-  drop = _messages.MessageField('DropInfo', 13)
-  endpoint = _messages.MessageField('EndpointInfo', 14)
-  firewall = _messages.MessageField('FirewallInfo', 15)
-  forward = _messages.MessageField('ForwardInfo', 16)
-  forwardingRule = _messages.MessageField('ForwardingRuleInfo', 17)
-  gkeMaster = _messages.MessageField('GKEMasterInfo', 18)
-  gkeNetworkPolicy = _messages.MessageField('GkeNetworkPolicyInfo', 19)
-  gkeNetworkPolicySkipped = _messages.MessageField('GkeNetworkPolicySkippedInfo', 20)
-  gkePod = _messages.MessageField('GkePodInfo', 21)
-  googleService = _messages.MessageField('GoogleServiceInfo', 22)
-  hybridSubnet = _messages.MessageField('HybridSubnetInfo', 23)
-  instance = _messages.MessageField('InstanceInfo', 24)
-  interconnectAttachment = _messages.MessageField('InterconnectAttachmentInfo', 25)
-  ipMasqueradingSkipped = _messages.MessageField('IpMasqueradingSkippedInfo', 26)
-  loadBalancer = _messages.MessageField('LoadBalancerInfo', 27)
-  loadBalancerBackendInfo = _messages.MessageField('LoadBalancerBackendInfo', 28)
-  nat = _messages.MessageField('NatInfo', 29)
-  network = _messages.MessageField('NetworkInfo', 30)
-  ngfwPacketInspection = _messages.MessageField('NgfwPacketInspectionInfo', 31)
-  projectId = _messages.StringField(32)
-  proxyConnection = _messages.MessageField('ProxyConnectionInfo', 33)
-  redisCluster = _messages.MessageField('RedisClusterInfo', 34)
-  redisInstance = _messages.MessageField('RedisInstanceInfo', 35)
-  route = _messages.MessageField('RouteInfo', 36)
-  serverlessExternalConnection = _messages.MessageField('ServerlessExternalConnectionInfo', 37)
-  serverlessNeg = _messages.MessageField('ServerlessNegInfo', 38)
-  state = _messages.EnumField('StateValueValuesEnum', 39)
-  storageBucket = _messages.MessageField('StorageBucketInfo', 40)
-  viewerPermissionMissingInfo = _messages.MessageField('ViewerPermissionMissingInfo', 41)
-  vpcConnector = _messages.MessageField('VpcConnectorInfo', 42)
-  vpnGateway = _messages.MessageField('VpnGatewayInfo', 43)
-  vpnTunnel = _messages.MessageField('VpnTunnelInfo', 44)
+  directVpcIngressConnection = _messages.MessageField('DirectVpcIngressConnectionInfo', 12)
+  dmsPrivateConnection = _messages.MessageField('PrivateConnectionInfo', 13)
+  drop = _messages.MessageField('DropInfo', 14)
+  endpoint = _messages.MessageField('EndpointInfo', 15)
+  firewall = _messages.MessageField('FirewallInfo', 16)
+  forward = _messages.MessageField('ForwardInfo', 17)
+  forwardingRule = _messages.MessageField('ForwardingRuleInfo', 18)
+  gkeMaster = _messages.MessageField('GKEMasterInfo', 19)
+  gkeNetworkPolicy = _messages.MessageField('GkeNetworkPolicyInfo', 20)
+  gkeNetworkPolicySkipped = _messages.MessageField('GkeNetworkPolicySkippedInfo', 21)
+  gkePod = _messages.MessageField('GkePodInfo', 22)
+  googleService = _messages.MessageField('GoogleServiceInfo', 23)
+  hybridSubnet = _messages.MessageField('HybridSubnetInfo', 24)
+  instance = _messages.MessageField('InstanceInfo', 25)
+  interconnectAttachment = _messages.MessageField('InterconnectAttachmentInfo', 26)
+  ipMasqueradingSkipped = _messages.MessageField('IpMasqueradingSkippedInfo', 27)
+  loadBalancer = _messages.MessageField('LoadBalancerInfo', 28)
+  loadBalancerBackendInfo = _messages.MessageField('LoadBalancerBackendInfo', 29)
+  nat = _messages.MessageField('NatInfo', 30)
+  network = _messages.MessageField('NetworkInfo', 31)
+  ngfwPacketInspection = _messages.MessageField('NgfwPacketInspectionInfo', 32)
+  projectId = _messages.StringField(33)
+  proxyConnection = _messages.MessageField('ProxyConnectionInfo', 34)
+  redisCluster = _messages.MessageField('RedisClusterInfo', 35)
+  redisInstance = _messages.MessageField('RedisInstanceInfo', 36)
+  route = _messages.MessageField('RouteInfo', 37)
+  serverlessEndpoint = _messages.MessageField('ServerlessEndpointInfo', 38)
+  serverlessExternalConnection = _messages.MessageField('ServerlessExternalConnectionInfo', 39)
+  serverlessNeg = _messages.MessageField('ServerlessNegInfo', 40)
+  state = _messages.EnumField('StateValueValuesEnum', 41)
+  storageBucket = _messages.MessageField('StorageBucketInfo', 42)
+  viewerPermissionMissingInfo = _messages.MessageField('ViewerPermissionMissingInfo', 43)
+  vpcConnector = _messages.MessageField('VpcConnectorInfo', 44)
+  vpnGateway = _messages.MessageField('VpnGatewayInfo', 45)
+  vpnTunnel = _messages.MessageField('VpnTunnelInfo', 46)
 
 
 class StorageBucketInfo(_messages.Message):
@@ -4552,7 +4701,7 @@ class VpcConnectorInfo(_messages.Message):
     displayName: Name of a VPC connector.
     location: Location in which the VPC connector is deployed.
     uri: URI of a VPC connector. Format:
-      `projects/{project_id}/locations/{location}/connectors/{connector_id}`
+      `projects/{project}/locations/{location}/connectors/{connector}`
   """
 
   displayName = _messages.StringField(1)
@@ -4786,17 +4935,17 @@ class VpnGatewayInfo(_messages.Message):
     displayName: Name of a VPN gateway.
     ipAddress: IP address of the VPN gateway.
     networkUri: URI of the VPC network where the VPN gateway is configured.
-      Format: `projects/{project_id}/global/networks/{network_id}`
+      Format: `projects/{project}/global/networks/{network}`
     region: Name of a Google Cloud region where this VPN gateway is
       configured.
     uri: URI of the VPN gateway. Format: *
-      `projects/{project_id}/regions/{region}/vpnGateways/{vpn_gateway_id}`
-      (HA VPN gateway) * `projects/{project_id}/regions/{region}/targetVpnGate
-      ways/{target_vpn_gateway_id}` (Classic VPN gateway)
+      `projects/{project}/regions/{region}/vpnGateways/{vpn_gateway}` (HA VPN
+      gateway) * `projects/{project}/regions/{region}/targetVpnGateways/{targe
+      t_vpn_gateway}` (Classic VPN gateway)
     vpnTunnelUri: URI of the VPN tunnel associated with the VPN gateway. There
       may be multiple VPN tunnels configured on a VPN gateway, and only the
       one relevant to the test is displayed. Format:
-      `projects/{project_id}/regions/{region}/vpnTunnels/{vpn_tunnel_id}`
+      `projects/{project}/regions/{region}/vpnTunnels/{vpn_tunnel}`
   """
 
   displayName = _messages.StringField(1)
@@ -4816,22 +4965,22 @@ class VpnTunnelInfo(_messages.Message):
   Fields:
     displayName: Name of a VPN tunnel.
     networkUri: URI of the VPC network where the VPN tunnel is configured.
-      Format: `projects/{project_id}/global/networks/{network_id}`
+      Format: `projects/{project}/global/networks/{network}`
     region: Name of a Google Cloud region where this VPN tunnel is configured.
     remoteGateway: URI of a VPN gateway at remote end of the tunnel. Format: *
-      `projects/{project_id}/regions/{region}/vpnGateways/{vpn_gateway_id}`
-      (GCP HA VPN gateway) *
-      `projects/{project_id}/global/peerVpnGateways/{peer_vpn_gateway_id}`
-      (GCP peer VPN gateway)
+      `projects/{project}/regions/{region}/vpnGateways/{vpn_gateway}` (GCP HA
+      VPN gateway) *
+      `projects/{project}/global/peerVpnGateways/{peer_vpn_gateway}` (GCP peer
+      VPN gateway)
     remoteGatewayIp: Remote VPN gateway's IP address.
     routingType: Type of the routing policy.
     sourceGateway: URI of the VPN gateway at local end of the tunnel. Format:
-      * `projects/{project_id}/regions/{region}/vpnGateways/{vpn_gateway_id}`
-      (HA VPN gateway) * `projects/{project_id}/regions/{region}/targetVpnGate
-      ways/{target_vpn_gateway_id}` (Classic VPN gateway)
+      * `projects/{project}/regions/{region}/vpnGateways/{vpn_gateway}` (HA
+      VPN gateway) * `projects/{project}/regions/{region}/targetVpnGateways/{t
+      arget_vpn_gateway}` (Classic VPN gateway)
     sourceGatewayIp: Local VPN gateway's IP address.
     uri: URI of the VPN tunnel. Format:
-      `projects/{project_id}/regions/{region}/vpnTunnels/{vpn_tunnel_id}`
+      `projects/{project}/regions/{region}/vpnTunnels/{vpn_tunnel}`
   """
 
   class RoutingTypeValueValuesEnum(_messages.Enum):

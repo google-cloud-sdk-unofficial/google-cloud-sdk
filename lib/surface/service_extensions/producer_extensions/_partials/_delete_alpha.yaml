@@ -21,16 +21,17 @@
   hints:
     read_only: false
   help_text:
-    brief: Delete producerExtensions
-    description: Delete a producerExtension
+    brief: Delete a Producer Extension.
+    description: Deletes a single ProducerExtension.
     examples: |-
-      To delete the producerExtension, run:
+      To delete the producer extension `my-producer-extension` in location `us-central1`, run:
 
-          $ {command}
+        $ {command} my-producer-extension --location=us-central1
   arguments:
     params:
     - help_text: |-
-        A name of the `ProducerExtension` resource to delete. Must be in the format
+        The name of the `ProducerExtension` resource to delete. It must be in this
+        format:
         `projects/{project}/locations/{location}/producerExtensions/{producer_extension}`.
       is_positional: true
       is_primary_resource: true
@@ -41,7 +42,7 @@
       required: false
       repeated: false
       help_text: |-
-        The etag of the ProducerExtension to delete.
+        The ETag of the `ProducerExtension` to delete.
   request:
     api_version: v1alpha1
     collection:

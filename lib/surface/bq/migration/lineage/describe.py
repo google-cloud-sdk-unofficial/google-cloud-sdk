@@ -18,7 +18,6 @@ from googlecloudsdk.calliope import base
 from googlecloudsdk.command_lib.bq.migration import translation_utils as utils
 
 
-@base.Hidden
 @base.RegionalEndpointsSupported
 @base.ReleaseTracks(base.ReleaseTrack.ALPHA)
 @base.UniverseCompatible
@@ -33,9 +32,9 @@ class Describe(base.DescribeCommand):
   ## EXAMPLES
 
   To get the details of a lineage job with ID
-  `12345678-1234-1234-1234-1234567890ab` in location `us`, run:
+  `12345678-1234-1234-1234-1234567890ab` in location `us-central1`, run:
 
-    $ {command} 12345678-1234-1234-1234-1234567890ab --location=us
+    $ {command} 12345678-1234-1234-1234-1234567890ab --location=us-central1
   """
 
   @staticmethod

@@ -14,6 +14,8 @@
 # limitations under the License.
 """Cloud Workstations workstations API utilities."""
 
+import contextlib
+import datetime
 import socket
 import ssl
 import sys
@@ -22,6 +24,8 @@ import time
 
 from apitools.base.py.exceptions import Error
 from apitools.base.py.exceptions import HttpError
+from google.auth import exceptions as google_auth_exceptions
+from googlecloudsdk.api_lib.auth import external_account as auth_external_account
 from googlecloudsdk.api_lib.util import waiter
 from googlecloudsdk.api_lib.workstations.util import GetClientInstance
 from googlecloudsdk.api_lib.workstations.util import GetMessagesModule
@@ -30,22 +34,48 @@ from googlecloudsdk.calliope import base
 from googlecloudsdk.command_lib.util.apis import arg_utils
 from googlecloudsdk.command_lib.util.ssh import containers
 from googlecloudsdk.command_lib.util.ssh import ssh
+from googlecloudsdk.core import config as core_config
+from googlecloudsdk.core import exceptions as core_exceptions
 from googlecloudsdk.core import execution_utils
 from googlecloudsdk.core import log
 from googlecloudsdk.core import properties
 from googlecloudsdk.core import resources
+from googlecloudsdk.core.credentials import creds as c_creds
+from googlecloudsdk.core.credentials import exceptions as creds_exceptions
+from googlecloudsdk.core.credentials import store
+from googlecloudsdk.core.util import retry
+from googlecloudsdk.core.util import times
 from requests import certs
 import six
 import websocket
 import websocket._exceptions as websocket_exceptions
 
 
+MIN_CREDS_EXPIRY = datetime.timedelta(minutes=30)
+MIN_CREDS_EXPIRY_SECONDS = '{}s'.format(int(MIN_CREDS_EXPIRY.total_seconds()))
+REFRESH_CREDENTIALS_INTERVAL_SECONDS = (
+    MIN_CREDS_EXPIRY - datetime.timedelta(minutes=2)
+).total_seconds()
+MIN_REFRESH_INTERVAL_SECONDS = 30
+REFRESH_RETRY_INITIAL_BACKOFF_SECONDS = 30
+REFRESH_RETRY_MAX_BACKOFF_SECONDS = 300
+PUSH_CREDENTIALS_QUIET_MAX_WAIT_MS = 60000
+_PUSH_CREDENTIALS_REDACT_REASON = (
+    'Contains OAuth access token. Set log_http_show_request_body property to'
+    ' True to print the body of this request.'
+)
+
+
 class Workstations:
   """The Workstations set of Cloud Workstations API functions."""
 
   def __init__(self, release_track=base.ReleaseTrack.BETA, location=None):
+    self._release_track = release_track
+    self._location = location
     self.api_version = VERSION_MAP.get(release_track)
     self.client = GetClientInstance(release_track, location=location)
+    self._push_credentials_client = None
+    self._cached_credential_file_email = None
     self.messages = GetMessagesModule(release_track)
     self._service = (
         self.client.projects_locations_workstationClusters_workstationConfigs_workstations
@@ -68,9 +98,7 @@ class Workstations:
     start_req = self.messages.WorkstationsProjectsLocationsWorkstationClustersWorkstationConfigsWorkstationsStartRequest(
         name=workstation_name
     )
-    if self.api_version != VERSION_MAP.get(base.ReleaseTrack.GA) and getattr(
-        args, 'boost', None
-    ):
+    if getattr(args, 'boost', None):
       start_req = self.messages.WorkstationsProjectsLocationsWorkstationClustersWorkstationConfigsWorkstationsStartRequest(
           name=workstation_name,
           startWorkstationRequest=self.messages.StartWorkstationRequest(
@@ -298,14 +326,30 @@ class Workstations:
 
     # Generate an access token and refresh it periodically
     self._FetchAccessToken(workstation_name, threaded)
-    self._RefreshAccessToken(workstation_name, threaded)
 
-    # Bind on the local TCP port
+    # Bind on the local TCP port before pushing credentials or starting
+    # background refresh threads so bind failures fail fast cleanly.
     host, port = self._GetLocalHostPort(args)
     self.socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     self.socket.bind((host, port))
     self.socket.listen(1)
+
+    initial_expiry = None
+    if not threaded and getattr(args, 'push_oauth_credentials', False):
+      workstation_id = arg_utils.GetFromNamespace(
+          args, 'workstation', use_defaults=True
+      )
+      try:
+        initial_expiry = self.PushCredentials(
+            workstation_name, workstation_id=workstation_id
+        )
+      except BaseException:
+        self.socket.close()
+        raise
+
+    self._RefreshAccessToken(workstation_name, threaded)
+
     if port == 0:
       log.status.Print(
           'Picking local unused port [{0}].'.format(
@@ -326,13 +370,20 @@ class Workstations:
         conn, addr = self.socket.accept()
         self._AcceptConnection(conn, addr)
     else:
-      try:
-        with execution_utils.RaisesKeyboardInterrupt():
-          while True:
-            conn, addr = self.socket.accept()
-            self._AcceptConnection(conn, addr)
-      except KeyboardInterrupt:
-        log.info('Keyboard interrupt received.')
+      if getattr(args, 'push_oauth_credentials', False):
+        refresh_context = self._RefreshCredentialsBackground(
+            workstation_name, initial_expiry=initial_expiry
+        )
+      else:
+        refresh_context = contextlib.nullcontext()
+      with refresh_context:
+        try:
+          with execution_utils.RaisesKeyboardInterrupt():
+            while True:
+              conn, addr = self.socket.accept()
+              self._AcceptConnection(conn, addr)
+        except KeyboardInterrupt:
+          log.info('Keyboard interrupt received.')
 
     log.status.Print('Server shutdown complete.')
 
@@ -380,7 +431,305 @@ class Workstations:
         remote_command=remote_command,
     )
 
+    if getattr(args, 'push_oauth_credentials', False):
+      workstation_name = args.CONCEPTS.workstation.Parse().RelativeName()
+      workstation_id = arg_utils.GetFromNamespace(
+          args, 'workstation', use_defaults=True
+      )
+      initial_expiry = self.PushCredentials(
+          workstation_name, workstation_id=workstation_id
+      )
+      with self._RefreshCredentialsBackground(
+          workstation_name, initial_expiry=initial_expiry
+      ):
+        return cmd.Run(self.env)
+
     return cmd.Run(self.env)
+
+  def ValidateLocalOAuthCredentials(self):
+    """Validates that local OAuth credentials can be pushed to a workstation."""
+    self._GetLocalOAuthToken()
+
+  def PushAndRefreshCredentials(self, args):
+    """Pushes local OAuth credentials and blocks to refresh them periodically."""
+    workstation_name = args.CONCEPTS.workstation.Parse().RelativeName()
+    workstation_id = arg_utils.GetFromNamespace(
+        args, 'workstation', use_defaults=True
+    )
+    initial_expiry = self.PushCredentials(
+        workstation_name, workstation_id=workstation_id
+    )
+    log.status.Print(
+        'Keeping process open to periodically refresh credentials for '
+        'workstation [{}]. Press Ctrl+C to exit.'.format(workstation_id)
+    )
+    done = threading.Event()
+    try:
+      with execution_utils.RaisesKeyboardInterrupt():
+        self._RunRefreshCredentialsLoop(
+            workstation_name, done, initial_expiry=initial_expiry
+        )
+    except KeyboardInterrupt:
+      log.info('Keyboard interrupt received.')
+
+  def _GetPushCredentialsClient(self):
+    """Returns a dedicated API client for PushCredentials with body redaction."""
+    if self._push_credentials_client is None:
+      self._push_credentials_client = GetClientInstance(
+          self._release_track,
+          location=self._location,
+          redact_request_body_reason=_PUSH_CREDENTIALS_REDACT_REASON,
+      )
+    return self._push_credentials_client
+
+  def PushCredentials(self, workstation_name, workstation_id=None, quiet=False):
+    """Pushes local OAuth credentials to a running workstation.
+
+    Args:
+      workstation_name: str, full resource name of the workstation.
+      workstation_id: Optional str, workstation ID for status messages.
+      quiet: bool, if True suppresses status messages and uses a shorter LRO
+        polling timeout suitable for background refreshes.
+
+    Returns:
+      datetime.datetime, expiration time of the pushed OAuth credential.
+    """
+    oauth_token, expiry = self._GetLocalOAuthToken()
+
+    push_req = self.messages.WorkstationsProjectsLocationsWorkstationClustersWorkstationConfigsWorkstationsPushCredentialsRequest(
+        workstation=workstation_name,
+        pushCredentialsRequest=self.messages.PushCredentialsRequest(
+            applicationDefaultCredentials=oauth_token
+        ),
+    )
+    if not quiet and workstation_id:
+      log.status.Print(
+          'Pushing OAuth credentials to workstation: [{}]'.format(
+              workstation_id
+          )
+      )
+
+    push_client = self._GetPushCredentialsClient()
+    op_ref = (
+        push_client.projects_locations_workstationClusters_workstationConfigs_workstations.PushCredentials(
+            push_req
+        )
+    )
+
+    if op_ref.done:
+      if op_ref.error:
+        raise waiter.OperationError(
+            op_ref.error.message, error_status=op_ref.error
+        )
+    else:
+      op_resource = resources.REGISTRY.ParseRelativeName(
+          op_ref.name,
+          collection='workstations.projects.locations.operations',
+          api_version=self.api_version,
+      )
+      poller = waiter.CloudOperationPollerNoResources(
+          push_client.projects_locations_operations
+      )
+      if quiet:
+        try:
+          waiter.PollUntilDone(
+              poller,
+              op_resource,
+              max_wait_ms=PUSH_CREDENTIALS_QUIET_MAX_WAIT_MS,
+          )
+        except retry.RetryException as e:
+          raise waiter.TimeoutError(
+              'Operation {} timed out: {}'.format(op_ref.name, e)
+          ) from e
+      else:
+        waiter.WaitFor(
+            poller,
+            op_resource,
+            'Waiting for operation [{}] to complete'.format(op_ref.name),
+        )
+
+    if not quiet and workstation_id:
+      log.status.Print(
+          'Pushed OAuth credentials to workstation [{}].'.format(workstation_id)
+      )
+    return expiry
+
+  def _GetCredentialEmail(self, cred):
+    """Derives the account email for user credentials without reloading."""
+    cred_file_override = properties.VALUES.auth.credential_file_override.Get()
+    if cred_file_override:
+      if (
+          self._cached_credential_file_email
+          and self._cached_credential_file_email[0] == cred_file_override
+      ):
+        return self._cached_credential_file_email[1]
+      email = auth_external_account.GetExternalAccountId(cred)
+      if email:
+        self._cached_credential_file_email = (cred_file_override, email)
+      return email
+
+    return properties.VALUES.core.account.Get()
+
+  def _GetLocalOAuthToken(self):
+    """Loads fresh local user credentials and formats an OAuthToken message."""
+    if properties.VALUES.auth.disable_credentials.GetBool():
+      raise core_exceptions.Error(
+          'Cannot push workstation OAuth credentials when '
+          'auth/disable_credentials is set.'
+      )
+
+    if properties.VALUES.auth.impersonate_service_account.Get():
+      raise core_exceptions.Error(
+          'Cannot push workstation OAuth credentials when '
+          'auth/impersonate_service_account is set. Only user account '
+          'credentials are supported.'
+      )
+
+    cred = store.LoadFreshCredential(
+        min_expiry_duration=MIN_CREDS_EXPIRY_SECONDS,
+        allow_account_impersonation=False,
+    )
+    if not cred or not cred.token:
+      raise core_exceptions.Error(
+          'Cannot push workstation OAuth credentials without valid OAuth '
+          'credentials. Authenticate with `gcloud auth login`.'
+      )
+
+    if not c_creds.IsUserAccountCredentials(cred):
+      raise core_exceptions.Error(
+          'Cannot push workstation OAuth credentials for non-user '
+          'credentials. Only user account credentials are supported; '
+          'authenticate with `gcloud auth login`.'
+      )
+
+    email = self._GetCredentialEmail(cred)
+    if not email:
+      raise core_exceptions.Error(
+          'Cannot push workstation OAuth credentials without an account email. '
+          'Authenticate with `gcloud auth login` or specify `--account`.'
+      )
+
+    if not cred.expiry:
+      raise core_exceptions.Error(
+          'Cannot push workstation OAuth credentials because the active '
+          'credentials do not have an expiration time.'
+      )
+
+    raw_scopes = getattr(cred, 'scopes', None) or core_config.CLOUDSDK_SCOPES
+    if isinstance(raw_scopes, six.string_types):
+      scopes = raw_scopes
+    else:
+      scopes = ' '.join(raw_scopes)
+
+    expire_time = times.FormatDateTime(cred.expiry, tzinfo=times.UTC)
+
+    return (
+        self.messages.OAuthToken(
+            accessToken=cred.token,
+            email=email,
+            scopes=scopes,
+            expireTime=expire_time,
+        ),
+        cred.expiry,
+    )
+
+  def _GetNextRefreshIntervalSeconds(self, expiry):
+    """Computes the wait duration in seconds before the next credential refresh."""
+    if not expiry:
+      return REFRESH_CREDENTIALS_INTERVAL_SECONDS
+    if expiry.tzinfo is None:
+      expiry_utc = expiry.replace(tzinfo=times.UTC)
+    else:
+      expiry_utc = expiry.astimezone(times.UTC)
+    remaining_seconds = (
+        expiry_utc - times.Now(tzinfo=times.UTC)
+    ).total_seconds()
+    wait_seconds = min(
+        REFRESH_CREDENTIALS_INTERVAL_SECONDS, remaining_seconds / 2
+    )
+    return max(MIN_REFRESH_INTERVAL_SECONDS, wait_seconds)
+
+  def _IsReauthError(self, exc):
+    """Returns True if exc indicates interactive reauthentication is required."""
+    if isinstance(
+        exc,
+        (
+            creds_exceptions.ReauthenticationException,
+            creds_exceptions.WebLoginRequiredReauthError,
+            google_auth_exceptions.ReauthFailError,
+        ),
+    ):
+      return True
+    cause = getattr(exc, '__cause__', None)
+    return isinstance(cause, google_auth_exceptions.ReauthFailError)
+
+  def _WaitForRefresh(self, done, timeout):
+    """Waits up to timeout seconds for done to be set."""
+    return done.wait(timeout)
+
+  def _RunRefreshCredentialsLoop(
+      self, workstation_name, done, initial_expiry=None
+  ):
+    """Periodically refreshes workstation credentials until done is set."""
+    wait_seconds = self._GetNextRefreshIntervalSeconds(initial_expiry)
+    retry_backoff_seconds = REFRESH_RETRY_INITIAL_BACKOFF_SECONDS
+    while not self._WaitForRefresh(done, wait_seconds):
+      try:
+        expiry = self.PushCredentials(workstation_name, quiet=True)
+        wait_seconds = self._GetNextRefreshIntervalSeconds(expiry)
+        retry_backoff_seconds = REFRESH_RETRY_INITIAL_BACKOFF_SECONDS
+      except Exception as e:  # pylint: disable=broad-except
+        if self._IsReauthError(e):
+          log.warning(
+              'Failed to refresh workstation OAuth credentials because '
+              'reauthentication is required. Run `gcloud auth login` to '
+              're-authenticate: %s',
+              e,
+          )
+        else:
+          log.warning(
+              'Failed to refresh workstation OAuth credentials: %s', e
+          )
+        wait_seconds = retry_backoff_seconds
+        retry_backoff_seconds = min(
+            retry_backoff_seconds * 2, REFRESH_RETRY_MAX_BACKOFF_SECONDS
+        )
+
+  @contextlib.contextmanager
+  def _RefreshCredentialsBackground(
+      self, workstation_name, initial_expiry=None
+  ):
+    """Context manager that refreshes credentials in a background thread.
+
+    Interactive prompting is suppressed while the background refresh thread is
+    active so reauthentication prompts cannot contend with an active terminal
+    session (e.g. ssh).
+
+    Args:
+      workstation_name: str, full resource name of the workstation.
+      initial_expiry: Optional datetime.datetime, expiry of the initially
+        pushed credential.
+
+    Yields:
+      threading.Event signaled when the background refresh stops.
+    """
+    done = threading.Event()
+    thread = threading.Thread(
+        target=self._RunRefreshCredentialsLoop,
+        args=(workstation_name, done),
+        kwargs={'initial_expiry': initial_expiry},
+        daemon=True,
+    )
+    properties.VALUES.PushInvocationValues()
+    try:
+      properties.VALUES.SetInvocationValue(
+          properties.VALUES.core.disable_prompts, True, None
+      )
+      thread.start()
+      yield done
+    finally:
+      done.set()
+      properties.VALUES.PopInvocationValues()
 
   def _ParseSshFlags(self, args):
     """Obtain extra flags from the command arguments."""
@@ -393,6 +742,7 @@ class Workstations:
     return extra_flags
 
   def _FetchAccessToken(self, workstation, threaded=False):
+    """Fetches an access token for tunneling traffic to the workstation."""
     try:
       self.access_token = self.client.projects_locations_workstationClusters_workstationConfigs_workstations.GenerateAccessToken(
           self.messages.WorkstationsProjectsLocationsWorkstationClustersWorkstationConfigsWorkstationsGenerateAccessTokenRequest(

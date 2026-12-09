@@ -361,6 +361,14 @@ MEMBERSHIP_TYPE_NOT_SUPPORTED = """\
 Fleet membership type '{type}' is not supported.
 """
 
+_CLUSTER_IPV4_CIDR_NOT_SUPPORTED_WITH_STACK_TYPE_IPV6 = (
+    'Cannot specify --cluster-ipv4-cidr with stack type IPV6.'
+)
+
+_SERVICES_IPV4_CIDR_NOT_SUPPORTED_WITH_STACK_TYPE_IPV6 = (
+    'Cannot specify --services-ipv4-cidr with stack type IPV6.'
+)
+
 CONTROL_PLANE_EGRESS_NOT_SUPPORTED = """\
 Control plane egress '{mode}' is not supported.
 """
@@ -914,6 +922,7 @@ class CreateClusterOptions(object):
       max_unavailable_upgrade=None,
       enable_autoprovisioning=None,
       managed_autoscaling_disabled=None,
+      expendable_pods_priority_cutoff=None,
       autoprovisioning_config_file=None,
       autoprovisioning_service_account=None,
       autoprovisioning_scopes=None,
@@ -1066,6 +1075,7 @@ class CreateClusterOptions(object):
       enable_granular_nat=None,
       enable_cdpf=None,
       network_suite=None,
+      ubuntu_kernel_track=None,
   ):
     self.node_machine_type = node_machine_type
     self.node_source_image = node_source_image
@@ -1115,6 +1125,7 @@ class CreateClusterOptions(object):
     self.image = image
     self.image_project = image_project
     self.image_family = image_family
+    self.ubuntu_kernel_track = ubuntu_kernel_track
     self.max_nodes_per_pool = max_nodes_per_pool
     self.enable_kubernetes_alpha = enable_kubernetes_alpha
     self.alpha_cluster_feature_gates = alpha_cluster_feature_gates
@@ -1223,6 +1234,7 @@ class CreateClusterOptions(object):
     self.max_unavailable_upgrade = max_unavailable_upgrade
     self.enable_autoprovisioning = enable_autoprovisioning
     self.managed_autoscaling_disabled = managed_autoscaling_disabled
+    self.expendable_pods_priority_cutoff = expendable_pods_priority_cutoff
     self.autoprovisioning_config_file = autoprovisioning_config_file
     self.autoprovisioning_service_account = autoprovisioning_service_account
     self.autoprovisioning_scopes = autoprovisioning_scopes
@@ -1486,6 +1498,7 @@ class UpdateClusterOptions(object):
       enable_network_egress_cost_allocation=None,
       enable_autoprovisioning=None,
       managed_autoscaling_disabled=None,
+      expendable_pods_priority_cutoff=None,
       autoprovisioning_config_file=None,
       autoprovisioning_service_account=None,
       autoprovisioning_scopes=None,
@@ -1714,6 +1727,7 @@ class UpdateClusterOptions(object):
     )
     self.enable_autoprovisioning = enable_autoprovisioning
     self.managed_autoscaling_disabled = managed_autoscaling_disabled
+    self.expendable_pods_priority_cutoff = expendable_pods_priority_cutoff
     self.autoprovisioning_config_file = autoprovisioning_config_file
     self.autoprovisioning_service_account = autoprovisioning_service_account
     self.autoprovisioning_scopes = autoprovisioning_scopes
@@ -2063,6 +2077,7 @@ class CreateNodePoolOptions(object):
       linked_runner_subnet=None,
       add_maintenance_exclusion_until_end_of_support=None,
       remove_maintenance_exclusion_until_end_of_support=None,
+      ubuntu_kernel_track=None,
   ):
     self.machine_type = machine_type
     self.disk_size_gb = disk_size_gb
@@ -2093,6 +2108,7 @@ class CreateNodePoolOptions(object):
     self.image = image
     self.image_project = image_project
     self.image_family = image_family
+    self.ubuntu_kernel_track = ubuntu_kernel_track
     self.preemptible = preemptible
     self.spot = spot
     self.placement_type = placement_type
@@ -3082,7 +3098,9 @@ class APIAdapter(object):
       cluster.alphaClusterFeatureGates = []
 
     if options.default_max_pods_per_node is not None:
-      if not options.enable_ip_alias:
+      # IP aliases do not apply to IPv6-only clusters; the API accepts a max
+      # pods constraint for them without --enable-ip-alias.
+      if not options.enable_ip_alias and not _IsIPv6Cluster(options):
         raise util.Error(DEFAULT_MAX_PODS_PER_NODE_WITHOUT_IP_ALIAS_ERROR_MSG)
       cluster.defaultMaxPodsConstraint = self.messages.MaxPodsConstraint(
           maxPodsPerNode=options.default_max_pods_per_node
@@ -4140,6 +4158,11 @@ class APIAdapter(object):
     if options.image_type:
       node_config.imageType = options.image_type
 
+    if options.ubuntu_kernel_track is not None:
+      node_config.ubuntuKernelTrack = _UbuntuKernelTrackEnumFromString(
+          self.messages, options.ubuntu_kernel_track
+      )
+
     self.ParseCustomNodeConfig(options, node_config)
 
     _AddNodeLabelsToNodeConfig(node_config, options)
@@ -4319,7 +4342,7 @@ class APIAdapter(object):
               self.messages, options.location_policy
           )
       if options.max_pods_per_node:
-        if not options.enable_ip_alias:
+        if not options.enable_ip_alias and not _IsIPv6Cluster(options):
           raise util.Error(MAX_PODS_PER_NODE_WITHOUT_IP_ALIAS_ERROR_MSG)
         pool.maxPodsConstraint = self.messages.MaxPodsConstraint(
             maxPodsPerNode=options.max_pods_per_node
@@ -4854,6 +4877,9 @@ class APIAdapter(object):
         autoscaling.managedAutoscalingDisabled = (
             cluster.autoscaling.managedAutoscalingDisabled
         )
+        autoscaling.expendablePodsPriorityCutoff = (
+            cluster.autoscaling.expendablePodsPriorityCutoff
+        )
     else:
       autoscaling.enableNodeAutoprovisioning = options.enable_autoprovisioning
 
@@ -5026,6 +5052,11 @@ class APIAdapter(object):
     if options.managed_autoscaling_disabled is not None:
       autoscaling.managedAutoscalingDisabled = (
           options.managed_autoscaling_disabled
+      )
+
+    if options.expendable_pods_priority_cutoff is not None:
+      autoscaling.expendablePodsPriorityCutoff = (
+          options.expendable_pods_priority_cutoff
       )
 
     self.ValidateClusterAutoscaling(autoscaling, for_update)
@@ -7175,6 +7206,10 @@ class APIAdapter(object):
       node_config.diskType = options.disk_type
     if options.image_type:
       node_config.imageType = options.image_type
+    if options.ubuntu_kernel_track is not None:
+      node_config.ubuntuKernelTrack = _UbuntuKernelTrackEnumFromString(
+          self.messages, options.ubuntu_kernel_track
+      )
     if (
         options.boot_disk_provisioned_iops
         or options.boot_disk_provisioned_throughput
@@ -11262,6 +11297,9 @@ class V1Beta1Adapter(V1Adapter):
       autoscaling.managedAutoscalingDisabled = (
           cluster.autoscaling.managedAutoscalingDisabled
       )
+      autoscaling.expendablePodsPriorityCutoff = (
+          cluster.autoscaling.expendablePodsPriorityCutoff
+      )
 
     if (
         options.enable_default_compute_class is not None
@@ -11433,6 +11471,11 @@ class V1Beta1Adapter(V1Adapter):
           options.managed_autoscaling_disabled
       )
 
+    if options.expendable_pods_priority_cutoff is not None:
+      autoscaling.expendablePodsPriorityCutoff = (
+          options.expendable_pods_priority_cutoff
+      )
+
     self.ValidateClusterAutoscaling(autoscaling, for_update)
     return autoscaling
 
@@ -11532,6 +11575,12 @@ class V1Beta1Adapter(V1Adapter):
     # is IPV6, so neither is sent, and --no-enable-ip-alias only gets a warning.
     if options.enable_ip_alias is not None and not options.enable_ip_alias:
       log.warning(NO_ENABLE_IP_ALIAS_IGNORED_FOR_IPV6_WARNING_MSG)
+
+    if options.cluster_ipv4_cidr is not None:
+      raise util.Error(_CLUSTER_IPV4_CIDR_NOT_SUPPORTED_WITH_STACK_TYPE_IPV6)
+
+    if options.services_ipv4_cidr is not None:
+      raise util.Error(_SERVICES_IPV4_CIDR_NOT_SUPPORTED_WITH_STACK_TYPE_IPV6)
 
     if options.subnetwork and options.create_subnetwork is not None:
       raise util.Error(CREATE_SUBNETWORK_WITH_SUBNETWORK_ERROR_MSG)
@@ -12063,6 +12112,9 @@ class V1Alpha1Adapter(V1Beta1Adapter):
       autoscaling.managedAutoscalingDisabled = (
           cluster.autoscaling.managedAutoscalingDisabled
       )
+      autoscaling.expendablePodsPriorityCutoff = (
+          cluster.autoscaling.expendablePodsPriorityCutoff
+      )
 
     resource_limits = []
     if options.autoprovisioning_config_file is not None:
@@ -12236,6 +12288,11 @@ class V1Alpha1Adapter(V1Beta1Adapter):
           options.managed_autoscaling_disabled
       )
 
+    if options.expendable_pods_priority_cutoff is not None:
+      autoscaling.expendablePodsPriorityCutoff = (
+          options.expendable_pods_priority_cutoff
+      )
+
     self.ValidateClusterAutoscaling(autoscaling, for_update)
     return autoscaling
 
@@ -12300,7 +12357,7 @@ class V1Alpha1Adapter(V1Beta1Adapter):
               self.messages, options.location_policy
           )
       if options.max_pods_per_node:
-        if not options.enable_ip_alias:
+        if not options.enable_ip_alias and not _IsIPv6Cluster(options):
           raise util.Error(MAX_PODS_PER_NODE_WITHOUT_IP_ALIAS_ERROR_MSG)
         pool.maxPodsConstraint = self.messages.MaxPodsConstraint(
             maxPodsPerNode=options.max_pods_per_node
@@ -13390,6 +13447,33 @@ def WindowsOsVersionEnumFromString(messages, windows_os_version):
   return os_versions[windows_os_version]
 
 
+def _UbuntuKernelTrackEnumFromString(messages, ubuntu_kernel_track):
+  """Converts an --ubuntu-kernel-track flag value to an UbuntuKernelTrack enum.
+
+  Args:
+    messages: The API messages module.
+    ubuntu_kernel_track: The Ubuntu kernel track string, e.g. 'ga' or 'hwe'.
+
+  Returns:
+    The NodeConfig.UbuntuKernelTrackValueValuesEnum value.
+
+  Raises:
+    util.Error: If the given Ubuntu kernel track is not supported.
+  """
+  track_enum = messages.NodeConfig.UbuntuKernelTrackValueValuesEnum
+  tracks = {
+      'ga': track_enum.UBUNTU_KERNEL_TRACK_GA,
+      'hwe': track_enum.UBUNTU_KERNEL_TRACK_HWE,
+  }
+  track = tracks.get(ubuntu_kernel_track.lower())
+  if track is None:
+    raise util.Error(
+        'Unsupported Ubuntu kernel track: {0}. Supported values are: {1}.'
+        .format(ubuntu_kernel_track, ', '.join(sorted(tracks)))
+    )
+  return track
+
+
 def _GetAnonymousAuthenticationConfig(options, messages):
   """Configures the AnonymousAuthenticationConfig from options."""
   config = messages.AnonymousAuthenticationConfig()
@@ -13781,4 +13865,5 @@ def _ClusterAutoscalingOptionsChanged(options):
       or options.enable_cluster_scale_to_zero is not None
       or options.cluster_scale_to_zero_delay is not None
       or options.managed_autoscaling_disabled is not None
+      or options.expendable_pods_priority_cutoff is not None
   )

@@ -47,7 +47,7 @@
       api_field: query
       required: true
       help_text: |
-        The query to answer.
+        Query to answer. Maximum length is 2,000 characters.
     - arg_name: query-filter
       api_field: filter
       help_text: |

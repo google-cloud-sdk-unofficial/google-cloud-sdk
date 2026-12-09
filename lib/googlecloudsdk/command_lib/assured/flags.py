@@ -447,6 +447,7 @@ def AddCreateWorkloadV2Flags(
   id_group.add_argument(
       '--workload-id',
       dest='flag_workload_id',
+      metavar='WORKLOAD_ID',
       help='User-assigned unique identifier for the workload.',
   )
   id_group.add_argument(
@@ -1032,6 +1033,7 @@ def AddUnifiedCreateWorkloadFlags(
   id_group.add_argument(
       '--workload-id',
       dest='flag_workload_id',
+      metavar='WORKLOAD_ID',
       help='User-assigned unique identifier for the workload.',
   )
   id_group.add_argument(

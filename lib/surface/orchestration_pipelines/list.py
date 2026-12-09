@@ -17,6 +17,7 @@
 from googlecloudsdk.api_lib.composer import util
 from googlecloudsdk.calliope import base as calliope_base
 from googlecloudsdk.calliope import exceptions as calliope_exceptions
+from googlecloudsdk.command_lib.orchestration_pipelines.serverless_orchestration import operations as serverless_operations
 from googlecloudsdk.command_lib.orchestration_pipelines.tools import composer_utils
 from googlecloudsdk.command_lib.orchestration_pipelines.tools import yaml_processor
 
@@ -58,6 +59,8 @@ class List(calliope_base.Command):
     yaml_processor.add_substitution_flags(parser)
 
   def Run(self, args):
+    if serverless_operations.IsServerlessCommand(args):
+      return serverless_operations.ListPipelines(args)
     api_version = util.GetApiVersion(self.ReleaseTrack())
 
     # 1. Validate arguments and build the filter string.

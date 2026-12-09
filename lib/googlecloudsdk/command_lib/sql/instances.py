@@ -15,6 +15,7 @@
 """Common utility functions for sql instance commands."""
 
 
+import copy
 import re
 from typing import Any, Optional
 
@@ -369,6 +370,21 @@ def _ShowMsdtcTurnOffRpcSecurityWarning():
       'can reach the instance can send MSDTC RPC calls to it. Use this mode '
       'only on a trusted network, and use VPC firewall rules to limit which '
       'clients can reach TCP ports 135 and 51999 on the instance.'
+  )
+
+
+def _ParseAutoReencryptConfig(sql_messages, args):
+  """Returns the AutoReencryptConfig for the auto re-encrypt flags, or None."""
+  resources = getattr(args, 'auto_reencrypt_resources', None)
+  if getattr(args, 'clear_auto_reencrypt_resources', None):
+    resources = []
+  if resources is None:
+    return None
+  resource_enum = (
+      sql_messages.AutoReencryptConfig.ResourcesValueListEntryValuesEnum
+  )
+  return sql_messages.AutoReencryptConfig(
+      resources=[resource_enum.lookup_by_name(r.upper()) for r in resources]
   )
 
 
@@ -1513,10 +1529,12 @@ class _BaseInstances(object):
     enforce_cmek_log = getattr(
         args, 'enforce_cmek_log_encryption_at_source', None
     )
+    auto_reencrypt_config = _ParseAutoReencryptConfig(sql_messages, args)
     if (
         key_name
         or enable_confidential is not None
         or enforce_cmek_log is not None
+        or auto_reencrypt_config is not None
     ):
       config = sql_messages.DiskEncryptionConfiguration(
           kind='sql#diskEncryptionConfiguration'
@@ -1527,6 +1545,8 @@ class _BaseInstances(object):
         config.confidentialMode = enable_confidential
       if enforce_cmek_log is not None:
         config.cmekSourceLogEncryptionEnforced = enforce_cmek_log
+      if auto_reencrypt_config is not None:
+        config.autoReencryptConfig = auto_reencrypt_config
       instance_resource.diskEncryptionConfiguration = config
 
     tags = getattr(args, 'tags')
@@ -1662,6 +1682,23 @@ class _BaseInstances(object):
                 cmekSourceLogEncryptionEnforced=enforce_cmek_log,
             )
         )
+
+    auto_reencrypt_config = _ParseAutoReencryptConfig(sql_messages, args)
+    if auto_reencrypt_config is not None:
+      if original.diskEncryptionConfiguration:
+        config = copy.deepcopy(original.diskEncryptionConfiguration)
+        if enforce_cmek_log is not None:
+          config.cmekSourceLogEncryptionEnforced = enforce_cmek_log
+        instance_resource.diskEncryptionConfiguration = config
+      elif not instance_resource.diskEncryptionConfiguration:
+        instance_resource.diskEncryptionConfiguration = (
+            sql_messages.DiskEncryptionConfiguration(
+                kind='sql#diskEncryptionConfiguration'
+            )
+        )
+      instance_resource.diskEncryptionConfiguration.autoReencryptConfig = (
+          auto_reencrypt_config
+      )
 
     semi_managed_params = {
         'gce_instances': 'gce_instances',

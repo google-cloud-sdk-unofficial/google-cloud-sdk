@@ -14,9 +14,9 @@
 # limitations under the License.
 """Command for starting Workstations."""
 
-
 from googlecloudsdk.api_lib.workstations import workstations
 from googlecloudsdk.calliope import base
+from googlecloudsdk.calliope import exceptions as calliope_exceptions
 from googlecloudsdk.command_lib.workstations import flags as workstations_flags
 
 
@@ -40,15 +40,28 @@ class Start(base.Command):
   @classmethod
   def Args(cls, parser):
     workstations_flags.AddAsyncFlag(parser)
+    workstations_flags.AddBoost(parser)
     workstations_flags.AddWorkstationResourceArg(parser)
-    if (cls.ReleaseTrack() != base.ReleaseTrack.GA):
-      workstations_flags.AddBoost(parser)
+    if cls.ReleaseTrack() != base.ReleaseTrack.GA:
+      workstations_flags.AddPushOAuthCredentialsFlag(
+          parser, block_until_interrupted=True
+      )
 
   def Collection(self):
     return 'workstations.projects.locations.workstationClusters.workstationConfigs.workstations'
 
   def Run(self, args):
+    if getattr(args, 'async_', False) and getattr(
+        args, 'push_oauth_credentials', False
+    ):
+      raise calliope_exceptions.ConflictingArgumentsException(
+          '--async', '--push-oauth-credentials'
+      )
     location = args.CONCEPTS.workstation.Parse().locationsId
     client = workstations.Workstations(self.ReleaseTrack(), location=location)
+    if getattr(args, 'push_oauth_credentials', False):
+      client.ValidateLocalOAuthCredentials()
     response = client.Start(args)
+    if getattr(args, 'push_oauth_credentials', False):
+      client.PushAndRefreshCredentials(args)
     return response

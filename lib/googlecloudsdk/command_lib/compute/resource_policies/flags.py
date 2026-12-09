@@ -80,7 +80,10 @@ def AddCycleFrequencyArgs(parser,
       '--daily-{}'.format(flag_suffix),
       dest='daily_cycle',
       action='store_true',
-      help='{} starts daily at START_TIME.'.format(cadence_help))
+      help=(
+          'Start the {} once every day at the UTC time specified by'
+          ' `--start-time`.'
+      ).format(cadence_help.lower()))
 
   if supports_hourly:
     cadence_group.add_argument(

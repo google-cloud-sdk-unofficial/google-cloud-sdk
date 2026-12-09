@@ -603,7 +603,7 @@ class InstancesGrpcTransport(InstancesTransport):
         r"""Return a callable for the test iam permissions method over gRPC.
 
         Returns permissions that a caller has on the
-        specified Project.
+        specified Instance.
         There are no permissions required for making this API
         call.
 

@@ -20,6 +20,7 @@ import textwrap
 from googlecloudsdk.api_lib.firestore import api_utils
 from googlecloudsdk.api_lib.firestore import databases
 from googlecloudsdk.calliope import base
+from googlecloudsdk.command_lib.express import hooks as express_hooks
 from googlecloudsdk.command_lib.firestore import flags
 from googlecloudsdk.core import properties
 
@@ -200,6 +201,7 @@ class CreateFirestoreAPI(base.Command):
       case _:
         raise ValueError('invalid concurrency mode: {}'.format(mode))
 
+  @express_hooks.TrackCommand('firestore.databases.create')
   def Run(self, args):
     project = properties.VALUES.core.project.Get(required=True)
     return databases.CreateDatabase(

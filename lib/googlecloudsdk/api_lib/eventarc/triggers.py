@@ -18,7 +18,6 @@
 from apitools.base.py import list_pager
 from googlecloudsdk.api_lib.eventarc import base
 from googlecloudsdk.api_lib.eventarc import common
-from googlecloudsdk.api_lib.util import apis
 from googlecloudsdk.command_lib.eventarc import types
 from googlecloudsdk.core import exceptions
 from googlecloudsdk.core import resources
@@ -63,11 +62,10 @@ class _BaseTriggersClient(base.EventarcClientBase):
   """Base Triggers Client."""
 
   def __init__(self):
+    """Initializes the instance."""
     super(_BaseTriggersClient, self).__init__(common.API_NAME, 'v1', 'trigger')
-    client = apis.GetClientInstance(common.API_NAME, 'v1')
-    self._messages = client.MESSAGES_MODULE
-    self._service = client.projects_locations_triggers
-    self._operation_service = client.projects_locations_operations
+    self._messages = self._client.MESSAGES_MODULE
+    self._service = self._client.projects_locations_triggers
 
   def Create(self, trigger_ref, trigger_message):
     """Creates a new Trigger.
@@ -168,6 +166,9 @@ class TriggersClientV1(_BaseTriggersClient):
       channel_ref,
       max_retry_attempts,
       labels,
+      cel_match=None,
+      crypto_key_name=None,
+      message_bus=None,
   ):
     """Builds a Trigger message with the given data.
 
@@ -185,6 +186,9 @@ class TriggersClientV1(_BaseTriggersClient):
       channel_ref: Resource or None, the channel for 3p events
       max_retry_attempts: int or None, the Trigger's max retry attempts.
       labels: dict or None, the Trigger's labels.
+      cel_match: str or None, the Trigger's CEL filter expression.
+      crypto_key_name: str or None, the Trigger's Cloud KMS crypto key name.
+      message_bus: str or None, the Trigger's message bus resource name.
 
     Returns:
       A Trigger message with a destination service.
@@ -201,21 +205,26 @@ class TriggersClientV1(_BaseTriggersClient):
             self._messages.EventFilter(
                 attribute=key, value=value, operator='match-path-pattern'))
 
-    transport_topic_name = transport_topic_ref.RelativeName(
-    ) if transport_topic_ref else None
-
-    pubsub = self._messages.Pubsub(topic=transport_topic_name)
-    transport = self._messages.Transport(pubsub=pubsub)
+    transport = None
+    if not message_bus:
+      transport_topic_name = (
+          transport_topic_ref.RelativeName() if transport_topic_ref else None
+      )
+      pubsub = self._messages.Pubsub(topic=transport_topic_name)
+      transport = self._messages.Transport(pubsub=pubsub)
     channel = channel_ref.RelativeName() if channel_ref else None
     return self._messages.Trigger(
         name=trigger_ref.RelativeName(),
         eventFilters=filter_messages,
+        celMatch=cel_match,
         eventDataContentType=event_data_content_type,
         serviceAccount=service_account,
         destination=destination_message,
         transport=transport,
         channel=channel,
+        messageBus=message_bus,
         retryPolicy=self._BuildRetryPolicy(max_retry_attempts),
+        cryptoKeyName=crypto_key_name,
         labels=labels,
     )
 
@@ -324,14 +333,14 @@ class TriggersClientV1(_BaseTriggersClient):
   def BuildHTTPEndpointDestinationMessage(
       self,
       destination_http_endpoint_uri,
-      network_attachment
+      network_attachment=None,
   ):
     """Builds a HTTP Endpoint Destination message with the given data.
 
     Args:
       destination_http_endpoint_uri: str or None, the Trigger's destination uri.
-      network_attachment: str or None, the Trigger's destination
-        network attachment.
+      network_attachment: str or None, the Trigger's destination network
+        attachment; if empty or None, networkConfig is omitted.
 
     Returns:
       A Destination message with a HTTP Endpoint destination.
@@ -339,12 +348,14 @@ class TriggersClientV1(_BaseTriggersClient):
     http_endpoint_message = self._messages.HttpEndpoint(
         uri=destination_http_endpoint_uri,
     )
-    network_config_message = self._messages.NetworkConfig(
-        networkAttachment=network_attachment
+    network_config_message = (
+        self._messages.NetworkConfig(networkAttachment=network_attachment)
+        if network_attachment
+        else None
     )
     return self._messages.Destination(
         httpEndpoint=http_endpoint_message,
-        networkConfig=network_config_message
+        networkConfig=network_config_message,
     )
 
   def BuildUpdateMask(
@@ -366,8 +377,12 @@ class TriggersClientV1(_BaseTriggersClient):
       destination_function_location,
       max_retry_attempts,
       labels,
+      cel_match=False,
+      destination_http_endpoint_uri=False,
+      crypto_key=False,
+      clear_crypto_key=False,
   ):
-    """Builds an update mask for updating a Cloud Run trigger.
+    """Builds an update mask for updating an Eventarc trigger.
 
     Args:
       event_filters: bool, whether to update the event filters.
@@ -397,6 +412,11 @@ class TriggersClientV1(_BaseTriggersClient):
         function location.
       max_retry_attempts: bool, whether to update the max retry attempts.
       labels: bool, whether to update the labels.
+      cel_match: bool, whether to update the CEL match expression.
+      destination_http_endpoint_uri: bool, whether to update the destination
+        HTTP endpoint URI.
+      crypto_key: bool, whether to update the crypto key name.
+      clear_crypto_key: bool, whether to clear the crypto key name.
 
     Returns:
       The update mask as a string.
@@ -423,14 +443,20 @@ class TriggersClientV1(_BaseTriggersClient):
       update_mask.append('destination.workflow')
     if destination_function or destination_function_location:
       update_mask.append('destination.cloudFunction')
+    if destination_http_endpoint_uri:
+      update_mask.append('destination.httpEndpoint.uri')
     if event_filters or event_filters_path_pattern:
       update_mask.append('eventFilters')
+    if cel_match:
+      update_mask.append('celMatch')
     if service_account:
       update_mask.append('serviceAccount')
     if event_data_content_type:
       update_mask.append('eventDataContentType')
     if max_retry_attempts:
       update_mask.append('retryPolicy')
+    if crypto_key or clear_crypto_key:
+      update_mask.append('cryptoKeyName')
     if labels:
       update_mask.append('labels')
     if not update_mask:

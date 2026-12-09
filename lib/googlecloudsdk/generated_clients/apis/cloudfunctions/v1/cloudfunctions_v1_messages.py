@@ -246,8 +246,7 @@ class CloudFunction(_messages.Message):
       the worker pool. If the project id is not the same as the function, then
       the Cloud Functions Service Agent (`service-@gcf-admin-
       robot.iam.gserviceaccount.com`) must be granted the role Cloud Build
-      Custom Workers Builder (`roles/cloudbuild.customworkers.builder`) in the
-      project.
+      WorkerPool User (`roles/cloudbuild.workerPoolUser`) in the project.
     buildpackStack: Specifies one of the Google provided buildpack stacks.
       Deprecated: this API was suspended after private preview and was never
       revealed publicly.

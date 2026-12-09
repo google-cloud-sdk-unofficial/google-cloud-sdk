@@ -45,7 +45,16 @@ class ResumeInstances(base.Command):
                         type=arg_parsers.ArgList(min_length=1),
                         metavar='INSTANCE',
                         required=True,
-                        help='Names of instances to resume.')
+                        help="""\
+                            Comma-separated list of instance names within the
+                            managed instance group to resume from a suspended
+                            state. The specified instances must already exist in
+                            the group and currently be suspended.
+
+                            Example:
+
+                              $ {command} my-mig --instances=instance-1,instance-2 --zone=us-central1-a
+                            """)
     instance_groups_flags.MULTISCOPE_INSTANCE_GROUP_MANAGER_ARG.AddArgument(
         parser)
 

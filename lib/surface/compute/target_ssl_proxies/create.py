@@ -30,6 +30,7 @@ from googlecloudsdk.command_lib.compute.target_ssl_proxies import flags
 from googlecloudsdk.command_lib.compute.target_ssl_proxies import target_ssl_proxies_utils
 
 
+@base.UniverseCompatible
 class Create(base.CreateCommand):
   """Create a target SSL proxy.
 
@@ -86,11 +87,18 @@ class Create(base.CreateCommand):
           group, cust_metavar='SSL_CERTIFICATE')
       resource_args.AddCertificateMapResourceArg(
           group,
-          'to attach',
+          (
+              'to attach to the target SSL proxy, specified as a short ID (for'
+              ' example, `my-cert-map`) or a fully qualified resource'
+              ' identifier (for example,'
+              ' `projects/my-project/locations/global/certificateMaps/my-cert-map`)'
+          ),
+          noun='Certificate Manager certificate map',
           name='certificate-map',
           positional=False,
           required=False,
-          with_location=False)
+          with_location=False,
+      )
 
   def _CreateResource(self, args):
     holder = base_classes.ComputeApiHolder(self.ReleaseTrack())

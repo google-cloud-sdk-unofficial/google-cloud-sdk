@@ -16,8 +16,9 @@
 
 from __future__ import annotations
 
+import math
 import textwrap
-from typing import List
+from typing import Any, List
 
 from apitools.base.protorpclite import messages
 from googlecloudsdk.api_lib.container.fleet import util
@@ -31,6 +32,155 @@ from googlecloudsdk.core import log
 from googlecloudsdk.core import yaml
 from googlecloudsdk.generated_clients.apis.gkehub.v1alpha import gkehub_v1alpha_messages as fleet_messages_alpha
 from googlecloudsdk.generated_clients.apis.gkehub.v1beta import gkehub_v1beta_messages as fleet_messages_beta
+
+
+_PROGRESSION_GATE_KEYS = frozenset({'health-check'})
+_HEALTH_CHECK_STRATEGY_KEYS = (
+    'threshold-strategy',
+    'deviation-strategy',
+    'boolean-strategy',
+)
+_THRESHOLD_STRATEGY_KEYS = frozenset({
+    'lower-limit',
+    'upper-limit',
+    'violation-duration',
+})
+_DEVIATION_STRATEGY_KEYS = frozenset({'failing-deviation-direction'})
+_BOOLEAN_STRATEGY_KEYS = frozenset({'expected-value', 'tolerance-count'})
+
+
+def _UnwrapYamlValue(value: Any) -> Any:
+  """Unwraps a yaml_location_value object to its underlying Python value."""
+  return getattr(value, 'value', value)
+
+
+def _OptionalValue(data: dict[str, Any], key: str) -> Any:
+  """Returns the unwrapped value for key in data, or None if absent/null."""
+  if key not in data:
+    return None
+  return _UnwrapYamlValue(data[key])
+
+
+def _ValidateKeys(
+    data: Any, allowed_keys: frozenset[str], context: str
+) -> None:
+  """Validates that data is a dict containing only allowed keys."""
+  if not isinstance(data, dict):
+    raise exceptions.InvalidArgumentException(
+        '--stage-config', f'{context} must be a mapping.'
+    )
+  unknown_keys = sorted(set(data.keys()) - allowed_keys)
+  if unknown_keys:
+    raise exceptions.InvalidArgumentException(
+        '--stage-config',
+        f'Unknown key(s) in {context}: {", ".join(unknown_keys)}.',
+    )
+
+
+def _ParseString(value: Any, field_name: str) -> str:
+  unwrapped = _UnwrapYamlValue(value)
+  if not isinstance(unwrapped, str):
+    raise exceptions.InvalidArgumentException(
+        '--stage-config', f'{field_name} must be a string.'
+    )
+  return unwrapped
+
+
+def _ParseBool(value: Any, field_name: str) -> bool:
+  unwrapped = _UnwrapYamlValue(value)
+  if not isinstance(unwrapped, bool):
+    raise exceptions.InvalidArgumentException(
+        '--stage-config', f'{field_name} must be a boolean.'
+    )
+  return unwrapped
+
+
+def _ParseFloat(value: Any, field_name: str) -> float:
+  """Parses a finite YAML numeric value as a float."""
+  unwrapped = _UnwrapYamlValue(value)
+  if isinstance(unwrapped, bool) or not isinstance(unwrapped, (int, float)):
+    raise exceptions.InvalidArgumentException(
+        '--stage-config', f'{field_name} must be a finite number.'
+    )
+  try:
+    float_val = float(unwrapped)
+  except OverflowError as e:
+    raise exceptions.InvalidArgumentException(
+        '--stage-config', f'{field_name} must be a finite number.'
+    ) from e
+  if not math.isfinite(float_val):
+    raise exceptions.InvalidArgumentException(
+        '--stage-config', f'{field_name} must be a finite number.'
+    )
+  return float_val
+
+
+def _ParseInt(value: Any, field_name: str) -> int:
+  unwrapped = _UnwrapYamlValue(value)
+  if isinstance(unwrapped, bool) or not isinstance(unwrapped, int):
+    raise exceptions.InvalidArgumentException(
+        '--stage-config', f'{field_name} must be an integer.'
+    )
+  return unwrapped
+
+
+def _ParseStringList(value: Any, field_name: str) -> list[str]:
+  """Parses a YAML list of strings."""
+  unwrapped = _UnwrapYamlValue(value)
+  if not isinstance(unwrapped, list):
+    raise exceptions.InvalidArgumentException(
+        '--stage-config', f'{field_name} must be a list.'
+    )
+  result = []
+  for item in unwrapped:
+    item_val = _UnwrapYamlValue(item)
+    if not isinstance(item_val, str):
+      raise exceptions.InvalidArgumentException(
+          '--stage-config', f'Items in {field_name} must be strings.'
+      )
+    result.append(item_val)
+  return result
+
+
+def _ParseEnum(
+    value: Any, enum_cls: type[messages.Enum], field_name: str
+) -> Any:
+  """Parses and normalizes a YAML enum string against enum_cls values."""
+  allowed_names = frozenset(
+      name for name in enum_cls.names() if not name.endswith('_UNSPECIFIED')
+  )
+  unwrapped = _UnwrapYamlValue(value)
+  if not isinstance(unwrapped, str):
+    raise exceptions.InvalidArgumentException(
+        '--stage-config',
+        f'{field_name} must be a string (one of:'
+        f' {", ".join(sorted(allowed_names))}).',
+    )
+  normalized = unwrapped.upper().replace('-', '_')
+  if normalized not in allowed_names:
+    raise exceptions.InvalidArgumentException(
+        '--stage-config',
+        f'Invalid value {unwrapped!r} for {field_name}. Must be one of:'
+        f' {", ".join(sorted(allowed_names))}.',
+    )
+  return getattr(enum_cls, normalized)
+
+
+_HEALTH_CHECK_SCALAR_FIELDS = (
+    ('check-name', 'checkName', _ParseString),
+    ('description', 'description', _ParseString),
+    ('min-passing-ratio', 'minPassingRatio', _ParseFloat),
+    ('metric-name', 'metricName', _ParseString),
+    ('monitored-resource-type', 'monitoredResourceType', _ParseString),
+    ('namespaces', 'namespaces', _ParseStringList),
+    ('dry-run', 'dryRun', _ParseBool),
+    ('immediate-pause-enabled', 'immediatePauseEnabled', _ParseBool),
+)
+_HEALTH_CHECK_KEYS = frozenset(
+    {k for k, _, _ in _HEALTH_CHECK_SCALAR_FIELDS}
+    | {'window-operation', 'upgrade-types'}
+    | set(_HEALTH_CHECK_STRATEGY_KEYS)
+)
 
 
 class RolloutSequenceFlags:
@@ -370,9 +520,218 @@ class RolloutSequenceFlagParser:
           soakDuration=soak_duration,
           fleetProjects=fleet_projects,
       )
+      if 'progression-gates' in stage_data:
+        if self.release_track != base.ReleaseTrack.ALPHA:
+          raise exceptions.InvalidArgumentException(
+              '--stage-config',
+              'progression-gates is only supported in the alpha release track.',
+          )
+        stage.progressionGates = self._ParseProgressionGates(
+            stage_data['progression-gates']
+        )
       stages.append(stage)
 
     return stages
+
+  def _ParseProgressionGates(
+      self, gates_data: Any
+  ) -> list[fleet_messages_alpha.ProgressionGate]:
+    """Parses progression-gates[] from a stage config."""
+    unwrapped_gates = _UnwrapYamlValue(gates_data)
+    if not isinstance(unwrapped_gates, list):
+      raise exceptions.InvalidArgumentException(
+          '--stage-config', 'progression-gates must be a list.'
+      )
+
+    gates = []
+    for gate_data in unwrapped_gates:
+      unwrapped_gate = _UnwrapYamlValue(gate_data)
+      _ValidateKeys(
+          unwrapped_gate, _PROGRESSION_GATE_KEYS, 'progression-gates[]'
+      )
+      # TODO(b/581955064): Remove or update this check once other progression
+      # gate types are supported.
+      if 'health-check' not in unwrapped_gate:
+        raise exceptions.InvalidArgumentException(
+            '--stage-config',
+            'Each progression-gates[] entry must specify health-check.',
+        )
+      gates.append(
+          self.messages.ProgressionGate(
+              healthCheck=self._ParseHealthCheck(
+                  unwrapped_gate['health-check']
+              )
+          )
+      )
+    return gates
+
+  def _ParseHealthCheck(self, hc_data: Any) -> fleet_messages_alpha.HealthCheck:
+    """Parses progression-gates[].health-check."""
+    unwrapped_hc = _UnwrapYamlValue(hc_data)
+    _ValidateKeys(unwrapped_hc, _HEALTH_CHECK_KEYS, 'health-check')
+
+    present_strategies = [
+        key for key in _HEALTH_CHECK_STRATEGY_KEYS if key in unwrapped_hc
+    ]
+    if len(present_strategies) != 1:
+      found = ', '.join(present_strategies) or 'none'
+      raise exceptions.InvalidArgumentException(
+          '--stage-config',
+          'Exactly one of threshold-strategy, deviation-strategy,'
+          f' boolean-strategy must be specified on health-check; found:'
+          f' {found}.',
+      )
+
+    hc = self.messages.HealthCheck()
+    for yaml_key, proto_attr, parser_fn in _HEALTH_CHECK_SCALAR_FIELDS:
+      val = _OptionalValue(unwrapped_hc, yaml_key)
+      if val is not None:
+        setattr(hc, proto_attr, parser_fn(val, f'health-check.{yaml_key}'))
+
+    window_op = _OptionalValue(unwrapped_hc, 'window-operation')
+    if window_op is not None:
+      hc.windowOperation = _ParseEnum(
+          window_op,
+          self.messages.HealthCheck.WindowOperationValueValuesEnum,
+          'health-check.window-operation',
+      )
+
+    upgrade_types = _OptionalValue(unwrapped_hc, 'upgrade-types')
+    if upgrade_types is not None:
+      hc.upgradeTypes = self._ParseUpgradeTypes(upgrade_types)
+
+    self._ApplyHealthCheckStrategy(hc, unwrapped_hc)
+    return hc
+
+  def _ParseUpgradeTypes(
+      self, upgrade_types_data: Any
+  ) -> list[
+      fleet_messages_alpha.HealthCheck.UpgradeTypesValueListEntryValuesEnum
+  ]:
+    """Parses health-check.upgrade-types."""
+    unwrapped = _UnwrapYamlValue(upgrade_types_data)
+    if not isinstance(unwrapped, list):
+      raise exceptions.InvalidArgumentException(
+          '--stage-config', 'health-check.upgrade-types must be a list.'
+      )
+    enum_cls = self.messages.HealthCheck.UpgradeTypesValueListEntryValuesEnum
+    return [
+        _ParseEnum(
+            item,
+            enum_cls,
+            'health-check.upgrade-types',
+        )
+        for item in unwrapped
+    ]
+
+  def _ApplyHealthCheckStrategy(
+      self, hc: fleet_messages_alpha.HealthCheck, unwrapped_hc: dict[str, Any]
+  ) -> None:
+    """Applies the single configured health-check evaluation strategy."""
+    if 'threshold-strategy' in unwrapped_hc:
+      hc.thresholdStrategy = self._ParseFloatThresholdStrategy(
+          unwrapped_hc['threshold-strategy']
+      )
+    elif 'deviation-strategy' in unwrapped_hc:
+      hc.deviationStrategy = self._ParseAutotunedDeviationStrategy(
+          unwrapped_hc['deviation-strategy']
+      )
+    elif 'boolean-strategy' in unwrapped_hc:
+      hc.booleanStrategy = self._ParseBooleanAssertionStrategy(
+          unwrapped_hc['boolean-strategy']
+      )
+
+  def _ParseFloatThresholdStrategy(
+      self, strategy_data: Any
+  ) -> fleet_messages_alpha.FloatThresholdStrategy:
+    """Parses health-check.threshold-strategy."""
+    unwrapped = _UnwrapYamlValue(strategy_data)
+    _ValidateKeys(
+        unwrapped, _THRESHOLD_STRATEGY_KEYS, 'health-check.threshold-strategy'
+    )
+    strategy = self.messages.FloatThresholdStrategy()
+    lower_limit = _OptionalValue(unwrapped, 'lower-limit')
+    if lower_limit is not None:
+      strategy.lowerLimit = _ParseFloat(
+          lower_limit,
+          'health-check.threshold-strategy.lower-limit',
+      )
+    upper_limit = _OptionalValue(unwrapped, 'upper-limit')
+    if upper_limit is not None:
+      strategy.upperLimit = _ParseFloat(
+          upper_limit,
+          'health-check.threshold-strategy.upper-limit',
+      )
+    if strategy.lowerLimit is None and strategy.upperLimit is None:
+      raise exceptions.InvalidArgumentException(
+          '--stage-config',
+          'health-check.threshold-strategy must specify at least one of'
+          ' lower-limit or upper-limit.',
+      )
+    duration_val = _OptionalValue(unwrapped, 'violation-duration')
+    if duration_val is not None:
+      if not isinstance(duration_val, str) or not duration_val.strip():
+        raise exceptions.InvalidArgumentException(
+            '--stage-config',
+            'health-check.threshold-strategy.violation-duration must be a'
+            ' non-empty duration string.',
+        )
+      try:
+        seconds = arg_parsers.Duration()(duration_val)
+      except arg_parsers.ArgumentTypeError as e:
+        raise exceptions.InvalidArgumentException(
+            '--stage-config',
+            f'Invalid health-check.threshold-strategy.violation-duration: {e}',
+        ) from e
+      strategy.violationDuration = f'{seconds}s'
+    return strategy
+
+  def _ParseAutotunedDeviationStrategy(
+      self, strategy_data: Any
+  ) -> fleet_messages_alpha.AutotunedDeviationStrategy:
+    """Parses health-check.deviation-strategy."""
+    unwrapped = _UnwrapYamlValue(strategy_data)
+    _ValidateKeys(
+        unwrapped, _DEVIATION_STRATEGY_KEYS, 'health-check.deviation-strategy'
+    )
+    strategy = self.messages.AutotunedDeviationStrategy()
+    direction = _OptionalValue(unwrapped, 'failing-deviation-direction')
+    if direction is not None:
+      direction_enum = (
+          self.messages.AutotunedDeviationStrategy
+          .FailingDeviationDirectionValueValuesEnum
+      )
+      strategy.failingDeviationDirection = _ParseEnum(
+          direction,
+          direction_enum,
+          'health-check.deviation-strategy.failing-deviation-direction',
+      )
+    return strategy
+
+  def _ParseBooleanAssertionStrategy(
+      self, strategy_data: Any
+  ) -> fleet_messages_alpha.BooleanAssertionStrategy:
+    """Parses health-check.boolean-strategy."""
+    unwrapped = _UnwrapYamlValue(strategy_data)
+    if unwrapped is None:
+      unwrapped = {}
+    _ValidateKeys(
+        unwrapped, _BOOLEAN_STRATEGY_KEYS, 'health-check.boolean-strategy'
+    )
+    strategy = self.messages.BooleanAssertionStrategy()
+    expected_value = _OptionalValue(unwrapped, 'expected-value')
+    if expected_value is not None:
+      strategy.expectedValue = _ParseFloat(
+          expected_value,
+          'health-check.boolean-strategy.expected-value',
+      )
+    tolerance_count = _OptionalValue(unwrapped, 'tolerance-count')
+    if tolerance_count is not None:
+      strategy.toleranceCount = _ParseInt(
+          tolerance_count,
+          'health-check.boolean-strategy.tolerance-count',
+      )
+    return strategy
 
   def Project(self) -> str:
     return self.args.project

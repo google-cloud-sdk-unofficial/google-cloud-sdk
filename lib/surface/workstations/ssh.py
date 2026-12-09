@@ -53,8 +53,8 @@ class Start(base.Command):
       $ {command} WORKSTATION --command="ps -ejH"
   """
 
-  @staticmethod
-  def Args(parser):
+  @classmethod
+  def Args(cls, parser):
     workstations_flags.AddWorkstationResourceArg(parser)
     workstations_flags.AddPortField(parser)
     workstations_flags.AddLocalHostPortField(parser)
@@ -62,6 +62,8 @@ class Start(base.Command):
     workstations_flags.AddCommandField(parser)
 
     workstations_flags.AddSshArgsAndUserField(parser)
+    if cls.ReleaseTrack() != base.ReleaseTrack.GA:
+      workstations_flags.AddPushOAuthCredentialsFlag(parser)
 
   def Collection(self):
     return 'workstations.projects.locations.workstationClusters.workstationConfigs.workstations'
@@ -75,6 +77,10 @@ class Start(base.Command):
     # up correctly and can hang the process or generate unexpected output.
     location = args.CONCEPTS.workstation.Parse().locationsId
     client = workstations.Workstations(self.ReleaseTrack(), location=location)
+    if getattr(args, 'start_workstation', False) and getattr(
+        args, 'push_oauth_credentials', False
+    ):
+      client.ValidateLocalOAuthCredentials()
 
     client.threading_event.clear()
     client.tcp_tunnel_open = False

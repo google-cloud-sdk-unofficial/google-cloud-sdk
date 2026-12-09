@@ -1025,10 +1025,10 @@ def _EnvironmentLocationAttributeConfig():
   )
 
 
-def AddEnvironmentLocationResourceArg(
+def AddLocationResourceArg(
     parser: parser_arguments.ArgumentInterceptor, verb: str, api_version: str
 ) -> None:
-  """Adds resource arg for projects/{}/locations/{} in environments list.
+  """Adds resource arg for projects/{}/locations/{}.
 
   Args:
     parser: The argparse parser to add the resource argument to.
@@ -1132,3 +1132,52 @@ def AddEnvironmentRevisionResourceArg(
       'ID of the environment revision to {0}.'.format(verb),
       required=True,
   ).AddToParser(parser)
+
+
+def _ServerlessRuntimeProfileAttributeConfig():
+  return concepts.ResourceParameterAttributeConfig(
+      name='serverless-runtime-profile',
+      help_text='Serverless runtime profile ID.',
+  )
+
+
+def _GetServerlessRuntimeProfileResourceSpec(api_version):
+  return concepts.ResourceSpec(
+      'dataproc.projects.locations.serverlessRuntimeProfiles',
+      api_version=api_version,
+      resource_name='serverless runtime profile',
+      disable_auto_completers=True,
+      projectsId=concepts.DEFAULT_PROJECT_ATTRIBUTE_CONFIG,
+      locationsId=_EnvironmentLocationAttributeConfig(),
+      serverlessRuntimeProfilesId=_ServerlessRuntimeProfileAttributeConfig(),
+  )
+
+
+def AddServerlessRuntimeProfileResourceArg(
+    parser: parser_arguments.ArgumentInterceptor,
+    verb: str,
+    api_version: str,
+    positional: bool = True,
+) -> None:
+  """Adds serverless runtime profile resource argument to parser.
+
+  Args:
+    parser: The argparse parser to add the resource argument to.
+    verb: The verb describing the operation, used in help text.
+    api_version: The Dataproc API version of the resource spec.
+    positional: Whether to add the argument as a positional
+      `SERVERLESS_RUNTIME_PROFILE` argument instead of the
+      `--serverless-runtime-profile` flag.
+  """
+  arg_name = (
+      'serverless_runtime_profile'
+      if positional
+      else '--serverless-runtime-profile'
+  )
+  concept_parsers.ConceptParser.ForResource(
+      arg_name,
+      _GetServerlessRuntimeProfileResourceSpec(api_version),
+      'ID of the serverless runtime profile to {0}.'.format(verb),
+      required=True,
+  ).AddToParser(parser)
+

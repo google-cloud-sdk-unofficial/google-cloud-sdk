@@ -684,8 +684,7 @@ class GoogleCloudVectorsearchV1DenseVectorField(_messages.Message):
   Fields:
     dimensions: Dimensionality of the vector field.
     vertexEmbeddingConfig: Optional. Configuration for generating embeddings
-      for the vector field. If not specified, the embedding field must be
-      populated in the DataObject.
+      for the vector field.
   """
 
   dimensions = _messages.IntegerField(1, variant=_messages.Variant.INT32)

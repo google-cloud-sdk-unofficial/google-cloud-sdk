@@ -14,6 +14,24 @@ from apitools.base.py import extra_types
 package = 'deploymentmanager'
 
 
+class AgentConversationsSendMessageOperationMetadata(_messages.Message):
+  r"""[Output Only] Operation metadata for agentConversations.sendMessage. It
+  holds no message content, because anyone with compute.regionOperations.get
+  on the project can read the operation; the reply stays in the owner-only
+  conversation.
+
+  Fields:
+    consoleUri: Output only. [Output Only] Link that opens the conversation in
+      the Google Cloud console.
+    conversation: Output only. [Output Only] URL of the conversation. Pass it
+      as agentConversation to later sendMessage calls to continue the
+      conversation.
+  """
+
+  consoleUri = _messages.StringField(1)
+  conversation = _messages.StringField(2)
+
+
 class AsyncOptions(_messages.Message):
   r"""Async options that determine when a resource should finish.
 
@@ -589,7 +607,9 @@ class DeploymentmanagerCompositeTypesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field. For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`. You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions. Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -601,8 +621,14 @@ class DeploymentmanagerCompositeTypesListRequest(_messages.Message):
       using `orderBy="creationTimestamp desc"`. This sorts results based on
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
-      newest operation is returned first. Currently, only sorting by `name` or
-      `creationTimestamp desc` is supported.
+      newest operation is returned first. Currently, only sorting by `name`
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported. For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -802,7 +828,9 @@ class DeploymentmanagerDeploymentsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field. For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`. You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions. Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -814,8 +842,14 @@ class DeploymentmanagerDeploymentsListRequest(_messages.Message):
       using `orderBy="creationTimestamp desc"`. This sorts results based on
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
-      newest operation is returned first. Currently, only sorting by `name` or
-      `creationTimestamp desc` is supported.
+      newest operation is returned first. Currently, only sorting by `name`
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported. For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -1049,7 +1083,9 @@ class DeploymentmanagerManifestsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field. For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`. You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions. Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -1061,8 +1097,14 @@ class DeploymentmanagerManifestsListRequest(_messages.Message):
       using `orderBy="creationTimestamp desc"`. This sorts results based on
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
-      newest operation is returned first. Currently, only sorting by `name` or
-      `creationTimestamp desc` is supported.
+      newest operation is returned first. Currently, only sorting by `name`
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported. For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -1127,7 +1169,9 @@ class DeploymentmanagerOperationsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field. For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`. You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions. Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -1139,8 +1183,14 @@ class DeploymentmanagerOperationsListRequest(_messages.Message):
       using `orderBy="creationTimestamp desc"`. This sorts results based on
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
-      newest operation is returned first. Currently, only sorting by `name` or
-      `creationTimestamp desc` is supported.
+      newest operation is returned first. Currently, only sorting by `name`
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported. For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -1207,7 +1257,9 @@ class DeploymentmanagerResourcesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field. For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`. You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions. Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -1219,8 +1271,14 @@ class DeploymentmanagerResourcesListRequest(_messages.Message):
       using `orderBy="creationTimestamp desc"`. This sorts results based on
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
-      newest operation is returned first. Currently, only sorting by `name` or
-      `creationTimestamp desc` is supported.
+      newest operation is returned first. Currently, only sorting by `name`
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported. For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -1329,7 +1387,9 @@ class DeploymentmanagerTypeProvidersListRequest(_messages.Message):
       library syntax. The literal value must match the entire field. For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`. You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions. Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -1341,8 +1401,14 @@ class DeploymentmanagerTypeProvidersListRequest(_messages.Message):
       using `orderBy="creationTimestamp desc"`. This sorts results based on
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
-      newest operation is returned first. Currently, only sorting by `name` or
-      `creationTimestamp desc` is supported.
+      newest operation is returned first. Currently, only sorting by `name`
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported. For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -1392,7 +1458,9 @@ class DeploymentmanagerTypeProvidersListTypesRequest(_messages.Message):
       library syntax. The literal value must match the entire field. For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`. You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions. Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -1404,8 +1472,14 @@ class DeploymentmanagerTypeProvidersListTypesRequest(_messages.Message):
       using `orderBy="creationTimestamp desc"`. This sorts results based on
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
-      newest operation is returned first. Currently, only sorting by `name` or
-      `creationTimestamp desc` is supported.
+      newest operation is returned first. Currently, only sorting by `name`
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported. For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -1505,7 +1579,9 @@ class DeploymentmanagerTypesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field. For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`. You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions. Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -1517,8 +1593,14 @@ class DeploymentmanagerTypesListRequest(_messages.Message):
       using `orderBy="creationTimestamp desc"`. This sorts results based on
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
-      newest operation is returned first. Currently, only sorting by `name` or
-      `creationTimestamp desc` is supported.
+      newest operation is returned first. Currently, only sorting by `name`
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported. For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -1846,10 +1928,64 @@ class GetVersionOperationMetadata(_messages.Message):
   r"""A GetVersionOperationMetadata object.
 
   Fields:
+    inlineHbomInfo: A GetVersionOperationMetadataHbomInfo attribute.
     inlineSbomInfo: A GetVersionOperationMetadataSbomInfo attribute.
   """
 
-  inlineSbomInfo = _messages.MessageField('GetVersionOperationMetadataSbomInfo', 1)
+  inlineHbomInfo = _messages.MessageField('GetVersionOperationMetadataHbomInfo', 1)
+  inlineSbomInfo = _messages.MessageField('GetVersionOperationMetadataSbomInfo', 2)
+
+
+class GetVersionOperationMetadataHbomInfo(_messages.Message):
+  r"""A GetVersionOperationMetadataHbomInfo object.
+
+  Messages:
+    HardwareComponentInfoValue: A mapping of hardware sub-component categories
+      to their component values.
+
+  Fields:
+    hardwareComponentInfo: A mapping of hardware sub-component categories to
+      their component values.
+  """
+
+  @encoding.MapUnrecognizedFields('additionalProperties')
+  class HardwareComponentInfoValue(_messages.Message):
+    r"""A mapping of hardware sub-component categories to their component
+    values.
+
+    Messages:
+      AdditionalProperty: An additional property for a
+        HardwareComponentInfoValue object.
+
+    Fields:
+      additionalProperties: Additional properties of type
+        HardwareComponentInfoValue
+    """
+
+    class AdditionalProperty(_messages.Message):
+      r"""An additional property for a HardwareComponentInfoValue object.
+
+      Fields:
+        key: Name of the additional property.
+        value: A GetVersionOperationMetadataHbomInfoComponentValues attribute.
+      """
+
+      key = _messages.StringField(1)
+      value = _messages.MessageField('GetVersionOperationMetadataHbomInfoComponentValues', 2)
+
+    additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
+
+  hardwareComponentInfo = _messages.MessageField('HardwareComponentInfoValue', 1)
+
+
+class GetVersionOperationMetadataHbomInfoComponentValues(_messages.Message):
+  r"""A GetVersionOperationMetadataHbomInfoComponentValues object.
+
+  Fields:
+    values: List of obfuscated hardware component identifiers.
+  """
+
+  values = _messages.StringField(1, repeated=True)
 
 
 class GetVersionOperationMetadataSbomInfo(_messages.Message):
@@ -2255,6 +2391,8 @@ class Operation(_messages.Message):
     WarningsValueListEntry: A WarningsValueListEntry object.
 
   Fields:
+    agentConversationsSendMessageOperationMetadata: Output only. [Output Only]
+      Operation metadata for agentConversations.sendMessage.
     clientOperationId: [Output Only] The value of `requestId` if you provided
       it in the request. Not present otherwise.
     creationTimestamp: [Deprecated] This field is deprecated.
@@ -2588,41 +2726,42 @@ class Operation(_messages.Message):
     data = _messages.MessageField('DataValueListEntry', 2, repeated=True)
     message = _messages.StringField(3)
 
-  clientOperationId = _messages.StringField(1)
-  creationTimestamp = _messages.StringField(2)
-  description = _messages.StringField(3)
-  details = _messages.MessageField('OperationDetails', 4)
-  endTime = _messages.StringField(5)
-  error = _messages.MessageField('ErrorValue', 6)
-  firewallPolicyRuleOperationMetadata = _messages.MessageField('FirewallPolicyRuleOperationMetadata', 7)
-  getHealthOperationMetadata = _messages.MessageField('GetHealthOperationMetadata', 8)
-  getVersionOperationMetadata = _messages.MessageField('GetVersionOperationMetadata', 9)
-  httpErrorMessage = _messages.StringField(10)
-  httpErrorStatusCode = _messages.IntegerField(11, variant=_messages.Variant.INT32)
-  id = _messages.IntegerField(12, variant=_messages.Variant.UINT64)
-  insertTime = _messages.StringField(13)
-  instancesBulkInsertOperationMetadata = _messages.MessageField('InstancesBulkInsertOperationMetadata', 14)
-  instancesTroubleshootOperationMetadata = _messages.MessageField('InstancesTroubleshootOperationMetadata', 15)
-  kind = _messages.StringField(16, default='compute#operation')
-  microVmsExportOperationMetadata = _messages.MessageField('MicroVmsExportOperationMetadata', 17)
-  microVmsImportOperationMetadata = _messages.MessageField('MicroVmsImportOperationMetadata', 18)
-  name = _messages.StringField(19)
-  operationGroupId = _messages.StringField(20)
-  operationType = _messages.StringField(21)
-  progress = _messages.IntegerField(22, variant=_messages.Variant.INT32)
-  region = _messages.StringField(23)
-  selfLink = _messages.StringField(24)
-  selfLinkWithId = _messages.StringField(25)
-  setAutoscalerLinkOperationMetadata = _messages.MessageField('SetAutoscalerLinkOperationMetadata', 26)
-  setCommonInstanceMetadataOperationMetadata = _messages.MessageField('SetCommonInstanceMetadataOperationMetadata', 27)
-  startTime = _messages.StringField(28)
-  status = _messages.EnumField('StatusValueValuesEnum', 29)
-  statusMessage = _messages.StringField(30)
-  targetId = _messages.IntegerField(31, variant=_messages.Variant.UINT64)
-  targetLink = _messages.StringField(32)
-  user = _messages.StringField(33)
-  warnings = _messages.MessageField('WarningsValueListEntry', 34, repeated=True)
-  zone = _messages.StringField(35)
+  agentConversationsSendMessageOperationMetadata = _messages.MessageField('AgentConversationsSendMessageOperationMetadata', 1)
+  clientOperationId = _messages.StringField(2)
+  creationTimestamp = _messages.StringField(3)
+  description = _messages.StringField(4)
+  details = _messages.MessageField('OperationDetails', 5)
+  endTime = _messages.StringField(6)
+  error = _messages.MessageField('ErrorValue', 7)
+  firewallPolicyRuleOperationMetadata = _messages.MessageField('FirewallPolicyRuleOperationMetadata', 8)
+  getHealthOperationMetadata = _messages.MessageField('GetHealthOperationMetadata', 9)
+  getVersionOperationMetadata = _messages.MessageField('GetVersionOperationMetadata', 10)
+  httpErrorMessage = _messages.StringField(11)
+  httpErrorStatusCode = _messages.IntegerField(12, variant=_messages.Variant.INT32)
+  id = _messages.IntegerField(13, variant=_messages.Variant.UINT64)
+  insertTime = _messages.StringField(14)
+  instancesBulkInsertOperationMetadata = _messages.MessageField('InstancesBulkInsertOperationMetadata', 15)
+  instancesTroubleshootOperationMetadata = _messages.MessageField('InstancesTroubleshootOperationMetadata', 16)
+  kind = _messages.StringField(17, default='compute#operation')
+  microVmsExportOperationMetadata = _messages.MessageField('MicroVmsExportOperationMetadata', 18)
+  microVmsImportOperationMetadata = _messages.MessageField('MicroVmsImportOperationMetadata', 19)
+  name = _messages.StringField(20)
+  operationGroupId = _messages.StringField(21)
+  operationType = _messages.StringField(22)
+  progress = _messages.IntegerField(23, variant=_messages.Variant.INT32)
+  region = _messages.StringField(24)
+  selfLink = _messages.StringField(25)
+  selfLinkWithId = _messages.StringField(26)
+  setAutoscalerLinkOperationMetadata = _messages.MessageField('SetAutoscalerLinkOperationMetadata', 27)
+  setCommonInstanceMetadataOperationMetadata = _messages.MessageField('SetCommonInstanceMetadataOperationMetadata', 28)
+  startTime = _messages.StringField(29)
+  status = _messages.EnumField('StatusValueValuesEnum', 30)
+  statusMessage = _messages.StringField(31)
+  targetId = _messages.IntegerField(32, variant=_messages.Variant.UINT64)
+  targetLink = _messages.StringField(33)
+  user = _messages.StringField(34)
+  warnings = _messages.MessageField('WarningsValueListEntry', 35, repeated=True)
+  zone = _messages.StringField(36)
 
 
 class OperationDetails(_messages.Message):

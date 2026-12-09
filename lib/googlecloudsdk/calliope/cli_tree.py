@@ -15,11 +15,18 @@
 
 """A module for the Cloud SDK CLI tree external representation."""
 
+import builtins
+from collections.abc import Mapping
+import dataclasses
+import dis
+import functools
+import inspect
 import json
 import os
 import re
 import sys
 import textwrap
+import types
 from typing import Any, Dict, Optional
 
 from googlecloudsdk.calliope import base
@@ -28,6 +35,7 @@ from googlecloudsdk.core import config
 from googlecloudsdk.core import exceptions
 from googlecloudsdk.core import module_util
 from googlecloudsdk.core.util import files
+from googlecloudsdk.core.util import http_encoding
 
 import six
 
@@ -65,6 +73,8 @@ LOOKUP_ATTR = 'attr'
 LOOKUP_CAPSULE = 'capsule'
 LOOKUP_CATEGORY = 'category'
 LOOKUP_CHOICES = 'choices'
+LOOKUP_CHOICE_NORM = 'choice_norm'
+LOOKUP_ELEMENT_CHOICES = 'element_choices'
 LOOKUP_HIDDEN_CHOICES = 'hidden_choices'
 LOOKUP_COMMANDS = 'commands'
 LOOKUP_COMPLETER = 'completer'
@@ -96,6 +106,11 @@ LOOKUP_UNIVERSE_COMPATIBLE = 'universe_compatible'
 LOOKUP_DEFAULT_UNIVERSE_COMPATIBLE = 'default_universe_compatible'
 LOOKUP_VALUE = 'value'
 LOOKUP_DEPRECATION = 'deprecation'
+LOOKUP_PARSER_SPEC = 'parser_spec'
+LOOKUP_ARG_DICT = 'arg_dict'
+LOOKUP_ARG_LIST = 'arg_list'
+LOOKUP_FLATTEN_DEDUP = 'flatten_dedup'
+LOOKUP_OPTION_STRINGS = 'option_strings'
 
 
 class Error(exceptions.Error):
@@ -274,7 +289,7 @@ class FlagOrPositional(Argument):
     None and the trailing "The default ... is ..." sentence in the description,
     if any, is deleted. It's OK to be conservative here and match aggressively.
     """
-    if not isinstance(self.default, six.string_types):
+    if not isinstance(self.default, six.string_types) or self.default == '/':
       return
     if not re.match(r'/|[A-Za-z]:\\', self.default):
       return
@@ -320,12 +335,1007 @@ def _ConstTypeName(val: Any) -> str:
   return 'string'
 
 
+# Code flags that disqualify a callable from choice normalization detection.
+_DISALLOWED_CODE_FLAGS = (
+    inspect.CO_VARARGS
+    | inspect.CO_VARKEYWORDS
+    | inspect.CO_GENERATOR
+    | inspect.CO_COROUTINE
+    | inspect.CO_ASYNC_GENERATOR
+)
+
+# Attribute and global names pure string normalizers may reference.
+_CHOICE_NORM_ATTR_NAMES = frozenset({'lower', 'upper', 'replace'})
+_CHOICE_NORM_CONSTS = frozenset({None, '-', '_'})
+_STRIP_NORM_ATTR_NAMES = frozenset({'strip'})
+_STRIP_NORM_CONSTS = frozenset({None})
+_PURE_STR_GLOBAL_NAMES = frozenset({'str'})
+
+# Inputs exercising mixed, all-upper and all-lower case, each separator alone
+# and together, and the empty string.
+_CHOICE_NORM_PROBES = ('aB-c_d.e', 'XyZ', 'a_B', 'a-B', 'AB_C-D', 'ab_c-d', '')
+
+# Expected normalizer outputs for _CHOICE_NORM_PROBES, keyed to the exported
+# choice_norm mode.
+_CHOICE_NORM_RESULTS = {
+    ('ab-c_d.e', 'xyz', 'a_b', 'a-b', 'ab_c-d', 'ab_c-d', ''): 'lower',
+    ('AB-C_D.E', 'XYZ', 'A_B', 'A-B', 'AB_C-D', 'AB_C-D', ''): 'upper',
+    ('ab-c-d.e', 'xyz', 'a-b', 'a-b', 'ab-c-d', 'ab-c-d', ''): 'lower-kebab',
+    ('AB_C_D.E', 'XYZ', 'A_B', 'A_B', 'AB_C_D', 'AB_C_D', ''): 'upper-snake',
+}
+
+_STRIP_NORM_PROBES = (' aB ', '\tXy\n', '\r\x0b\x0cZ ', '   ', '')
+_STRIP_NORM_EXPECTED = ('aB', 'Xy', 'Z', '', '')
+
+_EXPLICIT_MODULE_PARSER_PATHS = frozenset({
+    'googlecloudsdk.command_lib.dataplex.parsers:IsoDateTime',
+    (
+        'googlecloudsdk.command_lib.util.apis'
+        '.yaml_command_schema_util:_ArgJSONType'
+    ),
+    'googlecloudsdk.core.util.scaled_integer:ParseInteger',
+    'googlecloudsdk.core.util.times:ParseDateTime',
+    'googlecloudsdk.core.util.times:ParseDuration',
+})
+
+_KNOWN_CUSTOM_VALIDATOR_FN_PATHS = frozenset({
+    'googlecloudsdk.command_lib.util.args.labels_util:IsValidLabelKey',
+    'googlecloudsdk.command_lib.util.args.labels_util:IsValidLabelValue',
+})
+
+
+def _SafeGetModulePath(obj: Any) -> str | None:
+  """Returns module_util.GetModulePath(obj), or None on C-bound methods.
+
+  Args:
+    obj: The callable or type object to inspect.
+
+  Returns:
+    The module path string for obj, or None if unavailable.
+  """
+  try:
+    return module_util.GetModulePath(obj)
+  except AttributeError:
+    return None
+
+
+def _GetKnownCustomValidatorPath(fn: Any, arg_parsers_mod: Any) -> str | None:
+  """Returns the module path for known declarative CustomFunctionValidators.
+
+  Args:
+    fn: Candidate validator object.
+    arg_parsers_mod: The lazily imported googlecloudsdk.calliope.arg_parsers.
+
+  Returns:
+    The inner validator function's module path if supported, else None.
+  """
+  # pylint: disable=unidiomatic-typecheck
+  if type(fn) is arg_parsers_mod.CustomFunctionValidator and fn.parser is None:
+    fn_path = _SafeGetModulePath(fn.fn)
+    if fn_path in _KNOWN_CUSTOM_VALIDATOR_FN_PATHS:
+      return fn_path
+  # pylint: enable=unidiomatic-typecheck
+  return None
+
+
+def _IsPureStringTransform(
+    func: Any,
+    allowed_attrs: frozenset[str] = _CHOICE_NORM_ATTR_NAMES,
+    allowed_consts: frozenset[Any] = _CHOICE_NORM_CONSTS,
+    allow_empty_names: bool = False,
+) -> bool:
+  """Returns True if func is a pure one-argument string transform.
+
+  The function must take exactly one positional argument with no defaults,
+  closures, varargs or generator semantics, reference only allowed_attrs (and
+  the unshadowed builtin str), and use only constants in allowed_consts.
+
+  Args:
+    func: A plain Python function.
+    allowed_attrs: Allowed str method attribute names.
+    allowed_consts: Allowed code constant values (excluding docstring).
+    allow_empty_names: Whether functions referencing zero names (e.g. `lambda x:
+      x`) are permitted.
+
+  Returns:
+    True if func passes the static bytecode checks.
+  """
+  if not inspect.isfunction(func):
+    return False
+  code = func.__code__
+  if (
+      code.co_argcount != 1
+      or code.co_kwonlyargcount != 0
+      or code.co_flags & _DISALLOWED_CODE_FLAGS
+      or code.co_freevars
+      or code.co_cellvars
+      or func.__defaults__ is not None
+      or func.__kwdefaults__ is not None
+  ):
+    return False
+  names = set(code.co_names)
+  if (not names and not allow_empty_names) or not (
+      names <= (allowed_attrs | _PURE_STR_GLOBAL_NAMES)
+  ):
+    return False
+  for instruction in dis.get_instructions(code):
+    opname = instruction.opname
+    if opname in ('LOAD_GLOBAL', 'LOAD_NAME'):
+      if instruction.argval not in _PURE_STR_GLOBAL_NAMES:
+        return False
+    elif 'GLOBAL' in opname or 'NAME' in opname or 'STORE_ATTR' in opname:
+      return False
+  if 'str' in names:
+    fn_globals = getattr(func, '__globals__', None) or {}
+    if fn_globals.get('str', builtins.str) is not builtins.str:
+      return False
+  consts = set(code.co_consts)
+  doc = getattr(func, '__doc__', None)
+  if doc is not None:
+    consts.discard(doc)
+  return consts <= allowed_consts
+
+
+def _IsIdentityStringFunction(type_fn: Any) -> bool:
+  """Returns True if type_fn is a pure one-argument identity string function."""
+  if type_fn is None or isinstance(type_fn, str) or not callable(type_fn):
+    return False
+  if isinstance(type_fn, staticmethod):
+    type_fn = type_fn.__func__
+  if getattr(type_fn, '__self__', None) is not None:
+    return False
+  if not _IsPureStringTransform(
+      type_fn,
+      allowed_attrs=frozenset(),
+      allowed_consts=frozenset({None}),
+      allow_empty_names=True,
+  ):
+    return False
+  try:
+    results = tuple(type_fn(probe) for probe in _CHOICE_NORM_PROBES)
+  except Exception:  # pylint: disable=broad-exception-caught
+    return False
+  return (
+      all(isinstance(result, str) for result in results)
+      and results == _CHOICE_NORM_PROBES
+  )
+
+
+def _IsStripNormalizer(type_fn: Any) -> bool:
+  """Returns True if type_fn is a pure whitespace-stripping string function.
+
+  Args:
+    type_fn: Candidate argparse type callable.
+
+  Returns:
+    True if type_fn behaves identically to str.strip on all probe inputs.
+  """
+  if type_fn is None or isinstance(type_fn, str) or not callable(type_fn):
+    return False
+  if isinstance(type_fn, staticmethod):
+    type_fn = type_fn.__func__
+  if getattr(type_fn, '__self__', None) is not None:
+    return False
+  if not _IsPureStringTransform(
+      type_fn,
+      allowed_attrs=_STRIP_NORM_ATTR_NAMES,
+      allowed_consts=_STRIP_NORM_CONSTS,
+  ):
+    return False
+  try:
+    results = tuple(type_fn(probe) for probe in _STRIP_NORM_PROBES)
+  except Exception:  # pylint: disable=broad-exception-caught
+    return False
+  return (
+      all(isinstance(result, str) for result in results)
+      and results == _STRIP_NORM_EXPECTED
+  )
+
+
+def _BuildDurationParserSpec(
+    arg_type: Any,
+) -> tuple[str, dict[str, Any] | None]:
+  """Builds (type_name, parser_spec) for an arg_parsers.Duration converter."""
+  spec: dict[str, Any] = {}
+  if arg_type.default_unit != 's':
+    spec['default_unit'] = arg_type.default_unit
+  if arg_type.parsed_unit != 's':
+    spec['parsed_unit'] = arg_type.parsed_unit
+  if arg_type.lower_bound is None:
+    spec['no_lower_bound'] = True
+  elif str(arg_type.lower_bound) != '0':
+    spec['lower_bound'] = str(arg_type.lower_bound)
+  if arg_type.upper_bound is not None:
+    spec['upper_bound'] = str(arg_type.upper_bound)
+  return 'googlecloudsdk.calliope.arg_parsers:Duration', spec or None
+
+
+def _BuildBinarySizeParserSpec(
+    arg_type: Any,
+) -> tuple[str, dict[str, Any] | None]:
+  """Builds (type_name, parser_spec) for an arg_parsers.BinarySize converter."""
+  spec: dict[str, Any] = {}
+  if arg_type.default_unit != 'G':
+    spec['default_unit'] = arg_type.default_unit or ''
+    if not arg_type.default_unit:
+      spec['default_unit_empty'] = True
+  if arg_type.type_abbr != 'B':
+    spec['type_abbr'] = arg_type.type_abbr or ''
+    if not arg_type.type_abbr:
+      spec['type_abbr_empty'] = True
+  if arg_type.target_unit is not None:
+    spec['target_unit'] = arg_type.target_unit
+  if arg_type.allow_float:
+    spec['allow_float'] = True
+  if arg_type.lower_bound is not None:
+    spec['lower_bound'] = str(arg_type.lower_bound)
+  if arg_type.upper_bound is not None:
+    spec['upper_bound'] = str(arg_type.upper_bound)
+  return 'googlecloudsdk.calliope.arg_parsers:BinarySize', spec or None
+
+
+def _BuildFileContentsParserSpec(
+    arg_type: Any,
+) -> tuple[str, dict[str, Any] | None]:
+  """Builds (type_name, parser_spec) for an arg_parsers.FileContents converter."""
+  spec = {'binary': True} if getattr(arg_type, 'binary', False) else None
+  return 'googlecloudsdk.calliope.arg_parsers:FileContents', spec
+
+
+def _BuildYAMLFileParserSpec(
+    arg_type: Any,
+) -> tuple[str | None, dict[str, Any] | None]:
+  """Builds (type_name, parser_spec) for unvalidated YAMLFileContents."""
+  if getattr(arg_type, 'validator', None) is not None:
+    return None, None
+  return 'googlecloudsdk.calliope.arg_parsers:YAMLFileContents', None
+
+
+def _BuildArgJSONParserSpec(
+    unused_arg_type: Any,
+) -> tuple[str, dict[str, Any] | None]:
+  """Builds (type_name, parser_spec) for an arg_parsers.ArgJSON converter."""
+  return 'googlecloudsdk.calliope.arg_parsers:ArgJSON', None
+
+
+def _BuildArgBooleanParserSpec(
+    arg_type: Any,
+) -> tuple[str, dict[str, Any] | None]:
+  """Builds (type_name, parser_spec) for an arg_parsers.ArgBoolean converter."""
+  spec: dict[str, Any] = {}
+  raw_truthy = getattr(arg_type, '_truthy_strings', ['true', 'yes'])
+  raw_falsey = getattr(arg_type, '_falsey_strings', ['false', 'no'])
+  truthy = (
+      sorted(str(s) for s in raw_truthy)
+      if isinstance(raw_truthy, (set, frozenset))
+      else [str(s) for s in raw_truthy]
+  )
+  falsey = (
+      sorted(str(s) for s in raw_falsey)
+      if isinstance(raw_falsey, (set, frozenset))
+      else [str(s) for s in raw_falsey]
+  )
+  if truthy != ['true', 'yes']:
+    spec['truthy'] = truthy
+  if falsey != ['false', 'no']:
+    spec['falsey'] = falsey
+  if getattr(arg_type, '_case_sensitive', False):
+    spec['case_sensitive'] = True
+  return 'googlecloudsdk.calliope.arg_parsers:ArgBoolean', spec or None
+
+
+def _BuildBoundedNumberParserSpec(
+    arg_type: Any,
+) -> tuple[str, dict[str, Any] | None]:
+  """Builds (type_name, parser_spec) for BoundedInt and BoundedFloat."""
+  spec: dict[str, Any] = {}
+  if arg_type.lower_bound is not None:
+    spec['min'] = arg_type.lower_bound
+  if arg_type.upper_bound is not None:
+    spec['max'] = arg_type.upper_bound
+  if arg_type.unlimited:
+    spec['unlimited'] = True
+  return (
+      f'googlecloudsdk.calliope.arg_parsers:{type(arg_type).__name__}',
+      spec or None,
+  )
+
+
+def _BuildRegexpParserSpec(
+    arg_type: Any,
+) -> tuple[str | None, dict[str, Any] | None]:
+  """Builds (type_name, parser_spec) for an arg_parsers.RegexpValidator."""
+  pattern = arg_type.pattern
+  if isinstance(pattern, str) and pattern:
+    spec: dict[str, Any] = {'pattern': pattern}
+    if arg_type.description:
+      spec['description'] = str(arg_type.description)
+    return 'googlecloudsdk.calliope.arg_parsers:RegexpValidator', spec
+  return None, None
+
+
+@functools.lru_cache(maxsize=1)
+def _GetParserDispatchTables(
+    arg_parsers_mod: Any,
+) -> tuple[Mapping[Any, str], Mapping[type[Any], Any]]:
+  """Returns cached read-only (direct_callables, converter_classes) mappings."""
+  direct_callables = {
+      str.strip: 'str.strip',
+      str.upper: 'str.upper',
+      str.lower: 'str.lower',
+      arg_parsers_mod.Datetime.Parse: (
+          'googlecloudsdk.calliope.arg_parsers:Datetime.Parse'
+      ),
+      arg_parsers_mod.Datetime.ParseUtcTime: (
+          'googlecloudsdk.calliope.arg_parsers:Datetime.ParseUtcTime'
+      ),
+      arg_parsers_mod.Day.Parse: (
+          'googlecloudsdk.calliope.arg_parsers:Day.Parse'
+      ),
+      arg_parsers_mod.DayOfWeek.Parse: (
+          'googlecloudsdk.calliope.arg_parsers:DayOfWeek.Parse'
+      ),
+  }
+  converter_classes = {
+      arg_parsers_mod.Duration: _BuildDurationParserSpec,
+      arg_parsers_mod.BinarySize: _BuildBinarySizeParserSpec,
+      arg_parsers_mod.FileContents: _BuildFileContentsParserSpec,
+      arg_parsers_mod.YAMLFileContents: _BuildYAMLFileParserSpec,
+      arg_parsers_mod.ArgJSON: _BuildArgJSONParserSpec,
+      arg_parsers_mod.ArgBoolean: _BuildArgBooleanParserSpec,
+      arg_parsers_mod.BoundedInt: _BuildBoundedNumberParserSpec,
+      arg_parsers_mod.BoundedFloat: _BuildBoundedNumberParserSpec,
+      arg_parsers_mod.RegexpValidator: _BuildRegexpParserSpec,
+  }
+  return (
+      types.MappingProxyType(direct_callables),
+      types.MappingProxyType(converter_classes),
+  )
+
+
+def _GetExplicitParserTypeAndSpec(
+    arg_type: Any, arg_parsers_mod: Any
+) -> tuple[str | None, dict[str, Any] | None]:
+  """Returns explicit (type_name, parser_spec) for typed Calliope parsers.
+
+  Args:
+    arg_type: The argparse type callable or converter instance.
+    arg_parsers_mod: The lazily imported googlecloudsdk.calliope.arg_parsers.
+
+  Returns:
+    A (type_name, parser_spec) tuple when arg_type is a supported scalar
+    converter, or (None, None) otherwise.
+  """
+  if arg_type is None:
+    return None, None
+  if isinstance(arg_type, staticmethod):
+    arg_type = arg_type.__func__
+  direct_callables, converter_classes = _GetParserDispatchTables(
+      arg_parsers_mod
+  )
+  try:
+    direct_name = direct_callables.get(arg_type)
+  except TypeError:
+    direct_name = None
+  if direct_name is not None:
+    return direct_name, None
+  if spec_builder := converter_classes.get(type(arg_type)):
+    return spec_builder(arg_type)
+  if known_validator := _GetKnownCustomValidatorPath(arg_type, arg_parsers_mod):
+    return known_validator, None
+  if isinstance(arg_type, arg_parsers_mod.CustomFunctionValidator):
+    return None, None
+  if _IsStripNormalizer(arg_type):
+    return 'str.strip', None
+  if arg_type not in (int, float, str) and not isinstance(
+      arg_type, (arg_parsers_mod.ArgDict, arg_parsers_mod.ArgList)
+  ):
+    mod_path = _SafeGetModulePath(arg_type)
+    if mod_path in _EXPLICIT_MODULE_PARSER_PATHS:
+      spec = None
+      if (
+          mod_path
+          == 'googlecloudsdk.command_lib.util.apis'
+          '.yaml_command_schema_util:_ArgJSONType'
+          and not getattr(arg_type, 'repeated', False)
+          and getattr(getattr(arg_type, 'field_type', None), 'name', None)
+          == 'JSON'
+      ):
+        spec = {'map_only': True}
+      return mod_path, spec
+  return None, None
+
+
+def _GetChoiceNorm(type_fn: Any) -> Optional[str]:
+  """Returns the choice normalization mode for a Calliope type callable.
+
+  Recognizes str.lower, str.upper, and plain one-argument functions (such as
+  hooks.types.LowerCaseType, arg_utils.ChoiceToEnumName or
+  lambda x: str(x).lower()) whose bytecode is limited to case/separator
+  transforms and whose outputs on _CHOICE_NORM_PROBES match exactly one mode.
+
+  Args:
+    type_fn: The argparse type callable of a flag, positional, or ArgList
+      element.
+
+  Returns:
+    'lower', 'upper', 'lower-kebab' or 'upper-snake' if type_fn is a
+    recognized normalizer, otherwise None.
+  """
+  if isinstance(type_fn, staticmethod):
+    type_fn = type_fn.__func__
+  if type_fn is str.lower:
+    return 'lower'
+  if type_fn is str.upper:
+    return 'upper'
+  if not _IsPureStringTransform(type_fn):
+    return None
+  try:
+    results = tuple(type_fn(probe) for probe in _CHOICE_NORM_PROBES)
+  except Exception:  # pylint: disable=broad-exception-caught
+    return None
+  if not all(isinstance(result, str) for result in results):
+    return None
+  return _CHOICE_NORM_RESULTS.get(results)
+
+
+def _PopulateArgListChoiceMetadata(arg_list: Any, attr: Dict[str, Any]) -> None:
+  """Populates choice_norm and element_choices metadata from an ArgList.
+
+  element_choices (and hidden_choices) are exported only when raw_element_type
+  is absent, str, or a recognized normalizer, so consumers can reproduce the
+  ArgList choices check without running the Python element type, and only for
+  comma-delimited string choices that contain no commas.
+
+  Args:
+    arg_list: A plain arg_parsers.ArgList instance.
+    attr: The flag or positional attr dict to update.
+  """
+  element_type = arg_list.raw_element_type
+  norm = _GetChoiceNorm(element_type)
+  if norm:
+    attr[LOOKUP_CHOICE_NORM] = norm
+  choices = arg_list.choices
+  if (
+      choices
+      and (element_type in (None, str) or norm)
+      and arg_list.custom_delim_char is None
+      and not arg_list.includes_json
+      and all(isinstance(c, str) and ',' not in c for c in choices)
+  ):
+    if isinstance(choices, (set, frozenset)):
+      attr[LOOKUP_ELEMENT_CHOICES] = sorted(str(c) for c in choices)
+    else:
+      attr[LOOKUP_ELEMENT_CHOICES] = [str(c) for c in choices]
+    if arg_list.hidden_choices:
+      attr[LOOKUP_HIDDEN_CHOICES] = sorted(
+          str(c) for c in arg_list.hidden_choices
+      )
+
+
+def _FormatStringChoices(choices: Any) -> list[str]:
+  """Formats string choices, sorting unordered sets deterministically."""
+  if isinstance(choices, (set, frozenset)):
+    return sorted(str(c) for c in choices)
+  return [str(c) for c in choices]
+
+
+@dataclasses.dataclass(frozen=True)
+class _UnwrappedConverter:
+  """Unwrapped converter plus ChoiceType and CustomFunctionValidator state."""
+
+  converter: Any
+  choices: Any = None
+  hidden_choices: Any = None
+  had_choices: bool = False
+  is_custom_validator: bool = False
+
+
+@dataclasses.dataclass(frozen=True)
+class _YamlRootArgDict:
+  """Unwrapped YAML schema ArgDict/ArgObject and optional _FieldType wrapper."""
+
+  arg_dict: Any
+  field_type: Any = None
+
+
+@dataclasses.dataclass
+class _ArgDictSpec:
+  """Structured CLI tree schema for an ArgDict or ArgObject converter."""
+
+  is_object: bool = False
+  repeated: bool = False
+  enable_shorthand: bool = True
+  enable_file_upload: bool = True
+  keyed_values: bool = False
+  extra_spec: dict[str, Any] | None = None
+  allow_key_only: bool = False
+  cleanup_input: bool = False
+  includes_json: bool = False
+  min_length: int | None = None
+  max_length: int | None = None
+  delim: str = ','
+  required_keys: list[str] | None = None
+  key_type: '_ValueTypeSpec | None' = None
+  value_type: '_ValueTypeSpec | None' = None
+  spec: dict[str, '_ValueTypeSpec'] | None = None
+  operators: dict[str, '_ValueTypeSpec | None'] | None = None
+
+  def ToDict(self) -> dict[str, Any]:
+    """Serializes non-default ArgDict/ArgObject schema fields to a dict."""
+    meta: dict[str, Any] = {}
+    if self.is_object:
+      meta['is_object'] = True
+      if self.repeated:
+        meta['repeated'] = True
+      if not self.enable_shorthand:
+        meta['enable_shorthand'] = False
+      if not self.enable_file_upload:
+        meta['enable_file_upload'] = False
+      if self.keyed_values:
+        meta['keyed_values'] = True
+    if self.extra_spec:
+      meta.update(self.extra_spec)
+    if self.allow_key_only:
+      meta['allow_key_only'] = True
+    if self.cleanup_input:
+      meta['cleanup_input'] = True
+    if self.includes_json:
+      meta['includes_json'] = True
+    if self.min_length:
+      meta['min_length'] = self.min_length
+    if self.max_length is not None:
+      meta['max_length'] = self.max_length
+    if self.delim != ',':
+      meta['delim'] = self.delim
+    if self.required_keys:
+      meta['required_keys'] = self.required_keys
+    if self.key_type is not None:
+      meta['key_type'] = self.key_type.ToDict()
+    if self.value_type is not None:
+      meta['value_type'] = self.value_type.ToDict()
+    if self.spec is not None:
+      meta['spec'] = {k: v.ToDict() for k, v in self.spec.items()}
+    if self.operators is not None:
+      meta['operators'] = {
+          op: (v.ToDict() if v is not None else None)
+          for op, v in self.operators.items()
+      }
+    return meta
+
+
+@dataclasses.dataclass
+class _ValueTypeSpec:
+  """Structured CLI tree schema for a value or element converter."""
+
+  type_name: str
+  choice_norm: str | None = None
+  parser_spec: dict[str, Any] | None = None
+  arg_dict: _ArgDictSpec | None = None
+  element: '_ValueTypeSpec | None' = None
+  choices: list[str] | None = None
+  hidden_choices: list[str] | None = None
+  includes_json: bool = False
+  delim: str = ','
+  min_length: int | None = None
+  max_length: int | None = None
+  custom_validator: bool = False
+
+  def IsPlainDefaultString(self) -> bool:
+    """Returns True when this spec represents an unadorned plain str type."""
+    return self.ToDict() == {'type': 'str'}
+
+  def AttachEnumSpec(self, enum_spec: Any) -> None:
+    """Attaches YAML _FieldType enum choices onto a str or list-of-str spec."""
+    if enum_spec is None:
+      return
+    target = self
+    if self.type_name == 'list':
+      if self.element is None:
+        self.element = _ValueTypeSpec(type_name='str')
+      target = self.element
+    if target.type_name == 'str':
+      if not target.choices:
+        target.choices = list(enum_spec.choices)
+      if not target.choice_norm and enum_spec.choice_norm:
+        target.choice_norm = enum_spec.choice_norm
+
+  def ToDict(self) -> dict[str, Any]:
+    """Serializes this value converter schema into a JSON-compatible dict."""
+    res: dict[str, Any] = {'type': self.type_name}
+    if self.choice_norm:
+      res[LOOKUP_CHOICE_NORM] = self.choice_norm
+    if self.parser_spec:
+      res[LOOKUP_PARSER_SPEC] = self.parser_spec
+    if self.arg_dict is not None:
+      res['arg_dict'] = self.arg_dict.ToDict()
+    if self.element is not None:
+      res['element'] = self.element.ToDict()
+    if self.choices:
+      res['choices'] = self.choices
+    if self.hidden_choices:
+      res['hidden_choices'] = self.hidden_choices
+    if self.includes_json:
+      res['includes_json'] = True
+    if self.delim != ',':
+      res['delim'] = self.delim
+    if self.min_length:
+      res['min_length'] = self.min_length
+    if self.max_length is not None:
+      res['max_length'] = self.max_length
+    if self.custom_validator:
+      res['custom_validator'] = True
+    return res
+
+
+def _UnwrapConverterWrappers(
+    fn: Any, arg_parsers_mod: Any
+) -> _UnwrappedConverter:
+  """Unwraps ChoiceType and CustomFunctionValidator wrappers on fn."""
+  choices = None
+  hidden_choices = None
+  had_choices = False
+  choice_spec = getattr(fn, 'cli_tree_choice_spec', None)
+  if choice_spec is not None:
+    fn = choice_spec.element_type
+    choices = choice_spec.choices
+    hidden_choices = choice_spec.hidden_choices
+    had_choices = True
+
+  is_custom_validator = False
+  if not _GetKnownCustomValidatorPath(fn, arg_parsers_mod) and isinstance(
+      fn, arg_parsers_mod.CustomFunctionValidator
+  ):
+    is_custom_validator = True
+    fn = fn.parser
+
+  return _UnwrappedConverter(
+      converter=fn,
+      choices=choices,
+      hidden_choices=hidden_choices,
+      had_choices=had_choices,
+      is_custom_validator=is_custom_validator,
+  )
+
+
+def _HasSupportedArgDictCall(arg_type: Any, arg_parsers_mod: Any) -> bool:
+  """Returns whether arg_type uses supported ArgDict/ArgObject parsing."""
+  cls = type(arg_type)
+  return (
+      cls.__call__ in (
+          arg_parsers_mod.ArgDict.__call__,
+          arg_parsers_mod.ArgObject.__call__,
+      )
+      or getattr(arg_type, 'cli_tree_arg_dict_spec', None) is not None
+  )
+
+
+def _HasSupportedArgListCall(arg_type: Any, arg_parsers_mod: Any) -> bool:
+  """Returns whether arg_type uses standard ArgList parsing."""
+  return type(arg_type).__call__ is arg_parsers_mod.ArgList.__call__
+
+
+def _IsYamlSchemaType(obj: Any, *cls_names: str) -> bool:
+  """Returns whether obj is an instance of a yaml_command_schema_util class."""
+  cls = type(obj)
+  return cls.__module__.endswith('yaml_command_schema_util') and (
+      cls.__name__ in cls_names
+  )
+
+
+def _UnwrapYamlSchemaRootArgDict(
+    arg_type: Any, arg_parsers_mod: Any
+) -> _YamlRootArgDict | None:
+  """Unwraps a YAML schema root type into _YamlRootArgDict.
+
+  Args:
+    arg_type: Candidate YAML command schema wrapper object.
+    arg_parsers_mod: The lazily imported googlecloudsdk.calliope.arg_parsers.
+
+  Returns:
+    A `_YamlRootArgDict` when `arg_type` wraps a supported `ArgDict` or
+    `ArgObject`, or `None` otherwise.
+  """
+  cur = arg_type
+  if _IsYamlSchemaType(cur, '_MapFieldType'):
+    cur = getattr(cur, 'arg_type', None)
+  if _IsYamlSchemaType(cur, '_AdditionalPropsType', '_MessageFieldType'):
+    inner = getattr(cur, 'arg_type', None)
+    if isinstance(inner, arg_parsers_mod.ArgDict) and _HasSupportedArgDictCall(
+        inner, arg_parsers_mod
+    ):
+      return _YamlRootArgDict(arg_dict=inner)
+  if _IsYamlSchemaType(cur, '_FieldType'):
+    inner = getattr(cur, 'arg_type', None)
+    if isinstance(
+        inner, arg_parsers_mod.ArgObject
+    ) and _HasSupportedArgDictCall(inner, arg_parsers_mod):
+      return _YamlRootArgDict(arg_dict=inner, field_type=cur)
+  return None
+
+
+def _AttachYamlEnumInfoToArgDictSpec(
+    arg_dict_spec: _ArgDictSpec, field_type_obj: Any
+) -> None:
+  """Attaches _FieldType enum choices onto an ArgObject _ArgDictSpec."""
+  enum_spec = getattr(field_type_obj, 'cli_tree_enum_spec', None)
+  if enum_spec is None:
+    return
+  if arg_dict_spec.value_type is None:
+    arg_dict_spec.value_type = _ValueTypeSpec(type_name='str')
+  if not arg_dict_spec.value_type.choices:
+    arg_dict_spec.value_type.choices = list(enum_spec.choices)
+  if not arg_dict_spec.value_type.choice_norm and enum_spec.choice_norm:
+    arg_dict_spec.value_type.choice_norm = enum_spec.choice_norm
+
+
+def _FallbackCustomConverterSpec(converter: Any) -> _ValueTypeSpec:
+  """Builds a fallback _ValueTypeSpec using converter's module path or str."""
+  mod_path = _SafeGetModulePath(converter)
+  if mod_path:
+    return _ValueTypeSpec(type_name=mod_path)
+  return _ValueTypeSpec(type_name='str', custom_validator=True)
+
+
+def _BuildYamlSchemaValueSpec(
+    converter: Any, arg_parsers_mod: Any
+) -> _ValueTypeSpec | None:
+  """Builds a _ValueTypeSpec for a YAML schema converter.
+
+  Args:
+    converter: Candidate value converter object.
+    arg_parsers_mod: The lazily imported googlecloudsdk.calliope.arg_parsers.
+
+  Returns:
+    A `_ValueTypeSpec` if `converter` is a YAML command schema wrapper, or
+    `None` if it is not a YAML schema wrapper.
+  """
+  if _IsYamlSchemaType(converter, '_MapFieldType'):
+    return _BuildValueTypeSpec(
+        getattr(converter, 'arg_type', None), arg_parsers_mod
+    )
+  if _IsYamlSchemaType(converter, '_AdditionalPropsType', '_MessageFieldType'):
+    inner = getattr(converter, 'arg_type', None)
+    if isinstance(inner, arg_parsers_mod.ArgDict):
+      return _BuildValueTypeSpec(inner, arg_parsers_mod)
+    return _FallbackCustomConverterSpec(converter)
+  if _IsYamlSchemaType(converter, '_FieldType'):
+    inner = getattr(converter, 'arg_type', None)
+    if getattr(converter, 'repeated', False) and not isinstance(
+        inner, (arg_parsers_mod.ArgObject, arg_parsers_mod.ArgList)
+    ):
+      return _ValueTypeSpec(type_name='str', custom_validator=True)
+    spec = _BuildValueTypeSpec(inner, arg_parsers_mod)
+    if spec.type_name == 'object' and spec.arg_dict is not None:
+      _AttachYamlEnumInfoToArgDictSpec(spec.arg_dict, converter)
+    else:
+      spec.AttachEnumSpec(getattr(converter, 'cli_tree_enum_spec', None))
+    return spec
+  return None
+
+
+def _BuildCollectionValueSpec(
+    converter: Any, arg_parsers_mod: Any
+) -> _ValueTypeSpec | None:
+  """Builds a _ValueTypeSpec for an ArgDict, ArgObject, or ArgList converter.
+
+  Args:
+    converter: Candidate value converter object.
+    arg_parsers_mod: The lazily imported googlecloudsdk.calliope.arg_parsers.
+
+  Returns:
+    A `_ValueTypeSpec` if `converter` is an `ArgDict`, `ArgObject`, or
+    `ArgList`, or `None` otherwise.
+  """
+  if isinstance(converter, arg_parsers_mod.ArgDict):
+    if not _HasSupportedArgDictCall(converter, arg_parsers_mod):
+      return _FallbackCustomConverterSpec(converter)
+    kind = (
+        'object'
+        if isinstance(converter, arg_parsers_mod.ArgObject)
+        else 'dict'
+    )
+    return _ValueTypeSpec(
+        type_name=kind,
+        arg_dict=_BuildArgDictSpec(
+            converter, arg_parsers_mod, include_defaults=True
+        ),
+    )
+  if isinstance(converter, arg_parsers_mod.ArgList):
+    if not _HasSupportedArgListCall(converter, arg_parsers_mod):
+      return _FallbackCustomConverterSpec(converter)
+    return _BuildArgListSpec(converter, arg_parsers_mod, include_choices=True)
+  return None
+
+
+def _BuildScalarValueSpec(
+    converter: Any, arg_parsers_mod: Any
+) -> _ValueTypeSpec:
+  """Builds a _ValueTypeSpec for a primitive or scalar callable converter."""
+  primitive_types = {
+      str: 'str',
+      int: 'int',
+      float: 'float',
+      bool: 'builtin_bool',
+      http_encoding.Encode: 'str',
+  }
+  try:
+    prim_name = primitive_types.get(converter)
+  except TypeError:
+    prim_name = None
+  if prim_name is not None:
+    return _ValueTypeSpec(type_name=prim_name)
+
+  explicit_type, parser_spec = _GetExplicitParserTypeAndSpec(
+      converter, arg_parsers_mod
+  )
+  if explicit_type:
+    return _ValueTypeSpec(type_name=explicit_type, parser_spec=parser_spec)
+  if norm := _GetChoiceNorm(converter):
+    return _ValueTypeSpec(type_name='str', choice_norm=norm)
+  if _IsIdentityStringFunction(converter):
+    return _ValueTypeSpec(type_name='str')
+  return _FallbackCustomConverterSpec(converter)
+
+
+def _BuildValueTypeSpec(
+    converter: Any, arg_parsers_mod: Any
+) -> _ValueTypeSpec:
+  """Builds a structured _ValueTypeSpec for any Calliope value converter."""
+  unwrapped = _UnwrapConverterWrappers(converter, arg_parsers_mod)
+  inner = unwrapped.converter
+  if unwrapped.is_custom_validator and inner is None:
+    spec = _ValueTypeSpec(type_name='str', custom_validator=True)
+  elif inner is None:
+    spec = _ValueTypeSpec(
+        type_name='str' if unwrapped.had_choices else 'none'
+    )
+  else:
+    if isinstance(inner, staticmethod):
+      inner = inner.__func__
+    spec = (
+        _BuildYamlSchemaValueSpec(inner, arg_parsers_mod)
+        or _BuildCollectionValueSpec(inner, arg_parsers_mod)
+        or _BuildScalarValueSpec(inner, arg_parsers_mod)
+    )
+  if unwrapped.is_custom_validator:
+    spec.custom_validator = True
+  if unwrapped.choices and all(isinstance(c, str) for c in unwrapped.choices):
+    spec.choices = _FormatStringChoices(unwrapped.choices)
+    if unwrapped.hidden_choices:
+      spec.hidden_choices = sorted(str(c) for c in unwrapped.hidden_choices)
+  return spec
+
+
+def _BuildArgDictSpec(
+    arg_type: Any, arg_parsers_mod: Any, include_defaults: bool = False
+) -> _ArgDictSpec:
+  """Builds structured _ArgDictSpec metadata for an ArgDict or ArgObject."""
+  is_object = isinstance(arg_type, arg_parsers_mod.ArgObject)
+  delim = getattr(arg_type, 'custom_delim_char', None) or getattr(
+      arg_type, 'DEFAULT_DELIM_CHAR', ','
+  )
+  key_type = None
+  if arg_type.key_type is not None:
+    kt = _BuildValueTypeSpec(arg_type.key_type, arg_parsers_mod)
+    if not kt.IsPlainDefaultString() or include_defaults:
+      key_type = kt
+  value_type = None
+  if arg_type.value_type is not None:
+    vt = _BuildValueTypeSpec(arg_type.value_type, arg_parsers_mod)
+    if not vt.IsPlainDefaultString() or include_defaults:
+      value_type = vt
+  spec_map = None
+  if arg_type.spec is not None:
+    spec_map = {
+        str(k): _BuildValueTypeSpec(v, arg_parsers_mod)
+        for k, v in sorted(arg_type.spec.items(), key=lambda kv: str(kv[0]))
+    }
+  operators = None
+  if list(arg_type.operators.keys()) != ['=']:
+    operators = {
+        str(op): (
+            _BuildValueTypeSpec(conv, arg_parsers_mod)
+            if conv is not None
+            else None
+        )
+        for op, conv in sorted(
+            arg_type.operators.items(), key=lambda kv: str(kv[0])
+        )
+    }
+  return _ArgDictSpec(
+      is_object=is_object,
+      repeated=bool(is_object and arg_type.repeated),
+      enable_shorthand=bool(not is_object or arg_type.enable_shorthand),
+      enable_file_upload=bool(not is_object or arg_type.enable_file_upload),
+      keyed_values=bool(
+          is_object and getattr(arg_type, '_keyed_values', False)
+      ),
+      extra_spec=getattr(arg_type, 'cli_tree_arg_dict_spec', None),
+      allow_key_only=bool(arg_type.allow_key_only),
+      cleanup_input=bool(arg_type.cleanup_input),
+      includes_json=bool(arg_type.includes_json),
+      min_length=arg_type.min_length or None,
+      max_length=arg_type.max_length,
+      delim=delim,
+      required_keys=list(arg_type.required_keys)
+      if arg_type.required_keys
+      else None,
+      key_type=key_type,
+      value_type=value_type,
+      spec=spec_map,
+      operators=operators,
+  )
+
+
+def _SerializeArgDictMetadata(
+    arg_type: Any, arg_parsers_mod: Any, include_defaults: bool = False
+) -> dict[str, Any]:
+  """Serializes non-default ArgDict/ArgObject schema metadata."""
+  return _BuildArgDictSpec(
+      arg_type, arg_parsers_mod, include_defaults=include_defaults
+  ).ToDict()
+
+
+def _UnwrapArgListElementType(arg_list: Any) -> Any:
+  """Returns the inner element_type callable of an ArgList."""
+  return getattr(
+      arg_list, 'raw_element_type', getattr(arg_list, 'element_type', None)
+  )
+
+
+def _BuildArgListSpec(
+    arg_type: Any, arg_parsers_mod: Any, include_choices: bool = False
+) -> _ValueTypeSpec:
+  """Builds structured _ValueTypeSpec list metadata for an ArgList."""
+  element = None
+  elem_type = _UnwrapArgListElementType(arg_type)
+  if elem_type is not None:
+    et = _BuildValueTypeSpec(elem_type, arg_parsers_mod)
+    if not et.IsPlainDefaultString():
+      element = et
+  choices = None
+  hidden_choices = None
+  if (
+      include_choices
+      and arg_type.choices
+      and all(isinstance(c, str) for c in arg_type.choices)
+  ):
+    choices = _FormatStringChoices(arg_type.choices)
+    if arg_type.hidden_choices:
+      hidden_choices = sorted(str(c) for c in arg_type.hidden_choices)
+  delim = getattr(arg_type, 'custom_delim_char', None) or getattr(
+      arg_type, 'DEFAULT_DELIM_CHAR', ','
+  )
+  return _ValueTypeSpec(
+      type_name='list',
+      element=element,
+      choices=choices,
+      hidden_choices=hidden_choices,
+      includes_json=bool(arg_type.includes_json),
+      delim=delim,
+      min_length=arg_type.min_length or None,
+      max_length=arg_type.max_length,
+  )
+
+
+def _SerializeArgListMetadata(
+    arg_type: Any, arg_parsers_mod: Any, include_choices: bool = False
+) -> dict[str, Any]:
+  """Serializes ArgList metadata for positional, flag, or nested arguments."""
+  return _BuildArgListSpec(
+      arg_type, arg_parsers_mod, include_choices=include_choices
+  ).ToDict()
+
+
 class Flag(FlagOrPositional):
   """Flag info.
 
   Attributes:
     choices: list|dict, The list of static choices.
     is_global: bool, True if the flag is global (inherited from the root).
+    do_not_propagate: bool, True if the flag does not propagate to subcommands
+      (omitted when false).
     type: str, The flag value type name.
     action: str, The argparse action class name.
   """
@@ -343,8 +1353,25 @@ class Flag(FlagOrPositional):
     super().__init__(flag, name, resource_metadata=resource_metadata)
     self.choices = []
     self.is_global = flag.is_global
+    if getattr(flag, 'do_not_propagate', False):
+      self.do_not_propagate = True
+    raw_opts = getattr(flag, 'option_strings', None)
+    if isinstance(raw_opts, (list, tuple)):
+      str_opts = [opt for opt in raw_opts if isinstance(opt, str)]
+      if str_opts and (
+          name not in str_opts
+          or any(
+              '_' in opt and opt.replace('_', '-') not in str_opts
+              for opt in str_opts
+          )
+      ):
+        self.attr[LOOKUP_OPTION_STRINGS] = str_opts
     unwrapped_flag = parser_extensions.UnwrapAction(flag)
     self.action = parser_extensions.ActionClassName(unwrapped_flag)
+    if self.action == 'FlattenAction' and not getattr(
+        unwrapped_flag, 'flatten_dedup', True
+    ):
+      self.attr[LOOKUP_FLATTEN_DEDUP] = False
     # ArgParse does not have an explicit Boolean flag type. By
     # convention a flag with arg.nargs=0 and action='store_true' or
     # action='store_false' is a Boolean flag. arg.type gives no hint
@@ -394,24 +1421,72 @@ class Flag(FlagOrPositional):
           and getattr(unwrapped_flag, 'const', None) is not None
       ):
         self.attr[LOOKUP_CONST] = _NormalizeConstValue(unwrapped_flag.const)
-      if flag.type is int or isinstance(flag.default, int):
+      explicit_type, parser_spec = _GetExplicitParserTypeAndSpec(
+          flag.type, arg_parsers
+      )
+      if explicit_type:
+        self.type = explicit_type
+        if parser_spec:
+          self.attr[LOOKUP_PARSER_SPEC] = parser_spec
+      elif flag.type is int or (
+          flag.type is None
+          and isinstance(flag.default, int)
+          and not isinstance(flag.default, bool)
+      ):
         self.type = 'int'
-      elif flag.type is float or isinstance(flag.default, float):
+      elif flag.type is float or (
+          flag.type is None and isinstance(flag.default, float)
+      ):
         self.type = 'float'
       elif isinstance(flag.type, arg_parsers.ArgDict):
-        self.type = 'dict'
+        if _HasSupportedArgDictCall(flag.type, arg_parsers):
+          self.type = 'dict'
+          if self.action != 'RenderDocumentAction':
+            arg_dict_meta = _SerializeArgDictMetadata(flag.type, arg_parsers)
+            if arg_dict_meta:
+              self.attr[LOOKUP_ARG_DICT] = arg_dict_meta
+        else:
+          self.type = _SafeGetModulePath(flag.type) or 'dict'
       elif isinstance(flag.type, arg_parsers.ArgList):
         self.type = 'list'
+        if type(flag.type) is arg_parsers.ArgList:  # pylint: disable=unidiomatic-typecheck
+          arg_list_meta = _SerializeArgListMetadata(flag.type, arg_parsers)
+          if len(arg_list_meta) > 1:
+            self.attr[LOOKUP_ARG_LIST] = arg_list_meta
+          _PopulateArgListChoiceMetadata(flag.type, self.attr)
+      elif type(flag.type) in (  # pylint: disable=unidiomatic-typecheck
+          arg_parsers.YAMLFileContents,
+          arg_parsers.RegexpValidator,
+      ):
+        self.type = 'string'
       else:
-        self.type = module_util.GetModulePath(flag.type) or 'string'
+        yaml_root = _UnwrapYamlSchemaRootArgDict(flag.type, arg_parsers)
+        if yaml_root is not None:
+          self.type = 'dict'
+          if self.action != 'RenderDocumentAction':
+            arg_dict_spec = _BuildArgDictSpec(yaml_root.arg_dict, arg_parsers)
+            if yaml_root.field_type is not None:
+              _AttachYamlEnumInfoToArgDictSpec(
+                  arg_dict_spec, yaml_root.field_type
+              )
+            arg_dict_meta = arg_dict_spec.ToDict()
+            if arg_dict_meta:
+              self.attr[LOOKUP_ARG_DICT] = arg_dict_meta
+        else:
+          self.type = _SafeGetModulePath(flag.type) or 'string'
     if flag.choices:
-      choices = sorted(flag.choices)
-      if choices == ['false', 'true']:
+      choices = sorted(str(c) for c in flag.choices)
+      if choices == ['false', 'true'] and kind == 'bool':
         self.type = 'bool'
       else:
         self.choices = flag.choices
         if hidden_choices := getattr(flag, LOOKUP_HIDDEN_CHOICES, None):
-          self.attr[LOOKUP_HIDDEN_CHOICES] = sorted(hidden_choices)
+          self.attr[LOOKUP_HIDDEN_CHOICES] = sorted(
+              str(c) for c in hidden_choices
+          )
+    if self.type not in ('bool', 'int', 'float', 'dict', 'list'):
+      if norm := _GetChoiceNorm(flag.type):
+        self.attr[LOOKUP_CHOICE_NORM] = norm
     if getattr(flag, LOOKUP_ALTERNATIVE_NAMES, False):
       self.alternative_names = flag.alternative_names
     if getattr(flag, LOOKUP_INVERTED_SYNOPSIS, False):
@@ -421,14 +1496,23 @@ class Flag(FlagOrPositional):
       attr = {LOOKUP_NAME: six.text_type(prop)}
       if kind == 'bool':
         flag.type = 'bool'
+        self.attr.pop(LOOKUP_CHOICE_NORM, None)
       if value is not None:
         attr[LOOKUP_VALUE] = _NormalizeConstValue(value)
       self.attr[LOOKUP_PROPERTY] = attr
-    if deprecation := getattr(flag, 'additional_help', None):
-      self.attr[LOOKUP_DEPRECATION] = {
+    deprecation = getattr(flag, 'additional_help', None)
+    if deprecation is None:
+      dep_info = getattr(flag, 'deprecation_info', None)
+      if dep_info is not None and dep_info.label == '(REMOVED)':
+        deprecation = dep_info
+    if deprecation:
+      dep_dict = {
           'label': deprecation.label,
           'message': deprecation.message,
       }
+      if getattr(flag, 'deprecation_conditional', False):
+        dep_dict['conditional'] = True
+      self.attr[LOOKUP_DEPRECATION] = dep_dict
 
 
 class Positional(FlagOrPositional):
@@ -440,14 +1524,44 @@ class Positional(FlagOrPositional):
       name: str,
       resource_metadata: Optional[Dict[str, Any]] = None,
   ) -> None:
+    from googlecloudsdk.calliope import arg_parsers
 
-    super(Positional, self).__init__(
-        positional, name, resource_metadata=resource_metadata
-    )  # pylint: disable=line-too-long
+    super().__init__(positional, name, resource_metadata=resource_metadata)
     self.is_positional = True
     if positional.nargs is None:
       self.nargs = '1'
     self.is_required = positional.nargs not in (0, '?', '*', '...')
+    explicit_type, parser_spec = _GetExplicitParserTypeAndSpec(
+        positional.type, arg_parsers
+    )
+    if explicit_type:
+      self.attr[LOOKUP_TYPE] = explicit_type
+      if parser_spec:
+        self.attr[LOOKUP_PARSER_SPEC] = parser_spec
+    elif positional.type is int:
+      self.attr[LOOKUP_TYPE] = 'int'
+    elif positional.type is float:
+      self.attr[LOOKUP_TYPE] = 'float'
+    if positional.choices:
+      self.choices = positional.choices
+      if hidden_choices := getattr(positional, LOOKUP_HIDDEN_CHOICES, None):
+        self.attr[LOOKUP_HIDDEN_CHOICES] = sorted(
+            str(c) for c in hidden_choices
+        )
+    if isinstance(positional.type, arg_parsers.ArgList):
+      if type(positional.type) is arg_parsers.ArgList:  # pylint: disable=unidiomatic-typecheck
+        self.attr[LOOKUP_ARG_LIST] = _SerializeArgListMetadata(
+            positional.type, arg_parsers
+        )
+        _PopulateArgListChoiceMetadata(positional.type, self.attr)
+    elif positional.type not in (
+        None,
+        int,
+        float,
+        bool,
+    ) and not isinstance(positional.type, arg_parsers.ArgDict):
+      if norm := _GetChoiceNorm(positional.type):
+        self.attr[LOOKUP_CHOICE_NORM] = norm
 
 
 class Group(Argument):
@@ -455,6 +1569,7 @@ class Group(Argument):
 
   Attributes:
     arguments: [Argument], The list of arguments in the argument group.
+    category: str, The argument group help category name, if set.
   """
 
   def __init__(self, group, key=None, arguments=None):
@@ -462,6 +1577,34 @@ class Group(Argument):
     self._key = key
     self.is_group = True
     self.arguments = arguments
+    category = getattr(group, LOOKUP_CATEGORY, None)
+    if category:
+      self.category = six.text_type(category)
+
+
+def _PrimaryDisplayFlags(option_strings: Any) -> list[str]:
+  """Returns distinct hyphen-normalized display flags for docs and completions.
+
+  Prefers long '--' flags over short '-' aliases (and omits '-h') so generated
+  documentation and completion trees stay clean while raw `option_strings`
+  still preserves every accepted CLI alias for the parser.
+
+  Args:
+    option_strings: Raw `argparse.Action.option_strings` iterable, or None.
+
+  Returns:
+    Deduplicated hyphen-normalized primary flag names in declaration order.
+  """
+  if not option_strings:
+    return []
+  valid_opts = [opt for opt in option_strings if isinstance(opt, str)]
+  long_opts = [opt for opt in valid_opts if opt.startswith('--')]
+  short_opts = [
+      opt for opt in valid_opts if opt.startswith('-') and opt != '-h'
+  ]
+  selected = long_opts or short_opts
+  normalized = [opt.replace('_', '-') for opt in selected]
+  return list(dict.fromkeys(normalized))
 
 
 class Constraint(Group):
@@ -487,17 +1630,15 @@ class Constraint(Group):
         )
         order.append(('', Positional(arg, name, resource_metadata=res_meta)))
       else:
-        for name in arg.option_strings:
-          if name.startswith('--'):
-            name = name.replace('_', '-')
-            res_meta = argument_resource_map.get(
-                name
-            ) or argument_resource_map.get(arg.dest)
-            flag = Flag(arg, name, resource_metadata=res_meta)
-            flag.alternative_names = [
-                alt for alt in arg.option_strings if alt != name
-            ]
-            order.append((name, flag))
+        for name in _PrimaryDisplayFlags(arg.option_strings):
+          res_meta = argument_resource_map.get(
+              name
+          ) or argument_resource_map.get(arg.dest)
+          flag = Flag(arg, name, resource_metadata=res_meta)
+          flag.alternative_names = [
+              alt for alt in arg.option_strings if alt != name
+          ]
+          order.append((name, flag))
     order = sorted(order, key=lambda item: item[0])
     super(Constraint, self).__init__(
         group,
@@ -779,6 +1920,11 @@ class Command(object):
 
             attributes_dict[p_name] = attr_info
 
+          is_concept_required = not getattr(
+              info,
+              'allow_empty',
+              not concept_details.get('required', False),
+          )
           # Register resource metadata for each bound argument name and anchor
           # in argument_resource_map for O(1) normalized lookup when
           # processing flags, positionals, and constraint groups.
@@ -788,7 +1934,10 @@ class Command(object):
               param_name = resource_spec.ParamName(attr_name)
             except (ValueError, AttributeError):
               pass
-            res_metadata = {'collection': collection}
+            res_metadata = {
+                'collection': collection,
+                'required': is_concept_required,
+            }
             if template:
               res_metadata['template'] = template
             if anchor:
@@ -802,33 +1951,30 @@ class Command(object):
             if anchor:
               _RegisterArgMetadata(anchor, res_metadata)
 
-    # Collect the command specific flags.
+    # Collect the command specific flags (including standalone short-only
+    # actions such as hidden '-z', while keeping '-h' implicit on '--help').
     for arg in args.flag_args:
-      for name in arg.option_strings:
-        if name.startswith('--'):
-          # Don't include ancestor flags, with the exception of --help.
-          if name != '--help' and self.__Ancestor(name):
-            continue
-          name = name.replace('_', '-')
-          res_meta = argument_resource_map.get(
-              _NormalizeArgName(name)
-          ) or argument_resource_map.get(_NormalizeArgName(arg.dest))
-          flag = Flag(arg, name, resource_metadata=res_meta)
-          flag.alternative_names = [
-              alt for alt in arg.option_strings if alt != name
-          ]
-          self.flags[flag.name] = flag
+      for name in _PrimaryDisplayFlags(arg.option_strings):
+        # Don't include ancestor flags, with the exception of --help.
+        if name != '--help' and self.__Ancestor(name):
+          continue
+        res_meta = argument_resource_map.get(
+            _NormalizeArgName(name)
+        ) or argument_resource_map.get(_NormalizeArgName(arg.dest))
+        flag = Flag(arg, name, resource_metadata=res_meta)
+        flag.alternative_names = [
+            alt for alt in arg.option_strings if alt != name
+        ]
+        self.flags[flag.name] = flag
 
-    # Collect the ancestor flags.
+    # Collect the ancestor flags (including standalone short-only flags).
     for arg in args.ancestor_flag_args:
-      for name in arg.option_strings:
-        if name.startswith('--'):
-          name = name.replace('_', '-')
-          res_meta = argument_resource_map.get(
-              _NormalizeArgName(name)
-          ) or argument_resource_map.get(_NormalizeArgName(arg.dest))
-          flag = Flag(arg, name, resource_metadata=res_meta)
-          self.flags[flag.name] = flag
+      for name in _PrimaryDisplayFlags(arg.option_strings):
+        res_meta = argument_resource_map.get(
+            _NormalizeArgName(name)
+        ) or argument_resource_map.get(_NormalizeArgName(arg.dest))
+        flag = Flag(arg, name, resource_metadata=res_meta)
+        self.flags[flag.name] = flag
 
     # Collect the positionals.
     for arg in args.positional_args:
@@ -855,7 +2001,10 @@ class Command(object):
     """
     command = self._parent
     while command:
-      if flag in command.flags:
+      ancestor_flag = command.flags.get(flag)
+      if ancestor_flag and not getattr(
+          ancestor_flag, 'do_not_propagate', False
+      ):
         return True
       command = command._parent  # pylint: disable=protected-access
     return False

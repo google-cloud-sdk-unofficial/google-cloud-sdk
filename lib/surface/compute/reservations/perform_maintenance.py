@@ -36,8 +36,12 @@ class PerformMaintenance(base.UpdateCommand):
 
   @staticmethod
   def Args(parser):
-    resource_args.GetReservationResourceArg().AddArgument(
-        parser, operation_type='perform-maintenance')
+    resource_args.GetReservationResourceArg(
+        help_text=(
+            'Name or URI of the existing Compute Engine reservation to perform'
+            ' maintenance on in the specified zone.'
+        )
+    ).AddArgument(parser, operation_type='perform-maintenance')
     flags.AddScopeFlags(parser)
 
   def Run(self, args):

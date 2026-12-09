@@ -118,15 +118,25 @@ If `LOCAL_PORT` is 0, an arbitrary unused local port is chosen."""
         '--listen-on-stdin',
         action='store_true',
         hidden=True,
-        help=('Whether to get/put local data on stdin/stdout instead of '
-              'listening on a socket.  It is an error to specify '
-              '--local-host-port with this, because that flag has no meaning '
-              'with this.'))
+        help=(
+            'If set, reads and writes local tunnel data on standard input'
+            ' (`stdin`) and standard output (`stdout`) instead of listening on'
+            ' a local TCP socket. Cannot be specified together with'
+            ' `--local-host-port`.'
+        ),
+    )
     parser.add_argument(
         '--iap-tunnel-disable-connection-check',
         default=False,
         action='store_true',
-        help='Disables the immediate check of the connection.')
+        help=(
+            'If set, it disables the immediate verification of the IAP TCP'
+            ' forwarding tunnel connection. By default, the command performs an'
+            ' initial test connection to verify the tunnel to the destination'
+            ' instance and port before accepting local connections; setting'
+            ' this flag skips that initial check.'
+        ),
+    )
 
     iap_tunnel.AddHostBasedTunnelArgs(parser, cls.support_security_gateway)
 

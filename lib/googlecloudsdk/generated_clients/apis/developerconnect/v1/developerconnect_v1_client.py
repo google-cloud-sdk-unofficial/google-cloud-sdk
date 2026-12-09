@@ -13,7 +13,7 @@ class DeveloperconnectV1(base_api.BaseApiClient):
   MTLS_BASE_URL = 'https://developerconnect.mtls.googleapis.com/'
 
   _PACKAGE = 'developerconnect'
-  _SCOPES = ['https://www.googleapis.com/auth/cloud-platform']
+  _SCOPES = ['https://www.googleapis.com/auth/cloud-platform', 'https://www.googleapis.com/auth/developerconnect.read-only', 'https://www.googleapis.com/auth/developerconnect.read-write']
   _VERSION = 'v1'
   _CLIENT_ID = 'CLIENT_ID'
   _CLIENT_SECRET = 'CLIENT_SECRET'

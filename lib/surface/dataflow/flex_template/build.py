@@ -24,11 +24,13 @@ from googlecloudsdk.calliope import property_actions
 from googlecloudsdk.core import properties
 
 
-def _CommonArgs(parser):
+def _CommonArgs(parser, enable_cloud_build_worker_pool=False):
   """Registers flags for this command.
 
   Args:
     parser: argparse.ArgumentParser to register arguments with.
+    enable_cloud_build_worker_pool: Whether to register
+      --cloud-build-worker-pool (beta only for now).
   """
   image_args = parser.add_mutually_exclusive_group(required=True)
   image_building_args = image_args.add_argument_group()
@@ -150,6 +152,33 @@ def _CommonArgs(parser):
           ' to grant the necessary access.'
       ),
   )
+
+  if enable_cloud_build_worker_pool:
+    # Only applies when gcloud builds the image, so it lives in the image
+    # building group: combining it with --image or a YAML template is
+    # rejected at parse time.
+    image_building_args.add_argument(
+        '--cloud-build-worker-pool',
+        type=arg_parsers.RegexpValidator(
+            r'^projects/[^/]+/locations/[^/]+/workerPools/[^/]+$',
+            'Must be in the format'
+            " 'projects/{project}/locations/{region}/"
+            "workerPools/{workerPool}'.",
+        ),
+        help=(
+            'Private Cloud Build worker pool to run the template image build'
+            ' in, in the format'
+            ' projects/{project}/locations/{region}/workerPools/{workerPool}.'
+            " The build is submitted to the worker pool's region and runs on"
+            ' the worker release configured on the pool. If the pool does not'
+            " set one, Cloud Build's default legacy release is used, which"
+            ' cannot pull some Flex Template base images; set it with'
+            ' `gcloud builds worker-pools update POOL --region=REGION'
+            ' --worker-release=stable`. See'
+            ' https://cloud.google.com/build/docs/private-pools/private-pools-overview'
+            ' for more information.'
+        ),
+    )
 
   parser.add_argument(
       '--max-workers',
@@ -391,6 +420,8 @@ def _CommonRun(args):
         args.sdk_language,
         args.gcs_log_dir,
         args.cloud_build_service_account,
+        # Only registered in the beta track.
+        cloud_build_worker_pool=getattr(args, 'cloud_build_worker_pool', None),
     )
 
   return apis.Templates.BuildAndStoreFlexTemplateFile(
@@ -401,7 +432,7 @@ def _CommonRun(args):
 
 
 @base.DefaultUniverseOnly
-@base.ReleaseTracks(base.ReleaseTrack.GA, base.ReleaseTrack.BETA)
+@base.ReleaseTracks(base.ReleaseTrack.GA)
 class Build(base.Command):
   """Builds a flex template file from the specified parameters."""
 
@@ -441,3 +472,12 @@ class Build(base.Command):
 
   def Run(self, args):
     return _CommonRun(args)
+
+
+@base.ReleaseTracks(base.ReleaseTrack.BETA)
+class BuildBeta(Build):
+  """Builds a flex template file from the specified parameters."""
+
+  @staticmethod
+  def Args(parser):
+    _CommonArgs(parser, enable_cloud_build_worker_pool=True)

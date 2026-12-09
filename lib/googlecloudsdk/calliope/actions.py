@@ -19,6 +19,7 @@
 import argparse
 import io
 import sys
+from typing import Any
 
 from googlecloudsdk.calliope import base
 from googlecloudsdk.calliope import parser_errors
@@ -503,9 +504,15 @@ def _PreActionHook(action, func, additional_help=None):
   return Action
 
 
+def _AlwaysShow(unused_value: Any) -> bool:
+  """Default DeprecationAction predicate that unconditionally fires."""
+  del unused_value
+  return True
+
+
 def DeprecationAction(
     flag_name,
-    show_message=lambda _: True,
+    show_message=_AlwaysShow,
     show_add_help=lambda _: True,
     warn='Flag {flag_name} is deprecated.',
     error='Flag {flag_name} has been removed.',
@@ -551,6 +558,11 @@ def DeprecationAction(
         log.warning(add_help.message)
 
   if show_add_help:
-    return _PreActionHook(action, DeprecationFunc, add_help)
-
-  return _PreActionHook(action, DeprecationFunc, None)
+    action_cls = _PreActionHook(action, DeprecationFunc, add_help)
+  else:
+    action_cls = _PreActionHook(action, DeprecationFunc, None)
+  if show_message is _AlwaysShow:
+    action_cls.deprecation_info = add_help
+  else:
+    action_cls.deprecation_conditional = True
+  return action_cls

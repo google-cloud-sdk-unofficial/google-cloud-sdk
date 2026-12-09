@@ -38,7 +38,7 @@ class RunV2(base_api.BaseApiClient):
         additional_http_headers=additional_http_headers,
         response_encoding=response_encoding)
     self.projects_locations_builds = self.ProjectsLocationsBuildsService(self)
-    self.projects_locations_domainMappings = self.ProjectsLocationsDomainMappingsService(self)
+    self.projects_locations_domainmappings = self.ProjectsLocationsDomainmappingsService(self)
     self.projects_locations_instances = self.ProjectsLocationsInstancesService(self)
     self.projects_locations_jobs_executions_tasks = self.ProjectsLocationsJobsExecutionsTasksService(self)
     self.projects_locations_jobs_executions = self.ProjectsLocationsJobsExecutionsService(self)
@@ -89,13 +89,13 @@ class RunV2(base_api.BaseApiClient):
         supports_download=False,
     )
 
-  class ProjectsLocationsDomainMappingsService(base_api.BaseApiService):
-    """Service class for the projects_locations_domainMappings resource."""
+  class ProjectsLocationsDomainmappingsService(base_api.BaseApiService):
+    """Service class for the projects_locations_domainmappings resource."""
 
-    _NAME = 'projects_locations_domainMappings'
+    _NAME = 'projects_locations_domainmappings'
 
     def __init__(self, client):
-      super(RunV2.ProjectsLocationsDomainMappingsService, self).__init__(client)
+      super(RunV2.ProjectsLocationsDomainmappingsService, self).__init__(client)
       self._upload_configs = {
           }
 
@@ -103,7 +103,7 @@ class RunV2(base_api.BaseApiClient):
       r"""Creates a new DomainMapping in a given project and location.
 
       Args:
-        request: (RunProjectsLocationsDomainMappingsCreateRequest) input message
+        request: (RunProjectsLocationsDomainmappingsCreateRequest) input message
         global_params: (StandardQueryParameters, default: None) global arguments
       Returns:
         (GoogleLongrunningOperation) The response message.
@@ -113,15 +113,15 @@ class RunV2(base_api.BaseApiClient):
           config, request, global_params=global_params)
 
     Create.method_config = lambda: base_api.ApiMethodInfo(
-        flat_path='v2/projects/{projectsId}/locations/{locationsId}/domainMappings',
+        flat_path='v2/projects/{projectsId}/locations/{locationsId}/domainmappings',
         http_method='POST',
-        method_id='run.projects.locations.domainMappings.create',
+        method_id='run.projects.locations.domainmappings.create',
         ordered_params=['parent'],
         path_params=['parent'],
         query_params=['domainMappingId', 'validateOnly'],
-        relative_path='v2/{+parent}/domainMappings',
+        relative_path='v2/{+parent}/domainmappings',
         request_field='googleCloudRunV2DomainMapping',
-        request_type_name='RunProjectsLocationsDomainMappingsCreateRequest',
+        request_type_name='RunProjectsLocationsDomainmappingsCreateRequest',
         response_type_name='GoogleLongrunningOperation',
         supports_download=False,
     )
@@ -130,7 +130,7 @@ class RunV2(base_api.BaseApiClient):
       r"""Deletes a DomainMapping.
 
       Args:
-        request: (RunProjectsLocationsDomainMappingsDeleteRequest) input message
+        request: (RunProjectsLocationsDomainmappingsDeleteRequest) input message
         global_params: (StandardQueryParameters, default: None) global arguments
       Returns:
         (GoogleLongrunningOperation) The response message.
@@ -140,15 +140,15 @@ class RunV2(base_api.BaseApiClient):
           config, request, global_params=global_params)
 
     Delete.method_config = lambda: base_api.ApiMethodInfo(
-        flat_path='v2/projects/{projectsId}/locations/{locationsId}/domainMappings/{domainMappingsId}',
+        flat_path='v2/projects/{projectsId}/locations/{locationsId}/domainmappings/{domainmappingsId}',
         http_method='DELETE',
-        method_id='run.projects.locations.domainMappings.delete',
+        method_id='run.projects.locations.domainmappings.delete',
         ordered_params=['name'],
         path_params=['name'],
         query_params=['etag', 'validateOnly'],
         relative_path='v2/{+name}',
         request_field='',
-        request_type_name='RunProjectsLocationsDomainMappingsDeleteRequest',
+        request_type_name='RunProjectsLocationsDomainmappingsDeleteRequest',
         response_type_name='GoogleLongrunningOperation',
         supports_download=False,
     )
@@ -157,7 +157,7 @@ class RunV2(base_api.BaseApiClient):
       r"""Gets information about a DomainMapping.
 
       Args:
-        request: (RunProjectsLocationsDomainMappingsGetRequest) input message
+        request: (RunProjectsLocationsDomainmappingsGetRequest) input message
         global_params: (StandardQueryParameters, default: None) global arguments
       Returns:
         (GoogleCloudRunV2DomainMapping) The response message.
@@ -167,15 +167,15 @@ class RunV2(base_api.BaseApiClient):
           config, request, global_params=global_params)
 
     Get.method_config = lambda: base_api.ApiMethodInfo(
-        flat_path='v2/projects/{projectsId}/locations/{locationsId}/domainMappings/{domainMappingsId}',
+        flat_path='v2/projects/{projectsId}/locations/{locationsId}/domainmappings/{domainmappingsId}',
         http_method='GET',
-        method_id='run.projects.locations.domainMappings.get',
+        method_id='run.projects.locations.domainmappings.get',
         ordered_params=['name'],
         path_params=['name'],
         query_params=[],
         relative_path='v2/{+name}',
         request_field='',
-        request_type_name='RunProjectsLocationsDomainMappingsGetRequest',
+        request_type_name='RunProjectsLocationsDomainmappingsGetRequest',
         response_type_name='GoogleCloudRunV2DomainMapping',
         supports_download=False,
     )
@@ -184,7 +184,7 @@ class RunV2(base_api.BaseApiClient):
       r"""Lists DomainMappings. Results are sorted by creation time, descending.
 
       Args:
-        request: (RunProjectsLocationsDomainMappingsListRequest) input message
+        request: (RunProjectsLocationsDomainmappingsListRequest) input message
         global_params: (StandardQueryParameters, default: None) global arguments
       Returns:
         (GoogleCloudRunV2ListDomainMappingsResponse) The response message.
@@ -194,15 +194,15 @@ class RunV2(base_api.BaseApiClient):
           config, request, global_params=global_params)
 
     List.method_config = lambda: base_api.ApiMethodInfo(
-        flat_path='v2/projects/{projectsId}/locations/{locationsId}/domainMappings',
+        flat_path='v2/projects/{projectsId}/locations/{locationsId}/domainmappings',
         http_method='GET',
-        method_id='run.projects.locations.domainMappings.list',
+        method_id='run.projects.locations.domainmappings.list',
         ordered_params=['parent'],
         path_params=['parent'],
         query_params=['pageSize', 'pageToken', 'showDeleted'],
-        relative_path='v2/{+parent}/domainMappings',
+        relative_path='v2/{+parent}/domainmappings',
         request_field='',
-        request_type_name='RunProjectsLocationsDomainMappingsListRequest',
+        request_type_name='RunProjectsLocationsDomainmappingsListRequest',
         response_type_name='GoogleCloudRunV2ListDomainMappingsResponse',
         supports_download=False,
     )
@@ -211,7 +211,7 @@ class RunV2(base_api.BaseApiClient):
       r"""Updates a DomainMapping.
 
       Args:
-        request: (RunProjectsLocationsDomainMappingsPatchRequest) input message
+        request: (RunProjectsLocationsDomainmappingsPatchRequest) input message
         global_params: (StandardQueryParameters, default: None) global arguments
       Returns:
         (GoogleLongrunningOperation) The response message.
@@ -221,15 +221,15 @@ class RunV2(base_api.BaseApiClient):
           config, request, global_params=global_params)
 
     Patch.method_config = lambda: base_api.ApiMethodInfo(
-        flat_path='v2/projects/{projectsId}/locations/{locationsId}/domainMappings/{domainMappingsId}',
+        flat_path='v2/projects/{projectsId}/locations/{locationsId}/domainmappings/{domainmappingsId}',
         http_method='PATCH',
-        method_id='run.projects.locations.domainMappings.patch',
+        method_id='run.projects.locations.domainmappings.patch',
         ordered_params=['name'],
         path_params=['name'],
         query_params=['allowMissing', 'updateMask', 'validateOnly'],
         relative_path='v2/{+name}',
         request_field='googleCloudRunV2DomainMapping',
-        request_type_name='RunProjectsLocationsDomainMappingsPatchRequest',
+        request_type_name='RunProjectsLocationsDomainmappingsPatchRequest',
         response_type_name='GoogleLongrunningOperation',
         supports_download=False,
     )

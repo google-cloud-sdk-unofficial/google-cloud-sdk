@@ -876,12 +876,22 @@ STATIC_COMPLETION_CLI_TREE = {
             "describe": {
               "commands": {},
               "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--location": "dynamic"
               }
             },
             "list": {
               "commands": {},
               "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--filter": "value",
                 "--limit": "value",
                 "--location": "value",
@@ -898,6 +908,11 @@ STATIC_COMPLETION_CLI_TREE = {
             "add-iam-policy-binding": {
               "commands": {},
               "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--location": "value",
                 "--member": "value",
                 "--role": "dynamic"
@@ -923,6 +938,11 @@ STATIC_COMPLETION_CLI_TREE = {
                   "commands": {},
                   "flags": {
                     "--auth-provider": "dynamic",
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--location": "dynamic",
                     "--request-id": "value"
                   }
@@ -931,6 +951,11 @@ STATIC_COMPLETION_CLI_TREE = {
                   "commands": {},
                   "flags": {
                     "--auth-provider": "dynamic",
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--location": "dynamic"
                   }
                 },
@@ -954,6 +979,11 @@ STATIC_COMPLETION_CLI_TREE = {
                   "commands": {},
                   "flags": {
                     "--auth-provider": "value",
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--filter": "value",
                     "--limit": "value",
                     "--location": "value",
@@ -1013,6 +1043,11 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--connector-reference-auth-provider": "value",
                 "--connector-reference-auth-provider-authorization-details": "value",
                 "--description": "value",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--labels": "value",
                 "--location": "value",
                 "--request-id": "value",
@@ -1039,6 +1074,11 @@ STATIC_COMPLETION_CLI_TREE = {
             "delete": {
               "commands": {},
               "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--location": "value",
                 "--request-id": "value"
               }
@@ -1046,12 +1086,22 @@ STATIC_COMPLETION_CLI_TREE = {
             "describe": {
               "commands": {},
               "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--location": "value"
               }
             },
             "disable": {
               "commands": {},
               "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--location": "value",
                 "--request-id": "value"
               }
@@ -1059,6 +1109,11 @@ STATIC_COMPLETION_CLI_TREE = {
             "enable": {
               "commands": {},
               "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--location": "value",
                 "--request-id": "value"
               }
@@ -1066,6 +1121,11 @@ STATIC_COMPLETION_CLI_TREE = {
             "get-iam-policy": {
               "commands": {},
               "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--filter": "value",
                 "--limit": "value",
                 "--location": "value",
@@ -1076,6 +1136,11 @@ STATIC_COMPLETION_CLI_TREE = {
             "list": {
               "commands": {},
               "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--filter": "value",
                 "--limit": "value",
                 "--location": "value",
@@ -1088,6 +1153,11 @@ STATIC_COMPLETION_CLI_TREE = {
             "query": {
               "commands": {},
               "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--location": "value",
                 "--workload-id": "value"
               }
@@ -1095,12 +1165,22 @@ STATIC_COMPLETION_CLI_TREE = {
             "query-workloads": {
               "commands": {},
               "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--location": "value"
               }
             },
             "remove-iam-policy-binding": {
               "commands": {},
               "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--location": "value",
                 "--member": "value",
                 "--role": "dynamic"
@@ -1109,6 +1189,11 @@ STATIC_COMPLETION_CLI_TREE = {
             "revoke-authorization": {
               "commands": {},
               "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--location": "value",
                 "--user-id": "value"
               }
@@ -1116,12 +1201,22 @@ STATIC_COMPLETION_CLI_TREE = {
             "set-iam-policy": {
               "commands": {},
               "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--location": "value"
               }
             },
             "test-iam-permissions": {
               "commands": {},
               "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--location": "value",
                 "--permissions": "value"
               }
@@ -1129,6 +1224,11 @@ STATIC_COMPLETION_CLI_TREE = {
             "undelete": {
               "commands": {},
               "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--location": "value",
                 "--request-id": "value"
               }
@@ -1152,6 +1252,11 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--connector-reference-auth-provider": "value",
                 "--connector-reference-auth-provider-authorization-details": "value",
                 "--description": "value",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
                 "--labels": "value",
                 "--location": "value",
                 "--remove-allowed-scopes": "value",
@@ -5221,12 +5326,22 @@ STATIC_COMPLETION_CLI_TREE = {
                 "describe": {
                   "commands": {},
                   "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--location": "dynamic"
                   }
                 },
                 "list": {
                   "commands": {},
                   "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--filter": "value",
                     "--limit": "value",
                     "--location": "value",
@@ -5243,6 +5358,11 @@ STATIC_COMPLETION_CLI_TREE = {
                 "add-iam-policy-binding": {
                   "commands": {},
                   "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--location": "value",
                     "--member": "value",
                     "--role": "dynamic"
@@ -5268,6 +5388,11 @@ STATIC_COMPLETION_CLI_TREE = {
                       "commands": {},
                       "flags": {
                         "--auth-provider": "dynamic",
+                        "--endpoint-mode": [
+                          "global",
+                          "regional",
+                          "regional-preferred"
+                        ],
                         "--location": "dynamic",
                         "--request-id": "value"
                       }
@@ -5276,6 +5401,11 @@ STATIC_COMPLETION_CLI_TREE = {
                       "commands": {},
                       "flags": {
                         "--auth-provider": "dynamic",
+                        "--endpoint-mode": [
+                          "global",
+                          "regional",
+                          "regional-preferred"
+                        ],
                         "--location": "dynamic"
                       }
                     },
@@ -5299,6 +5429,11 @@ STATIC_COMPLETION_CLI_TREE = {
                       "commands": {},
                       "flags": {
                         "--auth-provider": "value",
+                        "--endpoint-mode": [
+                          "global",
+                          "regional",
+                          "regional-preferred"
+                        ],
                         "--filter": "value",
                         "--limit": "value",
                         "--location": "value",
@@ -5358,6 +5493,11 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--connector-reference-auth-provider": "value",
                     "--connector-reference-auth-provider-authorization-details": "value",
                     "--description": "value",
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--labels": "value",
                     "--location": "value",
                     "--request-id": "value",
@@ -5384,6 +5524,11 @@ STATIC_COMPLETION_CLI_TREE = {
                 "delete": {
                   "commands": {},
                   "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--location": "value",
                     "--request-id": "value"
                   }
@@ -5391,12 +5536,22 @@ STATIC_COMPLETION_CLI_TREE = {
                 "describe": {
                   "commands": {},
                   "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--location": "value"
                   }
                 },
                 "disable": {
                   "commands": {},
                   "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--location": "value",
                     "--request-id": "value"
                   }
@@ -5404,6 +5559,11 @@ STATIC_COMPLETION_CLI_TREE = {
                 "enable": {
                   "commands": {},
                   "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--location": "value",
                     "--request-id": "value"
                   }
@@ -5411,6 +5571,11 @@ STATIC_COMPLETION_CLI_TREE = {
                 "get-iam-policy": {
                   "commands": {},
                   "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--filter": "value",
                     "--limit": "value",
                     "--location": "value",
@@ -5421,6 +5586,11 @@ STATIC_COMPLETION_CLI_TREE = {
                 "list": {
                   "commands": {},
                   "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--filter": "value",
                     "--limit": "value",
                     "--location": "value",
@@ -5433,6 +5603,11 @@ STATIC_COMPLETION_CLI_TREE = {
                 "query": {
                   "commands": {},
                   "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--location": "value",
                     "--workload-id": "value"
                   }
@@ -5440,12 +5615,22 @@ STATIC_COMPLETION_CLI_TREE = {
                 "query-workloads": {
                   "commands": {},
                   "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--location": "value"
                   }
                 },
                 "remove-iam-policy-binding": {
                   "commands": {},
                   "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--location": "value",
                     "--member": "value",
                     "--role": "dynamic"
@@ -5455,12 +5640,22 @@ STATIC_COMPLETION_CLI_TREE = {
                   "commands": {},
                   "flags": {
                     "--client-user-id": "value",
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--location": "value"
                   }
                 },
                 "revoke-authorization": {
                   "commands": {},
                   "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--location": "value",
                     "--user-id": "value"
                   }
@@ -5468,12 +5663,22 @@ STATIC_COMPLETION_CLI_TREE = {
                 "set-iam-policy": {
                   "commands": {},
                   "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--location": "value"
                   }
                 },
                 "test-iam-permissions": {
                   "commands": {},
                   "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--location": "value",
                     "--permissions": "value"
                   }
@@ -5481,6 +5686,11 @@ STATIC_COMPLETION_CLI_TREE = {
                 "undelete": {
                   "commands": {},
                   "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--location": "value",
                     "--request-id": "value"
                   }
@@ -5504,6 +5714,11 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--connector-reference-auth-provider": "value",
                     "--connector-reference-auth-provider-authorization-details": "value",
                     "--description": "value",
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--labels": "value",
                     "--location": "value",
                     "--remove-allowed-scopes": "value",
@@ -12760,6 +12975,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--location": "value",
                     "--organization": "value",
                     "--parameter-overrides": "value",
+                    "--report-export-formats": "value",
                     "--report-format": [
                       "odf"
                     ]
@@ -12789,6 +13005,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--location": "value",
                     "--organization": "value",
                     "--parameter-overrides": "value",
+                    "--report-export-formats": "value",
                     "--report-format": [
                       "odf"
                     ],
@@ -16735,6 +16952,36 @@ STATIC_COMPLETION_CLI_TREE = {
             },
             "migration": {
               "commands": {
+                "lineage": {
+                  "commands": {
+                    "describe": {
+                      "commands": {},
+                      "flags": {
+                        "--endpoint-mode": [
+                          "global",
+                          "regional",
+                          "regional-preferred"
+                        ],
+                        "--location": "value"
+                      }
+                    },
+                    "trace": {
+                      "commands": {},
+                      "flags": {
+                        "--async": "bool",
+                        "--endpoint-mode": [
+                          "global",
+                          "regional",
+                          "regional-preferred"
+                        ],
+                        "--location": "value",
+                        "--source-gcs-uris": "value",
+                        "--source-local-dirs": "value"
+                      }
+                    }
+                  },
+                  "flags": {}
+                },
                 "metadata": {
                   "commands": {
                     "extract": {
@@ -19640,6 +19887,7 @@ STATIC_COMPLETION_CLI_TREE = {
                       "PASSTHROUGH_LOAD_BALANCER_AVAILABILITY_GROUP1",
                       "PRIVATE_SERVICE_CONNECT",
                       "SHARED_LOADBALANCER_VIP",
+                      "SYSTEM_MANAGED",
                       "VPC_PEERING"
                     ],
                     "--region": "dynamic",
@@ -20883,6 +21131,18 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--zone": "dynamic"
                   }
                 },
+                "restarts": {
+                  "commands": {},
+                  "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
+                    "--freshness": "value",
+                    "--zone": "dynamic"
+                  }
+                },
                 "routes": {
                   "commands": {},
                   "flags": {
@@ -20904,6 +21164,13 @@ STATIC_COMPLETION_CLI_TREE = {
                     ],
                     "--user": "value",
                     "--zones": "dynamic"
+                  }
+                },
+                "ssh": {
+                  "commands": {},
+                  "flags": {
+                    "--tunnel-through-iap": "bool",
+                    "--zone": "dynamic"
                   }
                 }
               },
@@ -21098,7 +21365,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--source-disk-zone": "dynamic",
                     "--source-instant-snapshot": "dynamic",
                     "--source-instant-snapshot-project": "value",
-                    "--source-machine-image": "value",
+                    "--source-machine-image": "dynamic",
                     "--source-machine-image-disk-device-name": "value",
                     "--source-snapshot": "dynamic",
                     "--source-snapshot-region": "dynamic",
@@ -26801,6 +27068,12 @@ STATIC_COMPLETION_CLI_TREE = {
                       "commands": {},
                       "flags": {}
                     },
+                    "test-iam-permissions": {
+                      "commands": {},
+                      "flags": {
+                        "--permissions": "value"
+                      }
+                    },
                     "update": {
                       "commands": {},
                       "flags": {
@@ -27564,6 +27837,10 @@ STATIC_COMPLETION_CLI_TREE = {
                 "update": {
                   "commands": {},
                   "flags": {
+                    "--connection-preference": [
+                      "ACCEPT_AUTOMATIC",
+                      "ACCEPT_MANUAL"
+                    ],
                     "--description": "value",
                     "--producer-accept-list": "value",
                     "--producer-reject-list": "value",
@@ -37079,6 +37356,7 @@ STATIC_COMPLETION_CLI_TREE = {
                       "ALL",
                       "NONE"
                     ],
+                    "--autopilot-cluster-policies": "value",
                     "--autopilot-general-profile": [
                       "no-performance",
                       "none"
@@ -37199,6 +37477,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--enable-fqdn-network-policy": "bool",
                     "--enable-gke-oidc": "bool",
                     "--enable-google-cloud-access": "bool",
+                    "--enable-granular-nat": "bool",
                     "--enable-gvnic": "bool",
                     "--enable-identity-service": "bool",
                     "--enable-image-streaming": "bool",
@@ -37321,6 +37600,11 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--monitoring": "value",
                     "--network": "value",
                     "--network-performance-configs": "value",
+                    "--network-suite": [
+                      "enterprise",
+                      "essentials",
+                      "standard"
+                    ],
                     "--node-architecture-taint-behavior": [
                       "arm",
                       "none",
@@ -37502,6 +37786,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--enable-dns-access": "bool",
                     "--enable-fleet": "bool",
                     "--enable-google-cloud-access": "bool",
+                    "--enable-granular-nat": "bool",
                     "--enable-insecure-binding-system-authenticated": "bool",
                     "--enable-insecure-binding-system-unauthenticated": "bool",
                     "--enable-ip-access": "bool",
@@ -37550,6 +37835,11 @@ STATIC_COMPLETION_CLI_TREE = {
                     ],
                     "--monitoring": "value",
                     "--network": "value",
+                    "--network-suite": [
+                      "enterprise",
+                      "essentials",
+                      "standard"
+                    ],
                     "--node-creation-mode": [
                       "CONTROL_PLANE",
                       "KUBELET"
@@ -37680,6 +37970,7 @@ STATIC_COMPLETION_CLI_TREE = {
                       "ALL",
                       "NONE"
                     ],
+                    "--autopilot-cluster-policies": "value",
                     "--autopilot-general-profile": [
                       "no-performance",
                       "none"
@@ -37780,6 +38071,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--enable-fqdn-network-policy": "bool",
                     "--enable-gke-oidc": "bool",
                     "--enable-google-cloud-access": "bool",
+                    "--enable-granular-nat": "bool",
                     "--enable-identity-service": "bool",
                     "--enable-image-streaming": "bool",
                     "--enable-insecure-binding-system-authenticated": "bool",
@@ -37870,6 +38162,11 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--monitoring": "value",
                     "--monitoring-service": "value",
                     "--network-performance-configs": "value",
+                    "--network-suite": [
+                      "enterprise",
+                      "essentials",
+                      "standard"
+                    ],
                     "--node-creation-mode": [
                       "CONTROL_PLANE",
                       "KUBELET"
@@ -37895,6 +38192,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     ],
                     "--remove-additional-ip-ranges": "value",
                     "--remove-additional-pod-ipv4-ranges": "value",
+                    "--remove-autopilot-cluster-policies": "value",
                     "--remove-autopilot-workload-policies": "value",
                     "--remove-labels": "value",
                     "--remove-maintenance-exclusion": "value",
@@ -42748,6 +43046,8 @@ STATIC_COMPLETION_CLI_TREE = {
                 "create": {
                   "commands": {},
                   "flags": {
+                    "--disable": "bool",
+                    "--enable": "bool",
                     "--folder": "value",
                     "--location": "value",
                     "--organization": "value",
@@ -44028,6 +44328,15 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--role": "value"
                   }
                 },
+                "batch-change-metadata": {
+                  "commands": {},
+                  "flags": {
+                    "--async": "bool",
+                    "--changes": "value",
+                    "--description": "value",
+                    "--location": "value"
+                  }
+                },
                 "create": {
                   "commands": {},
                   "flags": {
@@ -44036,6 +44345,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--display-name": "value",
                     "--labels": "value",
                     "--location": "value",
+                    "--type": "value",
                     "--validate-only": "bool"
                   }
                 },
@@ -49431,6 +49741,11 @@ STATIC_COMPLETION_CLI_TREE = {
                 "list": {
                   "commands": {},
                   "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--filter": "value",
                     "--job-type": [
                       "inspect",
@@ -51419,6 +51734,14 @@ STATIC_COMPLETION_CLI_TREE = {
             },
             "zones": {
               "commands": {
+                "add-iam-policy-binding": {
+                  "commands": {},
+                  "flags": {
+                    "--location": "dynamic",
+                    "--member": "value",
+                    "--role": "value"
+                  }
+                },
                 "describe": {
                   "commands": {},
                   "flags": {
@@ -51446,6 +51769,14 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--page-size": "value",
                     "--sort-by": "value",
                     "--uri": "bool"
+                  }
+                },
+                "remove-iam-policy-binding": {
+                  "commands": {},
+                  "flags": {
+                    "--location": "dynamic",
+                    "--member": "value",
+                    "--role": "value"
                   }
                 },
                 "roles": {
@@ -51899,7 +52230,6 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--gce-fail-compute-instances": "value",
                     "--gce-fail-compute-location": "value",
                     "--gce-fail-compute-mig-instance-group-manager": "value",
-                    "--gce-fail-compute-mig-location": "value",
                     "--gce-fail-compute-secure-tag-value": "value",
                     "--l7-lb-http-fault-abort-percentage": "value",
                     "--l7-lb-http-fault-abort-status-code": "value",
@@ -51944,7 +52274,6 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--gce-fail-compute-instances": "value",
                     "--gce-fail-compute-location": "value",
                     "--gce-fail-compute-mig-instance-group-manager": "value",
-                    "--gce-fail-compute-mig-location": "value",
                     "--gce-fail-compute-secure-tag-value": "value",
                     "--l7-lb-http-fault-abort-percentage": "value",
                     "--l7-lb-http-fault-abort-status-code": "value",
@@ -52051,7 +52380,6 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--gce-fail-compute-instances": "value",
                     "--gce-fail-compute-location": "value",
                     "--gce-fail-compute-mig-instance-group-manager": "value",
-                    "--gce-fail-compute-mig-location": "value",
                     "--gce-fail-compute-secure-tag-value": "value",
                     "--l7-lb-http-fault-abort-percentage": "value",
                     "--l7-lb-http-fault-abort-status-code": "value",
@@ -53009,7 +53337,10 @@ STATIC_COMPLETION_CLI_TREE = {
                     ],
                     "--database": "value",
                     "--delete-protection": "bool",
+                    "--enable-firestore-data-access": "bool",
+                    "--enable-mongodb-compatible-data-access": "bool",
                     "--enable-pitr": "bool",
+                    "--enable-realtime-updates": "bool",
                     "--type": [
                       "datastore-mode",
                       "firestore-native"
@@ -54828,6 +55159,65 @@ STATIC_COMPLETION_CLI_TREE = {
                   "flags": {
                     "--location": "value"
                   }
+                },
+                "installed-apps": {
+                  "commands": {
+                    "create": {
+                      "commands": {},
+                      "flags": {
+                        "--all-scopes-granted": "bool",
+                        "--client-id": "value",
+                        "--description": "value",
+                        "--display-name": "value",
+                        "--location": "value",
+                        "--workforce-pool": "dynamic"
+                      }
+                    },
+                    "delete": {
+                      "commands": {},
+                      "flags": {
+                        "--location": "value",
+                        "--workforce-pool": "dynamic"
+                      }
+                    },
+                    "describe": {
+                      "commands": {},
+                      "flags": {
+                        "--location": "value",
+                        "--workforce-pool": "dynamic"
+                      }
+                    },
+                    "list": {
+                      "commands": {},
+                      "flags": {
+                        "--filter": "value",
+                        "--limit": "value",
+                        "--location": "value",
+                        "--page-size": "value",
+                        "--show-deleted": "bool",
+                        "--sort-by": "value",
+                        "--workforce-pool": "dynamic"
+                      }
+                    },
+                    "undelete": {
+                      "commands": {},
+                      "flags": {
+                        "--location": "value",
+                        "--workforce-pool": "dynamic"
+                      }
+                    },
+                    "update": {
+                      "commands": {},
+                      "flags": {
+                        "--all-scopes-granted": "bool",
+                        "--description": "value",
+                        "--display-name": "value",
+                        "--location": "value",
+                        "--workforce-pool": "dynamic"
+                      }
+                    }
+                  },
+                  "flags": {}
                 },
                 "list": {
                   "commands": {},
@@ -61988,6 +62378,15 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--clear-google-mcp-server-apis": "bool",
                     "--clear-integrated-services": "bool",
                     "--clear-rai-settings-filters": "bool",
+                    "--csam-filter-settings-confidence-level": [
+                      "high",
+                      "low-and-above",
+                      "medium-and-above"
+                    ],
+                    "--csam-filter-settings-enforcement": [
+                      "disabled",
+                      "enabled"
+                    ],
                     "--enable-floor-setting-enforcement": "value",
                     "--enable-google-mcp-server-cloud-logging": "bool",
                     "--enable-multi-language-detection": "bool",
@@ -62016,6 +62415,15 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--advanced-config-deidentify-template": "value",
                     "--advanced-config-inspect-template": "value",
                     "--basic-config-filter-enforcement": [
+                      "disabled",
+                      "enabled"
+                    ],
+                    "--csam-filter-settings-confidence-level": [
+                      "high",
+                      "low-and-above",
+                      "medium-and-above"
+                    ],
+                    "--csam-filter-settings-enforcement": [
                       "disabled",
                       "enabled"
                     ],
@@ -62115,6 +62523,15 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--clear-labels": "bool",
                     "--clear-rai-settings-filters": "bool",
                     "--clear-template-metadata": "bool",
+                    "--csam-filter-settings-confidence-level": [
+                      "high",
+                      "low-and-above",
+                      "medium-and-above"
+                    ],
+                    "--csam-filter-settings-enforcement": [
+                      "disabled",
+                      "enabled"
+                    ],
                     "--filter-version-selector": "value",
                     "--filter-version-selector-alias": [
                       "filter-version-alias-latest",
@@ -63627,6 +64044,11 @@ STATIC_COMPLETION_CLI_TREE = {
                     "download-install-script": {
                       "commands": {},
                       "flags": {
+                        "--cloud-deployment-type": [
+                          "bicep",
+                          "cloud-formation",
+                          "terraform"
+                        ],
                         "--dns-server-address": "value",
                         "--dns-server-secondary-address": "value",
                         "--domain": "value",
@@ -67434,269 +67856,6 @@ STATIC_COMPLETION_CLI_TREE = {
         },
         "notebooks": {
           "commands": {
-            "environments": {
-              "commands": {
-                "create": {
-                  "commands": {},
-                  "flags": {
-                    "--async": "bool",
-                    "--container-repository": "value",
-                    "--container-tag": "value",
-                    "--description": "value",
-                    "--display-name": "value",
-                    "--location": "dynamic",
-                    "--post-startup-script": "value",
-                    "--vm-image-family": "value",
-                    "--vm-image-name": "value",
-                    "--vm-image-project": "value"
-                  }
-                },
-                "delete": {
-                  "commands": {},
-                  "flags": {
-                    "--async": "bool",
-                    "--location": "dynamic"
-                  }
-                },
-                "describe": {
-                  "commands": {},
-                  "flags": {
-                    "--location": "dynamic"
-                  }
-                },
-                "list": {
-                  "commands": {},
-                  "flags": {
-                    "--filter": "value",
-                    "--limit": "value",
-                    "--location": "dynamic",
-                    "--page-size": "value",
-                    "--sort-by": "value",
-                    "--uri": "bool"
-                  }
-                }
-              },
-              "flags": {}
-            },
-            "instances": {
-              "commands": {
-                "add-iam-policy-binding": {
-                  "commands": {},
-                  "flags": {
-                    "--location": "dynamic",
-                    "--member": "value",
-                    "--role": "dynamic"
-                  }
-                },
-                "create": {
-                  "commands": {},
-                  "flags": {
-                    "--accelerator-core-count": "value",
-                    "--accelerator-type": [
-                      "NVIDIA_H100_80GB",
-                      "NVIDIA_H100_MEGA_80GB",
-                      "NVIDIA_L4",
-                      "NVIDIA_TESLA_A100",
-                      "NVIDIA_TESLA_K80",
-                      "NVIDIA_TESLA_P100",
-                      "NVIDIA_TESLA_P100_VWS",
-                      "NVIDIA_TESLA_P4",
-                      "NVIDIA_TESLA_P4_VWS",
-                      "NVIDIA_TESLA_T4",
-                      "NVIDIA_TESLA_T4_VWS",
-                      "NVIDIA_TESLA_V100",
-                      "TPU_V2",
-                      "TPU_V3"
-                    ],
-                    "--async": "bool",
-                    "--boot-disk-size": "value",
-                    "--boot-disk-type": [
-                      "PD_BALANCED",
-                      "PD_EXTREME",
-                      "PD_SSD",
-                      "PD_STANDARD"
-                    ],
-                    "--container-repository": "value",
-                    "--container-tag": "value",
-                    "--custom-gpu-driver-path": "value",
-                    "--data-disk-size": "value",
-                    "--data-disk-type": [
-                      "PD_BALANCED",
-                      "PD_EXTREME",
-                      "PD_SSD",
-                      "PD_STANDARD"
-                    ],
-                    "--disk-encryption": [
-                      "CMEK",
-                      "GMEK"
-                    ],
-                    "--environment": "dynamic",
-                    "--environment-location": "dynamic",
-                    "--install-gpu-driver": "bool",
-                    "--instance-owners": "value",
-                    "--kms-key": "dynamic",
-                    "--kms-keyring": "dynamic",
-                    "--kms-location": "dynamic",
-                    "--kms-project": "dynamic",
-                    "--labels": "value",
-                    "--location": "dynamic",
-                    "--machine-type": "value",
-                    "--metadata": "value",
-                    "--network": "dynamic",
-                    "--no-proxy-access": "bool",
-                    "--no-public-ip": "bool",
-                    "--no-remove-data-disk": "bool",
-                    "--post-startup-script": "value",
-                    "--reservation": "value",
-                    "--reservation-affinity": [
-                      "ANY_RESERVATION",
-                      "NO_RESERVATION",
-                      "SPECIFIC_RESERVATION",
-                      "TYPE_UNSPECIFIED"
-                    ],
-                    "--service-account": "value",
-                    "--shielded-integrity-monitoring": "bool",
-                    "--shielded-secure-boot": "bool",
-                    "--shielded-vtpm": "bool",
-                    "--subnet": "dynamic",
-                    "--subnet-region": "dynamic",
-                    "--tags": "value",
-                    "--vm-image-family": "value",
-                    "--vm-image-name": "value",
-                    "--vm-image-project": "value"
-                  }
-                },
-                "delete": {
-                  "commands": {},
-                  "flags": {
-                    "--async": "bool",
-                    "--location": "dynamic"
-                  }
-                },
-                "describe": {
-                  "commands": {},
-                  "flags": {
-                    "--location": "dynamic"
-                  }
-                },
-                "diagnose": {
-                  "commands": {},
-                  "flags": {
-                    "--async": "bool",
-                    "--enable-copy-home-files": "bool",
-                    "--enable-packet-capture": "bool",
-                    "--enable-repair": "bool",
-                    "--gcs-bucket": "value",
-                    "--location": "dynamic",
-                    "--relative-path": "value",
-                    "--timeout-minutes": "value"
-                  }
-                },
-                "get-iam-policy": {
-                  "commands": {},
-                  "flags": {
-                    "--filter": "value",
-                    "--limit": "value",
-                    "--location": "dynamic",
-                    "--page-size": "value",
-                    "--sort-by": "value"
-                  }
-                },
-                "is-upgradeable": {
-                  "commands": {},
-                  "flags": {
-                    "--location": "dynamic"
-                  }
-                },
-                "list": {
-                  "commands": {},
-                  "flags": {
-                    "--filter": "value",
-                    "--limit": "value",
-                    "--location": "dynamic",
-                    "--page-size": "value",
-                    "--sort-by": "value",
-                    "--uri": "bool"
-                  }
-                },
-                "register": {
-                  "commands": {},
-                  "flags": {
-                    "--async": "bool",
-                    "--location": "dynamic"
-                  }
-                },
-                "remove-iam-policy-binding": {
-                  "commands": {},
-                  "flags": {
-                    "--location": "dynamic",
-                    "--member": "value",
-                    "--role": "dynamic"
-                  }
-                },
-                "reset": {
-                  "commands": {},
-                  "flags": {
-                    "--async": "bool",
-                    "--location": "dynamic"
-                  }
-                },
-                "set-iam-policy": {
-                  "commands": {},
-                  "flags": {
-                    "--location": "dynamic"
-                  }
-                },
-                "start": {
-                  "commands": {},
-                  "flags": {
-                    "--async": "bool",
-                    "--location": "dynamic"
-                  }
-                },
-                "stop": {
-                  "commands": {},
-                  "flags": {
-                    "--async": "bool",
-                    "--location": "dynamic"
-                  }
-                },
-                "update": {
-                  "commands": {},
-                  "flags": {
-                    "--accelerator-core-count": "value",
-                    "--accelerator-type": [
-                      "NVIDIA_H100_80GB",
-                      "NVIDIA_H100_MEGA_80GB",
-                      "NVIDIA_L4",
-                      "NVIDIA_TESLA_A100",
-                      "NVIDIA_TESLA_K80",
-                      "NVIDIA_TESLA_P100",
-                      "NVIDIA_TESLA_P100_VWS",
-                      "NVIDIA_TESLA_P4",
-                      "NVIDIA_TESLA_P4_VWS",
-                      "NVIDIA_TESLA_T4",
-                      "NVIDIA_TESLA_T4_VWS",
-                      "NVIDIA_TESLA_V100",
-                      "TPU_V2",
-                      "TPU_V3"
-                    ],
-                    "--async": "bool",
-                    "--labels": "value",
-                    "--location": "dynamic",
-                    "--machine-type": "value"
-                  }
-                },
-                "upgrade": {
-                  "commands": {},
-                  "flags": {
-                    "--async": "bool",
-                    "--location": "dynamic"
-                  }
-                }
-              },
-              "flags": {}
-            },
             "locations": {
               "commands": {
                 "list": {
@@ -71253,6 +71412,13 @@ STATIC_COMPLETION_CLI_TREE = {
                         "--location": "value",
                         "--parent": "value",
                         "--validate-only": "bool"
+                      }
+                    },
+                    "describe": {
+                      "commands": {},
+                      "flags": {
+                        "--location": "value",
+                        "--parent": "value"
                       }
                     },
                     "list": {
@@ -75917,6 +76083,63 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--async": "bool",
                     "--location": "value",
                     "--source": "value"
+                  }
+                },
+                "list": {
+                  "commands": {},
+                  "flags": {
+                    "--filter": "value",
+                    "--limit": "value",
+                    "--location": "value",
+                    "--page-size": "value",
+                    "--sort-by": "value",
+                    "--uri": "bool"
+                  }
+                }
+              },
+              "flags": {}
+            },
+            "producer-extensions": {
+              "commands": {
+                "create": {
+                  "commands": {},
+                  "flags": {
+                    "--async": "bool",
+                    "--description": "value",
+                    "--etag": "value",
+                    "--extension-behavior-request-body-action": [
+                      "mutator",
+                      "observer",
+                      "readonly"
+                    ],
+                    "--extension-behavior-response-body-action": [
+                      "mutator",
+                      "observer",
+                      "readonly"
+                    ],
+                    "--extension-settings-authority": "value",
+                    "--extension-settings-service": "value",
+                    "--extension-settings-supported-events": "value",
+                    "--labels": "value",
+                    "--location": "dynamic",
+                    "--phase": [
+                      "authz",
+                      "traffic"
+                    ]
+                  }
+                },
+                "delete": {
+                  "commands": {},
+                  "flags": {
+                    "--async": "bool",
+                    "--etag": "value",
+                    "--location": "dynamic"
+                  }
+                },
+                "describe": {
+                  "commands": {},
+                  "flags": {
+                    "--location": "dynamic"
                   }
                 },
                 "list": {
@@ -81807,6 +82030,7 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--remove-custom-metadata": "value",
                 "--skip-if-dest-has-newer-mtime": "bool",
                 "--skip-unsupported": "bool",
+                "--storage-class": "value",
                 "--update-custom-contexts": "value",
                 "--update-custom-metadata": "value"
               }
@@ -83685,6 +83909,7 @@ STATIC_COMPLETION_CLI_TREE = {
                 ],
                 "--local-host-port": "value",
                 "--port": "value",
+                "--push-oauth-credentials": "bool",
                 "--region": "value",
                 "--ssh-flag": "value",
                 "--start-workstation": "bool",
@@ -83703,6 +83928,7 @@ STATIC_COMPLETION_CLI_TREE = {
                   "regional",
                   "regional-preferred"
                 ],
+                "--push-oauth-credentials": "bool",
                 "--region": "value"
               }
             },
@@ -83717,6 +83943,7 @@ STATIC_COMPLETION_CLI_TREE = {
                   "regional-preferred"
                 ],
                 "--local-host-port": "value",
+                "--push-oauth-credentials": "bool",
                 "--region": "value",
                 "--start-workstation": "bool"
               }
@@ -84359,7 +84586,8 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--api": "value",
                 "--environment": "value",
                 "--organization": "value",
-                "--override": "bool"
+                "--override": "bool",
+                "--service-account": "value"
               }
             },
             "describe": {
@@ -88923,6 +89151,7 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--location": "value",
                 "--organization": "value",
                 "--parameter-overrides": "value",
+                "--report-export-formats": "value",
                 "--report-format": [
                   "odf"
                 ]
@@ -88952,6 +89181,7 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--location": "value",
                 "--organization": "value",
                 "--parameter-overrides": "value",
+                "--report-export-formats": "value",
                 "--report-format": [
                   "odf"
                 ],
@@ -90947,12 +91177,22 @@ STATIC_COMPLETION_CLI_TREE = {
                 "describe": {
                   "commands": {},
                   "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--location": "dynamic"
                   }
                 },
                 "list": {
                   "commands": {},
                   "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--filter": "value",
                     "--limit": "value",
                     "--location": "value",
@@ -90969,6 +91209,11 @@ STATIC_COMPLETION_CLI_TREE = {
                 "add-iam-policy-binding": {
                   "commands": {},
                   "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--location": "value",
                     "--member": "value",
                     "--role": "dynamic"
@@ -90994,6 +91239,11 @@ STATIC_COMPLETION_CLI_TREE = {
                       "commands": {},
                       "flags": {
                         "--auth-provider": "dynamic",
+                        "--endpoint-mode": [
+                          "global",
+                          "regional",
+                          "regional-preferred"
+                        ],
                         "--location": "dynamic",
                         "--request-id": "value"
                       }
@@ -91002,6 +91252,11 @@ STATIC_COMPLETION_CLI_TREE = {
                       "commands": {},
                       "flags": {
                         "--auth-provider": "dynamic",
+                        "--endpoint-mode": [
+                          "global",
+                          "regional",
+                          "regional-preferred"
+                        ],
                         "--location": "dynamic"
                       }
                     },
@@ -91025,6 +91280,11 @@ STATIC_COMPLETION_CLI_TREE = {
                       "commands": {},
                       "flags": {
                         "--auth-provider": "value",
+                        "--endpoint-mode": [
+                          "global",
+                          "regional",
+                          "regional-preferred"
+                        ],
                         "--filter": "value",
                         "--limit": "value",
                         "--location": "value",
@@ -91084,6 +91344,11 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--connector-reference-auth-provider": "value",
                     "--connector-reference-auth-provider-authorization-details": "value",
                     "--description": "value",
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--labels": "value",
                     "--location": "value",
                     "--request-id": "value",
@@ -91110,6 +91375,11 @@ STATIC_COMPLETION_CLI_TREE = {
                 "delete": {
                   "commands": {},
                   "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--location": "value",
                     "--request-id": "value"
                   }
@@ -91117,12 +91387,22 @@ STATIC_COMPLETION_CLI_TREE = {
                 "describe": {
                   "commands": {},
                   "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--location": "value"
                   }
                 },
                 "disable": {
                   "commands": {},
                   "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--location": "value",
                     "--request-id": "value"
                   }
@@ -91130,6 +91410,11 @@ STATIC_COMPLETION_CLI_TREE = {
                 "enable": {
                   "commands": {},
                   "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--location": "value",
                     "--request-id": "value"
                   }
@@ -91137,6 +91422,11 @@ STATIC_COMPLETION_CLI_TREE = {
                 "get-iam-policy": {
                   "commands": {},
                   "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--filter": "value",
                     "--limit": "value",
                     "--location": "value",
@@ -91147,6 +91437,11 @@ STATIC_COMPLETION_CLI_TREE = {
                 "list": {
                   "commands": {},
                   "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--filter": "value",
                     "--limit": "value",
                     "--location": "value",
@@ -91159,6 +91454,11 @@ STATIC_COMPLETION_CLI_TREE = {
                 "query": {
                   "commands": {},
                   "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--location": "value",
                     "--workload-id": "value"
                   }
@@ -91166,12 +91466,22 @@ STATIC_COMPLETION_CLI_TREE = {
                 "query-workloads": {
                   "commands": {},
                   "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--location": "value"
                   }
                 },
                 "remove-iam-policy-binding": {
                   "commands": {},
                   "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--location": "value",
                     "--member": "value",
                     "--role": "dynamic"
@@ -91181,12 +91491,22 @@ STATIC_COMPLETION_CLI_TREE = {
                   "commands": {},
                   "flags": {
                     "--client-user-id": "value",
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--location": "value"
                   }
                 },
                 "revoke-authorization": {
                   "commands": {},
                   "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--location": "value",
                     "--user-id": "value"
                   }
@@ -91194,12 +91514,22 @@ STATIC_COMPLETION_CLI_TREE = {
                 "set-iam-policy": {
                   "commands": {},
                   "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--location": "value"
                   }
                 },
                 "test-iam-permissions": {
                   "commands": {},
                   "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--location": "value",
                     "--permissions": "value"
                   }
@@ -91207,6 +91537,11 @@ STATIC_COMPLETION_CLI_TREE = {
                 "undelete": {
                   "commands": {},
                   "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--location": "value",
                     "--request-id": "value"
                   }
@@ -91230,6 +91565,11 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--connector-reference-auth-provider": "value",
                     "--connector-reference-auth-provider-authorization-details": "value",
                     "--description": "value",
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
                     "--labels": "value",
                     "--location": "value",
                     "--remove-allowed-scopes": "value",
@@ -102848,6 +103188,7 @@ STATIC_COMPLETION_CLI_TREE = {
                       "PASSTHROUGH_LOAD_BALANCER_AVAILABILITY_GROUP1",
                       "PRIVATE_SERVICE_CONNECT",
                       "SHARED_LOADBALANCER_VIP",
+                      "SYSTEM_MANAGED",
                       "VPC_PEERING"
                     ],
                     "--region": "dynamic",
@@ -104213,7 +104554,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--source-disk-region": "dynamic",
                     "--source-disk-zone": "dynamic",
                     "--source-instant-snapshot": "dynamic",
-                    "--source-machine-image": "value",
+                    "--source-machine-image": "dynamic",
                     "--source-machine-image-disk-device-name": "value",
                     "--source-snapshot": "dynamic",
                     "--source-snapshot-region": "dynamic",
@@ -109354,6 +109695,12 @@ STATIC_COMPLETION_CLI_TREE = {
                       "commands": {},
                       "flags": {}
                     },
+                    "test-iam-permissions": {
+                      "commands": {},
+                      "flags": {
+                        "--permissions": "value"
+                      }
+                    },
                     "update": {
                       "commands": {},
                       "flags": {
@@ -110699,6 +111046,7 @@ STATIC_COMPLETION_CLI_TREE = {
                           "enable-outbound-vm-access"
                         ],
                         "--purpose": [
+                          "CUSTOM_HARDWARE_LINK",
                           "GLOBAL_MANAGED_PROXY",
                           "INTERNAL_HTTPS_LOAD_BALANCER",
                           "PEER_MIGRATION",
@@ -117141,6 +117489,7 @@ STATIC_COMPLETION_CLI_TREE = {
                       "ALL",
                       "NONE"
                     ],
+                    "--autopilot-cluster-policies": "value",
                     "--autopilot-general-profile": [
                       "no-performance",
                       "none"
@@ -117261,6 +117610,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--enable-fqdn-network-policy": "bool",
                     "--enable-gke-oidc": "bool",
                     "--enable-google-cloud-access": "bool",
+                    "--enable-granular-nat": "bool",
                     "--enable-gvnic": "bool",
                     "--enable-identity-service": "bool",
                     "--enable-image-streaming": "bool",
@@ -117381,6 +117731,11 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--monitoring": "value",
                     "--network": "value",
                     "--network-performance-configs": "value",
+                    "--network-suite": [
+                      "enterprise",
+                      "essentials",
+                      "standard"
+                    ],
                     "--node-architecture-taint-behavior": [
                       "arm",
                       "none",
@@ -117559,6 +117914,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--enable-dns-access": "bool",
                     "--enable-fleet": "bool",
                     "--enable-google-cloud-access": "bool",
+                    "--enable-granular-nat": "bool",
                     "--enable-insecure-binding-system-authenticated": "bool",
                     "--enable-insecure-binding-system-unauthenticated": "bool",
                     "--enable-ip-access": "bool",
@@ -117607,6 +117963,11 @@ STATIC_COMPLETION_CLI_TREE = {
                     ],
                     "--monitoring": "value",
                     "--network": "value",
+                    "--network-suite": [
+                      "enterprise",
+                      "essentials",
+                      "standard"
+                    ],
                     "--node-creation-mode": [
                       "CONTROL_PLANE",
                       "KUBELET"
@@ -117737,6 +118098,7 @@ STATIC_COMPLETION_CLI_TREE = {
                       "ALL",
                       "NONE"
                     ],
+                    "--autopilot-cluster-policies": "value",
                     "--autopilot-general-profile": [
                       "no-performance",
                       "none"
@@ -117837,6 +118199,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--enable-fqdn-network-policy": "bool",
                     "--enable-gke-oidc": "bool",
                     "--enable-google-cloud-access": "bool",
+                    "--enable-granular-nat": "bool",
                     "--enable-identity-service": "bool",
                     "--enable-image-streaming": "bool",
                     "--enable-insecure-binding-system-authenticated": "bool",
@@ -117927,6 +118290,11 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--monitoring": "value",
                     "--monitoring-service": "value",
                     "--network-performance-configs": "value",
+                    "--network-suite": [
+                      "enterprise",
+                      "essentials",
+                      "standard"
+                    ],
                     "--node-creation-mode": [
                       "CONTROL_PLANE",
                       "KUBELET"
@@ -117952,6 +118320,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     ],
                     "--remove-additional-ip-ranges": "value",
                     "--remove-additional-pod-ipv4-ranges": "value",
+                    "--remove-autopilot-cluster-policies": "value",
                     "--remove-autopilot-workload-policies": "value",
                     "--remove-labels": "value",
                     "--remove-maintenance-exclusion": "value",
@@ -122308,6 +122677,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--additional-experiments": "value",
                     "--additional-user-labels": "value",
                     "--cloud-build-service-account": "value",
+                    "--cloud-build-worker-pool": "value",
                     "--dataflow-kms-key": "value",
                     "--disable-public-ips": "bool",
                     "--enable-streaming-engine": "bool",
@@ -128909,7 +129279,10 @@ STATIC_COMPLETION_CLI_TREE = {
                     ],
                     "--database": "value",
                     "--delete-protection": "bool",
+                    "--enable-firestore-data-access": "bool",
+                    "--enable-mongodb-compatible-data-access": "bool",
                     "--enable-pitr": "bool",
+                    "--enable-realtime-updates": "bool",
                     "--type": [
                       "datastore-mode",
                       "firestore-native"
@@ -136590,6 +136963,15 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--clear-google-mcp-server-apis": "bool",
                     "--clear-integrated-services": "bool",
                     "--clear-rai-settings-filters": "bool",
+                    "--csam-filter-settings-confidence-level": [
+                      "high",
+                      "low-and-above",
+                      "medium-and-above"
+                    ],
+                    "--csam-filter-settings-enforcement": [
+                      "disabled",
+                      "enabled"
+                    ],
                     "--enable-floor-setting-enforcement": "value",
                     "--enable-google-mcp-server-cloud-logging": "bool",
                     "--enable-multi-language-detection": "bool",
@@ -136618,6 +137000,15 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--advanced-config-deidentify-template": "value",
                     "--advanced-config-inspect-template": "value",
                     "--basic-config-filter-enforcement": [
+                      "disabled",
+                      "enabled"
+                    ],
+                    "--csam-filter-settings-confidence-level": [
+                      "high",
+                      "low-and-above",
+                      "medium-and-above"
+                    ],
+                    "--csam-filter-settings-enforcement": [
                       "disabled",
                       "enabled"
                     ],
@@ -136738,6 +137129,15 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--clear-labels": "bool",
                     "--clear-rai-settings-filters": "bool",
                     "--clear-template-metadata": "bool",
+                    "--csam-filter-settings-confidence-level": [
+                      "high",
+                      "low-and-above",
+                      "medium-and-above"
+                    ],
+                    "--csam-filter-settings-enforcement": [
+                      "disabled",
+                      "enabled"
+                    ],
                     "--filter-version-selector": "value",
                     "--filter-version-selector-alias": [
                       "filter-version-alias-latest",
@@ -142511,269 +142911,6 @@ STATIC_COMPLETION_CLI_TREE = {
         },
         "notebooks": {
           "commands": {
-            "environments": {
-              "commands": {
-                "create": {
-                  "commands": {},
-                  "flags": {
-                    "--async": "bool",
-                    "--container-repository": "value",
-                    "--container-tag": "value",
-                    "--description": "value",
-                    "--display-name": "value",
-                    "--location": "dynamic",
-                    "--post-startup-script": "value",
-                    "--vm-image-family": "value",
-                    "--vm-image-name": "value",
-                    "--vm-image-project": "value"
-                  }
-                },
-                "delete": {
-                  "commands": {},
-                  "flags": {
-                    "--async": "bool",
-                    "--location": "dynamic"
-                  }
-                },
-                "describe": {
-                  "commands": {},
-                  "flags": {
-                    "--location": "dynamic"
-                  }
-                },
-                "list": {
-                  "commands": {},
-                  "flags": {
-                    "--filter": "value",
-                    "--limit": "value",
-                    "--location": "dynamic",
-                    "--page-size": "value",
-                    "--sort-by": "value",
-                    "--uri": "bool"
-                  }
-                }
-              },
-              "flags": {}
-            },
-            "instances": {
-              "commands": {
-                "add-iam-policy-binding": {
-                  "commands": {},
-                  "flags": {
-                    "--location": "dynamic",
-                    "--member": "value",
-                    "--role": "dynamic"
-                  }
-                },
-                "create": {
-                  "commands": {},
-                  "flags": {
-                    "--accelerator-core-count": "value",
-                    "--accelerator-type": [
-                      "NVIDIA_H100_80GB",
-                      "NVIDIA_H100_MEGA_80GB",
-                      "NVIDIA_L4",
-                      "NVIDIA_TESLA_A100",
-                      "NVIDIA_TESLA_K80",
-                      "NVIDIA_TESLA_P100",
-                      "NVIDIA_TESLA_P100_VWS",
-                      "NVIDIA_TESLA_P4",
-                      "NVIDIA_TESLA_P4_VWS",
-                      "NVIDIA_TESLA_T4",
-                      "NVIDIA_TESLA_T4_VWS",
-                      "NVIDIA_TESLA_V100",
-                      "TPU_V2",
-                      "TPU_V3"
-                    ],
-                    "--async": "bool",
-                    "--boot-disk-size": "value",
-                    "--boot-disk-type": [
-                      "PD_BALANCED",
-                      "PD_EXTREME",
-                      "PD_SSD",
-                      "PD_STANDARD"
-                    ],
-                    "--container-repository": "value",
-                    "--container-tag": "value",
-                    "--custom-gpu-driver-path": "value",
-                    "--data-disk-size": "value",
-                    "--data-disk-type": [
-                      "PD_BALANCED",
-                      "PD_EXTREME",
-                      "PD_SSD",
-                      "PD_STANDARD"
-                    ],
-                    "--disk-encryption": [
-                      "CMEK",
-                      "GMEK"
-                    ],
-                    "--environment": "dynamic",
-                    "--environment-location": "dynamic",
-                    "--install-gpu-driver": "bool",
-                    "--instance-owners": "value",
-                    "--kms-key": "dynamic",
-                    "--kms-keyring": "dynamic",
-                    "--kms-location": "dynamic",
-                    "--kms-project": "dynamic",
-                    "--labels": "value",
-                    "--location": "dynamic",
-                    "--machine-type": "value",
-                    "--metadata": "value",
-                    "--network": "dynamic",
-                    "--no-proxy-access": "bool",
-                    "--no-public-ip": "bool",
-                    "--no-remove-data-disk": "bool",
-                    "--post-startup-script": "value",
-                    "--reservation": "value",
-                    "--reservation-affinity": [
-                      "ANY_RESERVATION",
-                      "NO_RESERVATION",
-                      "SPECIFIC_RESERVATION",
-                      "TYPE_UNSPECIFIED"
-                    ],
-                    "--service-account": "value",
-                    "--shielded-integrity-monitoring": "bool",
-                    "--shielded-secure-boot": "bool",
-                    "--shielded-vtpm": "bool",
-                    "--subnet": "dynamic",
-                    "--subnet-region": "dynamic",
-                    "--tags": "value",
-                    "--vm-image-family": "value",
-                    "--vm-image-name": "value",
-                    "--vm-image-project": "value"
-                  }
-                },
-                "delete": {
-                  "commands": {},
-                  "flags": {
-                    "--async": "bool",
-                    "--location": "dynamic"
-                  }
-                },
-                "describe": {
-                  "commands": {},
-                  "flags": {
-                    "--location": "dynamic"
-                  }
-                },
-                "diagnose": {
-                  "commands": {},
-                  "flags": {
-                    "--async": "bool",
-                    "--enable-copy-home-files": "bool",
-                    "--enable-packet-capture": "bool",
-                    "--enable-repair": "bool",
-                    "--gcs-bucket": "value",
-                    "--location": "dynamic",
-                    "--relative-path": "value",
-                    "--timeout-minutes": "value"
-                  }
-                },
-                "get-iam-policy": {
-                  "commands": {},
-                  "flags": {
-                    "--filter": "value",
-                    "--limit": "value",
-                    "--location": "dynamic",
-                    "--page-size": "value",
-                    "--sort-by": "value"
-                  }
-                },
-                "is-upgradeable": {
-                  "commands": {},
-                  "flags": {
-                    "--location": "dynamic"
-                  }
-                },
-                "list": {
-                  "commands": {},
-                  "flags": {
-                    "--filter": "value",
-                    "--limit": "value",
-                    "--location": "dynamic",
-                    "--page-size": "value",
-                    "--sort-by": "value",
-                    "--uri": "bool"
-                  }
-                },
-                "register": {
-                  "commands": {},
-                  "flags": {
-                    "--async": "bool",
-                    "--location": "dynamic"
-                  }
-                },
-                "remove-iam-policy-binding": {
-                  "commands": {},
-                  "flags": {
-                    "--location": "dynamic",
-                    "--member": "value",
-                    "--role": "dynamic"
-                  }
-                },
-                "reset": {
-                  "commands": {},
-                  "flags": {
-                    "--async": "bool",
-                    "--location": "dynamic"
-                  }
-                },
-                "set-iam-policy": {
-                  "commands": {},
-                  "flags": {
-                    "--location": "dynamic"
-                  }
-                },
-                "start": {
-                  "commands": {},
-                  "flags": {
-                    "--async": "bool",
-                    "--location": "dynamic"
-                  }
-                },
-                "stop": {
-                  "commands": {},
-                  "flags": {
-                    "--async": "bool",
-                    "--location": "dynamic"
-                  }
-                },
-                "update": {
-                  "commands": {},
-                  "flags": {
-                    "--accelerator-core-count": "value",
-                    "--accelerator-type": [
-                      "NVIDIA_H100_80GB",
-                      "NVIDIA_H100_MEGA_80GB",
-                      "NVIDIA_L4",
-                      "NVIDIA_TESLA_A100",
-                      "NVIDIA_TESLA_K80",
-                      "NVIDIA_TESLA_P100",
-                      "NVIDIA_TESLA_P100_VWS",
-                      "NVIDIA_TESLA_P4",
-                      "NVIDIA_TESLA_P4_VWS",
-                      "NVIDIA_TESLA_T4",
-                      "NVIDIA_TESLA_T4_VWS",
-                      "NVIDIA_TESLA_V100",
-                      "TPU_V2",
-                      "TPU_V3"
-                    ],
-                    "--async": "bool",
-                    "--labels": "value",
-                    "--location": "dynamic",
-                    "--machine-type": "value"
-                  }
-                },
-                "upgrade": {
-                  "commands": {},
-                  "flags": {
-                    "--async": "bool",
-                    "--location": "dynamic"
-                  }
-                }
-              },
-              "flags": {}
-            },
             "locations": {
               "commands": {
                 "list": {
@@ -149785,6 +149922,63 @@ STATIC_COMPLETION_CLI_TREE = {
               },
               "flags": {}
             },
+            "producer-extensions": {
+              "commands": {
+                "create": {
+                  "commands": {},
+                  "flags": {
+                    "--async": "bool",
+                    "--description": "value",
+                    "--etag": "value",
+                    "--extension-behavior-request-body-action": [
+                      "mutator",
+                      "observer",
+                      "readonly"
+                    ],
+                    "--extension-behavior-response-body-action": [
+                      "mutator",
+                      "observer",
+                      "readonly"
+                    ],
+                    "--extension-settings-authority": "value",
+                    "--extension-settings-service": "value",
+                    "--extension-settings-supported-events": "value",
+                    "--labels": "value",
+                    "--location": "dynamic",
+                    "--phase": [
+                      "authz",
+                      "traffic"
+                    ]
+                  }
+                },
+                "delete": {
+                  "commands": {},
+                  "flags": {
+                    "--async": "bool",
+                    "--etag": "value",
+                    "--location": "dynamic"
+                  }
+                },
+                "describe": {
+                  "commands": {},
+                  "flags": {
+                    "--location": "dynamic"
+                  }
+                },
+                "list": {
+                  "commands": {},
+                  "flags": {
+                    "--filter": "value",
+                    "--limit": "value",
+                    "--location": "value",
+                    "--page-size": "value",
+                    "--sort-by": "value",
+                    "--uri": "bool"
+                  }
+                }
+              },
+              "flags": {}
+            },
             "wasm-plugin-versions": {
               "commands": {
                 "create": {
@@ -151814,6 +152008,20 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--enable-drop-protection": "bool",
                     "--instance": "value",
                     "--kms-keys": "value"
+                  }
+                },
+                "wait-for-reencryption": {
+                  "commands": {},
+                  "flags": {
+                    "--clear-kms-keys": "bool",
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
+                    "--instance": "value",
+                    "--kms-keys": "value",
+                    "--timeout": "value"
                   }
                 }
               },
@@ -154175,7 +154383,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--display-name": "value",
                     "--encryption-spec-crypto-key-name": "value",
                     "--labels": "value",
-                    "--location": "value",
+                    "--location": "dynamic",
                     "--request-id": "value",
                     "--schema": "value",
                     "--vector-schema": "value"
@@ -154197,16 +154405,16 @@ STATIC_COMPLETION_CLI_TREE = {
                     "batch-create": {
                       "commands": {},
                       "flags": {
-                        "--collection": "value",
-                        "--location": "value",
+                        "--collection": "dynamic",
+                        "--location": "dynamic",
                         "--requests": "value"
                       }
                     },
                     "batch-delete": {
                       "commands": {},
                       "flags": {
-                        "--collection": "value",
-                        "--location": "value",
+                        "--collection": "dynamic",
+                        "--location": "dynamic",
                         "--requests": "value"
                       }
                     },
@@ -154226,8 +154434,8 @@ STATIC_COMPLETION_CLI_TREE = {
                     "batch-update": {
                       "commands": {},
                       "flags": {
-                        "--collection": "value",
-                        "--location": "value",
+                        "--collection": "dynamic",
+                        "--location": "dynamic",
                         "--requests": "value"
                       }
                     },
@@ -154329,26 +154537,29 @@ STATIC_COMPLETION_CLI_TREE = {
                   "commands": {},
                   "flags": {
                     "--async": "bool",
-                    "--location": "value",
+                    "--force": "bool",
+                    "--location": "dynamic",
                     "--request-id": "value"
                   }
                 },
                 "describe": {
                   "commands": {},
                   "flags": {
-                    "--location": "value"
+                    "--location": "dynamic"
                   }
                 },
                 "export-data-objects": {
                   "commands": {},
                   "flags": {
                     "--async": "bool",
+                    "--excluded-fields": "value",
                     "--gcs-destination-export-uri": "value",
                     "--gcs-destination-format": [
                       "json",
                       "jsonl"
                     ],
-                    "--location": "value"
+                    "--included-fields": "value",
+                    "--location": "dynamic"
                   }
                 },
                 "import-data-objects": {
@@ -154358,7 +154569,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--gcs-import-contents-uri": "value",
                     "--gcs-import-error-uri": "value",
                     "--gcs-import-output-uri": "value",
-                    "--location": "value"
+                    "--location": "dynamic"
                   }
                 },
                 "indexes": {
@@ -154411,13 +154622,53 @@ STATIC_COMPLETION_CLI_TREE = {
                     "list": {
                       "commands": {},
                       "flags": {
-                        "--collection": "value",
+                        "--collection": "dynamic",
                         "--filter": "value",
                         "--limit": "value",
-                        "--location": "value",
+                        "--location": "dynamic",
                         "--page-size": "value",
                         "--sort-by": "value",
                         "--uri": "bool"
+                      }
+                    },
+                    "update": {
+                      "commands": {},
+                      "flags": {
+                        "--add-filter-fields": "value",
+                        "--add-store-fields": "value",
+                        "--async": "bool",
+                        "--clear-dedicated-infrastructure": "bool",
+                        "--clear-dense-scann": "bool",
+                        "--clear-filter-fields": "bool",
+                        "--clear-labels": "bool",
+                        "--clear-store-fields": "bool",
+                        "--collection": "dynamic",
+                        "--dedicated-infrastructure-autoscaling-spec-max-replica-count": "value",
+                        "--dedicated-infrastructure-autoscaling-spec-min-replica-count": "value",
+                        "--dedicated-infrastructure-mode": [
+                          "performance-optimized",
+                          "storage-optimized"
+                        ],
+                        "--dense-scann-feature-norm-type": [
+                          "none",
+                          "unit-l2-norm"
+                        ],
+                        "--description": "value",
+                        "--display-name": "value",
+                        "--distance-metric": [
+                          "cosine-distance",
+                          "dot-product"
+                        ],
+                        "--filter-fields": "value",
+                        "--index-field": "value",
+                        "--labels": "value",
+                        "--location": "dynamic",
+                        "--remove-filter-fields": "value",
+                        "--remove-labels": "value",
+                        "--remove-store-fields": "value",
+                        "--request-id": "value",
+                        "--store-fields": "value",
+                        "--update-labels": "value"
                       }
                     }
                   },
@@ -154444,7 +154695,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--description": "value",
                     "--display-name": "value",
                     "--labels": "value",
-                    "--location": "value",
+                    "--location": "dynamic",
                     "--remove-labels": "value",
                     "--remove-vector-schema": "value",
                     "--request-id": "value",
@@ -155074,6 +155325,139 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--location": "value",
                     "--organization": "value",
                     "--service": "value"
+                  }
+                }
+              },
+              "flags": {}
+            }
+          },
+          "flags": {}
+        },
+        "workload-manager": {
+          "commands": {
+            "evaluations": {
+              "commands": {
+                "describe": {
+                  "commands": {},
+                  "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
+                    "--location": "value"
+                  }
+                },
+                "executions": {
+                  "commands": {
+                    "describe": {
+                      "commands": {},
+                      "flags": {
+                        "--endpoint-mode": [
+                          "global",
+                          "regional",
+                          "regional-preferred"
+                        ],
+                        "--evaluation": "value",
+                        "--location": "value"
+                      }
+                    },
+                    "list": {
+                      "commands": {},
+                      "flags": {
+                        "--endpoint-mode": [
+                          "global",
+                          "regional",
+                          "regional-preferred"
+                        ],
+                        "--evaluation": "value",
+                        "--filter": "value",
+                        "--limit": "value",
+                        "--location": "value",
+                        "--page-size": "value",
+                        "--sort-by": "value",
+                        "--uri": "bool"
+                      }
+                    },
+                    "list-results": {
+                      "commands": {},
+                      "flags": {
+                        "--endpoint-mode": [
+                          "global",
+                          "regional",
+                          "regional-preferred"
+                        ],
+                        "--evaluation": "value",
+                        "--execution": "value",
+                        "--filter": "value",
+                        "--limit": "value",
+                        "--location": "value",
+                        "--page-size": "value",
+                        "--sort-by": "value"
+                      }
+                    },
+                    "list-scanned-resources": {
+                      "commands": {},
+                      "flags": {
+                        "--endpoint-mode": [
+                          "global",
+                          "regional",
+                          "regional-preferred"
+                        ],
+                        "--evaluation": "value",
+                        "--execution": "value",
+                        "--filter": "value",
+                        "--limit": "value",
+                        "--location": "value",
+                        "--page-size": "value",
+                        "--rule": "value",
+                        "--sort-by": "value"
+                      }
+                    }
+                  },
+                  "flags": {}
+                },
+                "list": {
+                  "commands": {},
+                  "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
+                    "--filter": "value",
+                    "--limit": "value",
+                    "--location": "value",
+                    "--page-size": "value",
+                    "--sort-by": "value",
+                    "--uri": "bool"
+                  }
+                }
+              },
+              "flags": {}
+            },
+            "rules": {
+              "commands": {
+                "list": {
+                  "commands": {},
+                  "flags": {
+                    "--custom-rules-bucket": "value",
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
+                    "--evaluation-type": [
+                      "evaluation-type-unspecified",
+                      "other",
+                      "sap",
+                      "sql-server"
+                    ],
+                    "--filter": "value",
+                    "--limit": "value",
+                    "--location": "value",
+                    "--page-size": "value",
+                    "--sort-by": "value"
                   }
                 }
               },
@@ -155874,6 +156258,7 @@ STATIC_COMPLETION_CLI_TREE = {
                 ],
                 "--local-host-port": "value",
                 "--port": "value",
+                "--push-oauth-credentials": "bool",
                 "--region": "value",
                 "--ssh-flag": "value",
                 "--start-workstation": "bool",
@@ -155892,6 +156277,7 @@ STATIC_COMPLETION_CLI_TREE = {
                   "regional",
                   "regional-preferred"
                 ],
+                "--push-oauth-credentials": "bool",
                 "--region": "value"
               }
             },
@@ -155906,6 +156292,7 @@ STATIC_COMPLETION_CLI_TREE = {
                   "regional-preferred"
                 ],
                 "--local-host-port": "value",
+                "--push-oauth-credentials": "bool",
                 "--region": "value",
                 "--start-workstation": "bool"
               }
@@ -156882,7 +157269,8 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--route-to": "dynamic",
                 "--row-affinity": "bool",
                 "--standard": "bool",
-                "--transactional-writes": "bool"
+                "--transactional-writes": "bool",
+                "--use-memory-layer": "bool"
               }
             },
             "delete": {
@@ -156930,7 +157318,8 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--route-to": "dynamic",
                 "--row-affinity": "bool",
                 "--standard": "bool",
-                "--transactional-writes": "bool"
+                "--transactional-writes": "bool",
+                "--use-memory-layer": "bool"
               }
             }
           },
@@ -157548,6 +157937,38 @@ STATIC_COMPLETION_CLI_TREE = {
               "flags": {
                 "--async": "bool",
                 "--deletion-protection": "value",
+                "--instance": "dynamic"
+              }
+            }
+          },
+          "flags": {}
+        },
+        "memory-layers": {
+          "commands": {
+            "describe": {
+              "commands": {},
+              "flags": {
+                "--instance": "dynamic"
+              }
+            },
+            "list": {
+              "commands": {},
+              "flags": {
+                "--cluster": "dynamic",
+                "--filter": "value",
+                "--instance": "dynamic",
+                "--limit": "value",
+                "--page-size": "value",
+                "--sort-by": "value",
+                "--uri": "bool"
+              }
+            },
+            "update": {
+              "commands": {},
+              "flags": {
+                "--async": "bool",
+                "--disable": "bool",
+                "--enable": "bool",
                 "--instance": "dynamic"
               }
             }
@@ -160415,6 +160836,23 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--sort-by": "value",
                 "--uri": "bool"
               }
+            },
+            "update": {
+              "commands": {},
+              "flags": {
+                "--add-category": "value",
+                "--add-cloud-control-details": "value",
+                "--category": "value",
+                "--clear-category": "bool",
+                "--clear-cloud-control-details": "bool",
+                "--cloud-control-details": "value",
+                "--description": "value",
+                "--display-name": "value",
+                "--location": "value",
+                "--organization": "value",
+                "--remove-category": "value",
+                "--remove-cloud-control-details": "value"
+              }
             }
           },
           "flags": {}
@@ -161515,6 +161953,8 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--enable-logging": "bool",
                 "--enable-strong-affinity": "bool",
                 "--failover-ratio": "value",
+                "--forward-proxy-cloud-run": "bool",
+                "--forward-proxy-direct-forwarding": "bool",
                 "--global": "bool",
                 "--global-health-checks": "bool",
                 "--global-network-endpoint-group": "bool",
@@ -161534,6 +161974,7 @@ STATIC_COMPLETION_CLI_TREE = {
                   "IPV6_ONLY",
                   "PREFER_IPV6"
                 ],
+                "--ip-port-dynamic-forwarding": "bool",
                 "--load-balancing-scheme": [
                   "EXTERNAL",
                   "EXTERNAL_MANAGED",
@@ -161822,6 +162263,8 @@ STATIC_COMPLETION_CLI_TREE = {
                 ],
                 "--external-managed-migration-testing-percentage": "value",
                 "--failover-ratio": "value",
+                "--forward-proxy-cloud-run": "bool",
+                "--forward-proxy-direct-forwarding": "bool",
                 "--global": "bool",
                 "--global-health-checks": "bool",
                 "--ha-policy-leader-backend-group": "value",
@@ -161837,6 +162280,7 @@ STATIC_COMPLETION_CLI_TREE = {
                   "IPV6_ONLY",
                   "PREFER_IPV6"
                 ],
+                "--ip-port-dynamic-forwarding": "bool",
                 "--load-balancing-scheme": [
                   "EXTERNAL",
                   "EXTERNAL_MANAGED"
@@ -162037,6 +162481,7 @@ STATIC_COMPLETION_CLI_TREE = {
                   "general-purpose-c4a",
                   "general-purpose-c4d",
                   "general-purpose-e2",
+                  "general-purpose-e4a",
                   "general-purpose-n2",
                   "general-purpose-n2d",
                   "general-purpose-n4",
@@ -162396,6 +162841,8 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--source-disk-region": "dynamic",
                 "--source-disk-zone": "dynamic",
                 "--source-instant-snapshot": "dynamic",
+                "--source-machine-image": "dynamic",
+                "--source-machine-image-disk-device-name": "value",
                 "--source-snapshot": "dynamic",
                 "--storage-pool": "value",
                 "--type": "dynamic",
@@ -167257,6 +167704,12 @@ STATIC_COMPLETION_CLI_TREE = {
                   "commands": {},
                   "flags": {}
                 },
+                "test-iam-permissions": {
+                  "commands": {},
+                  "flags": {
+                    "--permissions": "value"
+                  }
+                },
                 "update": {
                   "commands": {},
                   "flags": {
@@ -167482,7 +167935,9 @@ STATIC_COMPLETION_CLI_TREE = {
               "flags": {
                 "--csek-key-file": "value",
                 "--description": "value",
+                "--exclude-disks": "value",
                 "--guest-flush": "bool",
+                "--include-disks": "value",
                 "--kms-key": "dynamic",
                 "--kms-keyring": "dynamic",
                 "--kms-location": "dynamic",
@@ -172237,6 +172692,15 @@ STATIC_COMPLETION_CLI_TREE = {
         },
         "ssl-policies": {
           "commands": {
+            "add-iam-policy-binding": {
+              "commands": {},
+              "flags": {
+                "--global": "bool",
+                "--member": "value",
+                "--region": "dynamic",
+                "--role": "value"
+              }
+            },
             "create": {
               "commands": {},
               "flags": {
@@ -172278,6 +172742,17 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--region": "dynamic"
               }
             },
+            "get-iam-policy": {
+              "commands": {},
+              "flags": {
+                "--filter": "value",
+                "--global": "bool",
+                "--limit": "value",
+                "--page-size": "value",
+                "--region": "dynamic",
+                "--sort-by": "value"
+              }
+            },
             "list": {
               "commands": {},
               "flags": {
@@ -172300,6 +172775,22 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--region": "value",
                 "--sort-by": "value",
                 "--uri": "bool"
+              }
+            },
+            "remove-iam-policy-binding": {
+              "commands": {},
+              "flags": {
+                "--global": "bool",
+                "--member": "value",
+                "--region": "dynamic",
+                "--role": "value"
+              }
+            },
+            "set-iam-policy": {
+              "commands": {},
+              "flags": {
+                "--global": "bool",
+                "--region": "dynamic"
               }
             },
             "update": {
@@ -175421,6 +175912,7 @@ STATIC_COMPLETION_CLI_TREE = {
                   "ALL",
                   "NONE"
                 ],
+                "--autopilot-cluster-policies": "value",
                 "--autopilot-general-profile": [
                   "no-performance",
                   "none"
@@ -175536,6 +176028,7 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--enable-fleet": "bool",
                 "--enable-fqdn-network-policy": "bool",
                 "--enable-google-cloud-access": "bool",
+                "--enable-granular-nat": "bool",
                 "--enable-gvnic": "bool",
                 "--enable-identity-service": "bool",
                 "--enable-image-streaming": "bool",
@@ -175645,6 +176138,11 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--monitoring": "value",
                 "--network": "value",
                 "--network-performance-configs": "value",
+                "--network-suite": [
+                  "enterprise",
+                  "essentials",
+                  "standard"
+                ],
                 "--node-architecture-taint-behavior": [
                   "arm",
                   "none",
@@ -175814,6 +176312,7 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--enable-dns-access": "bool",
                 "--enable-fleet": "bool",
                 "--enable-google-cloud-access": "bool",
+                "--enable-granular-nat": "bool",
                 "--enable-insecure-binding-system-authenticated": "bool",
                 "--enable-insecure-binding-system-unauthenticated": "bool",
                 "--enable-ip-access": "bool",
@@ -175860,6 +176359,11 @@ STATIC_COMPLETION_CLI_TREE = {
                 ],
                 "--monitoring": "value",
                 "--network": "value",
+                "--network-suite": [
+                  "enterprise",
+                  "essentials",
+                  "standard"
+                ],
                 "--node-creation-mode": [
                   "CONTROL_PLANE",
                   "KUBELET"
@@ -175987,6 +176491,7 @@ STATIC_COMPLETION_CLI_TREE = {
                   "ALL",
                   "NONE"
                 ],
+                "--autopilot-cluster-policies": "value",
                 "--autopilot-general-profile": [
                   "no-performance",
                   "none"
@@ -176082,6 +176587,7 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--enable-fleet": "bool",
                 "--enable-fqdn-network-policy": "bool",
                 "--enable-google-cloud-access": "bool",
+                "--enable-granular-nat": "bool",
                 "--enable-identity-service": "bool",
                 "--enable-image-streaming": "bool",
                 "--enable-insecure-binding-system-authenticated": "bool",
@@ -176166,6 +176672,11 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--monitoring": "value",
                 "--monitoring-service": "value",
                 "--network-performance-configs": "value",
+                "--network-suite": [
+                  "enterprise",
+                  "essentials",
+                  "standard"
+                ],
                 "--node-creation-mode": [
                   "CONTROL_PLANE",
                   "KUBELET"
@@ -176190,6 +176701,7 @@ STATIC_COMPLETION_CLI_TREE = {
                 ],
                 "--remove-additional-ip-ranges": "value",
                 "--remove-additional-pod-ipv4-ranges": "value",
+                "--remove-autopilot-cluster-policies": "value",
                 "--remove-autopilot-workload-policies": "value",
                 "--remove-labels": "value",
                 "--remove-maintenance-exclusion": "value",
@@ -176344,6 +176856,12 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--location": "value",
                     "--memberships": "value",
                     "--uninstall": "bool"
+                  }
+                },
+                "enable": {
+                  "commands": {},
+                  "flags": {
+                    "--fleet-default-member-config": "value"
                   }
                 },
                 "update": {
@@ -177655,6 +178173,12 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--location": "value",
                     "--memberships": "value",
                     "--uninstall": "bool"
+                  }
+                },
+                "enable": {
+                  "commands": {},
+                  "flags": {
+                    "--fleet-default-member-config": "value"
                   }
                 },
                 "update": {
@@ -181293,6 +181817,8 @@ STATIC_COMPLETION_CLI_TREE = {
             "create": {
               "commands": {},
               "flags": {
+                "--disable": "bool",
+                "--enable": "bool",
                 "--folder": "value",
                 "--location": "value",
                 "--organization": "value",
@@ -191494,7 +192020,10 @@ STATIC_COMPLETION_CLI_TREE = {
                 ],
                 "--database": "value",
                 "--delete-protection": "bool",
+                "--enable-firestore-data-access": "bool",
+                "--enable-mongodb-compatible-data-access": "bool",
                 "--enable-pitr": "bool",
+                "--enable-realtime-updates": "bool",
                 "--type": [
                   "datastore-mode",
                   "firestore-native"
@@ -194534,6 +195063,65 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--page-size": "value",
                 "--sort-by": "value"
               }
+            },
+            "installed-apps": {
+              "commands": {
+                "create": {
+                  "commands": {},
+                  "flags": {
+                    "--all-scopes-granted": "bool",
+                    "--client-id": "value",
+                    "--description": "value",
+                    "--display-name": "value",
+                    "--location": "value",
+                    "--workforce-pool": "dynamic"
+                  }
+                },
+                "delete": {
+                  "commands": {},
+                  "flags": {
+                    "--location": "value",
+                    "--workforce-pool": "dynamic"
+                  }
+                },
+                "describe": {
+                  "commands": {},
+                  "flags": {
+                    "--location": "value",
+                    "--workforce-pool": "dynamic"
+                  }
+                },
+                "list": {
+                  "commands": {},
+                  "flags": {
+                    "--filter": "value",
+                    "--limit": "value",
+                    "--location": "value",
+                    "--page-size": "value",
+                    "--show-deleted": "bool",
+                    "--sort-by": "value",
+                    "--workforce-pool": "dynamic"
+                  }
+                },
+                "undelete": {
+                  "commands": {},
+                  "flags": {
+                    "--location": "value",
+                    "--workforce-pool": "dynamic"
+                  }
+                },
+                "update": {
+                  "commands": {},
+                  "flags": {
+                    "--all-scopes-granted": "bool",
+                    "--description": "value",
+                    "--display-name": "value",
+                    "--location": "value",
+                    "--workforce-pool": "dynamic"
+                  }
+                }
+              },
+              "flags": {}
             },
             "list": {
               "commands": {},
@@ -201163,6 +201751,15 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--clear-google-mcp-server-apis": "bool",
                 "--clear-integrated-services": "bool",
                 "--clear-rai-settings-filters": "bool",
+                "--csam-filter-settings-confidence-level": [
+                  "high",
+                  "low-and-above",
+                  "medium-and-above"
+                ],
+                "--csam-filter-settings-enforcement": [
+                  "disabled",
+                  "enabled"
+                ],
                 "--enable-floor-setting-enforcement": "value",
                 "--enable-google-mcp-server-cloud-logging": "bool",
                 "--enable-multi-language-detection": "bool",
@@ -201191,6 +201788,15 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--advanced-config-deidentify-template": "value",
                 "--advanced-config-inspect-template": "value",
                 "--basic-config-filter-enforcement": [
+                  "disabled",
+                  "enabled"
+                ],
+                "--csam-filter-settings-confidence-level": [
+                  "high",
+                  "low-and-above",
+                  "medium-and-above"
+                ],
+                "--csam-filter-settings-enforcement": [
                   "disabled",
                   "enabled"
                 ],
@@ -201290,6 +201896,15 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--clear-labels": "bool",
                 "--clear-rai-settings-filters": "bool",
                 "--clear-template-metadata": "bool",
+                "--csam-filter-settings-confidence-level": [
+                  "high",
+                  "low-and-above",
+                  "medium-and-above"
+                ],
+                "--csam-filter-settings-enforcement": [
+                  "disabled",
+                  "enabled"
+                ],
                 "--filter-version-selector": "value",
                 "--filter-version-selector-alias": [
                   "filter-version-alias-latest",
@@ -203961,6 +204576,11 @@ STATIC_COMPLETION_CLI_TREE = {
                 "download-install-script": {
                   "commands": {},
                   "flags": {
+                    "--cloud-deployment-type": [
+                      "bicep",
+                      "cloud-formation",
+                      "terraform"
+                    ],
                     "--dns-server-address": "value",
                     "--dns-server-secondary-address": "value",
                     "--domain": "value",
@@ -207388,295 +208008,6 @@ STATIC_COMPLETION_CLI_TREE = {
     },
     "notebooks": {
       "commands": {
-        "environments": {
-          "commands": {
-            "create": {
-              "commands": {},
-              "flags": {
-                "--async": "bool",
-                "--container-repository": "value",
-                "--container-tag": "value",
-                "--description": "value",
-                "--display-name": "value",
-                "--location": "dynamic",
-                "--post-startup-script": "value",
-                "--vm-image-family": "value",
-                "--vm-image-name": "value",
-                "--vm-image-project": "value"
-              }
-            },
-            "delete": {
-              "commands": {},
-              "flags": {
-                "--async": "bool",
-                "--location": "dynamic"
-              }
-            },
-            "describe": {
-              "commands": {},
-              "flags": {
-                "--location": "dynamic"
-              }
-            },
-            "list": {
-              "commands": {},
-              "flags": {
-                "--filter": "value",
-                "--limit": "value",
-                "--location": "dynamic",
-                "--page-size": "value",
-                "--sort-by": "value",
-                "--uri": "bool"
-              }
-            }
-          },
-          "flags": {}
-        },
-        "instances": {
-          "commands": {
-            "add-iam-policy-binding": {
-              "commands": {},
-              "flags": {
-                "--location": "dynamic",
-                "--member": "value",
-                "--role": "dynamic"
-              }
-            },
-            "create": {
-              "commands": {},
-              "flags": {
-                "--accelerator-core-count": "value",
-                "--accelerator-type": [
-                  "NVIDIA_H100_80GB",
-                  "NVIDIA_H100_MEGA_80GB",
-                  "NVIDIA_L4",
-                  "NVIDIA_TESLA_A100",
-                  "NVIDIA_TESLA_K80",
-                  "NVIDIA_TESLA_P100",
-                  "NVIDIA_TESLA_P100_VWS",
-                  "NVIDIA_TESLA_P4",
-                  "NVIDIA_TESLA_P4_VWS",
-                  "NVIDIA_TESLA_T4",
-                  "NVIDIA_TESLA_T4_VWS",
-                  "NVIDIA_TESLA_V100",
-                  "TPU_V2",
-                  "TPU_V3"
-                ],
-                "--async": "bool",
-                "--boot-disk-size": "value",
-                "--boot-disk-type": [
-                  "PD_BALANCED",
-                  "PD_EXTREME",
-                  "PD_SSD",
-                  "PD_STANDARD"
-                ],
-                "--container-repository": "value",
-                "--container-tag": "value",
-                "--custom-gpu-driver-path": "value",
-                "--data-disk-size": "value",
-                "--data-disk-type": [
-                  "PD_BALANCED",
-                  "PD_EXTREME",
-                  "PD_SSD",
-                  "PD_STANDARD"
-                ],
-                "--disk-encryption": [
-                  "CMEK",
-                  "GMEK"
-                ],
-                "--environment": "dynamic",
-                "--environment-location": "dynamic",
-                "--install-gpu-driver": "bool",
-                "--instance-owners": "value",
-                "--kms-key": "dynamic",
-                "--kms-keyring": "dynamic",
-                "--kms-location": "dynamic",
-                "--kms-project": "dynamic",
-                "--labels": "value",
-                "--location": "dynamic",
-                "--machine-type": "value",
-                "--metadata": "value",
-                "--network": "dynamic",
-                "--no-proxy-access": "bool",
-                "--no-public-ip": "bool",
-                "--no-remove-data-disk": "bool",
-                "--post-startup-script": "value",
-                "--reservation": "value",
-                "--reservation-affinity": [
-                  "ANY_RESERVATION",
-                  "NO_RESERVATION",
-                  "SPECIFIC_RESERVATION",
-                  "TYPE_UNSPECIFIED"
-                ],
-                "--service-account": "value",
-                "--shielded-integrity-monitoring": "bool",
-                "--shielded-secure-boot": "bool",
-                "--shielded-vtpm": "bool",
-                "--subnet": "dynamic",
-                "--subnet-region": "dynamic",
-                "--tags": "value",
-                "--vm-image-family": "value",
-                "--vm-image-name": "value",
-                "--vm-image-project": "value"
-              }
-            },
-            "delete": {
-              "commands": {},
-              "flags": {
-                "--async": "bool",
-                "--location": "dynamic"
-              }
-            },
-            "describe": {
-              "commands": {},
-              "flags": {
-                "--location": "dynamic"
-              }
-            },
-            "diagnose": {
-              "commands": {},
-              "flags": {
-                "--async": "bool",
-                "--enable-copy-home-files": "bool",
-                "--enable-packet-capture": "bool",
-                "--enable-repair": "bool",
-                "--gcs-bucket": "value",
-                "--location": "dynamic",
-                "--relative-path": "value",
-                "--timeout-minutes": "value"
-              }
-            },
-            "get-health": {
-              "commands": {},
-              "flags": {
-                "--location": "dynamic"
-              }
-            },
-            "get-iam-policy": {
-              "commands": {},
-              "flags": {
-                "--filter": "value",
-                "--limit": "value",
-                "--location": "dynamic",
-                "--page-size": "value",
-                "--sort-by": "value"
-              }
-            },
-            "is-upgradeable": {
-              "commands": {},
-              "flags": {
-                "--location": "dynamic"
-              }
-            },
-            "list": {
-              "commands": {},
-              "flags": {
-                "--filter": "value",
-                "--limit": "value",
-                "--location": "dynamic",
-                "--page-size": "value",
-                "--sort-by": "value",
-                "--uri": "bool"
-              }
-            },
-            "migrate": {
-              "commands": {},
-              "flags": {
-                "--async": "bool",
-                "--location": "dynamic",
-                "--post-startup-script-option": [
-                  "POST_STARTUP_SCRIPT_OPTION_RERUN",
-                  "POST_STARTUP_SCRIPT_OPTION_SKIP",
-                  "POST_STARTUP_SCRIPT_OPTION_UNSPECIFIED"
-                ]
-              }
-            },
-            "register": {
-              "commands": {},
-              "flags": {
-                "--async": "bool",
-                "--location": "dynamic"
-              }
-            },
-            "remove-iam-policy-binding": {
-              "commands": {},
-              "flags": {
-                "--location": "dynamic",
-                "--member": "value",
-                "--role": "dynamic"
-              }
-            },
-            "reset": {
-              "commands": {},
-              "flags": {
-                "--async": "bool",
-                "--location": "dynamic"
-              }
-            },
-            "rollback": {
-              "commands": {},
-              "flags": {
-                "--async": "bool",
-                "--location": "dynamic",
-                "--target-snapshot": "value"
-              }
-            },
-            "set-iam-policy": {
-              "commands": {},
-              "flags": {
-                "--location": "dynamic"
-              }
-            },
-            "start": {
-              "commands": {},
-              "flags": {
-                "--async": "bool",
-                "--location": "dynamic"
-              }
-            },
-            "stop": {
-              "commands": {},
-              "flags": {
-                "--async": "bool",
-                "--location": "dynamic"
-              }
-            },
-            "update": {
-              "commands": {},
-              "flags": {
-                "--accelerator-core-count": "value",
-                "--accelerator-type": [
-                  "NVIDIA_H100_80GB",
-                  "NVIDIA_H100_MEGA_80GB",
-                  "NVIDIA_L4",
-                  "NVIDIA_TESLA_A100",
-                  "NVIDIA_TESLA_K80",
-                  "NVIDIA_TESLA_P100",
-                  "NVIDIA_TESLA_P100_VWS",
-                  "NVIDIA_TESLA_P4",
-                  "NVIDIA_TESLA_P4_VWS",
-                  "NVIDIA_TESLA_T4",
-                  "NVIDIA_TESLA_T4_VWS",
-                  "NVIDIA_TESLA_V100",
-                  "TPU_V2",
-                  "TPU_V3"
-                ],
-                "--async": "bool",
-                "--labels": "value",
-                "--location": "dynamic",
-                "--machine-type": "value"
-              }
-            },
-            "upgrade": {
-              "commands": {},
-              "flags": {
-                "--async": "bool",
-                "--location": "dynamic"
-              }
-            }
-          },
-          "flags": {}
-        },
         "locations": {
           "commands": {
             "list": {
@@ -207687,127 +208018,6 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--page-size": "value",
                 "--sort-by": "value",
                 "--uri": "bool"
-              }
-            }
-          },
-          "flags": {}
-        },
-        "runtimes": {
-          "commands": {
-            "create": {
-              "commands": {},
-              "flags": {
-                "--async": "bool",
-                "--custom-gpu-driver-path": "value",
-                "--idle-shutdown-timeout": "value",
-                "--install-gpu-driver": "value",
-                "--interface": "value",
-                "--location": "dynamic",
-                "--machine-type": "value",
-                "--mode": "value",
-                "--post-startup-script": "value",
-                "--post-startup-script-behavior": "value",
-                "--runtime-access-type": "value",
-                "--runtime-owner": "value",
-                "--runtime-type": "value",
-                "--source": "value",
-                "--type": "value"
-              }
-            },
-            "delete": {
-              "commands": {},
-              "flags": {
-                "--async": "bool",
-                "--location": "dynamic"
-              }
-            },
-            "describe": {
-              "commands": {},
-              "flags": {
-                "--location": "dynamic"
-              }
-            },
-            "diagnose": {
-              "commands": {},
-              "flags": {
-                "--async": "bool",
-                "--enable-copy-home-files": "bool",
-                "--enable-packet-capture": "bool",
-                "--enable-repair": "bool",
-                "--gcs-bucket": "value",
-                "--location": "dynamic",
-                "--relative-path": "value",
-                "--timeout-minutes": "value"
-              }
-            },
-            "list": {
-              "commands": {},
-              "flags": {
-                "--filter": "value",
-                "--limit": "value",
-                "--location": "value",
-                "--page-size": "value",
-                "--sort-by": "value",
-                "--uri": "bool"
-              }
-            },
-            "migrate": {
-              "commands": {},
-              "flags": {
-                "--async": "bool",
-                "--location": "dynamic",
-                "--network": "dynamic",
-                "--post-startup-script-option": [
-                  "POST_STARTUP_SCRIPT_OPTION_RERUN",
-                  "POST_STARTUP_SCRIPT_OPTION_SKIP",
-                  "POST_STARTUP_SCRIPT_OPTION_UNSPECIFIED"
-                ],
-                "--service-account": "value",
-                "--subnet": "dynamic",
-                "--subnet-region": "dynamic"
-              }
-            },
-            "reset": {
-              "commands": {},
-              "flags": {
-                "--async": "bool",
-                "--location": "dynamic"
-              }
-            },
-            "start": {
-              "commands": {},
-              "flags": {
-                "--async": "bool",
-                "--location": "dynamic"
-              }
-            },
-            "stop": {
-              "commands": {},
-              "flags": {
-                "--async": "bool",
-                "--location": "dynamic"
-              }
-            },
-            "switch": {
-              "commands": {},
-              "flags": {
-                "--accelerator-core-count": "value",
-                "--accelerator-type": [
-                  "NVIDIA_TESLA_A100",
-                  "NVIDIA_TESLA_K80",
-                  "NVIDIA_TESLA_P100",
-                  "NVIDIA_TESLA_P100_VWS",
-                  "NVIDIA_TESLA_P4",
-                  "NVIDIA_TESLA_P4_VWS",
-                  "NVIDIA_TESLA_T4",
-                  "NVIDIA_TESLA_T4_VWS",
-                  "NVIDIA_TESLA_V100",
-                  "TPU_V2",
-                  "TPU_V3"
-                ],
-                "--async": "bool",
-                "--location": "dynamic",
-                "--machine-type": "value"
               }
             }
           },
@@ -209784,6 +209994,25 @@ STATIC_COMPLETION_CLI_TREE = {
           },
           "flags": {}
         },
+        "locations": {
+          "commands": {
+            "describe": {
+              "commands": {},
+              "flags": {}
+            },
+            "list": {
+              "commands": {},
+              "flags": {
+                "--filter": "value",
+                "--limit": "value",
+                "--page-size": "value",
+                "--sort-by": "value",
+                "--uri": "bool"
+              }
+            }
+          },
+          "flags": {}
+        },
         "odb-networks": {
           "commands": {
             "create": {
@@ -209795,6 +210024,7 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--location": "dynamic",
                 "--network": "value",
                 "--psc-interface-config-network-attachment": "value",
+                "--region": "value",
                 "--request-id": "value"
               }
             },
@@ -209862,6 +210092,19 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--page-size": "value",
                     "--sort-by": "value",
                     "--uri": "bool"
+                  }
+                },
+                "update": {
+                  "commands": {},
+                  "flags": {
+                    "--async": "bool",
+                    "--clear-labels": "bool",
+                    "--labels": "value",
+                    "--location": "dynamic",
+                    "--odb-network": "dynamic",
+                    "--remove-labels": "value",
+                    "--request-id": "value",
+                    "--update-labels": "value"
                   }
                 }
               },
@@ -209933,10 +210176,12 @@ STATIC_COMPLETION_CLI_TREE = {
               "flags": {
                 "--async": "bool",
                 "--clear-labels": "bool",
+                "--clear-psc-interface-config-network-attachment": "bool",
                 "--clear-service-connectivity-config": "bool",
                 "--labels": "value",
                 "--location": "dynamic",
                 "--psc-interface-config-network-attachment": "value",
+                "--region": "value",
                 "--remove-labels": "value",
                 "--request-id": "value",
                 "--update-labels": "value"
@@ -211076,6 +211321,8 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--enable-logging": "bool",
                     "--enable-strong-affinity": "bool",
                     "--failover-ratio": "value",
+                    "--forward-proxy-cloud-run": "bool",
+                    "--forward-proxy-direct-forwarding": "bool",
                     "--global": "bool",
                     "--global-health-checks": "bool",
                     "--global-network-endpoint-group": "bool",
@@ -211095,6 +211342,7 @@ STATIC_COMPLETION_CLI_TREE = {
                       "IPV6_ONLY",
                       "PREFER_IPV6"
                     ],
+                    "--ip-port-dynamic-forwarding": "bool",
                     "--load-balancing-scheme": [
                       "EXTERNAL",
                       "EXTERNAL_MANAGED",
@@ -211129,6 +211377,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--negative-caching": "bool",
                     "--negative-caching-policy": "value",
                     "--network": "value",
+                    "--network-attachment": "dynamic",
                     "--network-endpoint-group": "value",
                     "--network-endpoint-group-region": "dynamic",
                     "--network-endpoint-group-zone": "dynamic",
@@ -211156,6 +211405,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--security-settings-subject-alt-names": "value",
                     "--serve-while-stale": "value",
                     "--service-bindings": "dynamic",
+                    "--service-class-id": "value",
                     "--service-lb-policy": "value",
                     "--session-affinity": [
                       "CLIENT_IP",
@@ -211383,6 +211633,8 @@ STATIC_COMPLETION_CLI_TREE = {
                     ],
                     "--external-managed-migration-testing-percentage": "value",
                     "--failover-ratio": "value",
+                    "--forward-proxy-cloud-run": "bool",
+                    "--forward-proxy-direct-forwarding": "bool",
                     "--global": "bool",
                     "--global-health-checks": "bool",
                     "--ha-policy-leader-backend-group": "value",
@@ -211398,6 +211650,7 @@ STATIC_COMPLETION_CLI_TREE = {
                       "IPV6_ONLY",
                       "PREFER_IPV6"
                     ],
+                    "--ip-port-dynamic-forwarding": "bool",
                     "--load-balancing-scheme": [
                       "EXTERNAL",
                       "EXTERNAL_MANAGED"
@@ -211598,6 +211851,7 @@ STATIC_COMPLETION_CLI_TREE = {
                       "general-purpose-c4a",
                       "general-purpose-c4d",
                       "general-purpose-e2",
+                      "general-purpose-e4a",
                       "general-purpose-n2",
                       "general-purpose-n2d",
                       "general-purpose-n4",
@@ -212558,10 +212812,12 @@ STATIC_COMPLETION_CLI_TREE = {
                     ],
                     "--metadata-filter": "value",
                     "--network": "value",
+                    "--network-attachment": "dynamic",
                     "--network-tier": "value",
                     "--port-range": "value",
                     "--ports": "value",
                     "--region": "dynamic",
+                    "--service-class-id": "value",
                     "--service-directory-registration": "value",
                     "--service-label": "value",
                     "--source-ip-ranges": "value",
@@ -212948,6 +213204,88 @@ STATIC_COMPLETION_CLI_TREE = {
               },
               "flags": {}
             },
+            "ha-controllers": {
+              "commands": {
+                "create": {
+                  "commands": {},
+                  "flags": {
+                    "--async": "bool",
+                    "--backend-service": "value",
+                    "--description": "value",
+                    "--failover-initiation": "value",
+                    "--instance-name": "value",
+                    "--instance-network-interface": "value",
+                    "--migrate-disks-to-regional": "bool",
+                    "--network-auto-configuration": "value",
+                    "--region": "value",
+                    "--zone-configuration": "value"
+                  }
+                },
+                "delete": {
+                  "commands": {},
+                  "flags": {
+                    "--async": "bool",
+                    "--force": "bool",
+                    "--region": "value"
+                  }
+                },
+                "describe": {
+                  "commands": {},
+                  "flags": {
+                    "--region": "value"
+                  }
+                },
+                "export": {
+                  "commands": {},
+                  "flags": {
+                    "--destination": "value",
+                    "--region": "value"
+                  }
+                },
+                "failover": {
+                  "commands": {},
+                  "flags": {
+                    "--async": "bool",
+                    "--failover-to-zone": "value",
+                    "--region": "value"
+                  }
+                },
+                "import": {
+                  "commands": {},
+                  "flags": {
+                    "--async": "bool",
+                    "--region": "value",
+                    "--source": "value"
+                  }
+                },
+                "list": {
+                  "commands": {},
+                  "flags": {
+                    "--filter": "value",
+                    "--limit": "value",
+                    "--page-size": "value",
+                    "--regexp": "value",
+                    "--regions": "value",
+                    "--sort-by": "value",
+                    "--uri": "bool"
+                  }
+                },
+                "update": {
+                  "commands": {},
+                  "flags": {
+                    "--async": "bool",
+                    "--description": "value",
+                    "--failover-initiation": [
+                      "automatic",
+                      "failover-initiation-unspecified",
+                      "manual-only"
+                    ],
+                    "--region": "value"
+                  }
+                }
+              },
+              "flags": {}
+            },
             "health-checks": {
               "commands": {
                 "create": {
@@ -213291,6 +213629,46 @@ STATIC_COMPLETION_CLI_TREE = {
                     }
                   },
                   "flags": {}
+                }
+              },
+              "flags": {}
+            },
+            "hosts": {
+              "commands": {
+                "describe": {
+                  "commands": {},
+                  "flags": {
+                    "--association": "value",
+                    "--reservation": "value",
+                    "--reservation-block": "value",
+                    "--reservation-subblock": "value",
+                    "--zone": "value"
+                  }
+                },
+                "get-version": {
+                  "commands": {},
+                  "flags": {
+                    "--async": "bool",
+                    "--current": "bool",
+                    "--reservation": "value",
+                    "--reservation-block": "value",
+                    "--target": "bool",
+                    "--zone": "dynamic"
+                  }
+                },
+                "list": {
+                  "commands": {},
+                  "flags": {
+                    "--filter": "value",
+                    "--limit": "value",
+                    "--page-size": "value",
+                    "--reservation": "value",
+                    "--reservation-block": "value",
+                    "--reservation-subblock": "value",
+                    "--sort-by": "value",
+                    "--uri": "bool",
+                    "--zone": "value"
+                  }
                 }
               },
               "flags": {}
@@ -216647,6 +217025,12 @@ STATIC_COMPLETION_CLI_TREE = {
                       "commands": {},
                       "flags": {}
                     },
+                    "test-iam-permissions": {
+                      "commands": {},
+                      "flags": {
+                        "--permissions": "value"
+                      }
+                    },
                     "update": {
                       "commands": {},
                       "flags": {
@@ -217100,6 +217484,10 @@ STATIC_COMPLETION_CLI_TREE = {
                 "update": {
                   "commands": {},
                   "flags": {
+                    "--connection-preference": [
+                      "ACCEPT_AUTOMATIC",
+                      "ACCEPT_MANUAL"
+                    ],
                     "--description": "value",
                     "--producer-accept-list": "value",
                     "--producer-reject-list": "value",
@@ -217118,6 +217506,7 @@ STATIC_COMPLETION_CLI_TREE = {
                   "flags": {
                     "--description": "value",
                     "--region": "dynamic",
+                    "--resource-manager-tags": "value",
                     "--security-policy": "dynamic",
                     "--security-policy-region": "dynamic"
                   }
@@ -217778,6 +218167,7 @@ STATIC_COMPLETION_CLI_TREE = {
                         "--purpose": [
                           "GLOBAL_MANAGED_PROXY",
                           "INTERNAL_HTTPS_LOAD_BALANCER",
+                          "MANAGED_VPC_ENDPOINT",
                           "PEER_MIGRATION",
                           "PRIVATE",
                           "PRIVATE_NAT",
@@ -218786,6 +219176,46 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--sort-by": "value",
                     "--zone": "value"
                   }
+                },
+                "hosts": {
+                  "commands": {
+                    "describe": {
+                      "commands": {},
+                      "flags": {
+                        "--association": "value",
+                        "--reservation": "value",
+                        "--reservation-block": "value",
+                        "--reservation-subblock": "value",
+                        "--zone": "value"
+                      }
+                    },
+                    "get-version": {
+                      "commands": {},
+                      "flags": {
+                        "--async": "bool",
+                        "--current": "bool",
+                        "--reservation": "value",
+                        "--reservation-block": "value",
+                        "--target": "bool",
+                        "--zone": "dynamic"
+                      }
+                    },
+                    "list": {
+                      "commands": {},
+                      "flags": {
+                        "--filter": "value",
+                        "--limit": "value",
+                        "--page-size": "value",
+                        "--reservation": "value",
+                        "--reservation-block": "value",
+                        "--reservation-subblock": "value",
+                        "--sort-by": "value",
+                        "--uri": "bool",
+                        "--zone": "value"
+                      }
+                    }
+                  },
+                  "flags": {}
                 },
                 "list": {
                   "commands": {},
@@ -219852,6 +220282,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--file-name": "value",
                     "--global": "bool",
                     "--region": "dynamic",
+                    "--resource-manager-tags": "value",
                     "--type": [
                       "CLOUD_ARMOR",
                       "CLOUD_ARMOR_EDGE",
@@ -221249,6 +221680,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--instance": "dynamic",
                     "--instance-zone": "dynamic",
                     "--network": "value",
+                    "--resource-manager-tags": "value",
                     "--zone": "dynamic"
                   }
                 },
@@ -221314,6 +221746,7 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--health-check": "value",
                     "--http-health-check": "dynamic",
                     "--region": "dynamic",
+                    "--resource-manager-tags": "value",
                     "--session-affinity": [
                       "CLIENT_IP",
                       "CLIENT_IP_PROTO",
@@ -221818,6 +222251,16 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--phase2-encryption": "value",
                     "--phase2-integrity": "value",
                     "--phase2-pfs": "value",
+                    "--pqc-phase1-key-exchanges": "value",
+                    "--pqc-phase1-mode": [
+                      "DISABLED",
+                      "ENABLED"
+                    ],
+                    "--pqc-phase2-key-exchanges": "value",
+                    "--pqc-phase2-mode": [
+                      "DISABLED",
+                      "ENABLED"
+                    ],
                     "--region": "dynamic",
                     "--remote-traffic-selector": "value",
                     "--resource-manager-tags": "value",
@@ -228741,6 +229184,10 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--async": "bool",
                 "--description": "value",
                 "--image": "value",
+                "--kms-key-name": "dynamic",
+                "--kms-keyring": "dynamic",
+                "--kms-location": "dynamic",
+                "--kms-project": "dynamic",
                 "--labels": "value",
                 "--location": "value",
                 "--log-config": "value",
@@ -228780,6 +229227,10 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--async": "bool",
                 "--description": "value",
                 "--image": "value",
+                "--kms-key-name": "dynamic",
+                "--kms-keyring": "dynamic",
+                "--kms-location": "dynamic",
+                "--kms-project": "dynamic",
                 "--labels": "value",
                 "--location": "value",
                 "--log-config": "value",
@@ -229203,6 +229654,176 @@ STATIC_COMPLETION_CLI_TREE = {
     },
     "source-manager": {
       "commands": {
+        "branch-rules": {
+          "commands": {
+            "create": {
+              "commands": {},
+              "flags": {
+                "--allow-stale-reviews": "bool",
+                "--async": "bool",
+                "--disabled": "bool",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
+                "--include-pattern": "value",
+                "--minimum-approvals-count": "value",
+                "--minimum-reviews-count": "value",
+                "--region": "dynamic",
+                "--repository": "dynamic",
+                "--require-code-owner-approval": "bool",
+                "--require-comments-resolved": "bool",
+                "--require-linear-history": "bool",
+                "--require-pull-request": "bool"
+              }
+            },
+            "delete": {
+              "commands": {},
+              "flags": {
+                "--async": "bool",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
+                "--region": "dynamic",
+                "--repository": "dynamic"
+              }
+            },
+            "describe": {
+              "commands": {},
+              "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
+                "--region": "dynamic",
+                "--repository": "dynamic"
+              }
+            },
+            "list": {
+              "commands": {},
+              "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
+                "--filter": "value",
+                "--limit": "value",
+                "--page-size": "value",
+                "--region": "dynamic",
+                "--repository": "dynamic",
+                "--sort-by": "value",
+                "--uri": "bool"
+              }
+            },
+            "update": {
+              "commands": {},
+              "flags": {
+                "--allow-stale-reviews": "bool",
+                "--async": "bool",
+                "--disabled": "bool",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
+                "--include-pattern": "value",
+                "--minimum-approvals-count": "value",
+                "--minimum-reviews-count": "value",
+                "--region": "dynamic",
+                "--repository": "dynamic",
+                "--require-code-owner-approval": "bool",
+                "--require-comments-resolved": "bool",
+                "--require-linear-history": "bool",
+                "--require-pull-request": "bool"
+              }
+            }
+          },
+          "flags": {}
+        },
+        "hooks": {
+          "commands": {
+            "create": {
+              "commands": {},
+              "flags": {
+                "--async": "bool",
+                "--disabled": "bool",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
+                "--events": "value",
+                "--region": "dynamic",
+                "--repository": "dynamic",
+                "--target-uri": "value"
+              }
+            },
+            "delete": {
+              "commands": {},
+              "flags": {
+                "--async": "bool",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
+                "--region": "dynamic",
+                "--repository": "dynamic"
+              }
+            },
+            "describe": {
+              "commands": {},
+              "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
+                "--region": "dynamic",
+                "--repository": "dynamic"
+              }
+            },
+            "list": {
+              "commands": {},
+              "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
+                "--filter": "value",
+                "--limit": "value",
+                "--page-size": "value",
+                "--region": "dynamic",
+                "--repository": "dynamic",
+                "--sort-by": "value",
+                "--uri": "bool"
+              }
+            },
+            "update": {
+              "commands": {},
+              "flags": {
+                "--async": "bool",
+                "--disabled": "bool",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
+                "--events": "value",
+                "--region": "dynamic",
+                "--repository": "dynamic",
+                "--target-uri": "value"
+              }
+            }
+          },
+          "flags": {}
+        },
         "instances": {
           "commands": {
             "add-iam-policy-binding": {
@@ -229322,6 +229943,191 @@ STATIC_COMPLETION_CLI_TREE = {
           },
           "flags": {}
         },
+        "issues": {
+          "commands": {
+            "close": {
+              "commands": {},
+              "flags": {
+                "--async": "bool",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
+                "--etag": "value",
+                "--region": "dynamic",
+                "--repository": "dynamic"
+              }
+            },
+            "comments": {
+              "commands": {
+                "create": {
+                  "commands": {},
+                  "flags": {
+                    "--async": "bool",
+                    "--body": "value",
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
+                    "--issue": "dynamic",
+                    "--region": "dynamic",
+                    "--repository": "dynamic"
+                  }
+                },
+                "delete": {
+                  "commands": {},
+                  "flags": {
+                    "--async": "bool",
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
+                    "--issue": "dynamic",
+                    "--region": "dynamic",
+                    "--repository": "dynamic"
+                  }
+                },
+                "describe": {
+                  "commands": {},
+                  "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
+                    "--issue": "dynamic",
+                    "--region": "dynamic",
+                    "--repository": "dynamic"
+                  }
+                },
+                "list": {
+                  "commands": {},
+                  "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
+                    "--filter": "value",
+                    "--issue": "dynamic",
+                    "--limit": "value",
+                    "--page-size": "value",
+                    "--region": "dynamic",
+                    "--repository": "dynamic",
+                    "--sort-by": "value",
+                    "--uri": "bool"
+                  }
+                },
+                "update": {
+                  "commands": {},
+                  "flags": {
+                    "--async": "bool",
+                    "--body": "value",
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
+                    "--issue": "dynamic",
+                    "--region": "dynamic",
+                    "--repository": "dynamic"
+                  }
+                }
+              },
+              "flags": {}
+            },
+            "create": {
+              "commands": {},
+              "flags": {
+                "--async": "bool",
+                "--body": "value",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
+                "--region": "dynamic",
+                "--repository": "dynamic",
+                "--title": "value"
+              }
+            },
+            "delete": {
+              "commands": {},
+              "flags": {
+                "--async": "bool",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
+                "--region": "dynamic",
+                "--repository": "dynamic"
+              }
+            },
+            "describe": {
+              "commands": {},
+              "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
+                "--region": "dynamic",
+                "--repository": "dynamic"
+              }
+            },
+            "list": {
+              "commands": {},
+              "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
+                "--filter": "value",
+                "--limit": "value",
+                "--page-size": "value",
+                "--region": "dynamic",
+                "--repository": "dynamic",
+                "--sort-by": "value",
+                "--uri": "bool"
+              }
+            },
+            "open": {
+              "commands": {},
+              "flags": {
+                "--async": "bool",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
+                "--etag": "value",
+                "--region": "dynamic",
+                "--repository": "dynamic"
+              }
+            },
+            "update": {
+              "commands": {},
+              "flags": {
+                "--async": "bool",
+                "--body": "value",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
+                "--region": "dynamic",
+                "--repository": "dynamic",
+                "--title": "value"
+              }
+            }
+          },
+          "flags": {}
+        },
         "locations": {
           "commands": {
             "list": {
@@ -229364,6 +230170,254 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--region": "dynamic",
                 "--sort-by": "value",
                 "--uri": "bool"
+              }
+            }
+          },
+          "flags": {}
+        },
+        "pull-requests": {
+          "commands": {
+            "close": {
+              "commands": {},
+              "flags": {
+                "--async": "bool",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
+                "--region": "dynamic",
+                "--repository": "dynamic"
+              }
+            },
+            "comments": {
+              "commands": {
+                "batch-create": {
+                  "commands": {},
+                  "flags": {
+                    "--async": "bool",
+                    "--comments-file": "value",
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
+                    "--pull-request": "dynamic",
+                    "--region": "dynamic",
+                    "--repository": "dynamic"
+                  }
+                },
+                "create": {
+                  "commands": {},
+                  "flags": {
+                    "--async": "bool",
+                    "--body": "value",
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
+                    "--pull-request": "dynamic",
+                    "--region": "dynamic",
+                    "--repository": "dynamic"
+                  }
+                },
+                "delete": {
+                  "commands": {},
+                  "flags": {
+                    "--async": "bool",
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
+                    "--pull-request": "dynamic",
+                    "--region": "dynamic",
+                    "--repository": "dynamic"
+                  }
+                },
+                "describe": {
+                  "commands": {},
+                  "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
+                    "--pull-request": "dynamic",
+                    "--region": "dynamic",
+                    "--repository": "dynamic"
+                  }
+                },
+                "list": {
+                  "commands": {},
+                  "flags": {
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
+                    "--filter": "value",
+                    "--limit": "value",
+                    "--page-size": "value",
+                    "--pull-request": "dynamic",
+                    "--region": "dynamic",
+                    "--repository": "dynamic",
+                    "--sort-by": "value",
+                    "--uri": "bool"
+                  }
+                },
+                "resolve": {
+                  "commands": {},
+                  "flags": {
+                    "--async": "bool",
+                    "--auto-fill": "bool",
+                    "--comments": "value",
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
+                    "--pull-request": "dynamic",
+                    "--region": "dynamic",
+                    "--repository": "dynamic"
+                  }
+                },
+                "unresolve": {
+                  "commands": {},
+                  "flags": {
+                    "--async": "bool",
+                    "--auto-fill": "bool",
+                    "--comments": "value",
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
+                    "--pull-request": "dynamic",
+                    "--region": "dynamic",
+                    "--repository": "dynamic"
+                  }
+                },
+                "update": {
+                  "commands": {},
+                  "flags": {
+                    "--async": "bool",
+                    "--body": "value",
+                    "--endpoint-mode": [
+                      "global",
+                      "regional",
+                      "regional-preferred"
+                    ],
+                    "--pull-request": "dynamic",
+                    "--region": "dynamic",
+                    "--repository": "dynamic"
+                  }
+                }
+              },
+              "flags": {}
+            },
+            "create": {
+              "commands": {},
+              "flags": {
+                "--async": "bool",
+                "--base-branch": "value",
+                "--body": "value",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
+                "--head-branch": "value",
+                "--region": "dynamic",
+                "--repository": "dynamic",
+                "--title": "value"
+              }
+            },
+            "describe": {
+              "commands": {},
+              "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
+                "--region": "dynamic",
+                "--repository": "dynamic"
+              }
+            },
+            "list": {
+              "commands": {},
+              "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
+                "--filter": "value",
+                "--limit": "value",
+                "--page-size": "value",
+                "--region": "dynamic",
+                "--repository": "dynamic",
+                "--sort-by": "value",
+                "--uri": "bool"
+              }
+            },
+            "list-file-diffs": {
+              "commands": {},
+              "flags": {
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
+                "--filter": "value",
+                "--limit": "value",
+                "--page-size": "value",
+                "--region": "dynamic",
+                "--repository": "dynamic",
+                "--sort-by": "value"
+              }
+            },
+            "merge": {
+              "commands": {},
+              "flags": {
+                "--async": "bool",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
+                "--region": "dynamic",
+                "--repository": "dynamic"
+              }
+            },
+            "open": {
+              "commands": {},
+              "flags": {
+                "--async": "bool",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
+                "--region": "dynamic",
+                "--repository": "dynamic"
+              }
+            },
+            "update": {
+              "commands": {},
+              "flags": {
+                "--async": "bool",
+                "--body": "value",
+                "--endpoint-mode": [
+                  "global",
+                  "regional",
+                  "regional-preferred"
+                ],
+                "--region": "dynamic",
+                "--repository": "dynamic",
+                "--title": "value"
               }
             }
           },
@@ -233094,6 +234148,7 @@ STATIC_COMPLETION_CLI_TREE = {
             "--remove-custom-metadata": "value",
             "--skip-if-dest-has-newer-mtime": "bool",
             "--skip-unsupported": "bool",
+            "--storage-class": "value",
             "--update-custom-contexts": "value",
             "--update-custom-metadata": "value"
           }
@@ -234128,6 +235183,7 @@ STATIC_COMPLETION_CLI_TREE = {
               "commands": {},
               "flags": {
                 "--async": "bool",
+                "--force": "bool",
                 "--location": "dynamic",
                 "--request-id": "value"
               }
@@ -234142,10 +235198,12 @@ STATIC_COMPLETION_CLI_TREE = {
               "commands": {},
               "flags": {
                 "--async": "bool",
+                "--excluded-fields": "value",
                 "--gcs-destination-export-uri": "value",
                 "--gcs-destination-format": [
                   "jsonl"
                 ],
+                "--included-fields": "value",
                 "--location": "dynamic"
               }
             },
@@ -234216,6 +235274,46 @@ STATIC_COMPLETION_CLI_TREE = {
                     "--page-size": "value",
                     "--sort-by": "value",
                     "--uri": "bool"
+                  }
+                },
+                "update": {
+                  "commands": {},
+                  "flags": {
+                    "--add-filter-fields": "value",
+                    "--add-store-fields": "value",
+                    "--async": "bool",
+                    "--clear-dedicated-infrastructure": "bool",
+                    "--clear-dense-scann": "bool",
+                    "--clear-filter-fields": "bool",
+                    "--clear-labels": "bool",
+                    "--clear-store-fields": "bool",
+                    "--collection": "dynamic",
+                    "--dedicated-infrastructure-autoscaling-spec-max-replica-count": "value",
+                    "--dedicated-infrastructure-autoscaling-spec-min-replica-count": "value",
+                    "--dedicated-infrastructure-mode": [
+                      "performance-optimized",
+                      "storage-optimized"
+                    ],
+                    "--dense-scann-feature-norm-type": [
+                      "none",
+                      "unit-l2-norm"
+                    ],
+                    "--description": "value",
+                    "--display-name": "value",
+                    "--distance-metric": [
+                      "cosine-distance",
+                      "dot-product"
+                    ],
+                    "--filter-fields": "value",
+                    "--index-field": "value",
+                    "--labels": "value",
+                    "--location": "dynamic",
+                    "--remove-filter-fields": "value",
+                    "--remove-labels": "value",
+                    "--remove-store-fields": "value",
+                    "--request-id": "value",
+                    "--store-fields": "value",
+                    "--update-labels": "value"
                   }
                 }
               },
@@ -236045,6 +237143,7 @@ STATIC_COMPLETION_CLI_TREE = {
               "commands": {},
               "flags": {
                 "--async": "bool",
+                "--console-base-url": "value",
                 "--domain": "value",
                 "--enable-http2": "bool",
                 "--enable-private-endpoint": "bool",
@@ -236105,6 +237204,7 @@ STATIC_COMPLETION_CLI_TREE = {
               "flags": {
                 "--async": "bool",
                 "--clear-labels": "bool",
+                "--console-base-url": "value",
                 "--display-name": "value",
                 "--enable-http2": "bool",
                 "--endpoint-mode": [
@@ -236131,6 +237231,7 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--accelerator-type": "value",
                 "--allowed-ports": "value",
                 "--async": "bool",
+                "--boost-config": "value",
                 "--boot-disk-size": "value",
                 "--cluster": "dynamic",
                 "--container-args": "value",
@@ -236304,6 +237405,7 @@ STATIC_COMPLETION_CLI_TREE = {
                 "--accelerator-type": "value",
                 "--allowed-ports": "value",
                 "--async": "bool",
+                "--boost-config": "value",
                 "--boot-disk-size": "value",
                 "--cluster": "dynamic",
                 "--container-args": "value",
@@ -236523,6 +237625,7 @@ STATIC_COMPLETION_CLI_TREE = {
           "commands": {},
           "flags": {
             "--async": "bool",
+            "--boost": "value",
             "--cluster": "value",
             "--config": "value",
             "--endpoint-mode": [

@@ -25,6 +25,7 @@ from googlecloudsdk.core import log
 from googlecloudsdk.core import properties
 
 
+@base.UniverseCompatible
 class AddMetadata(base.UpdateCommand):
   # pylint:disable=line-too-long
   """Add or update project-wide metadata.
@@ -114,3 +115,17 @@ class AddMetadata(base.UpdateCommand):
 
     return client.MakeRequests(
         [self.GetSetRequest(client, project_ref, new_object)])
+
+
+AddMetadata.detailed_help = {
+    'EXAMPLES': """\
+    To add project-wide metadata with the key `important-data`, run:
+
+      $ {command} --metadata=important-data="2 plus 2 equals 4"
+
+    To add project-wide metadata from a local startup script file, specified
+    by using a path relative to the current directory or an absolute path, run:
+
+      $ {command} --metadata-from-file=startup-script=./startup.sh
+    """,
+}

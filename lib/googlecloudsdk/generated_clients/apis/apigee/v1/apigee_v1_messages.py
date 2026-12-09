@@ -1238,23 +1238,30 @@ class ApigeeOrganizationsAppsListRequest(_messages.Message):
     apptype: Optional. 'apptype' is no longer available. Use a 'filter'
       instead.
     expand: Optional. Flag that specifies whether to return an expanded list
-      of apps for the organization. Defaults to `false`.
+      of apps for the organization. Defaults to `false`. **Note**: If set to
+      `true`, the `apigee.apps.get` permission is required.
     filter: Optional. The filter expression to be used to get the list of
       apps, where filtering can be done on developerEmail, apiProduct,
       consumerKey, status, appId, appName, appType and appGroup. Examples:
       "developerEmail=foo@bar.com", "appType=AppGroup", or "appType=Developer"
-      "filter" is supported from ver 1.10.0 and above.
+      "filter" is supported from ver 1.10.0 and above. **Note**: If set, the
+      response contains expanded apps and the `apigee.apps.get` permission is
+      required.
     ids: Optional. Comma-separated list of app IDs on which to filter.
     includeCred: Optional. Flag that specifies whether to include credentials
-      in the response.
+      in the response. **Note**: If set to `true`, the `apigee.apps.get`
+      permission is required.
     keyStatus: Optional. Key status of the app. Valid values include
       `approved` or `revoked`. Defaults to `approved`.
     pageSize: Optional. Count of apps a single page can have in the response.
       If unspecified, at most 1000 apps will be returned. The maximum value is
       1000; values above 1000 will be coerced to 1000. "page_size" is
-      supported from ver 1.10.0 and above.
+      supported from ver 1.10.0 and above. **Note**: If set, the response
+      contains expanded apps and the `apigee.apps.get` permission is required.
     pageToken: Optional. The starting index record for listing the developers.
-      "page_token" is supported from ver 1.10.0 and above.
+      "page_token" is supported from ver 1.10.0 and above. **Note**: If set,
+      the response contains expanded apps and the `apigee.apps.get` permission
+      is required.
     parent: Required. Resource path of the parent in the following format:
       `organizations/{org}`
     rows: Optional. Maximum number of app IDs to return. Defaults to 1000,

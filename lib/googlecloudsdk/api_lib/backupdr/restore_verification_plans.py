@@ -41,7 +41,7 @@ class RestoreVerificationPlansClient(util.BackupDrClientBase):
     super().__init__(api_version=api_version)
     self.service = self.client.projects_locations_restoreVerificationPlans
 
-  def _format_delay(self, delay: int | str | None) -> str | None:
+  def _FormatDelay(self, delay: int | str | None) -> str | None:
     """Formats a delay value into an API duration string."""
     if delay is None:
       return None
@@ -107,7 +107,7 @@ class RestoreVerificationPlansClient(util.BackupDrClientBase):
         success_cleanup_delay is not None or skip_success_cleanup is not None
     ):
       success_cleanup_rule = self.messages.RestoreVerificationCleanupRule(
-          cleanupDelay=self._format_delay(success_cleanup_delay),
+          cleanupDelay=self._FormatDelay(success_cleanup_delay),
           skipCleanup=skip_success_cleanup,
       )
 
@@ -115,7 +115,7 @@ class RestoreVerificationPlansClient(util.BackupDrClientBase):
         failure_cleanup_delay is not None or skip_failure_cleanup is not None
     ):
       failure_cleanup_rule = self.messages.RestoreVerificationCleanupRule(
-          cleanupDelay=self._format_delay(failure_cleanup_delay),
+          cleanupDelay=self._FormatDelay(failure_cleanup_delay),
           skipCleanup=skip_failure_cleanup,
       )
 

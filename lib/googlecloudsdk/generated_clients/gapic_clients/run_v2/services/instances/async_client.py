@@ -82,6 +82,8 @@ class InstancesAsyncClient:
     parse_connector_path = staticmethod(InstancesClient.parse_connector_path)
     crypto_key_path = staticmethod(InstancesClient.crypto_key_path)
     parse_crypto_key_path = staticmethod(InstancesClient.parse_crypto_key_path)
+    git_repository_link_path = staticmethod(InstancesClient.git_repository_link_path)
+    parse_git_repository_link_path = staticmethod(InstancesClient.parse_git_repository_link_path)
     instance_path = staticmethod(InstancesClient.instance_path)
     parse_instance_path = staticmethod(InstancesClient.parse_instance_path)
     policy_path = staticmethod(InstancesClient.policy_path)
@@ -1560,7 +1562,7 @@ class InstancesAsyncClient:
             metadata: Sequence[Tuple[str, Union[str, bytes]]] = (),
             ) -> iam_policy_pb2.TestIamPermissionsResponse:
         r"""Returns permissions that a caller has on the
-        specified Project.
+        specified Instance.
         There are no permissions required for making this API
         call.
 

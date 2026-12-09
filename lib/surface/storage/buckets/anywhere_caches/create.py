@@ -159,7 +159,9 @@ class CreateAlpha(Create):
     )
     prefixes_group.add_argument(
         '--ingest-on-write-prefixes',
-        type=arg_parsers.ArgList(),
+        type=arg_parsers.ArgList(
+            element_type=anywhere_caches_util.normalize_and_validate_prefix
+        ),
         metavar='PREFIX',
         hidden=True,
         help='Comma-separated list of prefixes to ingest on write.',
@@ -196,11 +198,8 @@ class CreateAlpha(Create):
         )
 
     if raw_prefixes is not None:
-      non_empty_raw = [prefix for prefix in raw_prefixes if prefix]
-      prefixes = (
-          anywhere_caches_util.normalize_and_validate_prefixes(non_empty_raw)
-          if non_empty_raw
-          else []
+      prefixes = anywhere_caches_util.normalize_and_validate_prefixes(
+          raw_prefixes
       )
     elif prefixes_file is not None:
       prefixes = anywhere_caches_util.read_and_validate_prefixes_file(

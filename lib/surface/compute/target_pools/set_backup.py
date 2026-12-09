@@ -22,6 +22,7 @@ from googlecloudsdk.command_lib.compute import flags as compute_flags
 from googlecloudsdk.command_lib.compute.target_pools import flags
 
 
+@base.UniverseCompatible
 class SetBackup(base.SilentCommand):
   # pylint: disable=line-too-long
   """Set a backup pool for a target pool.
@@ -59,8 +60,15 @@ class SetBackup(base.SilentCommand):
 
     backup_pool_group = parser.add_mutually_exclusive_group(required=True)
     backup_pool_group.add_argument(
-        '--no-backup-pool', action='store_true',
-        help='Unsets the backup pool. This disables failover.')
+        '--no-backup-pool',
+        action='store_true',
+        help=(
+            'If set, removes the currently configured backup target pool and'
+            ' disables failover routing so traffic is no longer rerouted to a'
+            ' secondary pool when instances in the primary pool become'
+            ' unhealthy. Cannot be specified together with `--backup-pool`.'
+        ),
+    )
     backup_pool_group.add_argument(
         '--backup-pool',
         completer=flags.TargetPoolsCompleter,

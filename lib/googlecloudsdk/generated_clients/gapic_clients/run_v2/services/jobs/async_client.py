@@ -79,6 +79,8 @@ class JobsAsyncClient:
     parse_crypto_key_path = staticmethod(JobsClient.parse_crypto_key_path)
     execution_path = staticmethod(JobsClient.execution_path)
     parse_execution_path = staticmethod(JobsClient.parse_execution_path)
+    git_repository_link_path = staticmethod(JobsClient.git_repository_link_path)
+    parse_git_repository_link_path = staticmethod(JobsClient.parse_git_repository_link_path)
     job_path = staticmethod(JobsClient.job_path)
     parse_job_path = staticmethod(JobsClient.parse_job_path)
     policy_path = staticmethod(JobsClient.policy_path)

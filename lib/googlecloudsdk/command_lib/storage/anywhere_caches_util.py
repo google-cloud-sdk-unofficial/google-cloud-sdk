@@ -24,6 +24,7 @@ from googlecloudsdk.api_lib.storage import api_factory
 from googlecloudsdk.api_lib.storage import cloud_api
 from googlecloudsdk.api_lib.storage import errors as api_errors
 from googlecloudsdk.calliope import arg_parsers
+from googlecloudsdk.calliope import exceptions as calliope_exceptions
 from googlecloudsdk.command_lib.storage import errors as command_errors
 from googlecloudsdk.command_lib.storage import storage_url
 from googlecloudsdk.command_lib.storage.resources import gcs_resource_reference
@@ -164,6 +165,10 @@ def read_and_validate_prefixes_file(file_path: str) -> list[str]:
 
   Returns:
     List of validated, normalized, and deduplicated prefix strings.
+
+  Raises:
+    calliope_exceptions.InvalidArgumentException: If any prefix in the file
+      violates a validation rule.
   """
   raw_prefixes = []
   with files.FileReader(file_path) as file_reader:
@@ -171,7 +176,12 @@ def read_and_validate_prefixes_file(file_path: str) -> list[str]:
       stripped = line.strip()
       if stripped and not stripped.startswith('#'):
         raw_prefixes.append(stripped)
-  return normalize_and_validate_prefixes(raw_prefixes)
+  try:
+    return normalize_and_validate_prefixes(raw_prefixes)
+  except arg_parsers.ArgumentTypeError as e:
+    raise calliope_exceptions.InvalidArgumentException(
+        '--ingest-on-write-prefixes-file', str(e)
+    ) from e
 
 
 def validate_ubla_for_bucket(bucket_name: str) -> None:
@@ -285,9 +295,10 @@ def populate_ingest_on_write_fields(
     bucket_name: Name of the GCS bucket.
     cache_resources: Sequence of `GcsAnywhereCacheResource` objects to enrich
       in-place.
-    show_prefixes: If True, performs a full Managed Folder scan and populates
-      `ingest_on_write_prefixes` on each resource where bucket-level
-      `ingest_on_write` is not already True.
+    show_prefixes: If True, performs a full Managed Folder scan when
+      bucket-level `ingest_on_write` is not already True and populates
+      `ingest_on_write_prefixes` on each resource that has at least one enabled
+      prefix (leaving it `None` when ingest-on-write is disabled).
   """
   cache_ids_to_scan = []
   for cache_resource in cache_resources:
@@ -338,6 +349,6 @@ def populate_ingest_on_write_fields(
       cache_resource.ingest_on_write_mode = (
           IngestOnWriteMode.PREFIX_LEVEL.value
       )
-    if show_prefixes:
-      cache_resource.ingest_on_write_prefixes = prefixes
+      if show_prefixes:
+        cache_resource.ingest_on_write_prefixes = prefixes
 

@@ -817,6 +817,7 @@ class BuildOptions(_messages.Message):
       is an error in the substitution checks. NOTE: this is always set to
       ALLOW_LOOSE for triggered builds and cannot be overridden in the build
       configuration file.
+    SupportedArchitecturesValueListEntryValuesEnum:
 
   Fields:
     anthosCluster: Details about how this build should be executed on a Anthos
@@ -866,10 +867,25 @@ class BuildOptions(_messages.Message):
       build logs are stored.
     machineType: Compute Engine machine type on which to run the build.
     metrics: Optional. Custom build metrics configuration.
+    minCpuCount: Optional. The minimum amount of vCPUs required for this
+      build. The build's requirements will be matched to a [pre-sized machine
+      type](/compute/docs/general-purpose-machines) which is available in the
+      build's region. If left blank, Cloud Build will use a sensible default.
+      This field is mutually exclusive with `machine_type`.
+    minMemoryGb: Optional. The minimum amount of RAM in gigabytes required for
+      this build. The build's requirements will be matched to a [pre-sized
+      machine type](/compute/docs/general-purpose-machines) which is available
+      in the build's region. If left blank, Cloud Build will use a sensible
+      default. This field is mutually exclusive with `machine_type`.
     pool: Optional. Specification for execution on a `WorkerPool`. See
       [running builds in a private
       pool](https://cloud.google.com/build/docs/private-pools/run-builds-in-
       private-pool) for more information.
+    provisionedMachineType: Output only. The machine type which was used to
+      run the build. The build's requirements such as `min_cpu_count` are
+      matched to a [pre-sized machine type](/compute/docs/general-purpose-
+      machines) which is available in the pool's region. This field is
+      populated for builds running in the default pool.
     pubsubTopic: Optional. Option to specify the Pub/Sub topic to receive
       build status updates.
     rankedMachineSeries: Optional. Deprecated: Use
@@ -887,6 +903,14 @@ class BuildOptions(_messages.Message):
       the substitution checks. NOTE: this is always set to ALLOW_LOOSE for
       triggered builds and cannot be overridden in the build configuration
       file.
+    supportedArchitectures: Optional. The list of CPU architectures supported
+      by this build. Specifying multiple supported architectures requires that
+      every container image used in this build is a multi-platform image which
+      supports all given architectures. The build's requirements will be
+      matched to a [pre-sized machine type](/compute/docs/general-purpose-
+      machines) which is available in the pool's region. If left blank,
+      defaults to `[MACHINE_ARCHITECTURE_X86_64]`. This field is mutually
+      exclusive with `machine_type`.
     volumes: Global list of volumes to mount for ALL build steps Each volume
       is created as an empty volume prior to starting the build process. Upon
       completion of the build, volumes and their contents are discarded.
@@ -1052,6 +1076,19 @@ class BuildOptions(_messages.Message):
     MUST_MATCH = 0
     ALLOW_LOOSE = 1
 
+  class SupportedArchitecturesValueListEntryValuesEnum(_messages.Enum):
+    r"""SupportedArchitecturesValueListEntryValuesEnum enum type.
+
+    Values:
+      MACHINE_ARCHITECTURE_UNSPECIFIED: Should not be used.
+      MACHINE_ARCHITECTURE_X86_64: x86 architecture such as Intel or AMD
+        processors.
+      MACHINE_ARCHITECTURE_ARM64: ARM architecture such as Axion processors.
+    """
+    MACHINE_ARCHITECTURE_UNSPECIFIED = 0
+    MACHINE_ARCHITECTURE_X86_64 = 1
+    MACHINE_ARCHITECTURE_ARM64 = 2
+
   anthosCluster = _messages.MessageField('AnthosWorkerPool', 1)
   automapSubstitutions = _messages.BooleanField(2)
   cluster = _messages.MessageField('ClusterOptions', 3)
@@ -1067,17 +1104,21 @@ class BuildOptions(_messages.Message):
   logging = _messages.EnumField('LoggingValueValuesEnum', 13)
   machineType = _messages.EnumField('MachineTypeValueValuesEnum', 14)
   metrics = _messages.MessageField('Metrics', 15)
-  pool = _messages.MessageField('PoolOption', 16)
-  pubsubTopic = _messages.StringField(17)
-  rankedMachineSeries = _messages.EnumField('RankedMachineSeriesValueListEntryValuesEnum', 18, repeated=True)
-  requestedVerifyOption = _messages.EnumField('RequestedVerifyOptionValueValuesEnum', 19)
-  resolvedWorkerRelease = _messages.StringField(20)
-  secretEnv = _messages.StringField(21, repeated=True)
-  sourceProvenanceHash = _messages.EnumField('SourceProvenanceHashValueListEntryValuesEnum', 22, repeated=True)
-  substitutionOption = _messages.EnumField('SubstitutionOptionValueValuesEnum', 23)
-  volumes = _messages.MessageField('Volume', 24, repeated=True)
-  workerPool = _messages.StringField(25)
-  workerRelease = _messages.StringField(26)
+  minCpuCount = _messages.IntegerField(16)
+  minMemoryGb = _messages.IntegerField(17)
+  pool = _messages.MessageField('PoolOption', 18)
+  provisionedMachineType = _messages.StringField(19)
+  pubsubTopic = _messages.StringField(20)
+  rankedMachineSeries = _messages.EnumField('RankedMachineSeriesValueListEntryValuesEnum', 21, repeated=True)
+  requestedVerifyOption = _messages.EnumField('RequestedVerifyOptionValueValuesEnum', 22)
+  resolvedWorkerRelease = _messages.StringField(23)
+  secretEnv = _messages.StringField(24, repeated=True)
+  sourceProvenanceHash = _messages.EnumField('SourceProvenanceHashValueListEntryValuesEnum', 25, repeated=True)
+  substitutionOption = _messages.EnumField('SubstitutionOptionValueValuesEnum', 26)
+  supportedArchitectures = _messages.EnumField('SupportedArchitecturesValueListEntryValuesEnum', 27, repeated=True)
+  volumes = _messages.MessageField('Volume', 28, repeated=True)
+  workerPool = _messages.StringField(29)
+  workerRelease = _messages.StringField(30)
 
 
 class BuildResourceUsage(_messages.Message):
@@ -2663,11 +2704,14 @@ class CloudbuildProjectsLocationsPipelineRunsCreateRequest(_messages.Message):
     parent: Required. Format: `projects/{project}/locations/{location}`
     pipelineRun: A PipelineRun resource to be passed as the request body.
     pipelineRunId: Optional. The ID to use for the PipelineRun.
+    validateOnly: Optional. If set, validates the request and previews the
+      result without executing creation.
   """
 
   parent = _messages.StringField(1, required=True)
   pipelineRun = _messages.MessageField('PipelineRun', 2)
   pipelineRunId = _messages.StringField(3)
+  validateOnly = _messages.BooleanField(4)
 
 
 class CloudbuildProjectsLocationsPipelineRunsGetRequest(_messages.Message):
@@ -2684,6 +2728,10 @@ class CloudbuildProjectsLocationsPipelineRunsGetRequest(_messages.Message):
 class CloudbuildProjectsLocationsPipelineRunsListRequest(_messages.Message):
   r"""A CloudbuildProjectsLocationsPipelineRunsListRequest object.
 
+  Enums:
+    ViewValueValuesEnum: Optional. The fields of each PipelineRun to return.
+      Defaults to `PIPELINE_RUN_VIEW_BASIC`.
+
   Fields:
     filter: Optional. Filter for the results. Supports AIP-160 expressions
       over `pipeline`, `state`, `uid`, `name`, `pipeline_uid`, `trigger`,
@@ -2693,13 +2741,32 @@ class CloudbuildProjectsLocationsPipelineRunsListRequest(_messages.Message):
     pageSize: Optional. Number of results to return in the list.
     pageToken: Optional. Page start.
     parent: Required. Format: `projects/{project}/locations/{location}`
+    view: Optional. The fields of each PipelineRun to return. Defaults to
+      `PIPELINE_RUN_VIEW_BASIC`.
   """
+
+  class ViewValueValuesEnum(_messages.Enum):
+    r"""Optional. The fields of each PipelineRun to return. Defaults to
+    `PIPELINE_RUN_VIEW_BASIC`.
+
+    Values:
+      PIPELINE_RUN_VIEW_UNSPECIFIED: The default value. The method that
+        receives it chooses the view.
+      PIPELINE_RUN_VIEW_BASIC: Omits the fields that hold a copy of the
+        pipeline configuration or of a build: `config_snapshot` and, in each
+        stage, `build_snapshot`, `evaluated_build` and `evaluated_params`.
+      PIPELINE_RUN_VIEW_FULL: Includes every field.
+    """
+    PIPELINE_RUN_VIEW_UNSPECIFIED = 0
+    PIPELINE_RUN_VIEW_BASIC = 1
+    PIPELINE_RUN_VIEW_FULL = 2
 
   filter = _messages.StringField(1)
   orderBy = _messages.StringField(2)
   pageSize = _messages.IntegerField(3, variant=_messages.Variant.INT32)
   pageToken = _messages.StringField(4)
   parent = _messages.StringField(5, required=True)
+  view = _messages.EnumField('ViewValueValuesEnum', 6)
 
 
 class CloudbuildProjectsLocationsPipelinesCreateRequest(_messages.Message):
@@ -4280,6 +4347,25 @@ class HybridWorkerConfig(_messages.Message):
   vcpuCount = _messages.FloatField(3, variant=_messages.Variant.FLOAT)
 
 
+class InlinePipeline(_messages.Message):
+  r"""A pipeline definition that is executed without being persisted as a
+  Pipeline resource. This is the executable subset of `Pipeline`: what to run
+  and who to run it as, with none of the resource metadata.
+
+  Fields:
+    config: Required. The pipeline configuration to execute. Identical shape
+      and identical validation to `Pipeline.config`, except that
+      `remote_config` is not supported.
+    serviceAccount: Required. The service account for this run. The caller
+      must have `iam.serviceAccounts.actAs` on it. Equivalent in every respect
+      to `Pipeline.service_account`. Format:
+      `projects/{project}/serviceAccounts/{account}`
+  """
+
+  config = _messages.MessageField('PipelineConfig', 1)
+  serviceAccount = _messages.StringField(2)
+
+
 class InlineSecret(_messages.Message):
   r"""Pairs a set of secret environment variables mapped to encrypted values
   with the Cloud KMS key to use to decrypt the value.
@@ -5129,6 +5215,12 @@ class PipelineRun(_messages.Message):
     failureInfo: Output only. Detailed error information if state is FAILED.
     finishTime: Output only. Time when the PipelineRun reached a terminal
       state.
+    inlinePipeline: Optional. Input only. A pipeline definition supplied
+      directly in this request and executed exactly once. No Pipeline resource
+      is created and the definition is not retrievable via GetPipeline or
+      ListPipelines. This field is not returned. The configuration that the
+      run executes is returned in `config_snapshot` and its service account in
+      `service_account`.
     inputParams: Optional. Input overrides provided by the user or trigger at
       run creation time.
     labels: Optional. User-defined labels for the PipelineRun.
@@ -5263,19 +5355,20 @@ class PipelineRun(_messages.Message):
   evaluatedParams = _messages.MessageField('EvaluatedParamsValue', 3)
   failureInfo = _messages.MessageField('PipelineRunFailureInfo', 4)
   finishTime = _messages.StringField(5)
-  inputParams = _messages.MessageField('InputParamsValue', 6)
-  labels = _messages.MessageField('LabelsValue', 7)
-  name = _messages.StringField(8)
-  pipeline = _messages.StringField(9)
-  pipelineInfo = _messages.MessageField('SnapshotInfo', 10)
-  pipelineUid = _messages.StringField(11)
-  serviceAccount = _messages.StringField(12)
-  stages = _messages.MessageField('PipelineRunStage', 13, repeated=True)
-  startTime = _messages.StringField(14)
-  state = _messages.EnumField('StateValueValuesEnum', 15)
-  trigger = _messages.StringField(16)
-  uid = _messages.StringField(17)
-  updateTime = _messages.StringField(18)
+  inlinePipeline = _messages.MessageField('InlinePipeline', 6)
+  inputParams = _messages.MessageField('InputParamsValue', 7)
+  labels = _messages.MessageField('LabelsValue', 8)
+  name = _messages.StringField(9)
+  pipeline = _messages.StringField(10)
+  pipelineInfo = _messages.MessageField('SnapshotInfo', 11)
+  pipelineUid = _messages.StringField(12)
+  serviceAccount = _messages.StringField(13)
+  stages = _messages.MessageField('PipelineRunStage', 14, repeated=True)
+  startTime = _messages.StringField(15)
+  state = _messages.EnumField('StateValueValuesEnum', 16)
+  trigger = _messages.StringField(17)
+  uid = _messages.StringField(18)
+  updateTime = _messages.StringField(19)
 
 
 class PipelineRunFailureInfo(_messages.Message):
@@ -5589,13 +5682,32 @@ class PoolOption(_messages.Message):
   pool](https://cloud.google.com/build/docs/private-pools/run-builds-in-
   private-pool) for more information.
 
+  Enums:
+    RankedMachineSeriesValueListEntryValuesEnum:
+    SupportedArchitecturesValueListEntryValuesEnum:
+
   Fields:
+    machineType: Output only. The pool's `machine_type` value when this build
+      was run.
+    minCpuCount: Output only. The pool's `min_cpu_count` value when this build
+      was run.
+    minMemoryGb: Output only. The pool's `min_memory_gb` value when this build
+      was run.
     name: The `WorkerPool` resource to execute the build on. You must have
       `cloudbuild.workerpools.use` on the project hosting the WorkerPool.
       Format
       projects/{project}/locations/{location}/workerPools/{workerPoolId}
+    provisionedMachineType: Output only. The machine type which was used to
+      run the build. The build's requirements such as `min_cpu_count` are
+      matched to a [pre-sized machine type](/compute/docs/general-purpose-
+      machines) which is available in the pool's region. This field is
+      populated for builds running in a private pool.
+    rankedMachineSeries: Output only. The pool's `ranked_machine_series` value
+      when this build was run.
     resolvedWorkerRelease: Output only. OUTPUT_ONLY. Worker release resolved
       from the release channel.
+    supportedArchitectures: Output only. The pool's `supported_architectures`
+      value when this build was run.
     workerConfig: Configuration per workload.
     workerRelease: Output only. OUTPUT_ONLY. The release or release channel
       used to run the Build. This is set to the same value as
@@ -5603,10 +5715,43 @@ class PoolOption(_messages.Message):
       access.
   """
 
-  name = _messages.StringField(1)
-  resolvedWorkerRelease = _messages.StringField(2)
-  workerConfig = _messages.MessageField('GoogleDevtoolsCloudbuildV1BuildOptionsPoolOptionWorkerConfig', 3)
-  workerRelease = _messages.StringField(4)
+  class RankedMachineSeriesValueListEntryValuesEnum(_messages.Enum):
+    r"""RankedMachineSeriesValueListEntryValuesEnum enum type.
+
+    Values:
+      MACHINE_SERIES_UNSPECIFIED: Should not be used.
+      MACHINE_SERIES_E: Cost-optimized machines such as E2.
+      MACHINE_SERIES_N: General-purpose machines such as N4.
+      MACHINE_SERIES_C: Performance-optimized machines such as C4.
+    """
+    MACHINE_SERIES_UNSPECIFIED = 0
+    MACHINE_SERIES_E = 1
+    MACHINE_SERIES_N = 2
+    MACHINE_SERIES_C = 3
+
+  class SupportedArchitecturesValueListEntryValuesEnum(_messages.Enum):
+    r"""SupportedArchitecturesValueListEntryValuesEnum enum type.
+
+    Values:
+      MACHINE_ARCHITECTURE_UNSPECIFIED: Should not be used.
+      MACHINE_ARCHITECTURE_X86_64: x86 architecture such as Intel or AMD
+        processors.
+      MACHINE_ARCHITECTURE_ARM64: ARM architecture such as Axion processors.
+    """
+    MACHINE_ARCHITECTURE_UNSPECIFIED = 0
+    MACHINE_ARCHITECTURE_X86_64 = 1
+    MACHINE_ARCHITECTURE_ARM64 = 2
+
+  machineType = _messages.StringField(1)
+  minCpuCount = _messages.IntegerField(2)
+  minMemoryGb = _messages.IntegerField(3)
+  name = _messages.StringField(4)
+  provisionedMachineType = _messages.StringField(5)
+  rankedMachineSeries = _messages.EnumField('RankedMachineSeriesValueListEntryValuesEnum', 6, repeated=True)
+  resolvedWorkerRelease = _messages.StringField(7)
+  supportedArchitectures = _messages.EnumField('SupportedArchitecturesValueListEntryValuesEnum', 8, repeated=True)
+  workerConfig = _messages.MessageField('GoogleDevtoolsCloudbuildV1BuildOptionsPoolOptionWorkerConfig', 9)
+  workerRelease = _messages.StringField(10)
 
 
 class PrivatePoolConfig(_messages.Message):
@@ -6750,12 +6895,19 @@ class TrustedPoolMachineConfig(_messages.Message):
 
   Enums:
     RankedMachineSeriesValueListEntryValuesEnum:
+    SupportedArchitecturesValueListEntryValuesEnum:
 
   Fields:
     acceleratorConfig: Optional. Accelerator configuration for a VM instance.
-    machineType: Required. Machine type of a VM such as `e2-standard-4`. See
+    machineType: Optional. Machine type of a VM such as `e2-standard-4`. See
       https://cloud.google.com/compute/docs/machine-types for more
-      information.
+      information. This field is mutually exclusive with `min_cpu_count`,
+      `min_memory_gb`, and `supported_architectures`.
+    minCpuCount: Optional. The minimum amount of vCPUs required for each
+      worker. The pool's requirements will be matched to a [pre-sized machine
+      type](/compute/docs/general-purpose-machines) which is available in the
+      pool's region. If left blank, Cloud Build will use a sensible default.
+      This field is mutually exclusive with `machine_type`.
     minCpuPlatform: Optional. Specifies a minimum CPU platform. If specified,
       the value will determine the Minimum CPU platform to be used by a VM
       instance and the value can be set to `Intel Broadwell`, `Intel Skylake`,
@@ -6763,10 +6915,25 @@ class TrustedPoolMachineConfig(_messages.Message):
       used. For more information, see
       https://cloud.google.com/compute/docs/instances/specify-min-cpu-
       platform.
+    minMemoryGb: Optional. The minimum amount of RAM in gigabytes required for
+      each worker. The pool's requirements will be matched to a [pre-sized
+      machine type](/compute/docs/general-purpose-machines) which is available
+      in the pool's region. If left blank, Cloud Build will use a sensible
+      default. This field is mutually exclusive with `machine_type`.
     rankedMachineSeries: Optional. Ranked list (earlier items have higher
-      priority) of Machine Series to consider when provisioning Worker VMs. A
-      concrete machine type will be selected based on machine availability in
-      the given region.
+      priority) of Machine Series to consider when provisioning worker VMs.
+      The pool's requirements will be matched to a [pre-sized machine
+      type](/compute/docs/general-purpose-machines) which is available in the
+      pool's region. If left blank, Cloud Build will use a sensible default.
+    supportedArchitectures: Optional. The list of CPU architectures supported
+      by builds which run in the pool. Specifying multiple supported
+      architectures requires that every container image used in this pool is a
+      multi-platform image which supports all given architectures. The pool's
+      requirements will be matched to a [pre-sized machine
+      type](/compute/docs/general-purpose-machines) which is available in the
+      pool's region. If left blank, defaults to
+      `[MACHINE_ARCHITECTURE_X86_64]`. This field is mutually exclusive with
+      `machine_type`.
   """
 
   class RankedMachineSeriesValueListEntryValuesEnum(_messages.Enum):
@@ -6783,10 +6950,26 @@ class TrustedPoolMachineConfig(_messages.Message):
     MACHINE_SERIES_N = 2
     MACHINE_SERIES_C = 3
 
+  class SupportedArchitecturesValueListEntryValuesEnum(_messages.Enum):
+    r"""SupportedArchitecturesValueListEntryValuesEnum enum type.
+
+    Values:
+      MACHINE_ARCHITECTURE_UNSPECIFIED: Should not be used.
+      MACHINE_ARCHITECTURE_X86_64: x86 architecture such as Intel or AMD
+        processors.
+      MACHINE_ARCHITECTURE_ARM64: ARM architecture such as Axion processors.
+    """
+    MACHINE_ARCHITECTURE_UNSPECIFIED = 0
+    MACHINE_ARCHITECTURE_X86_64 = 1
+    MACHINE_ARCHITECTURE_ARM64 = 2
+
   acceleratorConfig = _messages.MessageField('AcceleratorConfig', 1)
   machineType = _messages.StringField(2)
-  minCpuPlatform = _messages.StringField(3)
-  rankedMachineSeries = _messages.EnumField('RankedMachineSeriesValueListEntryValuesEnum', 4, repeated=True)
+  minCpuCount = _messages.IntegerField(3)
+  minCpuPlatform = _messages.StringField(4)
+  minMemoryGb = _messages.IntegerField(5)
+  rankedMachineSeries = _messages.EnumField('RankedMachineSeriesValueListEntryValuesEnum', 6, repeated=True)
+  supportedArchitectures = _messages.EnumField('SupportedArchitecturesValueListEntryValuesEnum', 7, repeated=True)
 
 
 class TrustedPoolMetadata(_messages.Message):
@@ -7192,6 +7375,7 @@ class WorkerConfig(_messages.Message):
 
   Enums:
     RankedMachineSeriesValueListEntryValuesEnum:
+    SupportedArchitecturesValueListEntryValuesEnum:
 
   Fields:
     diskSizeGb: Size of the disk attached to the worker, in GB. See [Worker
@@ -7205,10 +7389,30 @@ class WorkerConfig(_messages.Message):
       [Worker pool config file](https://cloud.google.com/build/docs/private-
       pools/worker-pool-config-file-schema). If left blank, Cloud Build will
       use a sensible default.
+    minCpuCount: Optional. The minimum amount of vCPUs required for each
+      worker. The pool's requirements will be matched to a [pre-sized machine
+      type](/compute/docs/general-purpose-machines) which is available in the
+      pool's region. If left blank, Cloud Build will use a sensible default.
+      This field is mutually exclusive with `machine_type`.
+    minMemoryGb: Optional. The minimum amount of RAM in gigabytes required for
+      each worker. The pool's requirements will be matched to a [pre-sized
+      machine type](/compute/docs/general-purpose-machines) which is available
+      in the pool's region. If left blank, Cloud Build will use a sensible
+      default. This field is mutually exclusive with `machine_type`.
     rankedMachineSeries: Optional. Ranked list (earlier items have higher
-      priority) of Machine Series to consider when provisioning Worker VMs. A
-      concrete machine type will be selected based on machine availability in
-      the given region.
+      priority) of Machine Series to consider when provisioning worker VMs.
+      The pool's requirements will be matched to a [pre-sized machine
+      type](/compute/docs/general-purpose-machines) which is available in the
+      pool's region. If left blank, Cloud Build will use a sensible default.
+    supportedArchitectures: Optional. The list of CPU architectures supported
+      by builds which run in the pool. Specifying multiple supported
+      architectures requires that every container image used in this pool is a
+      multi-platform image which supports all given architectures. The pool's
+      requirements will be matched to a [pre-sized machine
+      type](/compute/docs/general-purpose-machines) which is available in the
+      pool's region. If left blank, defaults to
+      `[MACHINE_ARCHITECTURE_X86_64]`. This field is mutually exclusive with
+      `machine_type`.
     workerRelease: Optional. Option to specify which release or release
       channel (rapid|regular|stable) to use to run this build.
   """
@@ -7227,11 +7431,27 @@ class WorkerConfig(_messages.Message):
     MACHINE_SERIES_N = 2
     MACHINE_SERIES_C = 3
 
+  class SupportedArchitecturesValueListEntryValuesEnum(_messages.Enum):
+    r"""SupportedArchitecturesValueListEntryValuesEnum enum type.
+
+    Values:
+      MACHINE_ARCHITECTURE_UNSPECIFIED: Should not be used.
+      MACHINE_ARCHITECTURE_X86_64: x86 architecture such as Intel or AMD
+        processors.
+      MACHINE_ARCHITECTURE_ARM64: ARM architecture such as Axion processors.
+    """
+    MACHINE_ARCHITECTURE_UNSPECIFIED = 0
+    MACHINE_ARCHITECTURE_X86_64 = 1
+    MACHINE_ARCHITECTURE_ARM64 = 2
+
   diskSizeGb = _messages.IntegerField(1)
   enableNestedVirtualization = _messages.BooleanField(2)
   machineType = _messages.StringField(3)
-  rankedMachineSeries = _messages.EnumField('RankedMachineSeriesValueListEntryValuesEnum', 4, repeated=True)
-  workerRelease = _messages.StringField(5)
+  minCpuCount = _messages.IntegerField(4)
+  minMemoryGb = _messages.IntegerField(5)
+  rankedMachineSeries = _messages.EnumField('RankedMachineSeriesValueListEntryValuesEnum', 6, repeated=True)
+  supportedArchitectures = _messages.EnumField('SupportedArchitecturesValueListEntryValuesEnum', 7, repeated=True)
+  workerRelease = _messages.StringField(8)
 
 
 class WorkerCount(_messages.Message):

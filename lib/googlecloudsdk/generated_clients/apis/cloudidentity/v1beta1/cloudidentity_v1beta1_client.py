@@ -361,6 +361,33 @@ class CloudidentityV1beta1(base_api.BaseApiClient):
         supports_download=False,
     )
 
+    def List(self, request, global_params=None):
+      r"""Lists the client states for the given search query.
+
+      Args:
+        request: (CloudidentityDevicesDeviceUsersClientStatesListRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (ListClientStatesResponse) The response message.
+      """
+      config = self.GetMethodConfig('List')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    List.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1beta1/devices/{devicesId}/deviceUsers/{deviceUsersId}/clientStates',
+        http_method='GET',
+        method_id='cloudidentity.devices.deviceUsers.clientStates.list',
+        ordered_params=['parent'],
+        path_params=['parent'],
+        query_params=['customer', 'filter', 'orderBy', 'pageToken'],
+        relative_path='v1beta1/{+parent}/clientStates',
+        request_field='',
+        request_type_name='CloudidentityDevicesDeviceUsersClientStatesListRequest',
+        response_type_name='ListClientStatesResponse',
+        supports_download=False,
+    )
+
     def Patch(self, request, global_params=None):
       r"""Updates the client state for the device user **Note**: This method is available only to customers who have one of the following SKUs: Enterprise Standard, Enterprise Plus, Enterprise for Education, and Cloud Identity Premium.
 

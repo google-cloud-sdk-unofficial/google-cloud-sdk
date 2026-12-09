@@ -33,6 +33,13 @@ class Update(base.UpdateCommand):
           """\
           Update a Firebase SQL Connect service's metadata and/or apply SQL
           migrations.
+
+          To apply SQL migrations, pass the SQL root directory (for example,
+          `./sql`, not `./sql/migrations`) via `--sql-source-dir`; see
+          `--sql-source-dir` below for file naming, immutability, transaction
+          header, and size requirements. To inspect current schema DDL and
+          applied migrations before updating, run
+          `gcloud alpha firebase sql services describe`.
       """
       ),
       'EXAMPLES': (
@@ -41,7 +48,8 @@ class Update(base.UpdateCommand):
 
             $ {command} my-service --location=us-central1 --display-name="My Service" --labels=env=prod,team=firesql
 
-          To apply SQL migrations from a local SQL source directory:
+          To apply SQL migrations from `./sql` containing previously applied
+          and new `./sql/migrations/TIMESTAMP_NAME.sql` files:
 
             $ {command} my-service --location=us-central1 --sql-source-dir=./sql
 
@@ -75,7 +83,7 @@ class Update(base.UpdateCommand):
         type=arg_parsers.ArgDict(),
         help='List of label KEY=VALUE pairs to set on the service.',
     )
-    flags.AddSqlSourceDirFlag(parser)
+    flags.AddSqlSourceDirFlag(parser, is_update=True)
     parser.add_argument(
         '--validate-only',
         action='store_true',

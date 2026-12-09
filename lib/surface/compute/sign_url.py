@@ -64,6 +64,17 @@ class SignUrl(base.Command):
 
   category = base.TOOLS_CATEGORY
 
+  detailed_help = {
+      'EXAMPLES': (
+          'To generate a signed URL for `https://example.com/files/report.pdf`'
+          ' that is valid for 1 hour using the key `my-cdn-key` stored in'
+          ' `/path/to/cdn.key`, run:\n\n'
+          '  $ {command} https://example.com/files/report.pdf'
+          ' --key-name=my-cdn-key --key-file=/path/to/cdn.key'
+          ' --expires-in=1h\n'
+      ),
+  }
+
   @staticmethod
   def Args(parser):
     """Set up arguments for this command.
@@ -97,7 +108,16 @@ class SignUrl(base.Command):
 
       If not provided, the generated signed URL is not verified.
       """)
-    parser.add_argument('url', help='The URL to sign.')
+    parser.add_argument(
+        'url',
+        help=(
+            'Fully-qualified HTTP or HTTPS URL to sign for granting temporary,'
+            ' authenticated access to restricted Cloud CDN content, including'
+            ' the protocol scheme, domain name, path, and any query'
+            ' parameters (for example,'
+            ' `https://example.com/files/report.pdf`).'
+        ),
+    )
 
   def Run(self, args):
     """Signs the specified URL and optionally also validates it.

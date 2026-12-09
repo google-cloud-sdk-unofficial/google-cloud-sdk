@@ -42,6 +42,14 @@ WORKERPOOL_NAME_MATCHER = r'projects/.*/locations/.*/workerPools/.*'
 WORKERPOOL_NAME_SELECTOR = r'projects/.*/locations/.*/workerPools/(.*)'
 WORKERPOOL_REGION_SELECTOR = r'projects/.*/locations/(.*)/workerPools/.*'
 
+# Cloud KMS key resource regex matching
+KMS_RESOURCE_REGEX = (
+    r'^(projects/([^/]+)/locations/([^/]+)/keyRings/([^/]+)/cryptoKeys/([^/]+))'
+    r'(?:/grants/([^/]+))?'
+    r'(?:/cryptoKeyVersions/([^/]+))?$'
+)
+_KMS_RESOURCE_RE = re.compile(KMS_RESOURCE_REGEX)
+
 # Default for optionally-regional requests when the user does not specify.
 DEFAULT_REGION = 'global'
 
@@ -589,6 +597,68 @@ def WorkerPoolRegion(resource_name):
       'The worker pool resource name must match "%s"'
       % (WORKERPOOL_NAME_MATCHER,)
   )
+
+
+class _KmsKey(object):
+  """Parsed Cloud KMS key resource name."""
+
+  def __init__(self, project, region, ring, key, grant=None, version=None):
+    self.project = project
+    self.region = region
+    self.ring = ring
+    self.key = key
+    self.grant = grant
+    self.version = version
+
+  @classmethod
+  def Parse(cls, name):
+    """Parses a KMS key resource name. Returns _KmsKey or None."""
+    if not name or name != name.strip():
+      return None
+    match = _KMS_RESOURCE_RE.match(name)
+    if not match:
+      return None
+    return cls(
+        project=match.group(2),
+        region=match.group(3),
+        ring=match.group(4),
+        key=match.group(5),
+        grant=match.group(6),
+        version=match.group(7),
+    )
+
+
+def ValidateKmsKey(kms_key_name, location):
+  """Validates the KMS key format and that its region matches the service.
+
+  Args:
+    kms_key_name: str, The KMS key resource name (can include grants).
+    location: str, The expected location of the service/build/workerpool.
+
+  Raises:
+    c_exceptions.InvalidArgumentException: If the KMS key fails validation.
+  """
+  key = _KmsKey.Parse(kms_key_name)
+  if not key:
+    raise c_exceptions.InvalidArgumentException(
+        '--kms-key',
+        '"{0}" is not a valid KMS key resource'.format(kms_key_name),
+    )
+
+  if key.version:
+    raise c_exceptions.InvalidArgumentException(
+        '--kms-key',
+        'KMS key "{0}" specifies a cryptoKeyVersion, which is not supported'
+        .format(kms_key_name),
+    )
+
+  if key.region != location:
+    raise c_exceptions.InvalidArgumentException(
+        '--kms-key',
+        'KMS key "{0}" is not in the same location as the service "{1}"'.format(
+            kms_key_name, location
+        ),
+    )
 
 
 def GitHubEnterpriseConfigFromArgs(args, update=False):

@@ -28,7 +28,7 @@ class Environments(base.Group):
 
   To create an environment, run:
 
-    $ {command} create my-env --location=us-central1 --base-version=1.0
+    $ {command} create my-env --location=us-central1 --base-version=3.0
 
   To replace the Python packages of an environment, run:
 

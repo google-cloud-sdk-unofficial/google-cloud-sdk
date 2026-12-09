@@ -65,6 +65,8 @@ def _ProcessPendingUserInput(
     auto_accept_tos_ids: list[str] | None = None,
     selected_region_name: str | None = None,
     xp_id: str | None = None,
+    create_new_project: bool = False,
+    session_project: onboarding_messages.Project | None = None,
 ) -> onboarding_messages.Session:
   """Handles a single pending user input and updates or polls the session.
 
@@ -78,6 +80,10 @@ def _ProcessPendingUserInput(
     selected_region_name: Optional name of the Google Cloud region to select
       without prompting, if a region selection is required.
     xp_id: Optional experience ID (`xpid`) for the onboarding session.
+    create_new_project: If True, declines existing project selection and
+      patches `create_new_project` on the session to provision a new project.
+    session_project: Optional project already associated with the session,
+      surfaced when region selection is required without prompting.
 
   Returns:
     The updated session object returned from the patch or browser poll call.
@@ -130,6 +136,17 @@ def _ProcessPendingUserInput(
     telemetry.RecordEvent(
         telemetry.PENDING_INPUT_KEY, telemetry.PENDING_INPUT_PROJECT
     )
+    if create_new_project:
+      telemetry.RecordEvent(
+          telemetry.PROJECT_DECISION_KEY, telemetry.DECISION_CREATE_NEW
+      )
+      updated_session = messages.Session(createNewProject=True)
+      patch_request = messages.UseronboardingSessionsPatchRequest(
+          name=canonical_name,
+          session=updated_session,
+          updateMask='create_new_project',
+      )
+      return client.sessions.Patch(patch_request)
     supported_projects = pending_input.project.supportedProjects or []
     if not supported_projects:
       raise onboarding_exceptions.SessionProtocolError(
@@ -166,6 +183,7 @@ def _ProcessPendingUserInput(
         supported_regions,
         default_region=pending_input.cloudRegion.defaultRegion,
         selected_region_name=selected_region_name,
+        project=session_project,
     )
     if selected_region is None:
       raise onboarding_exceptions.CloudRegionNotSelectedError(
@@ -396,6 +414,7 @@ def OrchestrateSession(
     auto_accept_tos_ids: list[str] | None = None,
     selected_region_name: str | None = None,
     xp_id: str | None = None,
+    create_new_project: bool = False,
 ) -> onboarding_messages.Session:
   """Orchestrates an onboarding session to completion.
 
@@ -408,6 +427,8 @@ def OrchestrateSession(
     selected_region_name: Optional name of the Google Cloud region to select
       without prompting, if a region selection is required.
     xp_id: Optional experience ID (`xpid`) for the onboarding session.
+    create_new_project: If True, declines existing project selection and
+      patches `create_new_project` on the session to provision a new project.
 
   Returns:
     The completed session object.
@@ -455,6 +476,8 @@ def OrchestrateSession(
             auto_accept_tos_ids=auto_accept_tos_ids,
             selected_region_name=selected_region_name,
             xp_id=xp_id,
+            create_new_project=create_new_project,
+            session_project=session.project,
         )
       case unexpected_status:
         raise onboarding_exceptions.SessionProtocolError(
@@ -468,6 +491,7 @@ def ResolveAndOrchestrateSession(
     messages: types.ModuleType | None = None,
     auto_accept_tos_ids: list[str] | None = None,
     selected_region_name: str | None = None,
+    create_new_project: bool = False,
 ) -> onboarding_messages.Session:
   """Resolves and orchestrates an onboarding session to completion.
 
@@ -479,6 +503,8 @@ def ResolveAndOrchestrateSession(
       without prompting.
     selected_region_name: Optional name of the Google Cloud region to select
       without prompting, if a region selection is required.
+    create_new_project: If True, declines existing project selection and
+      patches `create_new_project` on the session to provision a new project.
 
   Returns:
     The completed session object.
@@ -496,4 +522,5 @@ def ResolveAndOrchestrateSession(
       auto_accept_tos_ids=auto_accept_tos_ids,
       selected_region_name=selected_region_name,
       xp_id=intent.xpId,
+      create_new_project=create_new_project,
   )

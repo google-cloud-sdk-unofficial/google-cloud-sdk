@@ -15,6 +15,38 @@ from apitools.base.py import extra_types
 package = 'firebasedataconnect'
 
 
+class AlloyDbInstance(_messages.Message):
+  r"""Settings for AlloyDB instance configuration.
+
+  Enums:
+    EditionValueValuesEnum: Output only. [Output only] The AlloyDB instance
+      edition.
+
+  Fields:
+    edition: Output only. [Output only] The AlloyDB instance edition.
+    instance: Required. Name of the AlloyDB instance, in the format: ``` proje
+      cts/{project}/locations/{location}/clusters/{cluster}/instances/{instanc
+      e} ```
+  """
+
+  class EditionValueValuesEnum(_messages.Enum):
+    r"""Output only. [Output only] The AlloyDB instance edition.
+
+    Values:
+      EDITION_UNSPECIFIED: Unspecified edition.
+      EDITION_ENTERPRISE: Enterprise edition.
+      EDITION_ENTERPRISE_PLUS: Enterprise Plus edition.
+      EDITION_DEVELOPER: Developer edition (includes AI Developer edition).
+    """
+    EDITION_UNSPECIFIED = 0
+    EDITION_ENTERPRISE = 1
+    EDITION_ENTERPRISE_PLUS = 2
+    EDITION_DEVELOPER = 3
+
+  edition = _messages.EnumField('EditionValueValuesEnum', 1)
+  instance = _messages.StringField(2)
+
+
 class CancelOperationRequest(_messages.Message):
   r"""The request message for Operations.CancelOperation."""
 
@@ -2185,6 +2217,7 @@ class PostgreSql(_messages.Message):
       the FDC schema.
 
   Fields:
+    alloydb: AlloyDB configurations.
     cloudSql: Cloud SQL configurations.
     database: Required. Name of the PostgreSQL database.
     ephemeral: Output only. Ephemeral is true if this SQL Connect service is
@@ -2255,13 +2288,14 @@ class PostgreSql(_messages.Message):
     STRICT = 2
     COMPATIBLE = 3
 
-  cloudSql = _messages.MessageField('CloudSqlInstance', 1)
-  database = _messages.StringField(2)
-  ephemeral = _messages.BooleanField(3)
-  schema = _messages.StringField(4)
-  schemaMigration = _messages.EnumField('SchemaMigrationValueValuesEnum', 5)
-  schemaValidation = _messages.EnumField('SchemaValidationValueValuesEnum', 6)
-  unlinked = _messages.BooleanField(7)
+  alloydb = _messages.MessageField('AlloyDbInstance', 1)
+  cloudSql = _messages.MessageField('CloudSqlInstance', 2)
+  database = _messages.StringField(3)
+  ephemeral = _messages.BooleanField(4)
+  schema = _messages.StringField(5)
+  schemaMigration = _messages.EnumField('SchemaMigrationValueValuesEnum', 6)
+  schemaValidation = _messages.EnumField('SchemaValidationValueValuesEnum', 7)
+  unlinked = _messages.BooleanField(8)
 
 
 class Schema(_messages.Message):

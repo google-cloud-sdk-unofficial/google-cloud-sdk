@@ -15,6 +15,7 @@
 """Flags and helpers for the compute target-pools commands."""
 
 
+from googlecloudsdk.calliope import arg_parsers
 from googlecloudsdk.command_lib.compute import completers as compute_completers
 from googlecloudsdk.command_lib.compute import flags as compute_flags
 
@@ -69,3 +70,16 @@ def TargetPoolArgumentForAddRemoveInstances(required=True, help_suffix='.'):
       short_help='The name of the target pool{0}'.format(help_suffix),
       region_explanation=('If not specified, it will be set to the'
                           ' region of the instances.'))
+
+
+def AddResourceManagerTags(parser):
+  """Adds the --resource-manager-tags flag to the parser."""
+  return parser.add_argument(
+      '--resource-manager-tags',
+      type=arg_parsers.ArgDict(),
+      metavar='KEY=VALUE',
+      help=(
+          'Comma-separated list of Resource Manager tags to apply to the '
+          'target pool.'
+      ),
+  )

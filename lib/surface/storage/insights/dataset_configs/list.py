@@ -36,8 +36,11 @@ _TRANSFORMS = {'location_transform': _transform_location}
 
 
 @base.DefaultUniverseOnly
+@base.ReleaseTracks(base.ReleaseTrack.GA)
 class List(base.ListCommand):
   """List returns all the Insights dataset configs for given location."""
+
+  _SHOW_SINKS = False
 
   hints = base.CommandHint(read_only=True)
 
@@ -65,23 +68,33 @@ class List(base.ListCommand):
       """,
   }
 
-  @staticmethod
-  def Args(parser):
+  @classmethod
+  def Args(cls, parser):
+    """Registers flags and output formatting for dataset-configs list."""
     flags.add_dataset_config_location_flag(parser, is_required=False)
-    parser.display_info.AddFormat("""
-        table(
-            uid:label=DATASET_CONFIG_ID,
-            name.basename():label=DATASET_CONFIG_NAME,
-            location_transform():label=LOCATION,
-            sourceProjects.projectNumbers:label=SOURCE_PROJECTS,
-            organizationNumber:label=ORGANIZATION_NUMBER,
-            retentionPeriodDays:label=RETENTION_PERIOD_DAYS,
-            datasetConfigState:label=STATE
-        )
-        """)
+    columns = [
+        'uid:label=DATASET_CONFIG_ID',
+        'name.basename():label=DATASET_CONFIG_NAME',
+        'location_transform():label=LOCATION',
+        'sourceProjects.projectNumbers:label=SOURCE_PROJECTS',
+        'organizationNumber:label=ORGANIZATION_NUMBER',
+        'retentionPeriodDays:label=RETENTION_PERIOD_DAYS',
+    ]
+    if cls._SHOW_SINKS:
+      columns.append('sinks:label=SINKS')
+    columns.append('datasetConfigState:label=STATE')
+    parser.display_info.AddFormat(f'table({", ".join(columns)})')
     parser.display_info.AddTransforms(_TRANSFORMS)
 
   def Run(self, args):
     return insights_api.InsightsApi().list_dataset_config(
         location=args.location, page_size=args.page_size
     )
+
+
+@base.DefaultUniverseOnly
+@base.ReleaseTracks(base.ReleaseTrack.ALPHA)
+class ListAlpha(List):
+  """List returns all the Insights dataset configs for given location."""
+
+  _SHOW_SINKS = True

@@ -44,6 +44,15 @@ ENVIRONMENTS_KEY = "environments"
 VARIABLES_KEY = "variables"
 SECRETS_KEY = "secrets"
 RESOURCES_KEY = "resources"
+_SAFE_LOADER_BUILTIN_ERRORS = (
+    ValueError,
+    OverflowError,
+    TypeError,
+    IndexError,
+    KeyError,
+    AssertionError,
+    RecursionError,
+)
 
 
 class BadFileError(exceptions.Error):
@@ -56,6 +65,63 @@ class InvalidPathError(exceptions.Error):
   """Raised when a path in the pipeline configuration is invalid."""
 
   pass
+
+
+def safe_load_yaml(content: str, file_hint: str | None = None) -> Any:
+  """Loads YAML text, wrapping `SafeLoader` built-in errors.
+
+  Args:
+    content: YAML text to parse.
+    file_hint: Optional file path included in parse error messages, or None when
+      parsing an in-memory string without an associated path.
+
+  Returns:
+    The parsed YAML object.
+
+  Raises:
+    yaml.YAMLParseError: If `content` is not valid YAML.
+  """
+  try:
+    return yaml.load(content, file_hint=file_hint)
+  # `googlecloudsdk.core.yaml.load` only wraps `ruamel.yaml.YAMLError`, while
+  # `ruamel.yaml`'s `SafeLoader` raises these built-ins on malformed inputs
+  # (e.g. bad dates, overflow floats, unhashable keys, `-_`, invalid `!!bool`,
+  # duplicate `!!omap` keys, or deep nesting).
+  except _SAFE_LOADER_BUILTIN_ERRORS as e:
+    raise _wrap_yaml_parse_error(e, file_hint) from e
+
+
+def safe_load_yaml_path(path: str) -> Any:
+  """Loads a YAML file, wrapping file-read and `SafeLoader` errors.
+
+  Args:
+    path: Path to the YAML file to read.
+
+  Returns:
+    The parsed YAML object.
+
+  Raises:
+    yaml.FileLoadError: If the file cannot be opened or decoded as UTF-8.
+    yaml.YAMLParseError: If the file is not valid YAML.
+  """
+  try:
+    content = files.ReadFileContents(path)
+  except (files.Error, ValueError) as e:
+    raise yaml.FileLoadError(e, f=path) from e
+  return safe_load_yaml(content, file_hint=path)
+
+
+def _wrap_yaml_parse_error(
+    error: BaseException, file_hint: str | None
+) -> yaml.YAMLParseError:
+  """Wraps a `SafeLoader` built-in error with a non-empty detail message."""
+  if isinstance(error, KeyError):
+    detail: BaseException = ValueError(f"{type(error).__name__}: {error}")
+  elif not str(error):
+    detail = ValueError(type(error).__name__)
+  else:
+    detail = error
+  return yaml.YAMLParseError(detail, f=file_hint)
 
 
 def resolve_dynamic_variables(
@@ -79,7 +145,7 @@ def resolve_dynamic_variables(
       yaml_content, combined_variables
   )
   try:
-    parsed_yaml_content = yaml.load(resolved_yaml_content)
+    parsed_yaml_content = safe_load_yaml(resolved_yaml_content)
   except yaml.Error as e:
     raise BadFileError(
         f"Failed to parse pipeline YAML after variable substitution: {e}"
@@ -181,13 +247,19 @@ def _load_resource_profile(
   """
   try:
     raw_content = files.ReadFileContents(path)
-    if context:
-      raw_content = resolve_string_templates(raw_content, context)
-    profile_data = yaml.load(raw_content)
-  except (IOError, OSError, yaml.Error) as e:
+  except (files.Error, ValueError) as e:
+    raise BadFileError(
+        f"Error reading or parsing resource profile '{path}': {e}"
+    ) from e
+  if context:
+    raw_content = resolve_string_templates(raw_content, context)
+  try:
+    profile_data = safe_load_yaml(raw_content, file_hint=path)
+  except yaml.Error:
+    # Suppress the cause because `raw_content` may contain resolved secrets.
     raise BadFileError(
         f"Error reading or parsing resource profile '{path}'"
-    ) from e
+    ) from None
 
   if isinstance(profile_data, list):
     # Catalog mode
@@ -742,7 +814,7 @@ def collect_external_vars(
   substitutions_file_vars = {}
   if getattr(args, "substitutions_file", None):
     try:
-      substitutions_file_vars = yaml.load_path(args.substitutions_file)
+      substitutions_file_vars = safe_load_yaml_path(args.substitutions_file)
       if not isinstance(substitutions_file_vars, dict):
         raise calliope_exceptions.BadFileException(
             f"Substitutions file {args.substitutions_file} "
@@ -904,8 +976,10 @@ def _extract_resource_profile_paths(config: Any) -> list[str]:
   paths = []
   if isinstance(config, dict):
     for k, v in config.items():
-      if k == "resourceProfile" and isinstance(v, dict) and "path" in v:
-        paths.append(v["path"])
+      if k == "resourceProfile" and isinstance(v, dict):
+        path = v.get("path")
+        if isinstance(path, str):
+          paths.append(path)
       else:
         paths.extend(_extract_resource_profile_paths(v))
   elif isinstance(config, list):
@@ -948,7 +1022,7 @@ def validate_pipeline_l1(
 
     try:
       yaml_content = files.ReadFileContents(full_pipeline_path)
-    except files.Error as e:
+    except (files.Error, ValueError) as e:
       raise BadFileError(f"Error reading {full_pipeline_path}: {e}") from e
 
     resolved_yaml_content = resolve_string_templates(
@@ -968,31 +1042,39 @@ def validate_pipeline_l1(
     check_for_missing_variables(resolved_yaml_content, allowed_missing)
 
     try:
-      resolved_pipeline = yaml.load(resolved_yaml_content)
+      resolved_pipeline = safe_load_yaml(
+          resolved_yaml_content, file_hint=str(pipeline_path)
+      )
     except yaml.Error as e:
       raise BadFileError(
           f"Failed to parse pipeline YAML after variable substitution: {e}"
       ) from e
+    if not isinstance(resolved_pipeline, Mapping):
+      raise BadFileError(
+          f"Pipeline file {pipeline_path} must contain a YAML mapping."
+      )
 
     profile_paths = _extract_resource_profile_paths(resolved_pipeline)
     for pp in profile_paths:
       if not pp.startswith(("gs://", "/")):
         full_pp = bundle_dir / pp
-        if full_pp.exists():
+        if full_pp.is_file():
           try:
             profile_content = files.ReadFileContents(full_pp)
-            if secret_keys:
-              for key in secret_keys:
-                pattern = r"{{\s*" + re.escape(key) + r"\s*}}"
-                if re.search(pattern, profile_content):
-                  raise BadFileError(
-                      "Secrets are only supported in the resources section of "
-                      "deployment.yaml, but found secret reference "
-                      f"'{{{{ {key} }}}}' in resource profile {pp} "
-                      f"referenced by pipeline {pipeline_path}."
-                  )
-          except files.Error:
-            pass
+          except (files.Error, ValueError) as e:
+            raise BadFileError(
+                f"Error reading resource profile '{full_pp}': {e}"
+            ) from e
+          if secret_keys:
+            for key in secret_keys:
+              pattern = r"{{\s*" + re.escape(key) + r"\s*}}"
+              if re.search(pattern, profile_content):
+                raise BadFileError(
+                    "Secrets are only supported in the resources section of "
+                    "deployment.yaml, but found secret reference "
+                    f"'{{{{ {key} }}}}' in resource profile {pp} "
+                    f"referenced by pipeline {pipeline_path}."
+                )
 
     pipeline_models.append(
         _build_orchestration_pipelines_model(resolved_pipeline)
@@ -1033,13 +1115,23 @@ def _get_pre_deployment_data(
   """
   try:
     yaml_content = files.ReadFileContents(deployment_path)
-    masked_content = yaml_content.replace("{{", "__OPEN_TAG__").replace(
-        "}}", "__CLOSE_TAG__"
-    )
-    pre_deployment_yaml = yaml.load(masked_content)
-    return yaml_content, pre_deployment_yaml
-  except (IOError, OSError, yaml.Error) as e:
+  except (files.Error, ValueError) as e:
     raise BadFileError(f"Error reading or parsing deployment.yaml: {e}") from e
+  masked_content = yaml_content.replace("{{", "__OPEN_TAG__").replace(
+      "}}", "__CLOSE_TAG__"
+  )
+  try:
+    pre_deployment_yaml = safe_load_yaml(
+        masked_content, file_hint=deployment_path
+    )
+  except yaml.Error as e:
+    raise BadFileError(f"Error reading or parsing deployment.yaml: {e}") from e
+  if not isinstance(pre_deployment_yaml, Mapping):
+    raise BadFileError(
+        "Error reading or parsing deployment.yaml: deployment file must contain"
+        " a YAML mapping."
+    )
+  return yaml_content, pre_deployment_yaml
 
 
 def _contains_secret_reference(value: Any, secret_keys: Iterable[str]) -> bool:
@@ -1278,9 +1370,7 @@ def _validate_artifact_storage(artifact_storage: Any, env: str) -> None:
             artifact_storage in the deployment file.
             Expected only the bucket name (e.g. 'my-bucket'),
             without the 'gs://' prefix."""))
-  if artifact_storage.path_prefix is not None and not isinstance(
-      artifact_storage.path_prefix, str
-  ):
+  if not isinstance(artifact_storage.path_prefix, str):
     raise BadFileError(
         f"Environment '{env}' must specify 'artifact_storage.path_prefix' as"
         " a string in deployment file."

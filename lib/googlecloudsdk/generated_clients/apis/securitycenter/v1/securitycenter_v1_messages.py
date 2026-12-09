@@ -1940,6 +1940,16 @@ class Database(_messages.Message):
   version = _messages.StringField(6)
 
 
+class Dataproc(_messages.Message):
+  r"""Dataproc-related attributes.
+
+  Fields:
+    clusters: Dataproc clusters associated with the finding.
+  """
+
+  clusters = _messages.MessageField('GoogleCloudSecuritycenterV1DataprocCluster', 1, repeated=True)
+
+
 class Dataset(_messages.Message):
   r"""Vertex AI dataset associated with the finding.
 
@@ -2435,6 +2445,10 @@ class ExternalExposure(_messages.Message):
   r"""Details about the externally exposed resource associated with the
   finding.
 
+  Enums:
+    FirewallDirectionValueValuesEnum: The traffic direction that the firewall
+      protects.
+
   Fields:
     backendBucket: The full resource name of the load balancer backend bucket,
       for example, "//compute.googleapis.com/projects/{project-
@@ -2442,6 +2456,8 @@ class ExternalExposure(_messages.Message):
     backendService: The full resource name of load balancer backend service,
       for example, "//compute.googleapis.com/projects/{project-
       id}/global/backendServices/{name}".
+    detector: The name of the vulnerability detector triggered for the given
+      endpoint, for example, "EXPOSED_SPRING_BOOT_ACTUATOR_ENDPOINT".
     exposedApplication: The name and version of the exposed web application,
       for example, "Jenkins 2.184".
     exposedEndpoint: The resource which is running the exposed service, for
@@ -2449,12 +2465,33 @@ class ExternalExposure(_messages.Message):
       id}/zones/{zone}/instances/{instance}"
     exposedService: The name and version of the service, for example, "Jupyter
       Notebook 6.14.0".
+    firewallDirection: The traffic direction that the firewall protects.
+    firewallPolicyPriority: The priority of the firewall policy that permits
+      or blocks this exposure (applicable only in case of NGFWs). Lower values
+      indicate higher priority, for example, 1000 (NGFW).
+    firewallPriority: The priority of the firewall that permits or blocks this
+      exposure. Lower values indicate higher priority, for example, 100, 1000
+      (NGFW), 65535 (default-allow policy).
+    firewallRuleType: The category or type of the firewall rule, for example,
+      "VPC Firewall Rule", "Network Firewall Policy".
+    firewallSecureTargetTags: The secure target tags specified in the firewall
+      rule, for example, "tagValues/123".
+    firewallServiceAccount: The service account associated with the firewall.
+    firewallSourceRanges: The source ranges for a firewall rule, for example,
+      "0.0.0.0/0", "35.235.240.0/20".
+    firewallTargetTags: The target tags specified in the service firewall
+      policy. The rule applies only to instances that have these matching
+      network tags, for example: "allow-ingress-on-all".
+    firewallTargetType: The type of target the firewall rule applies to for
+      example, "Instances" or "Internal Load Balancers".
     forwardingRule: The full resource name of the forwarding rule, for
       example, "//compute.googleapis.com/projects/{project-
       id}/global/forwardingRules/{forwarding-rule-name}".
     hostnameUri: Hostname of the exposed application, for example,
       `https://example.com/`
     httpResponse: The http response returned by the web application.
+    iapEnabled: Represents whether IAP is enabled for the given endpoint or
+      not.
     instanceGroup: The full resource name of the instance group, for example,
       "//compute.googleapis.com/projects/{project-
       id}/global/instanceGroups/{name}".
@@ -2466,9 +2503,13 @@ class ExternalExposure(_messages.Message):
       firewall policy, for example,
       "//compute.googleapis.com/projects/{project-
       id}/global/firewallPolicies/{policy-name}".
+    loadBalancerType: The load balancer type, for example, "GLOBAL_L7_XLB" or
+      "REGIONAL_L4_XLB_PASSTHROUGH".
     networkEndpointGroup: The full resource name of the network endpoint
       group, for example, "//compute.googleapis.com/projects/{project-
       id}/global/networkEndpointGroups/{name}".
+    networkEndpointGroupType: The type of the network endpoint group (NEG),
+      for example, "NETWORK_ENDPOINT_GROUP_TYPE_STANDARD".
     networkIngressFirewallPolicy: The full resource name of the network
       ingress firewall policy, for example,
       "//compute.googleapis.com/projects/{project-
@@ -2493,27 +2534,52 @@ class ExternalExposure(_messages.Message):
       id}/global/firewallPolicies/{policy-name}".
   """
 
+  class FirewallDirectionValueValuesEnum(_messages.Enum):
+    r"""The traffic direction that the firewall protects.
+
+    Values:
+      FIREWALL_DIRECTION_UNSPECIFIED: Default value. This value is unused.
+      FIREWALL_DIRECTION_INGRESS: The firewall allows or denies ingress.
+      FIREWALL_DIRECTION_EGRESS: The firewall allows or denies egress.
+    """
+    FIREWALL_DIRECTION_UNSPECIFIED = 0
+    FIREWALL_DIRECTION_INGRESS = 1
+    FIREWALL_DIRECTION_EGRESS = 2
+
   backendBucket = _messages.StringField(1)
   backendService = _messages.StringField(2)
-  exposedApplication = _messages.StringField(3)
-  exposedEndpoint = _messages.StringField(4)
-  exposedService = _messages.StringField(5)
-  forwardingRule = _messages.StringField(6)
-  hostnameUri = _messages.StringField(7)
-  httpResponse = _messages.MessageField('HttpResponse', 8, repeated=True)
-  instanceGroup = _messages.StringField(9)
-  internalBackendService = _messages.StringField(10)
-  loadBalancerFirewallPolicy = _messages.StringField(11)
-  networkEndpointGroup = _messages.StringField(12)
-  networkIngressFirewallPolicy = _messages.StringField(13)
-  networkPathInsightsGenerationTime = _messages.StringField(14)
-  privateIpAddress = _messages.StringField(15)
-  privatePort = _messages.StringField(16)
-  pscNetworkAttachment = _messages.StringField(17)
-  pscServiceAttachment = _messages.StringField(18)
-  publicIpAddress = _messages.StringField(19)
-  publicPort = _messages.StringField(20)
-  serviceFirewallPolicy = _messages.StringField(21)
+  detector = _messages.StringField(3)
+  exposedApplication = _messages.StringField(4)
+  exposedEndpoint = _messages.StringField(5)
+  exposedService = _messages.StringField(6)
+  firewallDirection = _messages.EnumField('FirewallDirectionValueValuesEnum', 7)
+  firewallPolicyPriority = _messages.IntegerField(8, variant=_messages.Variant.INT32)
+  firewallPriority = _messages.IntegerField(9, variant=_messages.Variant.INT32)
+  firewallRuleType = _messages.StringField(10)
+  firewallSecureTargetTags = _messages.StringField(11, repeated=True)
+  firewallServiceAccount = _messages.StringField(12)
+  firewallSourceRanges = _messages.StringField(13, repeated=True)
+  firewallTargetTags = _messages.StringField(14, repeated=True)
+  firewallTargetType = _messages.StringField(15)
+  forwardingRule = _messages.StringField(16)
+  hostnameUri = _messages.StringField(17)
+  httpResponse = _messages.MessageField('HttpResponse', 18, repeated=True)
+  iapEnabled = _messages.BooleanField(19)
+  instanceGroup = _messages.StringField(20)
+  internalBackendService = _messages.StringField(21)
+  loadBalancerFirewallPolicy = _messages.StringField(22)
+  loadBalancerType = _messages.StringField(23)
+  networkEndpointGroup = _messages.StringField(24)
+  networkEndpointGroupType = _messages.StringField(25)
+  networkIngressFirewallPolicy = _messages.StringField(26)
+  networkPathInsightsGenerationTime = _messages.StringField(27)
+  privateIpAddress = _messages.StringField(28)
+  privatePort = _messages.StringField(29)
+  pscNetworkAttachment = _messages.StringField(30)
+  pscServiceAttachment = _messages.StringField(31)
+  publicIpAddress = _messages.StringField(32)
+  publicPort = _messages.StringField(33)
+  serviceFirewallPolicy = _messages.StringField(34)
 
 
 class File(_messages.Message):
@@ -2687,6 +2753,7 @@ class Finding(_messages.Message):
     dataRetentionDeletionEvents: Data retention deletion events associated
       with the finding.
     database: Database associated with the finding.
+    dataproc: Dataproc associated with the finding.
     description: Contains more details about the finding.
     discoveredWorkload: DiscoveredWorkload associated with the finding.
     disk: Disk associated with the finding.
@@ -3025,52 +3092,53 @@ class Finding(_messages.Message):
   dataFlowEvents = _messages.MessageField('DataFlowEvent', 26, repeated=True)
   dataRetentionDeletionEvents = _messages.MessageField('DataRetentionDeletionEvent', 27, repeated=True)
   database = _messages.MessageField('Database', 28)
-  description = _messages.StringField(29)
-  discoveredWorkload = _messages.MessageField('DiscoveredWorkload', 30)
-  disk = _messages.MessageField('Disk', 31)
-  eventTime = _messages.StringField(32)
-  exfiltration = _messages.MessageField('Exfiltration', 33)
-  externalExposure = _messages.MessageField('ExternalExposure', 34)
-  externalSystems = _messages.MessageField('ExternalSystemsValue', 35)
-  externalUri = _messages.StringField(36)
-  files = _messages.MessageField('File', 37, repeated=True)
-  findingClass = _messages.EnumField('FindingClassValueValuesEnum', 38)
-  groupMemberships = _messages.MessageField('GroupMembership', 39, repeated=True)
-  iamBindings = _messages.MessageField('IamBinding', 40, repeated=True)
-  iamDetails = _messages.MessageField('GoogleCloudSecuritycenterV1IamDetails', 41)
-  indicator = _messages.MessageField('Indicator', 42)
-  ipRules = _messages.MessageField('IpRules', 43)
-  job = _messages.MessageField('Job', 44)
-  kernelRootkit = _messages.MessageField('KernelRootkit', 45)
-  kubernetes = _messages.MessageField('Kubernetes', 46)
-  loadBalancers = _messages.MessageField('LoadBalancer', 47, repeated=True)
-  logEntries = _messages.MessageField('LogEntry', 48, repeated=True)
-  mitreAttack = _messages.MessageField('MitreAttack', 49)
-  moduleName = _messages.StringField(50)
-  mute = _messages.EnumField('MuteValueValuesEnum', 51)
-  muteAnnotation = _messages.StringField(52)
-  muteInfo = _messages.MessageField('MuteInfo', 53)
-  muteInitiator = _messages.StringField(54)
-  muteUpdateTime = _messages.StringField(55)
-  name = _messages.StringField(56)
-  networks = _messages.MessageField('Network', 57, repeated=True)
-  nextSteps = _messages.StringField(58)
-  notebook = _messages.MessageField('Notebook', 59)
-  orgPolicies = _messages.MessageField('OrgPolicy', 60, repeated=True)
-  parent = _messages.StringField(61)
-  parentDisplayName = _messages.StringField(62)
-  policyViolationSummary = _messages.MessageField('PolicyViolationSummary', 63)
-  processes = _messages.MessageField('Process', 64, repeated=True)
-  resourceName = _messages.StringField(65)
-  secret = _messages.MessageField('Secret', 66)
-  securityMarks = _messages.MessageField('SecurityMarks', 67)
-  securityPosture = _messages.MessageField('SecurityPosture', 68)
-  severity = _messages.EnumField('SeverityValueValuesEnum', 69)
-  sourceProperties = _messages.MessageField('SourcePropertiesValue', 70)
-  state = _messages.EnumField('StateValueValuesEnum', 71)
-  toxicCombination = _messages.MessageField('ToxicCombination', 72)
-  vertexAi = _messages.MessageField('VertexAi', 73)
-  vulnerability = _messages.MessageField('Vulnerability', 74)
+  dataproc = _messages.MessageField('Dataproc', 29)
+  description = _messages.StringField(30)
+  discoveredWorkload = _messages.MessageField('DiscoveredWorkload', 31)
+  disk = _messages.MessageField('Disk', 32)
+  eventTime = _messages.StringField(33)
+  exfiltration = _messages.MessageField('Exfiltration', 34)
+  externalExposure = _messages.MessageField('ExternalExposure', 35)
+  externalSystems = _messages.MessageField('ExternalSystemsValue', 36)
+  externalUri = _messages.StringField(37)
+  files = _messages.MessageField('File', 38, repeated=True)
+  findingClass = _messages.EnumField('FindingClassValueValuesEnum', 39)
+  groupMemberships = _messages.MessageField('GroupMembership', 40, repeated=True)
+  iamBindings = _messages.MessageField('IamBinding', 41, repeated=True)
+  iamDetails = _messages.MessageField('GoogleCloudSecuritycenterV1IamDetails', 42)
+  indicator = _messages.MessageField('Indicator', 43)
+  ipRules = _messages.MessageField('IpRules', 44)
+  job = _messages.MessageField('Job', 45)
+  kernelRootkit = _messages.MessageField('KernelRootkit', 46)
+  kubernetes = _messages.MessageField('Kubernetes', 47)
+  loadBalancers = _messages.MessageField('LoadBalancer', 48, repeated=True)
+  logEntries = _messages.MessageField('LogEntry', 49, repeated=True)
+  mitreAttack = _messages.MessageField('MitreAttack', 50)
+  moduleName = _messages.StringField(51)
+  mute = _messages.EnumField('MuteValueValuesEnum', 52)
+  muteAnnotation = _messages.StringField(53)
+  muteInfo = _messages.MessageField('MuteInfo', 54)
+  muteInitiator = _messages.StringField(55)
+  muteUpdateTime = _messages.StringField(56)
+  name = _messages.StringField(57)
+  networks = _messages.MessageField('Network', 58, repeated=True)
+  nextSteps = _messages.StringField(59)
+  notebook = _messages.MessageField('Notebook', 60)
+  orgPolicies = _messages.MessageField('OrgPolicy', 61, repeated=True)
+  parent = _messages.StringField(62)
+  parentDisplayName = _messages.StringField(63)
+  policyViolationSummary = _messages.MessageField('PolicyViolationSummary', 64)
+  processes = _messages.MessageField('Process', 65, repeated=True)
+  resourceName = _messages.StringField(66)
+  secret = _messages.MessageField('Secret', 67)
+  securityMarks = _messages.MessageField('SecurityMarks', 68)
+  securityPosture = _messages.MessageField('SecurityPosture', 69)
+  severity = _messages.EnumField('SeverityValueValuesEnum', 70)
+  sourceProperties = _messages.MessageField('SourcePropertiesValue', 71)
+  state = _messages.EnumField('StateValueValuesEnum', 72)
+  toxicCombination = _messages.MessageField('ToxicCombination', 73)
+  vertexAi = _messages.MessageField('VertexAi', 74)
+  vulnerability = _messages.MessageField('Vulnerability', 75)
 
 
 class Folder(_messages.Message):
@@ -3356,6 +3424,18 @@ class GoogleCloudSecuritycenterV1CustomOutputSpec(_messages.Message):
   properties = _messages.MessageField('GoogleCloudSecuritycenterV1Property', 1, repeated=True)
 
 
+class GoogleCloudSecuritycenterV1DataprocCluster(_messages.Message):
+  r"""A Dataproc cluster.
+
+  Fields:
+    name: The name of the Dataproc cluster, for example,
+      "dataproc.googleapis.com/projects/my-test-project/regions/us-
+      central1/clusters/my-dataproc-cluster"
+  """
+
+  name = _messages.StringField(1)
+
+
 class GoogleCloudSecuritycenterV1EffectiveSecurityHealthAnalyticsCustomModule(_messages.Message):
   r"""An EffectiveSecurityHealthAnalyticsCustomModule is the representation of
   a Security Health Analytics custom module at a specified level of the
@@ -3487,6 +3567,18 @@ class GoogleCloudSecuritycenterV1IamRolePermission(_messages.Message):
 
   name = _messages.StringField(1)
   role = _messages.StringField(2)
+
+
+class GoogleCloudSecuritycenterV1KubernetesCluster(_messages.Message):
+  r"""A Kubernetes cluster.
+
+  Fields:
+    name: The name of the cluster, for example,
+      "container.googleapis.com/projects/my-test-project/zones/us-
+      central1-a/clusters/my-zonal-cluster".
+  """
+
+  name = _messages.StringField(1)
 
 
 class GoogleCloudSecuritycenterV1MuteConfig(_messages.Message):
@@ -5878,6 +5970,28 @@ class GoogleCloudSecuritycenterV2Database(_messages.Message):
   version = _messages.StringField(6)
 
 
+class GoogleCloudSecuritycenterV2Dataproc(_messages.Message):
+  r"""Dataproc-related attributes.
+
+  Fields:
+    clusters: Dataproc clusters associated with the finding.
+  """
+
+  clusters = _messages.MessageField('GoogleCloudSecuritycenterV2DataprocCluster', 1, repeated=True)
+
+
+class GoogleCloudSecuritycenterV2DataprocCluster(_messages.Message):
+  r"""A Dataproc cluster.
+
+  Fields:
+    name: The name of the Dataproc cluster, for example,
+      "dataproc.googleapis.com/projects/my-test-project/regions/us-
+      central1/clusters/my-dataproc-cluster"
+  """
+
+  name = _messages.StringField(1)
+
+
 class GoogleCloudSecuritycenterV2Dataset(_messages.Message):
   r"""Vertex AI dataset associated with the finding.
 
@@ -6107,6 +6221,10 @@ class GoogleCloudSecuritycenterV2ExternalExposure(_messages.Message):
   r"""Details about the externally exposed resource associated with the
   finding.
 
+  Enums:
+    FirewallDirectionValueValuesEnum: The traffic direction that the firewall
+      protects.
+
   Fields:
     backendBucket: The full resource name of the load balancer backend bucket,
       for example, "//compute.googleapis.com/projects/{project-
@@ -6114,6 +6232,8 @@ class GoogleCloudSecuritycenterV2ExternalExposure(_messages.Message):
     backendService: The full resource name of load balancer backend service,
       for example, "//compute.googleapis.com/projects/{project-
       id}/global/backendServices/{name}".
+    detector: The name of the vulnerability detector triggered for the given
+      endpoint, for example, "EXPOSED_SPRING_BOOT_ACTUATOR_ENDPOINT".
     exposedApplication: The name and version of the exposed web application,
       for example, "Jenkins 2.184".
     exposedEndpoint: The resource which is running the exposed service, for
@@ -6121,12 +6241,33 @@ class GoogleCloudSecuritycenterV2ExternalExposure(_messages.Message):
       id}/zones/{zone}/instances/{instance}".
     exposedService: The name and version of the service, for example, "Jupyter
       Notebook 6.14.0".
+    firewallDirection: The traffic direction that the firewall protects.
+    firewallPolicyPriority: The priority of the firewall policy that permits
+      or blocks this exposure (applicable only in case of NGFWs). Lower values
+      indicate higher priority, for example, 1000 (NGFW).
+    firewallPriority: The priority of the firewall that permits or blocks this
+      exposure. Lower values indicate higher priority, for example, 100, 1000
+      (NGFW), 65535 (default-allow policy).
+    firewallRuleType: The category or type of the firewall rule, for example,
+      "VPC Firewall Rule", "Network Firewall Policy".
+    firewallSecureTargetTags: The secure target tags specified in the firewall
+      rule, for example, "tagValues/123".
+    firewallServiceAccount: The service account associated with the firewall.
+    firewallSourceRanges: The source ranges for a firewall rule, for example,
+      "0.0.0.0/0", "35.235.240.0/20".
+    firewallTargetTags: The target tags specified in the service firewall
+      policy. The rule applies only to instances that have these matching
+      network tags, for example: "allow-ingress-on-all".
+    firewallTargetType: The type of target the firewall rule applies to for
+      example, "Instances" or "Internal Load Balancers".
     forwardingRule: The full resource name of the forwarding rule, for
       example, "//compute.googleapis.com/projects/{project-
       id}/global/forwardingRules/{forwarding-rule-name}".
     hostnameUri: Hostname of the exposed application, for example,
       `https://example.com/`
     httpResponse: The http response returned by the web application.
+    iapEnabled: Represents whether IAP is enabled for the given endpoint or
+      not.
     instanceGroup: The full resource name of the instance group, for example,
       "//compute.googleapis.com/projects/{project-
       id}/global/instanceGroups/{name}".
@@ -6138,9 +6279,13 @@ class GoogleCloudSecuritycenterV2ExternalExposure(_messages.Message):
       firewall policy, for example,
       "//compute.googleapis.com/projects/{project-
       id}/global/firewallPolicies/{policy-name}".
+    loadBalancerType: The load balancer type, for example, "GLOBAL_L7_XLB" or
+      "REGIONAL_L4_XLB_PASSTHROUGH".
     networkEndpointGroup: The full resource name of the network endpoint
       group, for example, "//compute.googleapis.com/projects/{project-
       id}/global/networkEndpointGroups/{name}".
+    networkEndpointGroupType: The type of the network endpoint group (NEG),
+      for example, "NETWORK_ENDPOINT_GROUP_TYPE_STANDARD".
     networkIngressFirewallPolicy: The full resource name of the network
       ingress firewall policy, for example,
       "//compute.googleapis.com/projects/{project-
@@ -6165,27 +6310,52 @@ class GoogleCloudSecuritycenterV2ExternalExposure(_messages.Message):
       id}/global/firewallPolicies/{policy-name}".
   """
 
+  class FirewallDirectionValueValuesEnum(_messages.Enum):
+    r"""The traffic direction that the firewall protects.
+
+    Values:
+      FIREWALL_DIRECTION_UNSPECIFIED: Default value. This value is unused.
+      FIREWALL_DIRECTION_INGRESS: The firewall allows or denies ingress.
+      FIREWALL_DIRECTION_EGRESS: The firewall allows or denies egress.
+    """
+    FIREWALL_DIRECTION_UNSPECIFIED = 0
+    FIREWALL_DIRECTION_INGRESS = 1
+    FIREWALL_DIRECTION_EGRESS = 2
+
   backendBucket = _messages.StringField(1)
   backendService = _messages.StringField(2)
-  exposedApplication = _messages.StringField(3)
-  exposedEndpoint = _messages.StringField(4)
-  exposedService = _messages.StringField(5)
-  forwardingRule = _messages.StringField(6)
-  hostnameUri = _messages.StringField(7)
-  httpResponse = _messages.MessageField('GoogleCloudSecuritycenterV2HttpResponse', 8, repeated=True)
-  instanceGroup = _messages.StringField(9)
-  internalBackendService = _messages.StringField(10)
-  loadBalancerFirewallPolicy = _messages.StringField(11)
-  networkEndpointGroup = _messages.StringField(12)
-  networkIngressFirewallPolicy = _messages.StringField(13)
-  networkPathInsightsGenerationTime = _messages.StringField(14)
-  privateIpAddress = _messages.StringField(15)
-  privatePort = _messages.StringField(16)
-  pscNetworkAttachment = _messages.StringField(17)
-  pscServiceAttachment = _messages.StringField(18)
-  publicIpAddress = _messages.StringField(19)
-  publicPort = _messages.StringField(20)
-  serviceFirewallPolicy = _messages.StringField(21)
+  detector = _messages.StringField(3)
+  exposedApplication = _messages.StringField(4)
+  exposedEndpoint = _messages.StringField(5)
+  exposedService = _messages.StringField(6)
+  firewallDirection = _messages.EnumField('FirewallDirectionValueValuesEnum', 7)
+  firewallPolicyPriority = _messages.IntegerField(8, variant=_messages.Variant.INT32)
+  firewallPriority = _messages.IntegerField(9, variant=_messages.Variant.INT32)
+  firewallRuleType = _messages.StringField(10)
+  firewallSecureTargetTags = _messages.StringField(11, repeated=True)
+  firewallServiceAccount = _messages.StringField(12)
+  firewallSourceRanges = _messages.StringField(13, repeated=True)
+  firewallTargetTags = _messages.StringField(14, repeated=True)
+  firewallTargetType = _messages.StringField(15)
+  forwardingRule = _messages.StringField(16)
+  hostnameUri = _messages.StringField(17)
+  httpResponse = _messages.MessageField('GoogleCloudSecuritycenterV2HttpResponse', 18, repeated=True)
+  iapEnabled = _messages.BooleanField(19)
+  instanceGroup = _messages.StringField(20)
+  internalBackendService = _messages.StringField(21)
+  loadBalancerFirewallPolicy = _messages.StringField(22)
+  loadBalancerType = _messages.StringField(23)
+  networkEndpointGroup = _messages.StringField(24)
+  networkEndpointGroupType = _messages.StringField(25)
+  networkIngressFirewallPolicy = _messages.StringField(26)
+  networkPathInsightsGenerationTime = _messages.StringField(27)
+  privateIpAddress = _messages.StringField(28)
+  privatePort = _messages.StringField(29)
+  pscNetworkAttachment = _messages.StringField(30)
+  pscServiceAttachment = _messages.StringField(31)
+  publicIpAddress = _messages.StringField(32)
+  publicPort = _messages.StringField(33)
+  serviceFirewallPolicy = _messages.StringField(34)
 
 
 class GoogleCloudSecuritycenterV2ExternalSystem(_messages.Message):
@@ -6410,6 +6580,7 @@ class GoogleCloudSecuritycenterV2Finding(_messages.Message):
     dataRetentionDeletionEvents: Data retention deletion events associated
       with the finding.
     database: Database associated with the finding.
+    dataproc: Dataproc associated with the finding.
     description: Contains more details about the finding.
     discoveredWorkload: DiscoveredWorkload associated with the finding.
     disk: Disk associated with the finding.
@@ -6754,51 +6925,52 @@ class GoogleCloudSecuritycenterV2Finding(_messages.Message):
   dataFlowEvents = _messages.MessageField('GoogleCloudSecuritycenterV2DataFlowEvent', 27, repeated=True)
   dataRetentionDeletionEvents = _messages.MessageField('GoogleCloudSecuritycenterV2DataRetentionDeletionEvent', 28, repeated=True)
   database = _messages.MessageField('GoogleCloudSecuritycenterV2Database', 29)
-  description = _messages.StringField(30)
-  discoveredWorkload = _messages.MessageField('GoogleCloudSecuritycenterV2DiscoveredWorkload', 31)
-  disk = _messages.MessageField('GoogleCloudSecuritycenterV2Disk', 32)
-  eventTime = _messages.StringField(33)
-  exfiltration = _messages.MessageField('GoogleCloudSecuritycenterV2Exfiltration', 34)
-  externalExposure = _messages.MessageField('GoogleCloudSecuritycenterV2ExternalExposure', 35)
-  externalSystems = _messages.MessageField('ExternalSystemsValue', 36)
-  externalUri = _messages.StringField(37)
-  files = _messages.MessageField('GoogleCloudSecuritycenterV2File', 38, repeated=True)
-  findingClass = _messages.EnumField('FindingClassValueValuesEnum', 39)
-  groupMemberships = _messages.MessageField('GoogleCloudSecuritycenterV2GroupMembership', 40, repeated=True)
-  iamBindings = _messages.MessageField('GoogleCloudSecuritycenterV2IamBinding', 41, repeated=True)
-  iamDetails = _messages.MessageField('GoogleCloudSecuritycenterV2IamDetails', 42)
-  indicator = _messages.MessageField('GoogleCloudSecuritycenterV2Indicator', 43)
-  ipRules = _messages.MessageField('GoogleCloudSecuritycenterV2IpRules', 44)
-  job = _messages.MessageField('GoogleCloudSecuritycenterV2Job', 45)
-  kernelRootkit = _messages.MessageField('GoogleCloudSecuritycenterV2KernelRootkit', 46)
-  kubernetes = _messages.MessageField('GoogleCloudSecuritycenterV2Kubernetes', 47)
-  loadBalancers = _messages.MessageField('GoogleCloudSecuritycenterV2LoadBalancer', 48, repeated=True)
-  logEntries = _messages.MessageField('GoogleCloudSecuritycenterV2LogEntry', 49, repeated=True)
-  mitreAttack = _messages.MessageField('GoogleCloudSecuritycenterV2MitreAttack', 50)
-  moduleName = _messages.StringField(51)
-  mute = _messages.EnumField('MuteValueValuesEnum', 52)
-  muteInfo = _messages.MessageField('GoogleCloudSecuritycenterV2MuteInfo', 53)
-  muteInitiator = _messages.StringField(54)
-  muteUpdateTime = _messages.StringField(55)
-  name = _messages.StringField(56)
-  networks = _messages.MessageField('GoogleCloudSecuritycenterV2Network', 57, repeated=True)
-  nextSteps = _messages.StringField(58)
-  notebook = _messages.MessageField('GoogleCloudSecuritycenterV2Notebook', 59)
-  orgPolicies = _messages.MessageField('GoogleCloudSecuritycenterV2OrgPolicy', 60, repeated=True)
-  parent = _messages.StringField(61)
-  parentDisplayName = _messages.StringField(62)
-  policyViolationSummary = _messages.MessageField('GoogleCloudSecuritycenterV2PolicyViolationSummary', 63)
-  processes = _messages.MessageField('GoogleCloudSecuritycenterV2Process', 64, repeated=True)
-  resourceName = _messages.StringField(65)
-  secret = _messages.MessageField('GoogleCloudSecuritycenterV2Secret', 66)
-  securityMarks = _messages.MessageField('GoogleCloudSecuritycenterV2SecurityMarks', 67)
-  securityPosture = _messages.MessageField('GoogleCloudSecuritycenterV2SecurityPosture', 68)
-  severity = _messages.EnumField('SeverityValueValuesEnum', 69)
-  sourceProperties = _messages.MessageField('SourcePropertiesValue', 70)
-  state = _messages.EnumField('StateValueValuesEnum', 71)
-  toxicCombination = _messages.MessageField('GoogleCloudSecuritycenterV2ToxicCombination', 72)
-  vertexAi = _messages.MessageField('GoogleCloudSecuritycenterV2VertexAi', 73)
-  vulnerability = _messages.MessageField('GoogleCloudSecuritycenterV2Vulnerability', 74)
+  dataproc = _messages.MessageField('GoogleCloudSecuritycenterV2Dataproc', 30)
+  description = _messages.StringField(31)
+  discoveredWorkload = _messages.MessageField('GoogleCloudSecuritycenterV2DiscoveredWorkload', 32)
+  disk = _messages.MessageField('GoogleCloudSecuritycenterV2Disk', 33)
+  eventTime = _messages.StringField(34)
+  exfiltration = _messages.MessageField('GoogleCloudSecuritycenterV2Exfiltration', 35)
+  externalExposure = _messages.MessageField('GoogleCloudSecuritycenterV2ExternalExposure', 36)
+  externalSystems = _messages.MessageField('ExternalSystemsValue', 37)
+  externalUri = _messages.StringField(38)
+  files = _messages.MessageField('GoogleCloudSecuritycenterV2File', 39, repeated=True)
+  findingClass = _messages.EnumField('FindingClassValueValuesEnum', 40)
+  groupMemberships = _messages.MessageField('GoogleCloudSecuritycenterV2GroupMembership', 41, repeated=True)
+  iamBindings = _messages.MessageField('GoogleCloudSecuritycenterV2IamBinding', 42, repeated=True)
+  iamDetails = _messages.MessageField('GoogleCloudSecuritycenterV2IamDetails', 43)
+  indicator = _messages.MessageField('GoogleCloudSecuritycenterV2Indicator', 44)
+  ipRules = _messages.MessageField('GoogleCloudSecuritycenterV2IpRules', 45)
+  job = _messages.MessageField('GoogleCloudSecuritycenterV2Job', 46)
+  kernelRootkit = _messages.MessageField('GoogleCloudSecuritycenterV2KernelRootkit', 47)
+  kubernetes = _messages.MessageField('GoogleCloudSecuritycenterV2Kubernetes', 48)
+  loadBalancers = _messages.MessageField('GoogleCloudSecuritycenterV2LoadBalancer', 49, repeated=True)
+  logEntries = _messages.MessageField('GoogleCloudSecuritycenterV2LogEntry', 50, repeated=True)
+  mitreAttack = _messages.MessageField('GoogleCloudSecuritycenterV2MitreAttack', 51)
+  moduleName = _messages.StringField(52)
+  mute = _messages.EnumField('MuteValueValuesEnum', 53)
+  muteInfo = _messages.MessageField('GoogleCloudSecuritycenterV2MuteInfo', 54)
+  muteInitiator = _messages.StringField(55)
+  muteUpdateTime = _messages.StringField(56)
+  name = _messages.StringField(57)
+  networks = _messages.MessageField('GoogleCloudSecuritycenterV2Network', 58, repeated=True)
+  nextSteps = _messages.StringField(59)
+  notebook = _messages.MessageField('GoogleCloudSecuritycenterV2Notebook', 60)
+  orgPolicies = _messages.MessageField('GoogleCloudSecuritycenterV2OrgPolicy', 61, repeated=True)
+  parent = _messages.StringField(62)
+  parentDisplayName = _messages.StringField(63)
+  policyViolationSummary = _messages.MessageField('GoogleCloudSecuritycenterV2PolicyViolationSummary', 64)
+  processes = _messages.MessageField('GoogleCloudSecuritycenterV2Process', 65, repeated=True)
+  resourceName = _messages.StringField(66)
+  secret = _messages.MessageField('GoogleCloudSecuritycenterV2Secret', 67)
+  securityMarks = _messages.MessageField('GoogleCloudSecuritycenterV2SecurityMarks', 68)
+  securityPosture = _messages.MessageField('GoogleCloudSecuritycenterV2SecurityPosture', 69)
+  severity = _messages.EnumField('SeverityValueValuesEnum', 70)
+  sourceProperties = _messages.MessageField('SourcePropertiesValue', 71)
+  state = _messages.EnumField('StateValueValuesEnum', 72)
+  toxicCombination = _messages.MessageField('GoogleCloudSecuritycenterV2ToxicCombination', 73)
+  vertexAi = _messages.MessageField('GoogleCloudSecuritycenterV2VertexAi', 74)
+  vulnerability = _messages.MessageField('GoogleCloudSecuritycenterV2Vulnerability', 75)
 
 
 class GoogleCloudSecuritycenterV2Folder(_messages.Message):
@@ -7663,6 +7835,7 @@ class GoogleCloudSecuritycenterV2Kubernetes(_messages.Message):
       involve [RoleBindings or
       ClusterRoleBindings](https://cloud.google.com/kubernetes-
       engine/docs/how-to/role-based-access-control).
+    clusters: Kubernetes clusters associated with the finding.
     nodePools: GKE [node pools](https://cloud.google.com/kubernetes-
       engine/docs/concepts/node-pools) associated with the finding. This field
       contains node pool information for each node, when it is available.
@@ -7679,11 +7852,24 @@ class GoogleCloudSecuritycenterV2Kubernetes(_messages.Message):
 
   accessReviews = _messages.MessageField('GoogleCloudSecuritycenterV2AccessReview', 1, repeated=True)
   bindings = _messages.MessageField('GoogleCloudSecuritycenterV2Binding', 2, repeated=True)
-  nodePools = _messages.MessageField('GoogleCloudSecuritycenterV2NodePool', 3, repeated=True)
-  nodes = _messages.MessageField('GoogleCloudSecuritycenterV2Node', 4, repeated=True)
-  objects = _messages.MessageField('GoogleCloudSecuritycenterV2Object', 5, repeated=True)
-  pods = _messages.MessageField('GoogleCloudSecuritycenterV2Pod', 6, repeated=True)
-  roles = _messages.MessageField('GoogleCloudSecuritycenterV2Role', 7, repeated=True)
+  clusters = _messages.MessageField('GoogleCloudSecuritycenterV2KubernetesCluster', 3, repeated=True)
+  nodePools = _messages.MessageField('GoogleCloudSecuritycenterV2NodePool', 4, repeated=True)
+  nodes = _messages.MessageField('GoogleCloudSecuritycenterV2Node', 5, repeated=True)
+  objects = _messages.MessageField('GoogleCloudSecuritycenterV2Object', 6, repeated=True)
+  pods = _messages.MessageField('GoogleCloudSecuritycenterV2Pod', 7, repeated=True)
+  roles = _messages.MessageField('GoogleCloudSecuritycenterV2Role', 8, repeated=True)
+
+
+class GoogleCloudSecuritycenterV2KubernetesCluster(_messages.Message):
+  r"""A Kubernetes cluster.
+
+  Fields:
+    name: The name of the cluster, for example,
+      "container.googleapis.com/projects/my-test-project/zones/us-
+      central1-a/clusters/my-zonal-cluster".
+  """
+
+  name = _messages.StringField(1)
 
 
 class GoogleCloudSecuritycenterV2Label(_messages.Message):
@@ -9196,6 +9382,73 @@ class GoogleCloudSecuritycenterV2Role(_messages.Message):
   ns = _messages.StringField(3)
 
 
+class GoogleCloudSecuritycenterV2RuntimeInfo(_messages.Message):
+  r"""Runtime information about a vulnerability.
+
+  Enums:
+    EvidenceValueValuesEnum: Represents the evidence observed in the
+      application runtime. The evidence and the specific CVE details are used
+      to determine the runtime impact to the application.
+    ImpactValueValuesEnum: Represents the impact of the vulnerability to the
+      application based on runtime analysis.
+
+  Fields:
+    evidence: Represents the evidence observed in the application runtime. The
+      evidence and the specific CVE details are used to determine the runtime
+      impact to the application.
+    firstObservedTime: Timestamp when runtime information was first collected.
+    impact: Represents the impact of the vulnerability to the application
+      based on runtime analysis.
+    lastObservedTime: Most recent time when runtime information was collected.
+  """
+
+  class EvidenceValueValuesEnum(_messages.Enum):
+    r"""Represents the evidence observed in the application runtime. The
+    evidence and the specific CVE details are used to determine the runtime
+    impact to the application.
+
+    Values:
+      RUNTIME_EVIDENCE_UNSPECIFIED: Default value. This value is unused.
+      VULNERABLE_PACKAGE_NOT_LOADED: Runtime evidence found indicating that
+        the vulnerable package is not loaded.
+      VULNERABLE_PACKAGE_LOADED: Runtime evidence found indicating that the
+        vulnerable package is loaded.
+      VULNERABLE_CLASS_OR_SCRIPT_LOADED: Runtime evidence found indicating
+        that a vulnerable class or script is loaded.
+      VULNERABLE_FUNCTION_EXECUTED: Runtime evidence found indicating that the
+        vulnerable function has executed.
+    """
+    RUNTIME_EVIDENCE_UNSPECIFIED = 0
+    VULNERABLE_PACKAGE_NOT_LOADED = 1
+    VULNERABLE_PACKAGE_LOADED = 2
+    VULNERABLE_CLASS_OR_SCRIPT_LOADED = 3
+    VULNERABLE_FUNCTION_EXECUTED = 4
+
+  class ImpactValueValuesEnum(_messages.Enum):
+    r"""Represents the impact of the vulnerability to the application based on
+    runtime analysis.
+
+    Values:
+      RUNTIME_IMPACT_UNSPECIFIED: Default value. This value is unused.
+      NO_IMPACT: Vulnerability exists in the build or binary, but runtime
+        evidence does not show an impact on the application.
+      POTENTIAL_IMPACT: Vulnerability might have an impact on the application.
+        Runtime evidence indicates that the vulnerable packages, classes, or
+        scripts were used.
+      ACTIVE_IMPACT: Vulnerability has an active impact on the application.
+        Runtime evidence indicates the execution of vulnerable code.
+    """
+    RUNTIME_IMPACT_UNSPECIFIED = 0
+    NO_IMPACT = 1
+    POTENTIAL_IMPACT = 2
+    ACTIVE_IMPACT = 3
+
+  evidence = _messages.EnumField('EvidenceValueValuesEnum', 1)
+  firstObservedTime = _messages.StringField(2)
+  impact = _messages.EnumField('ImpactValueValuesEnum', 3)
+  lastObservedTime = _messages.StringField(4)
+
+
 class GoogleCloudSecuritycenterV2Secret(_messages.Message):
   r"""Details about a secret or credential associated with the finding.
 
@@ -9660,6 +9913,8 @@ class GoogleCloudSecuritycenterV2Vulnerability(_messages.Message):
       The higher the risk score, the more risky the vulnerability is.
     reachable: Represents whether the vulnerability is reachable (detected via
       static analysis)
+    runtimeInfo: Represents the application's runtime information pertaining
+      to the CVE.
     securityBulletin: The security bulletin is relevant to this finding.
   """
 
@@ -9669,7 +9924,8 @@ class GoogleCloudSecuritycenterV2Vulnerability(_messages.Message):
   offendingPackage = _messages.MessageField('GoogleCloudSecuritycenterV2Package', 4)
   providerRiskScore = _messages.IntegerField(5)
   reachable = _messages.BooleanField(6)
-  securityBulletin = _messages.MessageField('GoogleCloudSecuritycenterV2SecurityBulletin', 7)
+  runtimeInfo = _messages.MessageField('GoogleCloudSecuritycenterV2RuntimeInfo', 7)
+  securityBulletin = _messages.MessageField('GoogleCloudSecuritycenterV2SecurityBulletin', 8)
 
 
 class GoogleCloudSecuritycenterV2YaraRuleSignature(_messages.Message):
@@ -10214,6 +10470,7 @@ class Kubernetes(_messages.Message):
       involve [RoleBindings or
       ClusterRoleBindings](https://cloud.google.com/kubernetes-
       engine/docs/how-to/role-based-access-control).
+    clusters: Kubernetes clusters associated with the finding.
     nodePools: GKE [node pools](https://cloud.google.com/kubernetes-
       engine/docs/concepts/node-pools) associated with the finding. This field
       contains node pool information for each node, when it is available.
@@ -10230,11 +10487,12 @@ class Kubernetes(_messages.Message):
 
   accessReviews = _messages.MessageField('AccessReview', 1, repeated=True)
   bindings = _messages.MessageField('GoogleCloudSecuritycenterV1Binding', 2, repeated=True)
-  nodePools = _messages.MessageField('NodePool', 3, repeated=True)
-  nodes = _messages.MessageField('Node', 4, repeated=True)
-  objects = _messages.MessageField('Object', 5, repeated=True)
-  pods = _messages.MessageField('Pod', 6, repeated=True)
-  roles = _messages.MessageField('Role', 7, repeated=True)
+  clusters = _messages.MessageField('GoogleCloudSecuritycenterV1KubernetesCluster', 3, repeated=True)
+  nodePools = _messages.MessageField('NodePool', 4, repeated=True)
+  nodes = _messages.MessageField('Node', 5, repeated=True)
+  objects = _messages.MessageField('Object', 6, repeated=True)
+  pods = _messages.MessageField('Pod', 7, repeated=True)
+  roles = _messages.MessageField('Role', 8, repeated=True)
 
 
 class Label(_messages.Message):
@@ -12020,6 +12278,73 @@ class Role(_messages.Message):
 
 class RunAssetDiscoveryRequest(_messages.Message):
   r"""Request message for running asset discovery for an organization."""
+
+
+class RuntimeInfo(_messages.Message):
+  r"""Runtime information about a vulnerability.
+
+  Enums:
+    EvidenceValueValuesEnum: Represents the evidence observed in the
+      application runtime. The evidence and the specific CVE details are used
+      to determine the runtime impact to the application.
+    ImpactValueValuesEnum: Represents the impact of the vulnerability to the
+      application based on runtime analysis.
+
+  Fields:
+    evidence: Represents the evidence observed in the application runtime. The
+      evidence and the specific CVE details are used to determine the runtime
+      impact to the application.
+    firstObservedTime: Timestamp when runtime information was first collected.
+    impact: Represents the impact of the vulnerability to the application
+      based on runtime analysis.
+    lastObservedTime: Most recent time when runtime information was collected.
+  """
+
+  class EvidenceValueValuesEnum(_messages.Enum):
+    r"""Represents the evidence observed in the application runtime. The
+    evidence and the specific CVE details are used to determine the runtime
+    impact to the application.
+
+    Values:
+      RUNTIME_EVIDENCE_UNSPECIFIED: Default value. This value is unused.
+      VULNERABLE_PACKAGE_NOT_LOADED: Runtime evidence found indicating that
+        the vulnerable package is not loaded.
+      VULNERABLE_PACKAGE_LOADED: Runtime evidence found indicating that the
+        vulnerable package is loaded.
+      VULNERABLE_CLASS_OR_SCRIPT_LOADED: Runtime evidence found indicating
+        that a vulnerable class or script is loaded.
+      VULNERABLE_FUNCTION_EXECUTED: Runtime evidence found indicating that the
+        vulnerable function has executed.
+    """
+    RUNTIME_EVIDENCE_UNSPECIFIED = 0
+    VULNERABLE_PACKAGE_NOT_LOADED = 1
+    VULNERABLE_PACKAGE_LOADED = 2
+    VULNERABLE_CLASS_OR_SCRIPT_LOADED = 3
+    VULNERABLE_FUNCTION_EXECUTED = 4
+
+  class ImpactValueValuesEnum(_messages.Enum):
+    r"""Represents the impact of the vulnerability to the application based on
+    runtime analysis.
+
+    Values:
+      RUNTIME_IMPACT_UNSPECIFIED: Default value. This value is unused.
+      NO_IMPACT: Vulnerability exists in the build or binary, but runtime
+        evidence does not show an impact on the application.
+      POTENTIAL_IMPACT: Vulnerability might have an impact on the application.
+        Runtime evidence indicates that the vulnerable packages, classes, or
+        scripts were used.
+      ACTIVE_IMPACT: Vulnerability has an active impact on the application.
+        Runtime evidence indicates the execution of vulnerable code.
+    """
+    RUNTIME_IMPACT_UNSPECIFIED = 0
+    NO_IMPACT = 1
+    POTENTIAL_IMPACT = 2
+    ACTIVE_IMPACT = 3
+
+  evidence = _messages.EnumField('EvidenceValueValuesEnum', 1)
+  firstObservedTime = _messages.StringField(2)
+  impact = _messages.EnumField('ImpactValueValuesEnum', 3)
+  lastObservedTime = _messages.StringField(4)
 
 
 class Secret(_messages.Message):
@@ -16823,6 +17148,8 @@ class Vulnerability(_messages.Message):
       The higher the risk score, the more risky the vulnerability is.
     reachable: Represents whether the vulnerability is reachable (detected via
       static analysis)
+    runtimeInfo: Represents the application's runtime information pertaining
+      to the CVE.
     securityBulletin: The security bulletin is relevant to this finding.
   """
 
@@ -16832,7 +17159,8 @@ class Vulnerability(_messages.Message):
   offendingPackage = _messages.MessageField('Package', 4)
   providerRiskScore = _messages.IntegerField(5)
   reachable = _messages.BooleanField(6)
-  securityBulletin = _messages.MessageField('SecurityBulletin', 7)
+  runtimeInfo = _messages.MessageField('RuntimeInfo', 7)
+  securityBulletin = _messages.MessageField('SecurityBulletin', 8)
 
 
 class VulnerabilityCountBySeverity(_messages.Message):

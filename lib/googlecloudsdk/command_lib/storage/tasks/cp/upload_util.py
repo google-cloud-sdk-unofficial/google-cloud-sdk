@@ -24,6 +24,7 @@ import threading
 from googlecloudsdk.api_lib.storage import api_factory
 from googlecloudsdk.api_lib.storage import cloud_api
 from googlecloudsdk.api_lib.storage import request_config_factory
+from googlecloudsdk.command_lib.storage import bucket_detection_util
 from googlecloudsdk.command_lib.storage import buffered_upload_stream
 from googlecloudsdk.command_lib.storage import component_stream
 from googlecloudsdk.command_lib.storage import errors
@@ -106,25 +107,32 @@ def get_content_type(source_path, is_stream):
   return request_config_factory.DEFAULT_CONTENT_TYPE
 
 
-def get_digesters(source_resource, destination_resource):
+def get_digesters(
+    source_resource, destination_resource, destination_storage_class=None
+):
   """Gets appropriate hash objects for upload validation.
 
   Args:
     source_resource (resource_reference.FileObjectResource): The upload source.
     destination_resource (resource_reference.ObjectResource): The upload
       destination.
+    destination_storage_class (str|None): Storage class specified for the
+      destination object. If None, no explicit object storage class override is
+      used when checking bidi streaming eligibility.
 
   Returns:
     A dict[hash_util.HashAlgorithm, hash object], the values of which should be
     updated with uploaded bytes.
   """
   provider = destination_resource.storage_url.scheme
-  bucket_name = (
-      destination_resource.storage_url.bucket_name
-      if properties.VALUES.storage.enable_zonal_buckets_bidi_streaming.GetBool()
-      else None
+  use_bidi_streaming = bucket_detection_util.is_bidi_upload_eligible(
+      provider=provider,
+      bucket_name=destination_resource.storage_url.bucket_name,
+      destination_storage_class=destination_storage_class,
   )
-  capabilities = api_factory.get_capabilities(provider, bucket_name)
+  capabilities = api_factory.get_capabilities(
+      provider, use_bidi_streaming=use_bidi_streaming
+  )
   check_hashes = properties.VALUES.storage.CheckHashes(
       properties.VALUES.storage.check_hashes.Get()
   )

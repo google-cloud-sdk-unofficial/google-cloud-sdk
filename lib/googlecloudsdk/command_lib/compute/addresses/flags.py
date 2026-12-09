@@ -237,6 +237,7 @@ def AddPurpose(
     parser,
     support_psc_google_apis,
     support_passthrough_lb_availability_groups=False,
+    support_system_managed=False,
 ):
   """Adds purpose flag."""
   choices = [
@@ -245,6 +246,8 @@ def AddPurpose(
   ]
   if support_psc_google_apis:
     choices.append('PRIVATE_SERVICE_CONNECT')
+  if support_system_managed:
+    choices.append('SYSTEM_MANAGED')
   if support_passthrough_lb_availability_groups:
     choices.extend([
         'PASSTHROUGH_LOAD_BALANCER_AVAILABILITY_GROUP0',
@@ -254,12 +257,22 @@ def AddPurpose(
   if not support_passthrough_lb_availability_groups:
     help_text += ' This field is not applicable to external addresses.'
   else:
+    if support_system_managed:
+      internal_purposes = (
+          'VPC_PEERING, SHARED_LOADBALANCER_VIP, GCE_ENDPOINT, '
+          'IPSEC_INTERCONNECT, PRIVATE_SERVICE_CONNECT, and SYSTEM_MANAGED'
+      )
+    else:
+      internal_purposes = (
+          'VPC_PEERING, SHARED_LOADBALANCER_VIP, GCE_ENDPOINT, '
+          'IPSEC_INTERCONNECT, and PRIVATE_SERVICE_CONNECT'
+      )
     help_text += (
-        ' VPC_PEERING, SHARED_LOADBALANCER_VIP, GCE_ENDPOINT, '
-        'IPSEC_INTERCONNECT, and PRIVATE_SERVICE_CONNECT are only applicable '
-        'to internal addresses. PASSTHROUGH_LOAD_BALANCER_AVAILABILITY_GROUP0 '
-        'and PASSTHROUGH_LOAD_BALANCER_AVAILABILITY_GROUP1 are only applicable '
-        'to global external addresses.')
+        f' {internal_purposes} are only applicable to internal addresses.'
+        ' PASSTHROUGH_LOAD_BALANCER_AVAILABILITY_GROUP0 and'
+        ' PASSTHROUGH_LOAD_BALANCER_AVAILABILITY_GROUP1 are only applicable'
+        ' to global external addresses.'
+    )
 
   parser.add_argument(
       '--purpose',

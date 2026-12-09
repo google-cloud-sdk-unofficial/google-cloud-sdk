@@ -88,6 +88,7 @@ class NetworkservicesV1alpha1(base_api.BaseApiClient):
     self.projects_locations_tcpRoutes = self.ProjectsLocationsTcpRoutesService(self)
     self.projects_locations_telemetryPolicies = self.ProjectsLocationsTelemetryPoliciesService(self)
     self.projects_locations_tlsRoutes = self.ProjectsLocationsTlsRoutesService(self)
+    self.projects_locations_virtualModels = self.ProjectsLocationsVirtualModelsService(self)
     self.projects_locations_wasmActions = self.ProjectsLocationsWasmActionsService(self)
     self.projects_locations_wasmPlugins_versions = self.ProjectsLocationsWasmPluginsVersionsService(self)
     self.projects_locations_wasmPlugins = self.ProjectsLocationsWasmPluginsService(self)
@@ -7485,6 +7486,151 @@ class NetworkservicesV1alpha1(base_api.BaseApiClient):
         relative_path='v1alpha1/{+name}',
         request_field='tlsRoute',
         request_type_name='NetworkservicesProjectsLocationsTlsRoutesPatchRequest',
+        response_type_name='Operation',
+        supports_download=False,
+    )
+
+  class ProjectsLocationsVirtualModelsService(base_api.BaseApiService):
+    """Service class for the projects_locations_virtualModels resource."""
+
+    _NAME = 'projects_locations_virtualModels'
+
+    def __init__(self, client):
+      super(NetworkservicesV1alpha1.ProjectsLocationsVirtualModelsService, self).__init__(client)
+      self._upload_configs = {
+          }
+
+    def Create(self, request, global_params=None):
+      r"""Creates a new `VirtualModel` resource in a given project and location.
+
+      Args:
+        request: (NetworkservicesProjectsLocationsVirtualModelsCreateRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (Operation) The response message.
+      """
+      config = self.GetMethodConfig('Create')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Create.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1alpha1/projects/{projectsId}/locations/{locationsId}/virtualModels',
+        http_method='POST',
+        method_id='networkservices.projects.locations.virtualModels.create',
+        ordered_params=['parent'],
+        path_params=['parent'],
+        query_params=['requestId', 'virtualModelId'],
+        relative_path='v1alpha1/{+parent}/virtualModels',
+        request_field='virtualModel',
+        request_type_name='NetworkservicesProjectsLocationsVirtualModelsCreateRequest',
+        response_type_name='Operation',
+        supports_download=False,
+    )
+
+    def Delete(self, request, global_params=None):
+      r"""Deletes a single `VirtualModel` resource.
+
+      Args:
+        request: (NetworkservicesProjectsLocationsVirtualModelsDeleteRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (Operation) The response message.
+      """
+      config = self.GetMethodConfig('Delete')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Delete.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1alpha1/projects/{projectsId}/locations/{locationsId}/virtualModels/{virtualModelsId}',
+        http_method='DELETE',
+        method_id='networkservices.projects.locations.virtualModels.delete',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=['etag', 'requestId'],
+        relative_path='v1alpha1/{+name}',
+        request_field='',
+        request_type_name='NetworkservicesProjectsLocationsVirtualModelsDeleteRequest',
+        response_type_name='Operation',
+        supports_download=False,
+    )
+
+    def Get(self, request, global_params=None):
+      r"""Gets details of a single `VirtualModel` resource.
+
+      Args:
+        request: (NetworkservicesProjectsLocationsVirtualModelsGetRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (VirtualModel) The response message.
+      """
+      config = self.GetMethodConfig('Get')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Get.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1alpha1/projects/{projectsId}/locations/{locationsId}/virtualModels/{virtualModelsId}',
+        http_method='GET',
+        method_id='networkservices.projects.locations.virtualModels.get',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=[],
+        relative_path='v1alpha1/{+name}',
+        request_field='',
+        request_type_name='NetworkservicesProjectsLocationsVirtualModelsGetRequest',
+        response_type_name='VirtualModel',
+        supports_download=False,
+    )
+
+    def List(self, request, global_params=None):
+      r"""Lists `VirtualModel` resources in a given project and location.
+
+      Args:
+        request: (NetworkservicesProjectsLocationsVirtualModelsListRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (ListVirtualModelsResponse) The response message.
+      """
+      config = self.GetMethodConfig('List')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    List.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1alpha1/projects/{projectsId}/locations/{locationsId}/virtualModels',
+        http_method='GET',
+        method_id='networkservices.projects.locations.virtualModels.list',
+        ordered_params=['parent'],
+        path_params=['parent'],
+        query_params=['filter', 'orderBy', 'pageSize', 'pageToken'],
+        relative_path='v1alpha1/{+parent}/virtualModels',
+        request_field='',
+        request_type_name='NetworkservicesProjectsLocationsVirtualModelsListRequest',
+        response_type_name='ListVirtualModelsResponse',
+        supports_download=False,
+    )
+
+    def Patch(self, request, global_params=None):
+      r"""Updates the parameters of a single `VirtualModel` resource.
+
+      Args:
+        request: (NetworkservicesProjectsLocationsVirtualModelsPatchRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (Operation) The response message.
+      """
+      config = self.GetMethodConfig('Patch')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Patch.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1alpha1/projects/{projectsId}/locations/{locationsId}/virtualModels/{virtualModelsId}',
+        http_method='PATCH',
+        method_id='networkservices.projects.locations.virtualModels.patch',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=['requestId', 'updateMask'],
+        relative_path='v1alpha1/{+name}',
+        request_field='virtualModel',
+        request_type_name='NetworkservicesProjectsLocationsVirtualModelsPatchRequest',
         response_type_name='Operation',
         supports_download=False,
     )

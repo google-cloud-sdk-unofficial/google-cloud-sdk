@@ -314,7 +314,12 @@ class InvalidateCdnCache(base.SilentCommand):
   @classmethod
   def Args(cls, parser):
     """Adds invalidate-cdn-cache arguments to the parser."""
-    cls.URL_MAP_ARG = flags.GlobalUrlMapArgument()
+    cls.URL_MAP_ARG = flags.GlobalUrlMapArgument(
+        detailed_help=(
+            'Name of the existing URL map resource whose associated Cloud CDN'
+            ' cached content to invalidate.'
+        )
+    )
     cls.URL_MAP_ARG.AddArgument(parser, cust_metavar='URLMAP')
 
     parser.add_argument(

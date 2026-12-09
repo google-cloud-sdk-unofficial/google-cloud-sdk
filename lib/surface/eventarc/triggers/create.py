@@ -18,6 +18,7 @@
 from apitools.base.py import encoding
 from googlecloudsdk.api_lib.eventarc import triggers
 from googlecloudsdk.calliope import base
+from googlecloudsdk.calliope import exceptions as calliope_exceptions
 from googlecloudsdk.command_lib.eventarc import flags
 from googlecloudsdk.command_lib.eventarc import types
 from googlecloudsdk.command_lib.util.args import labels_util
@@ -42,6 +43,63 @@ class UnsupportedDestinationError(exceptions.Error):
   """Error when none of the supported destination args is specified."""
 
 
+def _ValidateCreateArgs(args):
+  """Validates trigger creation flag values and custom event combinations."""
+  if (
+      args.IsSpecified('destination_http_endpoint_uri')
+      and not (args.destination_http_endpoint_uri or '').strip()
+  ):
+    raise calliope_exceptions.InvalidArgumentException(
+        '--destination-http-endpoint-uri',
+        'HTTP endpoint URI cannot be empty.',
+    )
+  if args.IsSpecified('cel_match') and args.IsSpecified('channel'):
+    raise calliope_exceptions.ConflictingArgumentsException(
+        '--cel-match', '--channel'
+    )
+
+  is_custom_event = args.IsSpecified('cel_match') or args.IsSpecified(
+      'message_bus'
+  )
+  if not is_custom_event:
+    if args.IsSpecified('crypto_key'):
+      raise calliope_exceptions.OneOfArgumentsRequiredException(
+          ['--cel-match', '--message-bus'],
+          'Required when `--crypto-key` is specified.',
+      )
+    return
+
+  custom_event_flag = (
+      '--cel-match' if args.IsSpecified('cel_match') else '--message-bus'
+  )
+  if args.IsSpecified('cel_match') and not (args.cel_match or '').strip():
+    raise calliope_exceptions.InvalidArgumentException(
+        '--cel-match', 'CEL match expression cannot be empty.'
+    )
+  if not args.IsSpecified('service_account'):
+    raise calliope_exceptions.RequiredArgumentException(
+        '--service-account',
+        'The `--service-account` flag is required when `{}` is'
+        ' specified.'.format(custom_event_flag),
+    )
+  if not (args.service_account or '').strip():
+    raise calliope_exceptions.InvalidArgumentException(
+        '--service-account', 'Service account cannot be empty.'
+    )
+  if args.IsSpecified('event_data_content_type'):
+    raise calliope_exceptions.ConflictingArgumentsException(
+        custom_event_flag, '--event-data-content-type'
+    )
+  if args.IsSpecified('transport_topic'):
+    raise calliope_exceptions.ConflictingArgumentsException(
+        custom_event_flag, '--transport-topic'
+    )
+  if args.IsSpecified('crypto_key') and not (args.crypto_key or '').strip():
+    raise calliope_exceptions.InvalidArgumentException(
+        '--crypto-key', 'Crypto key name cannot be empty.'
+    )
+
+
 @base.ReleaseTracks(base.ReleaseTrack.GA)
 @base.DefaultUniverseOnly
 class Create(base.CreateCommand):
@@ -51,22 +109,56 @@ class Create(base.CreateCommand):
 
   @classmethod
   def Args(cls, parser):
-    flags.AddCreateTrigerResourceArgs(parser, cls.ReleaseTrack())
-    flags.AddEventFiltersArg(parser, cls.ReleaseTrack(), required=True)
-    flags.AddEventFiltersPathPatternArg(parser, cls.ReleaseTrack())
+    # TODO(b/561617072): Remove disable_default_heading=True when unhiding
+    # --message-bus so markdown renders the full mutex heading cleanly.
+    # Non-empty help prevents Calliope GetSingleton from unwrapping through
+    # ConceptParser's subgroup and dropping the Channel resource help block
+    # while --message-bus remains hidden.
+    source_group = parser.add_mutually_exclusive_group(
+        disable_default_heading=True,
+        help='Flags for specifying the event source.',
+    )
+    flags.AddCreateTrigerResourceArgs(
+        parser, cls.ReleaseTrack(), channel_group=source_group
+    )
+    flags.AddCustomEventsMessageBusArgs(source_group, hidden=True)
+
+    # TODO(b/561617072): Remove disable_default_heading=True when unhiding
+    # --cel-match so markdown renders the full mutex heading cleanly.
+    filter_group = parser.add_mutually_exclusive_group(
+        required=True, disable_default_heading=True
+    )
+    event_filters_group = filter_group.add_group(
+        help='Flags for specifying event filters.'
+    )
+    flags.AddEventFiltersArg(
+        event_filters_group, cls.ReleaseTrack(), required=True
+    )
+    flags.AddEventFiltersPathPatternArg(event_filters_group, cls.ReleaseTrack())
+    flags.AddCelMatchArg(
+        filter_group,
+        hidden=True,
+        help_text='CEL filter expression for the trigger.',
+    )
+
     flags.AddEventDataContentTypeArg(parser, cls.ReleaseTrack())
     flags.AddServiceAccountArg(parser)
     flags.AddCreateDestinationArgs(parser, cls.ReleaseTrack(), required=True)
     flags.AddTransportTopicResourceArg(parser)
     flags.AddTriggerRetryPolicyArgs(parser, with_clear=False)
+    flags.AddCryptoKeyArg(
+        parser, hidden=True, with_clear=False, resource_type='trigger'
+    )
     labels_util.AddCreateLabelsFlags(parser)
 
     base.ASYNC_FLAG.AddToParser(parser)
 
   def Run(self, args):
     """Run the create command."""
+    _ValidateCreateArgs(args)
     client = triggers.TriggersClientV1()
     trigger_ref = args.CONCEPTS.trigger.Parse()
+    message_bus = flags.ResolveTriggerMessageBus(args, trigger_ref)
     channel_ref = flags.GetChannelArg(args, self.ReleaseTrack())
     transport_topic_ref = args.CONCEPTS.transport_topic.Parse()
     event_filters = flags.GetEventFiltersArg(args, self.ReleaseTrack())
@@ -171,27 +263,33 @@ class Create(base.CreateCommand):
         channel_ref,
         args.max_retry_attempts,
         labels_util.ParseCreateArgs(args, client.LabelsValueClass()),
+        cel_match=args.cel_match,
+        crypto_key_name=args.crypto_key,
+        message_bus=message_bus,
     )
     operation = client.Create(trigger_ref, trigger_message)
-    self._event_type = event_filters['type']
+    self._event_type = event_filters.get('type') if event_filters else None
     if args.async_:
       return operation
 
     response = client.WaitFor(operation, 'Creating', trigger_ref, loading_msg)
     trigger_dict = encoding.MessageToPyValue(response)
-    if types.IsPubsubType(self._event_type):
-      topic = trigger_dict['transport']['pubsub']['topic']
-      if args.IsSpecified('transport_topic'):
-        log.status.Print(
-            'Publish to Pub/Sub topic [{}] to receive events in {}.'.format(
-                topic, dest_str
-            )
-        )
-      else:
-        log.status.Print('Created Pub/Sub topic [{}].'.format(topic))
-        log.status.Print(
-            'Publish to this topic to receive events in {}.'.format(dest_str)
-        )
+    if not message_bus and types.IsPubsubType(self._event_type):
+      topic = ((trigger_dict.get('transport') or {}).get('pubsub') or {}).get(
+          'topic'
+      )
+      if topic:
+        if args.IsSpecified('transport_topic'):
+          log.status.Print(
+              'Publish to Pub/Sub topic [{}] to receive events in {}.'.format(
+                  topic, dest_str
+              )
+          )
+        else:
+          log.status.Print('Created Pub/Sub topic [{}].'.format(topic))
+          log.status.Print(
+              'Publish to this topic to receive events in {}.'.format(dest_str)
+          )
     return response
 
   def Epilog(self, resources_were_displayed):

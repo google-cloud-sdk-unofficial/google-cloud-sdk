@@ -22,6 +22,13 @@ from googlecloudsdk.command_lib.compute.reservations import flags
 from googlecloudsdk.command_lib.compute.reservations import resource_args
 from googlecloudsdk.command_lib.compute.reservations import util
 
+_RESERVATION_ARG_HELP = (
+    'Name of the Compute Engine reservation to create. The name must be unique'
+    ' within the specified project and zone, be 1 to 63 characters long, start'
+    ' with a lowercase letter, end with a lowercase letter or number, and'
+    ' contain only lowercase letters, numbers, and hyphens.'
+)
+
 
 def _MakeCreateRequest(args, messages, project, reservation_ref, resources):
   """Common routine for creating reservation request."""
@@ -61,8 +68,9 @@ class Create(base.CreateCommand):
 
   @classmethod
   def Args(cls, parser):
-    resource_args.GetReservationResourceArg().AddArgument(
-        parser, operation_type='create')
+    resource_args.GetReservationResourceArg(
+        help_text=_RESERVATION_ARG_HELP
+    ).AddArgument(parser, operation_type='create')
     flags.AddCreateFlags(
         parser,
         support_folder_share_setting=cls._support_folder_share_setting,
@@ -86,8 +94,9 @@ class CreateBeta(Create):
 
   @classmethod
   def Args(cls, parser):
-    resource_args.GetReservationResourceArg().AddArgument(
-        parser, operation_type='create')
+    resource_args.GetReservationResourceArg(
+        help_text=_RESERVATION_ARG_HELP
+    ).AddArgument(parser, operation_type='create')
     flags.AddCreateFlags(
         parser,
         support_folder_share_setting=cls._support_folder_share_setting,
@@ -113,8 +122,9 @@ class CreateAlpha(CreateBeta):
 
   @classmethod
   def Args(cls, parser):
-    resource_args.GetReservationResourceArg().AddArgument(
-        parser, operation_type='create')
+    resource_args.GetReservationResourceArg(
+        help_text=_RESERVATION_ARG_HELP
+    ).AddArgument(parser, operation_type='create')
     flags.AddCreateFlags(
         parser,
         support_fleet=True,

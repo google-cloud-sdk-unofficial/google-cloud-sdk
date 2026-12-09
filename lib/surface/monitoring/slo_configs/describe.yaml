@@ -1,0 +1,35 @@
+- release_tracks: [ALPHA]
+  hints:
+    read_only: true
+
+  help_text:
+    brief: Describe a Cloud Monitoring SLO configuration.
+    description: Describe a Cloud Monitoring SLO configuration.
+    examples: |
+      To describe an SLO configuration, run:
+
+        $ {command} my-slo
+
+      To describe an SLO configuration in JSON format, run:
+
+        $ {command} my-slo --format=json
+
+      To describe an SLO configuration in a specific project, run:
+
+        $ {command} my-slo --project=my-project
+
+      To describe an SLO configuration using its full resource name, run:
+
+        $ {command} projects/my-project/locations/global/sloConfigs/my-slo
+
+  arguments:
+    resource:
+      help_text: SLO configuration to describe.
+      is_positional: true
+      spec: !REF googlecloudsdk.command_lib.monitoring.resources:slo_config
+      removed_flags: [location]
+
+  request:
+    collection: monitoring.projects.locations.sloConfigs
+    api_version: v3
+    regional_endpoint_compatibility: NOT_SUPPORTED

@@ -1586,7 +1586,12 @@ class FeatureSpec(_messages.Message):
       default. This field can be updated by users by either overriding a
       Feature config (updated to USER implicitly) or setting to FLEET
       explicitly.
-    policycontroller: Policycontroller-specific FeatureSpec.
+    policycontroller: Deprecated: Use Kubernetes ValidatingAdmissionPolicies,
+      Pod Security Admission, or self-managed OPA Gatekeeper instead. Policy
+      Controller reaches end of support on December 31, 2027. For migration
+      steps, see https://cloud.google.com/kubernetes-
+      engine/docs/deprecations/policy-controller. Policycontroller-specific
+      FeatureSpec.
     rbacrolebindingactuation: Rbacrolebindingactuation-specific FeatureSpec.
     servicemesh: ServiceMesh Feature Spec.
     workloadcertificate: Workloadcertificate-specific FeatureSpec.
@@ -1618,7 +1623,11 @@ class FeatureState(_messages.Message):
     identityservice: Identity service state
     metering: Metering state
     namespaceactuation: RBAC Role Binding Actuation state
-    policycontroller: Policy Controller state
+    policycontroller: Deprecated: Use Kubernetes ValidatingAdmissionPolicies,
+      Pod Security Admission, or self-managed OPA Gatekeeper instead. Policy
+      Controller reaches end of support on December 31, 2027. For migration
+      steps, see https://cloud.google.com/kubernetes-
+      engine/docs/deprecations/policy-controller. Policy Controller state
     rbacrolebindingactuation: RBAC Role Binding Actuation state
     servicemesh: Service mesh state
     state: The high-level state of this MembershipFeature.
@@ -3277,8 +3286,12 @@ class PolicyControllerResourceRequirements(_messages.Message):
 
 
 class PolicyControllerSpec(_messages.Message):
-  r"""**Policy Controller**: Configuration for a single cluster. Intended to
-  parallel the PolicyController CR.
+  r"""Deprecated: Use Kubernetes ValidatingAdmissionPolicies, Pod Security
+  Admission, or self-managed OPA Gatekeeper instead. Policy Controller reaches
+  end of support on December 31, 2027. For migration steps, see
+  https://cloud.google.com/kubernetes-engine/docs/deprecations/policy-
+  controller. **Policy Controller**: Configuration for a single cluster.
+  Intended to parallel the PolicyController CR.
 
   Fields:
     policyControllerHubConfig: Policy Controller configuration for the
@@ -3291,7 +3304,11 @@ class PolicyControllerSpec(_messages.Message):
 
 
 class PolicyControllerState(_messages.Message):
-  r"""**Policy Controller**: State for a single cluster.
+  r"""Deprecated: Use Kubernetes ValidatingAdmissionPolicies, Pod Security
+  Admission, or self-managed OPA Gatekeeper instead. Policy Controller reaches
+  end of support on December 31, 2027. For migration steps, see
+  https://cloud.google.com/kubernetes-engine/docs/deprecations/policy-
+  controller. **Policy Controller**: State for a single cluster.
 
   Enums:
     StateValueValuesEnum: The overall Policy Controller lifecycle state
@@ -3814,6 +3831,8 @@ class ServiceMeshCondition(_messages.Message):
         fleet-level scalability limits.
       MODERNIZATION_INCOMPATIBLE_FLEET_QUOTA: Fleet exceeds service mesh
         fleet-level quota limits.
+      MODERNIZATION_ACCESS_APPROVAL_ENABLED: Access Approval is enabled on the
+        fleet, preventing Google-driven modernization.
     """
     CODE_UNSPECIFIED = 0
     MESH_IAM_PERMISSION_DENIED = 1
@@ -3886,6 +3905,7 @@ class ServiceMeshCondition(_messages.Message):
     MODERNIZATION_INCOMPATIBLE = 68
     MODERNIZATION_INCOMPATIBLE_FLEET_SCALE = 69
     MODERNIZATION_INCOMPATIBLE_FLEET_QUOTA = 70
+    MODERNIZATION_ACCESS_APPROVAL_ENABLED = 71
 
   class SeverityValueValuesEnum(_messages.Enum):
     r"""Severity level of the condition.

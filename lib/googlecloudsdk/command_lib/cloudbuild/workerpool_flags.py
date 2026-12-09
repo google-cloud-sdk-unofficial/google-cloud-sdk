@@ -194,6 +194,25 @@ If unspecified, Cloud Build uses a standard disk size.
         perimeter, use this flag.
         """,
     )
+    kms_group = worker_flags.add_mutually_exclusive_group(hidden=True)
+    kms_group.add_argument(
+        '--kms-key',
+        hidden=True,
+        help=(
+            'The Cloud KMS crypto key name used to encrypt the VM boot disks'
+            ' for builds in the worker pool (for example,'
+            ' `projects/my-project/locations/my-location/keyRings/my-ring/cryptoKeys/my-key`).'
+        ),
+    )
+    kms_group.add_argument(
+        '--clear-kms-key',
+        hidden=True,
+        action='store_true',
+        help="""\
+        Clears the Cloud KMS crypto key used to encrypt the VM boot disks for
+        builds in the worker pool.
+        """,
+    )
   else:
     service_network_flags.add_argument(
         '--no-public-egress',
@@ -203,6 +222,15 @@ If set, workers in the worker pool are created without an external IP address.
 
 If the worker pool is within a VPC Service Control perimeter, use this flag.
 """,
+    )
+    worker_flags.add_argument(
+        '--kms-key',
+        hidden=True,
+        help=(
+            'The Cloud KMS crypto key name used to encrypt the VM boot disks'
+            ' for builds in the worker pool (for example,'
+            ' `projects/my-project/locations/my-location/keyRings/my-ring/cryptoKeys/my-key`).'
+        ),
     )
 
   return parser

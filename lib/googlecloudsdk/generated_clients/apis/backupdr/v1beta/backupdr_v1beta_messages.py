@@ -4288,12 +4288,18 @@ class ComputeInstanceBackupPlanProperties(_messages.Message):
   r"""Properties for a compute instance backup plan.
 
   Fields:
+    bootDiskOnly: Optional. If true, only the boot disk will be backed up.
+    diskExclusionLabels: Optional. Labels used to identify disks for exclusion
+      from the backup. If a disk carries any of these labels, it will be
+      excluded (OR logic).
     guestFlush: Optional. Indicates whether to perform a guest flush operation
       before taking a compute backup. When set to false, the system will
       create crash-consistent backups. Default value is false.
   """
 
-  guestFlush = _messages.BooleanField(1)
+  bootDiskOnly = _messages.BooleanField(1)
+  diskExclusionLabels = _messages.MessageField('DiskExclusionLabels', 2)
+  guestFlush = _messages.BooleanField(3)
 
 
 class ComputeInstanceBackupProperties(_messages.Message):
@@ -4321,11 +4327,13 @@ class ComputeInstanceBackupProperties(_messages.Message):
       created from these properties.
     disk: An array of disks that are associated with the instances that are
       created from these properties.
+    excludedDisks: Optional. List of disks excluded from the backup.
     guestAccelerator: A list of guest accelerator cards' type and count to use
       for instances created from these properties.
     guestFlush: Optional. Indicates whether to perform a guest flush operation
       before taking a compute backup. When set to false, the system will
       create crash-consistent backups. Default value is false.
+    includedDisks: Optional. List of disks included in the backup.
     keyRevocationActionType: KeyRevocationActionType of the instance.
       Supported options are "STOP" and "NONE". The default value is "NONE" if
       it is not specified.
@@ -4406,18 +4414,20 @@ class ComputeInstanceBackupProperties(_messages.Message):
   canIpForward = _messages.BooleanField(1)
   description = _messages.StringField(2)
   disk = _messages.MessageField('AttachedDisk', 3, repeated=True)
-  guestAccelerator = _messages.MessageField('AcceleratorConfig', 4, repeated=True)
-  guestFlush = _messages.BooleanField(5)
-  keyRevocationActionType = _messages.EnumField('KeyRevocationActionTypeValueValuesEnum', 6)
-  labels = _messages.MessageField('LabelsValue', 7)
-  machineType = _messages.StringField(8)
-  metadata = _messages.MessageField('Metadata', 9)
-  minCpuPlatform = _messages.StringField(10)
-  networkInterface = _messages.MessageField('NetworkInterface', 11, repeated=True)
-  scheduling = _messages.MessageField('Scheduling', 12)
-  serviceAccount = _messages.MessageField('ServiceAccount', 13, repeated=True)
-  sourceInstance = _messages.StringField(14)
-  tags = _messages.MessageField('Tags', 15)
+  excludedDisks = _messages.StringField(4, repeated=True)
+  guestAccelerator = _messages.MessageField('AcceleratorConfig', 5, repeated=True)
+  guestFlush = _messages.BooleanField(6)
+  includedDisks = _messages.StringField(7, repeated=True)
+  keyRevocationActionType = _messages.EnumField('KeyRevocationActionTypeValueValuesEnum', 8)
+  labels = _messages.MessageField('LabelsValue', 9)
+  machineType = _messages.StringField(10)
+  metadata = _messages.MessageField('Metadata', 11)
+  minCpuPlatform = _messages.StringField(12)
+  networkInterface = _messages.MessageField('NetworkInterface', 13, repeated=True)
+  scheduling = _messages.MessageField('Scheduling', 14)
+  serviceAccount = _messages.MessageField('ServiceAccount', 15, repeated=True)
+  sourceInstance = _messages.StringField(16)
+  tags = _messages.MessageField('Tags', 17)
 
 
 class ComputeInstanceDataSourceProperties(_messages.Message):
@@ -5080,6 +5090,17 @@ class DiskDataSourceProperties(_messages.Message):
   name = _messages.StringField(2)
   sizeGb = _messages.IntegerField(3)
   type = _messages.StringField(4)
+
+
+class DiskExclusionLabels(_messages.Message):
+  r"""Message for selective disk backup exclusion labels.
+
+  Fields:
+    labels: Optional. Labels used to identify disks for exclusion from the
+      backup. If a disk carries any this label.
+  """
+
+  labels = _messages.MessageField('LabelKeyValPair', 1, repeated=True)
 
 
 class DiskRestoreProperties(_messages.Message):
@@ -5976,6 +5997,27 @@ class KeyValuePair(_messages.Message):
 
   key = _messages.StringField(1)
   values = _messages.StringField(2, repeated=True)
+
+
+class LabelKeyValPair(_messages.Message):
+  r"""Message for a label key-value pair.
+
+  Fields:
+    key: Required. Key of the label. The key must follow the format:
+      `\p{Ll}\p{Lo}{0,62}`. This means the key must start with a lowercase
+      letter or a lowercase international character, followed by zero or more
+      lowercase letters, lowercase international characters, numbers,
+      underscores, or dashes. The key must be at most 63 characters long.
+      International characters are allowed.
+    value: Required. Value of the label. The value must follow the format:
+      `[\p{Ll}\p{Lo}\p{N}_-]{1,63}`. This means the value must be one or more
+      lowercase letters, lowercase international characters, numbers,
+      underscores, or dashes. The value must be at most 63 characters long.
+      International characters are allowed.
+  """
+
+  key = _messages.StringField(1)
+  value = _messages.StringField(2)
 
 
 class ListAppliedAutoProtectionPoliciesResponse(_messages.Message):

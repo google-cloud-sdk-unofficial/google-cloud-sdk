@@ -51,7 +51,9 @@ class UrlMapsCompleter(completers.MultiResourceCompleter):
         completers=[GlobalUrlMapsCompleter, RegionalUrlMapsCompleter], **kwargs)
 
 
-def UrlMapArgument(required=True, plural=False):
+def UrlMapArgument(
+    required=True, plural=False, short_help=None, detailed_help=None
+):
   return compute_flags.ResourceArgument(
       name='url_map',
       resource_name='URL map',
@@ -60,11 +62,18 @@ def UrlMapArgument(required=True, plural=False):
       required=required,
       global_collection='compute.urlMaps',
       regional_collection='compute.regionUrlMaps',
+      short_help=short_help,
+      detailed_help=detailed_help,
       region_explanation=compute_flags.REGION_PROPERTY_EXPLANATION)
 
 
-def GlobalUrlMapArgument():
+def GlobalUrlMapArgument(short_help=None, detailed_help=None):
   """Flag for commands that only support global URL maps.
+
+  Args:
+    short_help: str, Optional short help override for the positional argument.
+    detailed_help: str, Optional detailed help override for the positional
+      argument.
 
   Returns:
     compute_flags.ResourceArgument with `--region` hidden from documentation
@@ -82,6 +91,8 @@ def GlobalUrlMapArgument():
           ' supported.'
       ),
       regional_collection='compute.regionUrlMaps',
+      short_help=short_help,
+      detailed_help=detailed_help,
       region_hidden=True,
   )
 
@@ -95,15 +106,26 @@ def UrlMapArgumentForTargetProxy(required=True, proxy_type='HTTP'):
       required=required,
       global_collection='compute.urlMaps',
       regional_collection='compute.regionUrlMaps',
+      global_help_text=(
+          'If set, the URL map specified by `--url-map` is a global resource'
+          ' rather than a regional one.'
+      ),
+      region_help_text=(
+          'Google Cloud region of the regional URL map to operate on (for'
+          ' example, `us-central1`).'
+      ),
       short_help=(
-          'A reference to a URL map resource that defines the mapping of '
-          'URLs to backend services.'),
+          'Reference to a URL map resource that defines the mapping of URLs to'
+          ' backend services.'
+      ),
       detailed_help="""\
-        A reference to a URL map resource. A URL map defines the mapping of URLs
-        to backend services. Before you can refer to a URL map, you must
-        create the URL map. To delete a URL map that a target proxy is referring
-        to, you must first delete the target {0} proxy.
-        """.format(proxy_type))
+        Existing name or URI of a URL map resource (for example, `my-url-map`)
+        defining the mapping of URLs to backend services. Before you can refer
+        to a URL map, you must create the URL map. To delete a URL map that a
+        target proxy is referring to, you must first delete or update the
+        target {0} proxy.
+        """.format(proxy_type),
+  )
 
 
 def AddHttpStatusArgToParser(parser):

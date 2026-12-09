@@ -87,6 +87,8 @@ class AgentModeInfo(_messages.Message):
       provisioning.
 
   Fields:
+    lakehouseInfo: Output only. Lakehouse resources of the cluster. Set only
+      if lakehouse integration is enabled.
     state: Output only. The current state of Agent Mode. When the agent mode
       is turned on, it won't be effective if the cluster does not have a
       primary instance. The state field indicates the state of provisioning.
@@ -113,7 +115,8 @@ class AgentModeInfo(_messages.Message):
     ACTIVE = 4
     FAILED = 5
 
-  state = _messages.EnumField('StateValueValuesEnum', 1)
+  lakehouseInfo = _messages.MessageField('LakehouseInfo', 1)
+  state = _messages.EnumField('StateValueValuesEnum', 2)
 
 
 class AgentPoolConfig(_messages.Message):
@@ -1335,8 +1338,9 @@ class AutomatedBackupPolicy(_messages.Message):
       canceled and considered failed. The backup window must be at least 5
       minutes long. There is no upper bound on the window. If not set, it
       defaults to 1 hour.
-    enabled: Whether automated automated backups are enabled. If not set,
-      defaults to true.
+    enabled: Whether automated backups are enabled. Automated backups are
+      disabled by default; if not set, defaults to false. Must be explicitly
+      set to true to enable automated backups.
     encryptionConfig: Optional. The encryption config can be specified to
       encrypt the backups with a customer-managed encryption key (CMEK). When
       this field is not specified, the backup will use the cluster's
@@ -1915,12 +1919,14 @@ class Cluster(_messages.Message):
     agentModeInfo: Output only. Agent mode information of the cluster.
     annotations: Annotations to allow client tools to store small amount of
       arbitrary data. This is distinct from labels. https://google.aip.dev/128
-    automatedBackupPolicy: The automated backup policy for this cluster. If no
-      policy is provided then the default policy will be used. If backups are
-      supported for the cluster, the default policy takes one backup a day,
-      has a backup window of 1 hour, and retains backups for 14 days. For more
-      information on the defaults, consult the documentation for the message
-      type.
+    automatedBackupPolicy: The automated backup policy for this cluster.
+      Automated backups are disabled by default and must be explicitly enabled
+      by setting `enabled` to true. If no policy is provided then the default
+      policy (with `enabled` set to false) will be used. When enabled with
+      default settings on a supported cluster, the policy takes one backup a
+      day, has a backup window of 1 hour, and retains backups for 14 days. For
+      more information on the defaults, consult the documentation for the
+      message type.
     backupSource: Output only. Cluster created from backup.
     backupdrBackupSource: Output only. Cluster created from a BackupDR backup.
     backupdrInfo: Output only. Output only information about BackupDR
@@ -2030,10 +2036,14 @@ class Cluster(_messages.Message):
       PRIMARY: Primary cluster that support read and write operations.
       SECONDARY: Secondary cluster that is replicating from another region.
         This only supports read.
+      EXTERNAL_REPLICA: External replica cluster that is replicating from a
+        non-AlloyDB source, for example a Cloud SQL for PostgreSQL instance.
+        This only supports read until the cluster is promoted.
     """
     CLUSTER_TYPE_UNSPECIFIED = 0
     PRIMARY = 1
     SECONDARY = 2
+    EXTERNAL_REPLICA = 3
 
   class DatabaseVersionValueValuesEnum(_messages.Enum):
     r"""Optional. The database engine major version. This is an optional field
@@ -2301,10 +2311,14 @@ class ClusterUpgradeDetails(_messages.Message):
       PRIMARY: Primary cluster that support read and write operations.
       SECONDARY: Secondary cluster that is replicating from another region.
         This only supports read.
+      EXTERNAL_REPLICA: External replica cluster that is replicating from a
+        non-AlloyDB source, for example a Cloud SQL for PostgreSQL instance.
+        This only supports read until the cluster is promoted.
     """
     CLUSTER_TYPE_UNSPECIFIED = 0
     PRIMARY = 1
     SECONDARY = 2
+    EXTERNAL_REPLICA = 3
 
   class DatabaseVersionValueValuesEnum(_messages.Enum):
     r"""Database version of the cluster after the upgrade operation. This will
@@ -2666,9 +2680,10 @@ class DNSConfig(_messages.Message):
   and targets.
 
   Fields:
-    dnsName: The fully qualified domain name (FQDN) of the DNS record, e.g.,
-      ".location.alloydb-psa.goog".
-    dnsRecordType: The type of the DNS record, e.g., "A", "AAAA", "CNAME".
+    dnsName: Output only. The fully qualified domain name (FQDN) of the DNS
+      record, e.g., ".location.alloydb-psa.goog".
+    dnsRecordType: Output only. The type of the DNS record, e.g., "A", "AAAA",
+      "CNAME".
   """
 
   dnsName = _messages.StringField(1)
@@ -2804,22 +2819,23 @@ class Endpoint(_messages.Message):
   r"""Endpoint resource.
 
   Enums:
-    EndpointTypeValueValuesEnum: The type of the endpoint, either write or
-      read.
+    EndpointTypeValueValuesEnum: Required. Immutable. The type of the
+      endpoint, either write or read.
     StateValueValuesEnum: Output only. The state of the endpoint.
 
   Messages:
-    AnnotationsValue: Annotations to allow client tools to store small amount
-      of arbitrary data. This is distinct from labels.
+    AnnotationsValue: Optional. Annotations to allow client tools to store
+      small amount of arbitrary data. This is distinct from labels.
       https://google.aip.dev/128
 
   Fields:
-    annotations: Annotations to allow client tools to store small amount of
-      arbitrary data. This is distinct from labels. https://google.aip.dev/128
+    annotations: Optional. Annotations to allow client tools to store small
+      amount of arbitrary data. This is distinct from labels.
+      https://google.aip.dev/128
     createTime: Output only. Create time stamp
     deleteTime: Output only. Delete time stamp
-    displayName: User-settable and human-readable display name for the
-      Endpoint.
+    displayName: Optional. User-settable and human-readable display name for
+      the Endpoint.
     dnsConfig: Output only. The DNS config for the endpoint. Each endpoint is
       associated with a specific DNS name and the DNS type. The DNS targets
       are the IP addresses of the target instances. The dns_type is the type
@@ -2836,7 +2852,8 @@ class Endpoint(_messages.Message):
       effective_target_instances are the same as target_instances. Note that
       after a cross-region failover operation, the effective_target_instances
       can be stale until the operation to update the endpoint is complete.
-    endpointType: The type of the endpoint, either write or read.
+    endpointType: Required. Immutable. The type of the endpoint, either write
+      or read.
     etag: For Resource freshness validation (https://google.aip.dev/154)
     name: Output only. Identifier. The name of the endpoint resource with the
       format: * projects/{project}/locations/{region}/endpoints/{endpoint_id}
@@ -2851,14 +2868,15 @@ class Endpoint(_messages.Message):
       happen due to user-triggered updates or system actions like failover or
       maintenance.
     state: Output only. The state of the endpoint.
-    targetInstances: The names of the target instances for the endpoint,
-      should be of format projects/{project}/locations/{region}/clusters/{clus
-      ter}/instances/{instance}. For write endpoint, there is only one target
-      instance which has to be a primary instance. For read endpoint, there
-      can be multiple target instances which can be read or secondary
-      instances. After a cross-region failover or switchover operation, the
-      endpoint will be associated with a different target instance. This
-      change will be reflected in the effective_target_instances field.
+    targetInstances: Required. The names of the target instances for the
+      endpoint, should be of format projects/{project}/locations/{region}/clus
+      ters/{cluster}/instances/{instance}. For write endpoint, there is only
+      one target instance which has to be a primary instance. For read
+      endpoint, there can be multiple target instances which can be read or
+      secondary instances. After a cross-region failover or switchover
+      operation, the endpoint will be associated with a different target
+      instance. This change will be reflected in the
+      effective_target_instances field.
     uid: Output only. The system-generated UID of the resource. The UID is
       assigned when the resource is created, and it is retained until it is
       deleted.
@@ -2866,7 +2884,7 @@ class Endpoint(_messages.Message):
   """
 
   class EndpointTypeValueValuesEnum(_messages.Enum):
-    r"""The type of the endpoint, either write or read.
+    r"""Required. Immutable. The type of the endpoint, either write or read.
 
     Values:
       ENDPOINT_TYPE_UNSPECIFIED: Unspecified endpoint type
@@ -2897,8 +2915,8 @@ class Endpoint(_messages.Message):
 
   @encoding.MapUnrecognizedFields('additionalProperties')
   class AnnotationsValue(_messages.Message):
-    r"""Annotations to allow client tools to store small amount of arbitrary
-    data. This is distinct from labels. https://google.aip.dev/128
+    r"""Optional. Annotations to allow client tools to store small amount of
+    arbitrary data. This is distinct from labels. https://google.aip.dev/128
 
     Messages:
       AdditionalProperty: An additional property for a AnnotationsValue
@@ -3572,12 +3590,18 @@ class Instance(_messages.Message):
         instance is a cross-region read replica
       AGENT_POOL: AGENT_POOL instances are serverless, auto-scaling read-only
         nodes. Only available if agent mode is enabled in the cluster.
+      EXTERNAL_REPLICA: EXTERNAL_REPLICA instances support read operations
+        only. An EXTERNAL_REPLICA instance is the single instance of an
+        EXTERNAL_REPLICA cluster and replicates from a non-AlloyDB source, for
+        example a Cloud SQL for PostgreSQL instance, until the cluster is
+        promoted.
     """
     INSTANCE_TYPE_UNSPECIFIED = 0
     PRIMARY = 1
     READ_POOL = 2
     SECONDARY = 3
     AGENT_POOL = 4
+    EXTERNAL_REPLICA = 5
 
   class StateValueValuesEnum(_messages.Enum):
     r"""Output only. The current serving state of the instance.
@@ -3775,12 +3799,18 @@ class InstanceDowntimeStatus(_messages.Message):
         instance is a cross-region read replica
       AGENT_POOL: AGENT_POOL instances are serverless, auto-scaling read-only
         nodes. Only available if agent mode is enabled in the cluster.
+      EXTERNAL_REPLICA: EXTERNAL_REPLICA instances support read operations
+        only. An EXTERNAL_REPLICA instance is the single instance of an
+        EXTERNAL_REPLICA cluster and replicates from a non-AlloyDB source, for
+        example a Cloud SQL for PostgreSQL instance, until the cluster is
+        promoted.
     """
     INSTANCE_TYPE_UNSPECIFIED = 0
     PRIMARY = 1
     READ_POOL = 2
     SECONDARY = 3
     AGENT_POOL = 4
+    EXTERNAL_REPLICA = 5
 
   class StateValueValuesEnum(_messages.Enum):
     r"""Output only. Donwtime state for the instance.
@@ -3875,12 +3905,18 @@ class InstanceUpgradeDetails(_messages.Message):
         instance is a cross-region read replica
       AGENT_POOL: AGENT_POOL instances are serverless, auto-scaling read-only
         nodes. Only available if agent mode is enabled in the cluster.
+      EXTERNAL_REPLICA: EXTERNAL_REPLICA instances support read operations
+        only. An EXTERNAL_REPLICA instance is the single instance of an
+        EXTERNAL_REPLICA cluster and replicates from a non-AlloyDB source, for
+        example a Cloud SQL for PostgreSQL instance, until the cluster is
+        promoted.
     """
     INSTANCE_TYPE_UNSPECIFIED = 0
     PRIMARY = 1
     READ_POOL = 2
     SECONDARY = 3
     AGENT_POOL = 4
+    EXTERNAL_REPLICA = 5
 
   class UpgradeStatusValueValuesEnum(_messages.Enum):
     r"""Upgrade status of the instance.
@@ -3919,6 +3955,22 @@ class IntegerRestrictions(_messages.Message):
 
   maxValue = _messages.IntegerField(1)
   minValue = _messages.IntegerField(2)
+
+
+class LakehouseInfo(_messages.Message):
+  r"""Lakehouse resources of the cluster.
+
+  Fields:
+    catalogId: Output only. ID of the BigLake metastore catalog that the
+      cluster's tables are exported to, in the cluster's project.
+    serviceAccountEmail: Output only. Email of the service account that
+      exports the cluster's tables to the catalog. Grant this service account
+      the `roles/biglake.admin` role on the catalog identified by
+      `catalog_id`.
+  """
+
+  catalogId = _messages.StringField(1)
+  serviceAccountEmail = _messages.StringField(2)
 
 
 class ListBackupsResponse(_messages.Message):
@@ -4199,7 +4251,7 @@ class ObservabilityInstanceConfig(_messages.Message):
     preserveComments: Preserve comments in query string for an instance. This
       flag is turned "off" by default.
     queryPlansPerMinute: Number of query execution plans captured by Insights
-      per minute for all queries combined. The default value is 200. Any
+      per minute for all queries combined. The default value is 20. Any
       integer between 0 to 200 is considered valid.
     recordApplicationTags: Record application tags for an instance. This flag
       is turned "off" by default.
@@ -8085,12 +8137,15 @@ class WeeklySchedule(_messages.Message):
     DaysOfWeekValueListEntryValuesEnum:
 
   Fields:
-    daysOfWeek: The days of the week to perform a backup. If this field is
-      left empty, the default of every day of the week is used.
+    daysOfWeek: The days of the week to perform a backup. At least one day of
+      the week is required when automated backups are enabled and
+      `weekly_schedule` is set. Every day of the week is used by default only
+      when `weekly_schedule` is omitted.
     startTimes: The times during the day to start a backup. The start times
-      are assumed to be in UTC and to be an exact hour (e.g., 04:00:00). If no
-      start times are provided, a single fixed start time is chosen
-      arbitrarily.
+      are assumed to be in UTC and to be an exact hour (e.g., 04:00:00). At
+      least one start time is required when automated backups are enabled and
+      `weekly_schedule` is set. An arbitrary start time is chosen only when
+      `weekly_schedule` is omitted.
   """
 
   class DaysOfWeekValueListEntryValuesEnum(_messages.Enum):

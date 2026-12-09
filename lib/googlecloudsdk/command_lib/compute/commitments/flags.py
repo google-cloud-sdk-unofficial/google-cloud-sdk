@@ -255,7 +255,13 @@ def AddAutoRenew(parser):
       '--auto-renew',
       action='store_true',
       default=False,
-      help='Enable auto renewal for the commitment.',
+      help="""\
+      Automatic renewal configuration for the compute commitment. When set,
+      the commitment automatically renews for another identical term upon
+      expiration. If omitted for new commitments, the commitment expires at the
+      end of its term. For existing commitments, omitting this flag leaves the
+      setting unchanged (use `--no-auto-renew` to disable auto-renewal).
+      """,
   )
 
 
@@ -264,11 +270,16 @@ def AddLicenceBasedFlags(parser):
   parser.add_argument(
       '--license',
       required=True,
-      help=(
-          'Applicable license URI. For example: '
-          '`https://www.googleapis.com/compute/v1/projects/suse-sap-cloud/global/licenses/sles-sap-12`'
-      ),
-  )  #  pylint:disable=line-too-long
+      help="""\
+      Fully qualified URI of the applicable license to associate with the
+      license commitment. This string specifies the exact Compute Engine
+      license resource path required for the commitment. For example:
+      `https://www.googleapis.com/compute/v1/projects/suse-sap-cloud/global/licenses/sles-sap-12`.
+
+      The supplied value must correctly format the resource path and point to a
+      valid, existing software or operating system license.
+      """,
+  )
   parser.add_argument(
       '--cores-per-license',
       required=False,
@@ -279,7 +290,15 @@ def AddLicenceBasedFlags(parser):
       ),
   )
   parser.add_argument(
-      '--amount', required=True, type=int, help='Number of licenses purchased.'
+      '--amount',
+      required=True,
+      type=int,
+      help="""\
+      Total number of licenses to purchase for the commitment, formatted
+      as a positive integer. Defines the quantity of the
+      specified license type to reserve and bill against the selected
+      commitment plan.
+      """,
   )
   AddPlanForCreate(
       parser, support_60_month_plan=False, support_24_month_plan=False
@@ -313,10 +332,14 @@ def AddCustomEndTime(parser):
       '--custom-end-time',
       required=False,
       type=str,
-      help=(
-          "Specifies a custom future end date and extends the commitment's"
-          ' ongoing term.'
-      ),
+      help="""\
+      Exact future expiration timestamp for the commitment, formatted as an
+      RFC 3339 string (for example, `2027-12-31T23:59:59Z`) or a date-only
+      string (for example, `2027-12-31`). Providing this value establishes a
+      specific, tailored end date, extending the commitment's ongoing term
+      directly to the provided boundary instead of relying on standard
+      predefined time periods.
+      """,
   )
 
 

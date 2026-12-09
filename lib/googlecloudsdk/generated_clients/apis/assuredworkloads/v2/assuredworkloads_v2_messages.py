@@ -261,7 +261,7 @@ class GoogleCloudAssuredworkloadsV2NewProjectConfig(_messages.Message):
 
   Fields:
     billingAccount: Required. The billing account to link to the new project.
-      Format: `billingAccounts/{billing_account}`
+      Format: `{billing_account_id}`
     displayName: Required. The user-friendly display name for the new project.
     parent: Required. The parent resource where the project is created.
       Format: `organizations/{organization}` or `folders/{folder}`

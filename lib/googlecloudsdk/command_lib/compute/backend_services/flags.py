@@ -207,6 +207,10 @@ def BackendServiceArgumentForTargetTcpProxy(required=True,
       if allow_regional else None,
       region_explanation=('If not specified it will be set to the '
                           'region of the TCP Proxy.'),
+      global_help_text=(
+          'If set, the backend service specified by `--backend-service` is a'
+          ' global resource.'
+      ),
       short_help=('.'),
       detailed_help="""\
         A backend service that will be used for connections to the target TCP
@@ -1604,8 +1608,8 @@ def AddBackendServiceCustomMetrics(parser, add_clear_argument=False):
     )
 
 
-def AddDynamicForwarding(parser, support_forward_proxy=False):
-  """Adds a dynamic-forwarding flag to the given parser."""
+def AddDynamicForwarding(parser):
+  """Adds dynamic-forwarding flags to the given parser."""
   group = parser.add_mutually_exclusive_group()
   group.add_argument(
       '--ip-port-dynamic-forwarding',
@@ -1616,25 +1620,24 @@ def AddDynamicForwarding(parser, support_forward_proxy=False):
       Enables Dynamic Forwarding in IpPort selection mode.
       """,
   )
-  if support_forward_proxy:
-    group.add_argument(
-        '--forward-proxy-direct-forwarding',
-        required=False,
-        action='store_true',
-        default=None,
-        help="""\
-        Enables Direct Forwarding in Forward Proxy mode.
-        """,
-    )
-    group.add_argument(
-        '--forward-proxy-cloud-run',
-        required=False,
-        action='store_true',
-        default=None,
-        help="""\
-        Enables Cloud Run in Forward Proxy mode.
-        """,
-    )
+  group.add_argument(
+      '--forward-proxy-direct-forwarding',
+      required=False,
+      action='store_true',
+      default=None,
+      help="""\
+      Enables Direct Forwarding in Forward Proxy mode.
+      """,
+  )
+  group.add_argument(
+      '--forward-proxy-cloud-run',
+      required=False,
+      action='store_true',
+      default=None,
+      help="""\
+      Enables Cloud Run in Forward Proxy mode.
+      """,
+  )
 
 
 def AddAllowMultinetwork(parser):

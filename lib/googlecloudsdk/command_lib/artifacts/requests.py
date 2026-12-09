@@ -255,7 +255,7 @@ def ListVersions(
 
 
 def ListRepositories(
-    project, page_size=None, order_by=None, server_filter=None
+    project, page_size=None, order_by=None, server_filter=None, limit=None
 ):
   """Lists all repositories under a project."""
   client = GetClient()
@@ -269,6 +269,7 @@ def ListRepositories(
       list_pager.YieldFromList(
           client.projects_locations_repositories,
           list_repos_req,
+          limit=limit,
           batch_size=page_size,
           batch_size_attribute="pageSize",
           field="repositories",

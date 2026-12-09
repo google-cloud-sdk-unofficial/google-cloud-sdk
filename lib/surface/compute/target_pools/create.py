@@ -19,6 +19,7 @@ from googlecloudsdk.api_lib.compute import base_classes
 from googlecloudsdk.calliope import base
 from googlecloudsdk.calliope import exceptions as calliope_exceptions
 from googlecloudsdk.command_lib.compute import flags as compute_flags
+from googlecloudsdk.command_lib.compute import resource_manager_tags_utils
 from googlecloudsdk.command_lib.compute.backend_services import (
     flags as backend_services_flags)
 from googlecloudsdk.command_lib.compute.http_health_checks import (
@@ -27,6 +28,7 @@ from googlecloudsdk.command_lib.compute.target_pools import flags
 from googlecloudsdk.core import log
 
 
+@base.UniverseCompatible
 class Create(base.CreateCommand):
   """Define a load-balanced pool of virtual machine instances.
 
@@ -46,6 +48,10 @@ class Create(base.CreateCommand):
   BACKUP_POOL_ARG = None
   HTTP_HEALTH_CHECK_ARG = None
   TARGET_POOL_ARG = None
+
+  @classmethod
+  def _SupportResourceManagerTags(cls):
+    return cls.ReleaseTrack() == base.ReleaseTrack.PREVIEW
 
   @classmethod
   def Args(cls, parser):
@@ -107,6 +113,8 @@ class Create(base.CreateCommand):
         """)
 
     backend_services_flags.AddSessionAffinity(parser, target_pools=True)
+    if cls._SupportResourceManagerTags():
+      flags.AddResourceManagerTags(parser)
 
   def Run(self, args):
     """Issues requests necessary for adding a target pool."""
@@ -150,18 +158,43 @@ class Create(base.CreateCommand):
     else:
       backup_pool_uri = None
 
+    target_pool = client.messages.TargetPool(
+        backupPool=backup_pool_uri,
+        description=args.description,
+        failoverRatio=args.failover_ratio,
+        healthChecks=http_health_check,
+        name=target_pool_ref.Name(),
+        sessionAffinity=(
+            client.messages.TargetPool.SessionAffinityValueValuesEnum(
+                args.session_affinity
+            )
+        ),
+    )
+    if args.IsKnownAndSpecified('resource_manager_tags'):
+      target_pool.params = _CreateTargetPoolParams(
+          client.messages, args.resource_manager_tags
+      )
+
     request = client.messages.ComputeTargetPoolsInsertRequest(
-        targetPool=client.messages.TargetPool(
-            backupPool=backup_pool_uri,
-            description=args.description,
-            failoverRatio=args.failover_ratio,
-            healthChecks=http_health_check,
-            name=target_pool_ref.Name(),
-            sessionAffinity=(
-                client.messages.TargetPool.SessionAffinityValueValuesEnum(
-                    args.session_affinity))),
+        targetPool=target_pool,
         region=target_pool_ref.region,
         project=target_pool_ref.project)
 
     return client.MakeRequests([(client.apitools_client.targetPools, 'Insert',
                                  request)])
+
+
+def _CreateTargetPoolParams(messages, resource_manager_tags):
+  resource_manager_tags_map = (
+      resource_manager_tags_utils.GetResourceManagerTags(resource_manager_tags)
+  )
+  params = messages.TargetPoolParams
+  additional_properties = [
+      params.ResourceManagerTagsValue.AdditionalProperty(key=key, value=value)
+      for key, value in sorted(resource_manager_tags_map.items())
+  ]
+  return params(
+      resourceManagerTags=params.ResourceManagerTagsValue(
+          additionalProperties=additional_properties
+      )
+  )

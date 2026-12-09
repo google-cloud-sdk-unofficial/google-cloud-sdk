@@ -1,0 +1,36 @@
+- release_tracks: [ALPHA, BETA, GA, PREVIEW]
+  hints:
+    read_only: true
+  help_text:
+    brief: Test IAM permissions for a Compute Engine interconnect group.
+    description: |
+      Returns permissions that a caller has on the specified interconnect group.
+    examples: |
+      To test if the caller has `compute.interconnectGroups.get` permission on an interconnect group, run:
+
+        $ {command} my-interconnect-group --permissions=compute.interconnectGroups.get
+
+  request:
+    collection: compute.interconnectGroups
+    api_version: v1
+    method: testIamPermissions
+    use_relative_name: false
+    regional_endpoint_compatibility: NOT_SUPPORTED
+    BETA:
+      api_version: beta
+    ALPHA:
+      api_version: alpha
+
+  command_type: GENERIC
+
+  arguments:
+    resource:
+      help_text: The interconnect group for which to test permissions.
+      spec: !REF googlecloudsdk.command_lib.compute.resources:interconnect_group
+    params:
+    - arg_name: permissions
+      api_field: testPermissionsRequest.permissions
+      required: true
+      repeated: true
+      help_text: |-
+        Permissions to be tested.

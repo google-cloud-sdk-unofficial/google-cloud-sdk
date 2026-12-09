@@ -167,23 +167,6 @@ _ENVIRONMENT_SIZE_MAPPING = {
     'ENVIRONMENT_SIZE_MEDIUM': 'medium',
     'ENVIRONMENT_SIZE_LARGE': 'large',
     'ENVIRONMENT_SIZE_EXTRA_LARGE': 'extra-large',
-}
-
-_ENVIRONMENT_SIZE_MAPPING_BETA = {
-    'ENVIRONMENT_SIZE_UNSPECIFIED': 'unspecified',
-    'ENVIRONMENT_SIZE_SMALL': 'small',
-    'ENVIRONMENT_SIZE_MEDIUM': 'medium',
-    'ENVIRONMENT_SIZE_LARGE': 'large',
-    'ENVIRONMENT_SIZE_EXTRA_LARGE': 'extra-large',
-    'ENVIRONMENT_SIZE_X_EXTRA_LARGE': 'x-extra-large',
-}
-
-_ENVIRONMENT_SIZE_MAPPING_ALPHA = {
-    'ENVIRONMENT_SIZE_UNSPECIFIED': 'unspecified',
-    'ENVIRONMENT_SIZE_SMALL': 'small',
-    'ENVIRONMENT_SIZE_MEDIUM': 'medium',
-    'ENVIRONMENT_SIZE_LARGE': 'large',
-    'ENVIRONMENT_SIZE_EXTRA_LARGE': 'extra-large',
     'ENVIRONMENT_SIZE_X_EXTRA_LARGE': 'x-extra-large',
 }
 
@@ -982,6 +965,7 @@ ENVIRONMENT_SIZE_GA = arg_utils.ChoiceEnumMapper(
         release_track=base.ReleaseTrack.GA
     ).EnvironmentConfig.EnvironmentSizeValueValuesEnum,
     custom_mappings=_ENVIRONMENT_SIZE_MAPPING,
+    hidden_choices=['x-extra-large'],
 )
 
 ENVIRONMENT_SIZE_BETA = arg_utils.ChoiceEnumMapper(
@@ -993,7 +977,7 @@ ENVIRONMENT_SIZE_BETA = arg_utils.ChoiceEnumMapper(
     message_enum=api_util.GetMessagesModule(
         release_track=base.ReleaseTrack.BETA
     ).EnvironmentConfig.EnvironmentSizeValueValuesEnum,
-    custom_mappings=_ENVIRONMENT_SIZE_MAPPING_BETA,
+    custom_mappings=_ENVIRONMENT_SIZE_MAPPING,
     hidden_choices=['x-extra-large'],
 )
 
@@ -1006,7 +990,7 @@ ENVIRONMENT_SIZE_ALPHA = arg_utils.ChoiceEnumMapper(
     message_enum=api_util.GetMessagesModule(
         release_track=base.ReleaseTrack.ALPHA
     ).EnvironmentConfig.EnvironmentSizeValueValuesEnum,
-    custom_mappings=_ENVIRONMENT_SIZE_MAPPING_ALPHA,
+    custom_mappings=_ENVIRONMENT_SIZE_MAPPING,
     hidden_choices=['x-extra-large'],
 )
 
@@ -1054,10 +1038,51 @@ OPERATION_SETTINGS_STRATEGY_ALPHA = arg_utils.ChoiceEnumMapper(
     hidden_choices=['strategy-unspecified'],
 )
 
+
+class UserWorkloadsServiceAccountsArgDict(arg_parsers.ArgDict):
+  """ArgDict that rejects repeated keys, which ArgDict would silently drop."""
+
+  def __init__(self):
+    """Initializes the instance with string keys and string values."""
+    super().__init__(key_type=str, value_type=str)
+
+  def __call__(self, arg_value):
+    """Parses `KEY=VALUE` pairs while rejecting duplicate keys.
+
+    Args:
+      arg_value: The raw flag value (for example, a comma-delimited string or
+        dict) to parse.
+
+    Returns:
+      An `OrderedDict` mapping Kubernetes service account names to Google Cloud
+      service account emails.
+
+    Raises:
+      arg_parsers.ArgumentTypeError: If `arg_value` is malformed or specifies
+        any Kubernetes service account name more than once.
+    """
+    if isinstance(arg_value, str):
+      # Pre-parse with ArgList as super().__call__ overwrites duplicate keys.
+      keys = collections.Counter(
+          item.split('=', 1)[0].strip()
+          for item in arg_parsers.ArgList()(arg_value)
+          if '=' in item
+      )
+      duplicates = sorted(key for key, count in keys.items() if count > 1)
+      if duplicates:
+        duplicate_names = ', '.join(duplicates)
+        raise arg_parsers.ArgumentTypeError(
+            f'Duplicate Kubernetes service account name [{duplicate_names}] in'
+            ' user workloads service accounts flag. Each Kubernetes service'
+            ' account can be specified at most once.'
+        )
+    return super().__call__(arg_value)
+
+
 USER_WORKLOADS_SERVICE_ACCOUNTS_FLAG = base.Argument(
     '--user-workloads-service-accounts',
     metavar='KEY=VALUE',
-    type=arg_parsers.ArgDict(key_type=str, value_type=str),
+    type=UserWorkloadsServiceAccountsArgDict(),
     action=arg_parsers.UpdateAction,
     hidden=True,
     help="""\
@@ -1073,7 +1098,7 @@ USER_WORKLOADS_SERVICE_ACCOUNTS_FLAG = base.Argument(
 UPDATE_USER_WORKLOADS_SERVICE_ACCOUNTS_FLAG = base.Argument(
     '--update-user-workloads-service-accounts',
     metavar='KEY=VALUE',
-    type=arg_parsers.ArgDict(key_type=str, value_type=str),
+    type=UserWorkloadsServiceAccountsArgDict(),
     action=arg_parsers.UpdateAction,
     hidden=True,
     help="""\
@@ -2069,6 +2094,7 @@ def AddComposer3FlagsToGroup(update_type_group, release_track=None):
   ENABLE_PRIVATE_ENVIRONMENT_UPDATE_FLAG.AddToParser(update_type_group)
   DISABLE_PRIVATE_ENVIRONMENT_UPDATE_FLAG.AddToParser(update_type_group)
   ROLLBACK_IMAGE_VERSION_FLAG.AddToParser(update_type_group)
+  AddAirflowRbacUpdateFlagsToGroup(update_type_group)
 
   traffic_routing_group = update_type_group.add_argument_group(
       TRAFFIC_ROUTING_FLAG_GROUP_DESCRIPTION,
@@ -2078,7 +2104,6 @@ def AddComposer3FlagsToGroup(update_type_group, release_track=None):
     CLOUD_RUN_FUNCTIONS_ROUTING_BETA.choice_arg.AddToParser(
         traffic_routing_group
     )
-    AddAirflowRbacUpdateFlagsToGroup(update_type_group)
     OPERATION_SETTINGS_STRATEGY_BETA.choice_arg.AddToParser(update_type_group)
   elif release_track == base.ReleaseTrack.ALPHA:
     CLOUD_RUN_FUNCTIONS_ROUTING_ALPHA.choice_arg.AddToParser(
@@ -2093,7 +2118,6 @@ def AddComposer3FlagsToGroup(update_type_group, release_track=None):
         USER_WORKLOADS_SERVICE_ACCOUNTS_FLAG_GROUP_DESCRIPTION,
         hidden=True,
     )
-    AddAirflowRbacUpdateFlagsToGroup(update_type_group)
 
 
 def FallthroughToLocationProperty(location_refs, flag_name, failure_msg):
@@ -2169,6 +2193,8 @@ AIRFLOW_RBAC_CONFIG_FROM_FILE = base.Argument(
 
 class AirflowRbacBindingArgDict(arg_parsers.ArgDict):
   """ArgDict that rejects repeated keys, which ArgDict would silently drop."""
+
+  cli_tree_arg_dict_spec = {'reject_duplicate_keys': True}
 
   def __init__(self):
     super().__init__(

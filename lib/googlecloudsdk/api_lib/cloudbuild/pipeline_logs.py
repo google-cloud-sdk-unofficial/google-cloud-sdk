@@ -254,6 +254,13 @@ def _NormalizeExecState(state_val):
   return state_str
 
 
+def ExtractExecState(msg):
+  """Extracts normalized ExecutionState from `msg`, defaulting to `'PENDING'`."""
+  if not msg or not msg.state:
+    return 'PENDING'
+  return _NormalizeExecState(msg.state)
+
+
 def _NormalizeFailureType(failure_info):
   """Normalizes a StageFailureInfo type enum or string."""
   if not failure_info or not failure_info.type:
@@ -350,6 +357,10 @@ class PipelineTreeTracker(object):
     """True when the tree is redrawn in place with ANSI cursor control."""
     return self._is_tty
 
+  def ResetCursor(self):
+    """Resets ANSI line count after external output is printed below the tree."""
+    self._prev_line_count = 0
+
   def _CurrentSpinMark(self):
     """Returns the current spinner frame from ProgressTrackerSymbols."""
     spin_marks = self._symbols.spin_marks
@@ -402,13 +413,11 @@ class PipelineTreeTracker(object):
       exceptions.Error: If run or any stage is missing required identifiers or
         build status submessages.
     """
-    if not run or not run.name or not run.pipeline:
-      raise exceptions.Error(
-          'PipelineRun is missing required name or pipeline resource path.'
-      )
-    pipeline_id = run.pipeline.split('/')[-1]
+    if not run or not run.name:
+      raise exceptions.Error('PipelineRun is missing required name.')
+    pipeline_id = run.pipeline.split('/')[-1] if run.pipeline else 'inline'
     run_id = run.name.split('/')[-1]
-    run_state = _NormalizeExecState(run.state)
+    run_state = ExtractExecState(run)
     run_prefix = self._RunPrefix(run_state)
 
     if is_terminal or run_state in TERMINAL_RUN_STATES:
@@ -450,7 +459,7 @@ class PipelineTreeTracker(object):
         )
       stage_id = stage.id
       build_stage = stage.build
-      raw_state = _NormalizeExecState(build_stage.state)
+      raw_state = ExtractExecState(build_stage)
 
       # Normalize unstarted PENDING stages to SKIPPED once the PipelineRun
       # terminates in a non-SUCCEEDED state (b/551904538).
@@ -657,7 +666,7 @@ class PipelineTreeTracker(object):
 
   def _RenderNonTty(self, run, lines, is_terminal=False):
     """Emits discrete transition lines on non-TTY streams and final tree."""
-    run_state = _NormalizeExecState(run.state)
+    run_state = ExtractExecState(run)
     run_failed = (
         run_state in TERMINAL_RUN_STATES and run_state != 'SUCCEEDED'
     )
@@ -665,7 +674,7 @@ class PipelineTreeTracker(object):
       for stage in run.stages:
         stage_id = stage.id
         build_stage = stage.build
-        raw_state = _NormalizeExecState(build_stage.state)
+        raw_state = ExtractExecState(build_stage)
         state_str = (
             'SKIPPED'
             if (run_failed and raw_state in ('PENDING', 'SKIPPED'))
@@ -1153,7 +1162,7 @@ class StageLogTailer(cb_logs.TailerBase):
         )
       stage_id = stage.id
       build_stage = stage.build
-      stage_state = _NormalizeExecState(build_stage.state)
+      stage_state = ExtractExecState(build_stage)
       has_failure_info = bool(stage.failureInfo and stage.failureInfo.detail)
       if stage_state not in ('FAILED', 'TIMED_OUT') and not has_failure_info:
         continue
@@ -1230,7 +1239,7 @@ class StageLogTailer(cb_logs.TailerBase):
     for stage in stages:
       stage_id = stage.id
       build_stage = stage.build
-      state_str = _NormalizeExecState(build_stage.state)
+      state_str = ExtractExecState(build_stage)
       build_id = ExtractBuildId(build_stage.evaluatedBuild)
       if not build_id:
         has_failure_info = bool(stage.failureInfo and stage.failureInfo.detail)
@@ -1389,10 +1398,16 @@ class PipelineRunWatcher(object):
   latest snapshot. Non-interactive output (CI logs, `--stream-logs`) renders
   inline from the polling thread, since it only prints state transitions.
 
-  Cancellation is two-phase. The SIGINT handler (see `RequestCancel`) only
-  records the request; `Watch` observes it on its normal path, on the main
-  thread with no locks held, and performs the teardown and the server-side
-  cancel from there.
+  Cancellation is two-phase (aligned with `MashHandler` in `builds submit`):
+    - The SIGINT handler (`RequestCancel`, wrapped in `MashHandler`) only sets
+      `_cancel_requested = True` on the first Ctrl+C so it never acquires locks,
+      performs RPCs, or interleaves with ticker redraws. (Mashing Ctrl+C three
+      times falls back to `MashHandler`'s `HandleInterrupt`.)
+    - On the next poll wake-up, `Watch` stops the ticker, calls
+      `projects.locations.pipelineRuns.cancel`, prints a cancellation-requested
+      notice, resets the tree cursor anchor, and continues polling
+      `GetPipelineRun` through `CANCELLING` until `run.state` reaches a terminal
+      state.
   """
 
   def __init__(
@@ -1419,7 +1434,7 @@ class PipelineRunWatcher(object):
 
     # Written by the SIGINT handler and read by Watch(). Both run on the main
     # thread (Python delivers signal handlers between bytecodes of the main
-    # thread), so a plain attribute is sufficient and, unlike a Lock or Event,
+    # thread), so plain attributes are sufficient and, unlike a Lock or Event,
     # cannot self-deadlock if the handler fires while Watch() holds a lock.
     self._cancel_requested = False
     self._cancelled = False
@@ -1443,29 +1458,26 @@ class PipelineRunWatcher(object):
 
   @property
   def cancelled(self):
-    """True once Watch() stopped early because cancellation was requested."""
+    """True once Watch() cancelled the run or detached on Ctrl+C."""
     return self._cancelled
 
   @property
   def cancel_requested(self):
-    """True once RequestCancel() was called (before Watch() acts on it)."""
+    """True once RequestCancel() was called."""
     return self._cancel_requested
 
   def RequestCancel(self):
-    """Records a Ctrl+C request. Safe to call from a signal handler.
-
-    This method deliberately does nothing but set a flag: no locks, no RPCs, no
-    output. Signal handlers run on the main thread in the middle of whatever
-    Watch() was doing, possibly while it holds `_render_lock`; acquiring it here
-    would block forever on a lock owned by the interrupted frame below. Watch()
-    performs the actual teardown.
-    """
+    """Records a Ctrl+C cancellation request (safe in a signal handler)."""
     self._cancel_requested = True
 
+  def _PendingInterrupt(self):
+    """True when an unhandled Ctrl+C cancellation request should wake sleep."""
+    return self._cancel_requested and not self._cancelled
+
   def _InterruptibleSleep(self, seconds):
-    """Sleeps for `seconds`, returning early once cancellation is requested."""
+    """Sleeps for `seconds`, returning early on an unhandled Ctrl+C."""
     deadline = time.monotonic() + seconds
-    while not self._cancel_requested:
+    while not self._PendingInterrupt():
       remaining = deadline - time.monotonic()
       if remaining <= 0:
         return
@@ -1475,23 +1487,23 @@ class PipelineRunWatcher(object):
     """True when the progress tree should be redrawn by the ticker thread."""
     return bool(self._tick_delay) and self._tree_tracker.is_interactive
 
+  def _Tick(self):
+    """Redraws the progress tree periodically until `_ticker_stop` is set."""
+    # Event.wait returns True once the stop event is set, ending the loop.
+    while not self._ticker_stop.wait(self._tick_delay):
+      with self._render_lock:
+        run = self._snapshot
+      if run is None:
+        continue
+      self._tree_tracker.Update(run, is_terminal=False)
+
   def _StartTicker(self):
     """Starts the daemon thread that redraws the progress tree on a clock."""
     if self._ticker is not None or not self._UsesTicker():
       return
     self._ticker_stop.clear()
-
-    def _Tick():
-      # Event.wait returns True once the stop event is set, ending the loop.
-      while not self._ticker_stop.wait(self._tick_delay):
-        with self._render_lock:
-          run = self._snapshot
-        if run is None:
-          continue
-        self._tree_tracker.Update(run, is_terminal=False)
-
     self._ticker = threading.Thread(
-        target=_Tick, name='pipeline-run-tree-ticker'
+        target=self._Tick, name='pipeline-run-tree-ticker'
     )
     self._ticker.daemon = True
     self._ticker.start()
@@ -1519,74 +1531,114 @@ class PipelineRunWatcher(object):
         )
     )
 
-  def _CancelPipelineRun(self, run):
-    """Requests server-side cancellation after Ctrl+C and reports the outcome.
+  def _ReportCancelFailure(self, run_name, err_msg, check_finished=False):
+    """Logs a failed cancel request, or reports completion if now terminal."""
+    if check_finished:
+      try:
+        latest = self.GetPipelineRun()
+      except (api_exceptions.Error, exceptions.Error, OSError):
+        latest = None
+      latest_state = ExtractExecState(latest) if latest else None
+      if latest_state in TERMINAL_RUN_STATES:
+        self.latest_run = latest
+        log.status.Print(
+            'Stopped watching [{r}]; the run already finished with state '
+            '{state}.'.format(r=run_name, state=latest_state)
+        )
+        return False
+    log.warning(
+        'Failed to request cancellation of PipelineRun [%s]: %s',
+        self.pipeline_run_ref,
+        err_msg,
+    )
+    log.status.Print(
+        'Stopped watching [{r}]; the run is still executing.'.format(
+            r=run_name
+        )
+    )
+    return False
 
-    Called from Watch() on the main thread after the ticker has been joined and
-    the tailer stopped, so the status lines below cannot interleave with a
-    progress-tree redraw. If `run` is already terminal there is nothing to
-    cancel and only a short notice is printed.
+  def _CancelPipelineRun(self, run):
+    """Requests server-side cancellation on Ctrl+C; returns True to drain.
+
+    Called from Watch() on the main thread after the ticker has been joined so
+    the status lines below cannot interleave with a progress-tree redraw.
 
     Args:
       run: The latest `PipelineRun` snapshot observed by Watch().
+
+    Returns:
+      True if `Watch()` should continue polling until running stage builds
+      drain; False if `Watch()` should stop immediately (already terminal or
+      cancel RPC failed).
     """
     run_name = six.text_type(self.pipeline_run_ref)
-    if _NormalizeExecState(run.state) in TERMINAL_RUN_STATES:
+    run_state = ExtractExecState(run)
+    if run_state in TERMINAL_RUN_STATES:
       log.status.Print(
           'Stopped watching [{r}]; the run already finished with state '
-          '{state}.'.format(r=run_name, state=_NormalizeExecState(run.state))
+          '{state}.'.format(r=run_name, state=run_state)
       )
-      return
+      return False
 
     log.status.Print('Cancelling...')
     try:
-      self.client.projects_locations_pipelineRuns.Cancel(
+      op = self.client.projects_locations_pipelineRuns.Cancel(
           self.messages.CloudbuildProjectsLocationsPipelineRunsCancelRequest(
               name=self.pipeline_run_ref.RelativeName(),
               cancelPipelineRunRequest=self.messages.CancelPipelineRunRequest(),
           )
       )
-    except Exception as e:  # pylint: disable=broad-except
-      log.warning(
-          'Failed to request cancellation of PipelineRun [%s]: %s',
-          self.pipeline_run_ref,
-          e,
+    except (api_exceptions.Error, exceptions.Error, OSError) as err:
+      return self._ReportCancelFailure(
+          run_name, err, check_finished=(_HttpStatusCode(err) == 400)
       )
-      log.status.Print(
-          'Stopped watching [{r}]; the run is still executing.'.format(
-              r=run_name
-          )
+    if op and op.error:
+      err_msg = op.error.message or six.text_type(op.error)
+      return self._ReportCancelFailure(
+          run_name, err_msg, check_finished=(op.error.code == 9)
       )
-      return
 
-    # Cancellation is asynchronous on the server: the run is marked CANCELLED
-    # and in-flight stage builds are cancelled by the execution manager, so
-    # the final stage states are only visible via describe or the Console.
     log.status.Print(
-        'Cancel requested for [{r}]. In-flight stage builds are cancelled '
-        'asynchronously; check the final state with '
-        '`gcloud alpha builds pipeline-runs describe {run_id} '
-        '--region={region}`.'.format(
-            r=run_name,
-            run_id=self.pipeline_run_ref.Name(),
-            region=self.pipeline_run_ref.locationsId,
-        )
+        'Cancellation requested for [{r}]. Waiting for in-flight stage builds '
+        'to stop...'.format(r=run_name)
     )
+    self._tree_tracker.ResetCursor()
+    return True
 
   def Watch(self, initial_run=None):
-    """Watches the PipelineRun until it reaches a terminal state or Ctrl+C."""
+    """Watches the PipelineRun until it reaches a terminal state."""
     run = initial_run or self.GetPipelineRun()
     self.latest_run = run
 
     try:
       if self.stream_logs and not self._tailer.CheckAvailable():
         self.stream_logs = False
-      if not self.stream_logs:
+      if (
+          not self.stream_logs
+          and ExtractExecState(run) not in TERMINAL_RUN_STATES
+          and not self._PendingInterrupt()
+      ):
         self._StartTicker()
 
-      while not self._cancel_requested:
-        run_state = _NormalizeExecState(run.state)
-        if run_state in TERMINAL_RUN_STATES:
+      while True:
+        if self._PendingInterrupt():
+          self._StopTicker()
+          if not self._CancelPipelineRun(run):
+            if ExtractExecState(self.latest_run) not in TERMINAL_RUN_STATES:
+              self._cancelled = True
+            return self.latest_run
+          self._cancelled = True
+          run = self.GetPipelineRun()
+          self.latest_run = run
+          if ExtractExecState(run) in TERMINAL_RUN_STATES:
+            break
+          if not self.stream_logs:
+            with self._render_lock:
+              self._snapshot = run
+            self._StartTicker()
+
+        if ExtractExecState(run) in TERMINAL_RUN_STATES:
           break
 
         if self.stream_logs:
@@ -1598,28 +1650,25 @@ class PipelineRunWatcher(object):
           self._ShowProgress(run)
 
         self._sleep_fn(POLL_INTERVAL_SEC)
-        if self._cancel_requested:
-          break
+        if self._PendingInterrupt():
+          continue
 
         run = self.GetPipelineRun()
         self.latest_run = run
 
-      # Join the ticker before the final frame or the cancel notice so the two
-      # never interleave. No locks are held at this point.
+      # Join the ticker before the final frame so the two never interleave.
       self._StopTicker()
-      if self._cancel_requested:
-        self._cancelled = True
-        self._tailer.Stop()
-        self._CancelPipelineRun(run)
-      else:
-        if self.stream_logs:
-          if not self._tailer.PollActiveStages(run, is_last=True):
-            self.stream_logs = False
-        if not self.stream_logs:
-          self._tree_tracker.Update(run, is_terminal=True)
-          run_state = _NormalizeExecState(run.state)
-          if run_state != 'SUCCEEDED':
-            self._tailer.PrintFailedStageLogs(run)
+      if self.stream_logs:
+        if not self._tailer.PollActiveStages(run, is_last=True):
+          self.stream_logs = False
+      if not self.stream_logs:
+        self._tree_tracker.Update(run, is_terminal=True)
+        run_state = ExtractExecState(run)
+        if (
+            run_state not in ('SUCCEEDED', 'CANCELLED')
+            and not self._cancelled
+        ):
+          self._tailer.PrintFailedStageLogs(run)
     finally:
       self._StopTicker()
       self._tailer.Stop()

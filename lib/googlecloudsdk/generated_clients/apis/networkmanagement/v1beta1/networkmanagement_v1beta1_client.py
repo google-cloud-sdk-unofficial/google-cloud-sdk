@@ -777,6 +777,33 @@ class NetworkmanagementV1beta1(base_api.BaseApiClient):
       self._upload_configs = {
           }
 
+    def ExecuteConnectivityTest(self, request, global_params=None):
+      r"""Executes a Connectivity Test. This is a synchronous resourceless API.
+
+      Args:
+        request: (NetworkmanagementProjectsLocationsGlobalExecuteConnectivityTestRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (ExecuteConnectivityTestResponse) The response message.
+      """
+      config = self.GetMethodConfig('ExecuteConnectivityTest')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    ExecuteConnectivityTest.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1beta1/projects/{projectsId}/locations/global:executeConnectivityTest',
+        http_method='POST',
+        method_id='networkmanagement.projects.locations.global.executeConnectivityTest',
+        ordered_params=['parent'],
+        path_params=['parent'],
+        query_params=[],
+        relative_path='v1beta1/{+parent}:executeConnectivityTest',
+        request_field='executeConnectivityTestRequest',
+        request_type_name='NetworkmanagementProjectsLocationsGlobalExecuteConnectivityTestRequest',
+        response_type_name='ExecuteConnectivityTestResponse',
+        supports_download=False,
+    )
+
   class ProjectsLocationsVpcFlowLogsConfigsService(base_api.BaseApiService):
     """Service class for the projects_locations_vpcFlowLogsConfigs resource."""
 

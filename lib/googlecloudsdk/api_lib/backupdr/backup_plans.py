@@ -112,7 +112,7 @@ class BackupPlansClient(util.BackupDrClientBase):
           backupRetentionDays=backup_rule['retention-days'],
           standardSchedule=standard_schedule,
       )
-      if 'backup-vault' in backup_rule:
+      if backup_rule.get('backup-vault'):
         backup_rule_message.backupVault = backup_rule['backup-vault']
       if 'backup-labels' in backup_rule:
         backup_labels_message = self._ParseBackupLabels(
@@ -217,6 +217,23 @@ class BackupPlansClient(util.BackupDrClientBase):
       current_rule = current_rules_by_id.get(rule.ruleId)
       if current_rule is not None and current_rule.backupLabels is not None:
         rule.backupLabels = current_rule.backupLabels
+
+  def _PreserveBackupVault(
+      self, rebuilt_rules, backup_rule_args, current_backup_plan
+  ):
+    """Preserves existing backupVault on rules where backup-vault is unset."""
+    if current_backup_plan is None or not current_backup_plan.backupRules:
+      return
+    existing_vault_by_id = {
+        rule.ruleId: rule.backupVault
+        for rule in current_backup_plan.backupRules
+        if getattr(rule, 'backupVault', None)
+    }
+    for rebuilt_rule, rule_args in zip(rebuilt_rules, backup_rule_args):
+      if not rule_args.get('backup-vault'):
+        existing_vault = existing_vault_by_id.get(rebuilt_rule.ruleId)
+        if existing_vault:
+          rebuilt_rule.backupVault = existing_vault
 
   def Create(
       self,
@@ -434,6 +451,11 @@ class BackupPlansClient(util.BackupDrClientBase):
           new_backup_rules_from_file,
           current_backup_plan,
       )
+      self._PreserveBackupVault(
+          backup_rules_from_file,
+          new_backup_rules_from_file,
+          current_backup_plan,
+      )
       updated_backup_plan.backupRules = backup_rules_from_file
     elif update_backup_rules is not None:
       rule_ids = collections.Counter(
@@ -465,6 +487,9 @@ class BackupPlansClient(util.BackupDrClientBase):
           parsed_update_rules, update_backup_rules, current_backup_plan
       )
       self._PreserveStorageTier(
+          parsed_update_rules, update_backup_rules, current_backup_plan
+      )
+      self._PreserveBackupVault(
           parsed_update_rules, update_backup_rules, current_backup_plan
       )
       updated_rules_by_id = {rule.ruleId: rule for rule in parsed_update_rules}

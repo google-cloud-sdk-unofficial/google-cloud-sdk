@@ -16,6 +16,7 @@
 
 from googlecloudsdk.api_lib.firebase import sql as sql_util
 from googlecloudsdk.calliope import base
+from googlecloudsdk.command_lib.express import hooks as express_hooks
 from googlecloudsdk.command_lib.firebase.sql import flags
 from googlecloudsdk.core import properties
 
@@ -50,6 +51,7 @@ class Delete(base.DeleteCommand):
         ),
     )
 
+  @express_hooks.TrackCommand('firebase.sql.services.delete')
   def Run(self, args):
     project_id = properties.VALUES.core.project.Get(required=True)
     client = sql_util.SqlClient()

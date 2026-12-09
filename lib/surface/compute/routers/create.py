@@ -27,6 +27,14 @@ from googlecloudsdk.core import log
 from googlecloudsdk.core import resources
 
 
+_NETWORK_SHORT_HELP = (
+    'VPC network that the Cloud Router manages BGP sessions and '
+    'dynamic routing for. This value must be the name or a fully '
+    'qualified resource URI of an existing VPC network within the '
+    'project (for example, `default` or `my-vpc-network`).'
+)
+
+
 @base.UniverseCompatible
 @base.ReleaseTracks(base.ReleaseTrack.GA, base.ReleaseTrack.PREVIEW)
 class Create(base.CreateCommand):
@@ -38,6 +46,15 @@ class Create(base.CreateCommand):
 
   ROUTER_ARG = None
   _support_tagging_at_creation = True
+
+  detailed_help = {
+      'EXAMPLES': (
+          'To create a Cloud Router named `my-router` in region `us-central1`'
+          ' on the VPC network `my-network` with BGP ASN `65001`, run:\n\n'
+          '  $ {command} my-router --network=my-network'
+          ' --region=us-central1 --asn=65001\n'
+      ),
+  }
 
   @classmethod
   def _Args(cls, parser):
@@ -71,14 +88,15 @@ class Create(base.CreateCommand):
     link_parser = parser.add_mutually_exclusive_group(required=True)
     flags.AddNccGatewayArg(link_parser)
     cls.NETWORK_ARG = network_flags.NetworkArgumentForOtherResource(
-        required=False, short_help='The network for this router'
+        required=False,
+        short_help=_NETWORK_SHORT_HELP,
     )
     cls.NETWORK_ARG.AddArgument(link_parser)
 
   @classmethod
   def add_network_arg(cls, parser):
     cls.NETWORK_ARG = network_flags.NetworkArgumentForOtherResource(
-        'The network for this router'
+        short_help=_NETWORK_SHORT_HELP
     )
     cls.NETWORK_ARG.AddArgument(parser)
 

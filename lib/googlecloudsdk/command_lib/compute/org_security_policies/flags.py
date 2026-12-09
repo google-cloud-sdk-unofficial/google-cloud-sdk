@@ -160,7 +160,15 @@ def AddArgsCopyRules(parser):
   parser.add_argument(
       '--source-security-policy',
       required=True,
-      help=('The URL of the source security policy to copy the rules from.'))
+      help=(
+          'Numeric policy ID or resource URL of the source organization'
+          ' security policy from which to copy rules. This defines the origin'
+          ' policy whose rules are copied into the destination policy. The'
+          ' value can be formatted as a numeric policy ID (for example,'
+          ' `1234567890`) or a resource URL (for example,'
+          ' `https://www.googleapis.com/compute/v1/locations/global/securityPolicies/1234567890`).'
+      ),
+  )
 
   parser.add_argument(
       '--organization',
@@ -177,10 +185,24 @@ def AddArgsListSp(parser):
 
   group.add_argument(
       '--organization',
-      help=('Organization in which security policies are listed'))
+      help=(
+          'Google Cloud organization ID in which the security policies are'
+          ' listed (for example, `123456789012`). This value must be a numeric'
+          ' ID representing the parent organization resource to query for'
+          ' existing organization security policies.'
+      ),
+  )
 
   group.add_argument(
-      '--folder', help=('Folder in which security policies are listed'))
+      '--folder',
+      help=(
+          'Numeric Google Cloud Resource Manager folder ID in which'
+          ' organization security policies are listed (for example,'
+          ' `123456789012`). Only security policies under this folder are'
+          ' returned in the output. The value must be formatted as a numeric'
+          ' string.'
+      ),
+  )
 
 
 def AddArgsMove(parser):
@@ -396,7 +418,16 @@ def AddArgsCreateAssociation(parser):
   parser.add_argument(
       '--security-policy',
       required=True,
-      help=('Security policy ID of the association.'))
+      help=(
+          'Unique numeric ID or short name of the organization security policy'
+          ' to associate with the target resource. This value must reference an'
+          ' existing organization security policy using either its numeric ID'
+          ' (for example, `1234567890`) or its short name (if `--organization`'
+          ' is also specified). The specified policy provides the security'
+          ' rules evaluated for the associated organization, folder, or'
+          ' project.'
+      ),
+  )
   parser.add_argument(
       '--organization',
       help=(
@@ -460,7 +491,13 @@ def AddArgsDeleteAssociation(parser):
   parser.add_argument(
       '--security-policy',
       required=True,
-      help='short name or ID of the security policy ID of the association.',
+      help=(
+          'Short name or numeric identifier of the organization security'
+          ' policy containing the association to delete. This must be provided'
+          ' as a simple string representing the assigned short name (for'
+          ' example, `my-org-policy`, which requires `--organization`) or the'
+          ' unique numeric policy ID (for example, `123456789`).'
+      ),
   )
 
   parser.add_argument(

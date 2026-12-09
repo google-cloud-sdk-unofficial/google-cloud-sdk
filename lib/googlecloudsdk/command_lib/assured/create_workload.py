@@ -70,18 +70,6 @@ DETAILED_HELP = {
         * control configuration specified from file `controls.yaml`
 
           $ {command} my-workload --organization=123 --location=us-central1 --description="My Workload" --target-project=projects/456 --framework=fedramp-moderate --cloud-control-configs-from-file=controls.yaml --version=v2
-
-        The following example command creates a new Assured Workloads environment provisioning a new project with CMEK (V2):
-
-        * belonging to an organization with ID 123
-        * located in the `us-central1` region
-        * description `CMEK Workload`
-        * provisioning a new project with ID `custom-id` and billing account `billingAccounts/456`
-        * compliance framework `il4`
-        * KMS key ring `projects/kms-p/locations/us-central1/keyRings/r1`
-        * control configuration specified from file `controls.yaml`
-
-          $ {command} --organization=123 --location=us-central1 --description="CMEK Workload" --new-project-config=project_id=custom-id,billing_account=billingAccounts/456 --framework=il4 --cmek-key-ring=projects/kms-p/locations/us-central1/keyRings/r1 --cloud-control-configs-from-file=controls.yaml --version=v2
         """),
 }
 

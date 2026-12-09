@@ -14,9 +14,11 @@
 # limitations under the License.
 """Cloud Datastream API utilities."""
 
-
+from collections.abc import Mapping, Sequence
+from typing import Any
 import uuid
 
+from apitools.base.protorpclite import messages as apitools_messages
 from apitools.base.py import encoding as api_encoding
 from googlecloudsdk.api_lib.dataproc import exceptions
 from googlecloudsdk.api_lib.datastream import camel_case_utils
@@ -250,62 +252,101 @@ def _GetRDBMSFieldName(field, release_track):
   )
 
 
+# Optional `(config_file_key, message_attribute)` pairs copied verbatim from a
+# raw column object onto the corresponding apitools message (tuples rather than
+# dicts for immutability).
+_MYSQL_COLUMN_FIELDS = (
+    ('data_type', 'dataType'),
+    ('collation', 'collation'),
+    ('length', 'length'),
+    ('nullable', 'nullable'),
+    ('ordinal_position', 'ordinalPosition'),
+    ('primary_key', 'primaryKey'),
+)
+_ORACLE_COLUMN_FIELDS = (
+    ('data_type', 'dataType'),
+    ('encoding', 'encoding'),
+    ('length', 'length'),
+    ('nullable', 'nullable'),
+    ('ordinal_position', 'ordinalPosition'),
+    ('precision', 'precision'),
+    ('primary_key', 'primaryKey'),
+    ('scale', 'scale'),
+)
+_POSTGRESQL_COLUMN_FIELDS = (
+    ('data_type', 'dataType'),
+    ('length', 'length'),
+    ('precision', 'precision'),
+    ('scale', 'scale'),
+    ('primary_key', 'primaryKey'),
+    ('nullable', 'nullable'),
+    ('ordinal_position', 'ordinalPosition'),
+)
+
+
+def _SetOptionalFields(
+    message: apitools_messages.Message,
+    raw_object: Mapping[str, Any],
+    field_map: Sequence[tuple[str, str]],
+) -> None:
+  """Copies the optional fields present in `raw_object` onto `message`.
+
+  Args:
+    message: apitools message to populate in place.
+    raw_object: Parsed JSON/YAML object for one column.
+    field_map: `(raw_object_key, message_attribute)` pairs to copy. Keys that
+      are missing from `raw_object` (or set to None) leave the message attribute
+      untouched.
+  """
+  for raw_key, message_attribute in field_map:
+    value = raw_object.get(raw_key)
+    if value is not None:
+      setattr(message, message_attribute, value)
+
+
 # TODO(b/207467120): Deprecated BETA methods - remove after full BETA
 # deprecation.
 def ParseMysqlColumn(messages, mysql_column_object, release_track):
   """Parses a raw mysql column json/yaml into the MysqlColumn message."""
   message = messages.MysqlColumn(
       column=mysql_column_object.get(
-          _GetRDBMSFieldName('column', release_track), ''))
-  data_type = mysql_column_object.get('data_type')
-  if data_type is not None:
-    message.dataType = data_type
-  collation = mysql_column_object.get('collation')
-  if collation is not None:
-    message.collation = collation
-  length = mysql_column_object.get('length')
-  if length is not None:
-    message.length = length
-  nullable = mysql_column_object.get('nullable')
-  if nullable is not None:
-    message.nullable = nullable
-  ordinal_position = mysql_column_object.get('ordinal_position')
-  if ordinal_position is not None:
-    message.ordinalPosition = ordinal_position
-  primary_key = mysql_column_object.get('primary_key')
-  if primary_key is not None:
-    message.primaryKey = primary_key
+          _GetRDBMSFieldName('column', release_track), ''
+      )
+  )
+  _SetOptionalFields(message, mysql_column_object, _MYSQL_COLUMN_FIELDS)
   return message
 
 
 def ParseMysqlTable(messages, mysql_table_object, release_track):
   """Parses a raw mysql table json/yaml into the MysqlTable message."""
-  mysql_column_msg_list = []
-  for column in mysql_table_object.get('mysql_columns', []):
-    mysql_column_msg_list.append(
-        ParseMysqlColumn(messages, column, release_track))
   table_key = _GetRDBMSFieldName('table', release_track)
   table_name = mysql_table_object.get(table_key)
   if not table_name:
     raise ds_exceptions.ParseError('Cannot parse YAML: missing key "%s".' %
                                    table_key)
   return messages.MysqlTable(
-      table=table_name, mysqlColumns=mysql_column_msg_list)
+      table=table_name,
+      mysqlColumns=[
+          ParseMysqlColumn(messages, column, release_track)
+          for column in mysql_table_object.get('mysql_columns', [])
+      ],
+  )
 
 
 def ParseMysqlDatabase(messages, mysql_database_object, release_track):
   """Parses a raw mysql database json/yaml into the MysqlDatabase message."""
-  mysql_tables_msg_list = []
-  for table in mysql_database_object.get('mysql_tables', []):
-    mysql_tables_msg_list.append(
-        ParseMysqlTable(messages, table, release_track))
   database_key = _GetRDBMSFieldName('database', release_track)
   database_name = mysql_database_object.get(database_key)
   if not database_name:
     raise ds_exceptions.ParseError('Cannot parse YAML: missing key "%s".' %
                                    database_key)
   return messages.MysqlDatabase(
-      database=database_name, mysqlTables=mysql_tables_msg_list)
+      database=database_name,
+      mysqlTables=[
+          ParseMysqlTable(messages, table, release_track)
+          for table in mysql_database_object.get('mysql_tables', [])
+      ],
+  )
 
 
 def ParseMysqlSchemasListToMysqlRdbmsMessage(messages,
@@ -313,77 +354,55 @@ def ParseMysqlSchemasListToMysqlRdbmsMessage(messages,
                                              release_track=base.ReleaseTrack
                                              .BETA):
   """Parses an object of type {mysql_databases: [...]} into the MysqlRdbms message."""
-  mysql_databases_raw = mysql_rdbms_data.get('mysql_databases', [])
-  mysql_database_msg_list = []
-  for schema in mysql_databases_raw:
-    mysql_database_msg_list.append(
-        ParseMysqlDatabase(messages, schema, release_track))
-
-  mysql_rdbms_msg = messages.MysqlRdbms(
-      mysqlDatabases=mysql_database_msg_list)
-  return mysql_rdbms_msg
+  return messages.MysqlRdbms(
+      mysqlDatabases=[
+          ParseMysqlDatabase(messages, database, release_track)
+          for database in mysql_rdbms_data.get('mysql_databases', [])
+      ]
+  )
 
 
 def ParseOracleColumn(messages, oracle_column_object, release_track):
   """Parses a raw oracle column json/yaml into the OracleColumn message."""
   message = messages.OracleColumn(
       column=oracle_column_object.get(
-          _GetRDBMSFieldName('column', release_track), ''))
-  data_type = oracle_column_object.get('data_type')
-  if data_type is not None:
-    message.dataType = data_type
-  encoding = oracle_column_object.get('encoding')
-  if encoding is not None:
-    message.encoding = encoding
-  length = oracle_column_object.get('length')
-  if length is not None:
-    message.length = length
-  nullable = oracle_column_object.get('nullable')
-  if nullable is not None:
-    message.nullable = nullable
-  ordinal_position = oracle_column_object.get('ordinal_position')
-  if ordinal_position is not None:
-    message.ordinalPosition = ordinal_position
-  precision = oracle_column_object.get('precision')
-  if precision is not None:
-    message.precision = precision
-  primary_key = oracle_column_object.get('primary_key')
-  if primary_key is not None:
-    message.primaryKey = primary_key
-  scale = oracle_column_object.get('scale')
-  if scale is not None:
-    message.scale = scale
+          _GetRDBMSFieldName('column', release_track), ''
+      )
+  )
+  _SetOptionalFields(message, oracle_column_object, _ORACLE_COLUMN_FIELDS)
   return message
 
 
 def ParseOracleTable(messages, oracle_table_object, release_track):
   """Parses a raw oracle table json/yaml into the OracleTable message."""
-  oracle_columns_msg_list = []
-  for column in oracle_table_object.get('oracle_columns', []):
-    oracle_columns_msg_list.append(
-        ParseOracleColumn(messages, column, release_track))
   table_key = _GetRDBMSFieldName('table', release_track)
   table_name = oracle_table_object.get(table_key)
   if not table_name:
     raise ds_exceptions.ParseError('Cannot parse YAML: missing key "%s".' %
                                    table_key)
   return messages.OracleTable(
-      table=table_name, oracleColumns=oracle_columns_msg_list)
+      table=table_name,
+      oracleColumns=[
+          ParseOracleColumn(messages, column, release_track)
+          for column in oracle_table_object.get('oracle_columns', [])
+      ],
+  )
 
 
 def ParseOracleSchema(messages, oracle_schema_object, release_track):
   """Parses a raw oracle schema json/yaml into the OracleSchema message."""
-  oracle_tables_msg_list = []
-  for table in oracle_schema_object.get('oracle_tables', []):
-    oracle_tables_msg_list.append(
-        ParseOracleTable(messages, table, release_track))
   schema_key = _GetRDBMSFieldName('schema', release_track)
   schema_name = oracle_schema_object.get(schema_key)
   if not schema_name:
     raise ds_exceptions.ParseError('Cannot parse YAML: missing key "%s".' %
                                    schema_key)
   return messages.OracleSchema(
-      schema=schema_name, oracleTables=oracle_tables_msg_list)
+      schema=schema_name,
+      oracleTables=[
+          ParseOracleTable(messages, table, release_track)
+          for table in oracle_schema_object.get('oracle_tables', [])
+      ],
+  )
 
 
 def ParseOracleSchemasListToOracleRdbmsMessage(messages,
@@ -391,80 +410,61 @@ def ParseOracleSchemasListToOracleRdbmsMessage(messages,
                                                release_track=base.ReleaseTrack
                                                .BETA):
   """Parses an object of type {oracle_schemas: [...]} into the OracleRdbms message."""
-  oracle_schemas_raw = oracle_rdbms_data.get('oracle_schemas', [])
-  oracle_schema_msg_list = []
-  for schema in oracle_schemas_raw:
-    oracle_schema_msg_list.append(
-        ParseOracleSchema(messages, schema, release_track))
-
-  oracle_rdbms_msg = messages.OracleRdbms(
-      oracleSchemas=oracle_schema_msg_list)
-  return oracle_rdbms_msg
+  return messages.OracleRdbms(
+      oracleSchemas=[
+          ParseOracleSchema(messages, schema, release_track)
+          for schema in oracle_rdbms_data.get('oracle_schemas', [])
+      ]
+  )
 
 
 def ParsePostgresqlColumn(messages, postgresql_column_object):
   """Parses a raw postgresql column json/yaml into the PostgresqlColumn message."""
   message = messages.PostgresqlColumn(
       column=postgresql_column_object.get('column', ''))
-  data_type = postgresql_column_object.get('data_type')
-  if data_type is not None:
-    message.dataType = data_type
-  length = postgresql_column_object.get('length')
-  if length is not None:
-    message.length = length
-  precision = postgresql_column_object.get('precision')
-  if precision is not None:
-    message.precision = precision
-  scale = postgresql_column_object.get('scale')
-  if scale is not None:
-    message.scale = scale
-  primary_key = postgresql_column_object.get('primary_key')
-  if primary_key is not None:
-    message.primaryKey = primary_key
-  nullable = postgresql_column_object.get('nullable')
-  if nullable is not None:
-    message.nullable = nullable
-  ordinal_position = postgresql_column_object.get('ordinal_position')
-  if ordinal_position is not None:
-    message.ordinalPosition = ordinal_position
+  _SetOptionalFields(
+      message, postgresql_column_object, _POSTGRESQL_COLUMN_FIELDS
+  )
   return message
 
 
 def ParsePostgresqlTable(messages, postgresql_table_object):
   """Parses a raw postgresql table json/yaml into the PostgresqlTable message."""
-  postgresql_columns_msg_list = []
-  for column in postgresql_table_object.get('postgresql_columns', []):
-    postgresql_columns_msg_list.append(ParsePostgresqlColumn(messages, column))
   table_name = postgresql_table_object.get('table')
   if not table_name:
     raise ds_exceptions.ParseError('Cannot parse YAML: missing key "table".')
   return messages.PostgresqlTable(
-      table=table_name, postgresqlColumns=postgresql_columns_msg_list)
+      table=table_name,
+      postgresqlColumns=[
+          ParsePostgresqlColumn(messages, column)
+          for column in postgresql_table_object.get('postgresql_columns', [])
+      ],
+  )
 
 
 def ParsePostgresqlSchema(messages, postgresql_schema_object):
   """Parses a raw postgresql schema json/yaml into the PostgresqlSchema message."""
-  postgresql_tables_msg_list = []
-  for table in postgresql_schema_object.get('postgresql_tables', []):
-    postgresql_tables_msg_list.append(ParsePostgresqlTable(messages, table))
   schema_name = postgresql_schema_object.get('schema')
   if not schema_name:
     raise ds_exceptions.ParseError('Cannot parse YAML: missing key "schema".')
   return messages.PostgresqlSchema(
-      schema=schema_name, postgresqlTables=postgresql_tables_msg_list)
+      schema=schema_name,
+      postgresqlTables=[
+          ParsePostgresqlTable(messages, table)
+          for table in postgresql_schema_object.get('postgresql_tables', [])
+      ],
+  )
 
 
 def ParsePostgresqlSchemasListToPostgresqlRdbmsMessage(messages,
                                                        postgresql_rdbms_data):
   """Parses an object of type {postgresql_schemas: [...]} into the PostgresqlRdbms message."""
-  postgresql_schemas_raw = postgresql_rdbms_data.get('postgresql_schemas', [])
-  postgresql_schema_msg_list = []
-  for schema in postgresql_schemas_raw:
-    postgresql_schema_msg_list.append(ParsePostgresqlSchema(messages, schema))
-
-  postgresql_rdbms_msg = messages.PostgresqlRdbms(
-      postgresqlSchemas=postgresql_schema_msg_list)
-  return postgresql_rdbms_msg
+  return messages.PostgresqlRdbms(
+      postgresqlSchemas=[
+          ParsePostgresqlSchema(messages, schema)
+          for schema in postgresql_rdbms_data.get('postgresql_schemas', [])
+      ]
+  )
 
 
 def ParseMongodbField(messages, mongodb_field_object):
@@ -474,32 +474,33 @@ def ParseMongodbField(messages, mongodb_field_object):
 
 def ParseMongodbCollection(messages, mongodb_collection_object):
   """Parses a raw mongodb database json/yaml into the MongodbCollection message."""
-  fields_raw = mongodb_collection_object.get('fields', [])
-  fields_msg_list = []
-  for field in fields_raw:
-    fields_msg_list.append(ParseMongodbField(messages, field))
   return messages.MongodbCollection(
       collection=mongodb_collection_object.get('collection', ''),
-      fields=fields_msg_list,
+      fields=[
+          ParseMongodbField(messages, field)
+          for field in mongodb_collection_object.get('fields', [])
+      ],
   )
 
 
 def ParseMongodbDatabase(messages, mongodb_database_object):
   """Parses a raw mongodb database json/yaml into the MongodbDatabase message."""
-  collections_raw = mongodb_database_object.get('collections', [])
-  collections_msg_list = []
-  for collection in collections_raw:
-    collections_msg_list.append(ParseMongodbCollection(messages, collection))
-  return messages.MongodbDatabase(collections=collections_msg_list)
+  return messages.MongodbDatabase(
+      collections=[
+          ParseMongodbCollection(messages, collection)
+          for collection in mongodb_database_object.get('collections', [])
+      ]
+  )
 
 
 def ParseMongodbCluster(messages, mongodb_cluster_object):
   """Parses a raw mongodb cluster json/yaml into the MongodbCluster message."""
-  databases_raw = mongodb_cluster_object.get('databases', [])
-  databases_msg_list = []
-  for database in databases_raw:
-    databases_msg_list.append(ParseMongodbDatabase(messages, database))
-  return messages.MongodbCluster(databases=databases_msg_list)
+  return messages.MongodbCluster(
+      databases=[
+          ParseMongodbDatabase(messages, database)
+          for database in mongodb_cluster_object.get('databases', [])
+      ]
+  )
 
 
 def UpdateV1alpha1ToV1MaskFields(field_mask):

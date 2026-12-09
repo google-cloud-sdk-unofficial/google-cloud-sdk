@@ -29,6 +29,7 @@ import threading
 from googlecloudsdk.api_lib.storage import api_factory
 from googlecloudsdk.api_lib.storage import cloud_api
 from googlecloudsdk.api_lib.storage import request_config_factory
+from googlecloudsdk.command_lib.storage import bucket_detection_util
 from googlecloudsdk.command_lib.storage import errors
 from googlecloudsdk.command_lib.storage import hash_util
 from googlecloudsdk.command_lib.storage import manifest_util
@@ -52,22 +53,32 @@ _QUEUE_ITEM_MAX_SIZE = 8 * 1024  # 8 KiB
 _PROGRESS_CALLBACK_THRESHOLD = 16 * 1024 * 1024  # 16 MiB.
 
 
-def _get_api_for_resource(resource: resource_reference.UnknownResource):
-  """Returns an API client for the given resource.
+def _get_download_api_for_resource(
+    resource: resource_reference.UnknownResource,
+):
+  """Returns an API client for downloading from the given resource."""
+  use_bidi_streaming = bucket_detection_util.is_bidi_download_eligible(
+      provider=resource.storage_url.scheme,
+      bucket_name=resource.storage_url.bucket_name,
+  )
+  return api_factory.get_api(
+      resource.storage_url.scheme, use_bidi_streaming=use_bidi_streaming
+  )
 
-  Args:
-    resource: The resource to get the API client for.
 
-  Returns:
-    An API client for the given resource.
-
-  """
-  if properties.VALUES.storage.enable_zonal_buckets_bidi_streaming.GetBool():
-    return api_factory.get_api(
-        resource.storage_url.scheme,
-        bucket_name=resource.storage_url.bucket_name,
-    )
-  return api_factory.get_api(resource.storage_url.scheme)
+def _get_upload_api_for_resource(
+    resource: resource_reference.UnknownResource,
+    destination_storage_class: str | None = None,
+):
+  """Returns an API client for uploading to the given resource."""
+  use_bidi_streaming = bucket_detection_util.is_bidi_upload_eligible(
+      provider=resource.storage_url.scheme,
+      bucket_name=resource.storage_url.bucket_name,
+      destination_storage_class=destination_storage_class,
+  )
+  return api_factory.get_api(
+      resource.storage_url.scheme, use_bidi_streaming=use_bidi_streaming
+  )
 
 
 def validate_uploaded_object(
@@ -483,7 +494,7 @@ class BufferController:
         self._source_resource.storage_url,
         user_request_args=self._get_source_user_request_args_for_download())
 
-    client = _get_api_for_resource(self._source_resource)
+    client = _get_download_api_for_resource(self._source_resource)
     try:
       if self._source_resource.size != 0:
         client.download_object(
@@ -703,7 +714,9 @@ class DaisyChainCopyTask(copy_util.ObjectCopyTaskWithExitHandler):
         is storage_url.ProviderPrefix.S3
     ):
       # Update source_resource with metadata if fetch_source_fields_scope.
-      source_client = _get_api_for_resource(self._source_resource)
+      source_client = api_factory.get_api(
+          self._source_resource.storage_url.scheme
+      )
       self._enriched_source_resource = source_client.get_object_metadata(
           self._source_resource.bucket,
           self._source_resource.name,
@@ -713,7 +726,15 @@ class DaisyChainCopyTask(copy_util.ObjectCopyTaskWithExitHandler):
     else:
       self._enriched_source_resource = self._source_resource
 
-    destination_client = _get_api_for_resource(self._destination_resource)
+    storage_class = (
+        self._user_request_args.resource_args.storage_class
+        if self._user_request_args and self._user_request_args.resource_args
+        else None
+    )
+    destination_client = _get_upload_api_for_resource(
+        self._destination_resource,
+        destination_storage_class=storage_class,
+    )
     if copy_util.check_for_cloud_clobber(self._user_request_args,
                                          destination_client,
                                          self._destination_resource):

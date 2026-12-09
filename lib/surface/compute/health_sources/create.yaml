@@ -49,8 +49,19 @@
     - arg_name: health-aggregation-policy
       api_field: healthSource.healthAggregationPolicy
       help_text: |
-        URL to the health aggregation policy resource. Must be set. Must be
-        regional and in the same region as the HealthSource. Can be mutated.
+        Name, partial resource path, or complete API URL of the health
+        aggregation policy to associate with the health source (for example,
+        `my-policy` or
+        `projects/my-project/regions/us-central1/healthAggregationPolicies/my-policy`).
+        If only a policy name is provided, it is resolved in the same project
+        and region as the health source. This parameter is required upon
+        creation and can be mutated later. The referenced policy must be a
+        regional resource and must be located in the exact same region as the
+        health source.
+
+        Example:
+
+          $ {command} backend-health-source --region=us-central1 --sources=my-backend-service --health-aggregation-policy=projects/my-project/regions/us-central1/healthAggregationPolicies/standard-policy
       required: true
 
     - arg_name: source-type

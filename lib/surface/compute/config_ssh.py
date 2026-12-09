@@ -275,6 +275,10 @@ class ConfigSSH(base.Command):
 
     $ {command}
 
+  To populate an alternative per-user SSH configuration file, run:
+
+    $ {command} --ssh-config-file=/home/alice/.ssh/custom_gcp_config
+
   To remove the change to the SSH config file by this command, run:
 
     $ {command} --remove
@@ -294,9 +298,11 @@ class ConfigSSH(base.Command):
     parser.add_argument(
         '--ssh-config-file',
         help="""\
-        Specifies an alternative per-user SSH configuration file. By
-        default, this is ``{0}''.
-        """.format(ssh.PER_USER_SSH_CONFIG_FILE))
+        Either an absolute or relative file path to an alternative per-user SSH
+        configuration file where Compute Engine host aliases and settings are
+        written. This is `{0}` by default.
+        """.format(
+            ssh.PER_USER_SSH_CONFIG_FILE))
 
     parser.add_argument(
         '--dry-run',

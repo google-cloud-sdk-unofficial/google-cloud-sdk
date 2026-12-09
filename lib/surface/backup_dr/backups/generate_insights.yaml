@@ -1,0 +1,59 @@
+- release_tracks: [ALPHA]
+  hidden: true
+  hints:
+    read_only: false
+    destructive: false
+
+  help_text:
+    brief: Generate insights for a Backup and DR backup.
+    description: |
+      Request generation of insights of the specified types for a Backup and
+      DR backup.
+
+      The operation completes when the request is queued. Insights are
+      generated in the background, which can take several hours.
+
+      The backup vault must have a Backup Insight Plan for each requested
+      insight type.
+    examples: |
+      To generate backup metadata indexing insights for backup `my-backup` in backup vault `my-vault`, data source `my-data-source`, and location `us-central1`, run:
+
+        $ {command} my-backup --backup-vault=my-vault --data-source=my-data-source --location=us-central1 --insight-types=backup-metadata-indexing
+
+      To generate the insights without waiting for the request to be queued, run:
+
+        $ {command} my-backup --backup-vault=my-vault --data-source=my-data-source --location=us-central1 --insight-types=backup-metadata-indexing --async
+
+  request:
+    collection: backupdr.projects.locations.backupVaults.dataSources.backups
+    regional_endpoint_compatibility: SUPPORTED
+    method: generateInsights
+    display_resource_type: backup
+    ALPHA:
+      api_version: v1alpha
+
+  async:
+    collection: backupdr.projects.locations.operations
+    extract_resource_result: false
+    ALPHA:
+      api_version: v1alpha
+
+  arguments:
+    resource:
+      help_text: The backup to generate insights for.
+      spec: !REF googlecloudsdk.command_lib.backupdr.resources:backup
+      is_positional: true
+
+    params:
+    - arg_name: insight-types
+      api_field: generateInsightsRequest.insightTypes
+      required: true
+      help_text: |
+        The types of insights to generate.
+      choices:
+      - arg_value: backup-metadata-indexing
+        enum_value: BACKUP_METADATA_INDEXING
+        help_text: Backup metadata indexing insight.
+
+  output:
+    format: none

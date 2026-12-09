@@ -21,17 +21,17 @@
   hints:
     read_only: true
   help_text:
-    brief: List producerExtensions
-    description: List producerExtensions
+    brief: List Producer Extensions.
+    description: Lists ProducerExtensions in a given project and location.
     examples: |-
-      To list all producerExtensions, run:
+      To list all producer extensions in location `us-central1`, run:
 
-          $ {command}
+        $ {command} --location=us-central1
   arguments:
     params:
     - help_text: |-
         The project and location from which the `ProducerExtension` resources
-        should be listed, specified in the format
+        should be listed, specified in this format:
         `projects/{project}/locations/{location}`.
       is_positional: false
       is_primary_resource: true

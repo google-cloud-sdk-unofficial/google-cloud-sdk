@@ -26,7 +26,9 @@ from googlecloudsdk.core import log
 
 
 @base.DefaultUniverseOnly
-@base.ReleaseTracks(base.ReleaseTrack.GA)
+@base.ReleaseTracks(
+    base.ReleaseTrack.GA, base.ReleaseTrack.BETA, base.ReleaseTrack.ALPHA
+)
 class UpdateAppProfile(base.CreateCommand):
   """Update a Bigtable app profile."""
 
@@ -58,6 +60,10 @@ class UpdateAppProfile(base.CreateCommand):
 
             $ {command} my-app-profile-id --instance=my-instance-id --data-boost --data-boost-compute-billing-owner=HOST_PAYS
 
+          To update an app profile to use the memory layer, run:
+
+            $ {command} my-app-profile-id --instance=my-instance-id --use-memory-layer
+
           """),
   }
 
@@ -68,7 +74,7 @@ class UpdateAppProfile(base.CreateCommand):
         arguments.ArgAdder(parser)
         .AddDescription('app profile', required=False)
         .AddAppProfileRouting(required=False)
-        .AddIsolation(allow_memory_layer=False)
+        .AddIsolation()
         .AddForce('update')
         .AddAsync()
     )
@@ -89,7 +95,7 @@ class UpdateAppProfile(base.CreateCommand):
     Returns:
       Long running operation.
     """
-    arguments.ValidateStandardIsolationArgs(args, allow_memory_layer=False)
+    arguments.ValidateStandardIsolationArgs(args)
     return app_profiles.Update(
         app_profile_ref,
         cluster=args.route_to,
@@ -99,6 +105,7 @@ class UpdateAppProfile(base.CreateCommand):
         transactional_writes=args.transactional_writes,
         row_affinity=args.row_affinity,
         priority=args.priority,
+        use_memory_layer=args.use_memory_layer,
         data_boost=args.data_boost,
         data_boost_compute_billing_owner=args.data_boost_compute_billing_owner,
         force=args.force,
@@ -139,138 +146,3 @@ class UpdateAppProfile(base.CreateCommand):
           operation_ref,
           'Updating bigtable app profile {0}'.format(app_profile_ref.Name()),
       )
-
-
-@base.ReleaseTracks(base.ReleaseTrack.BETA)
-class UpdateAppProfileBeta(UpdateAppProfile):
-  """Update a Bigtable app profile."""
-
-  detailed_help = {
-      'EXAMPLES': textwrap.dedent("""\
-          To update an app profile to use a multi-cluster routing policy, run:
-
-            $ {command} my-app-profile-id --instance=my-instance-id --route-any
-
-          To update an app profile to use a single-cluster routing policy that
-          routes all requests to `my-cluster-id` and allows transactional
-          writes, run:
-
-            $ {command} my-app-profile-id --instance=my-instance-id --route-to=my-cluster-id --transactional-writes
-
-          To update the description for an app profile, run:
-
-            $ {command} my-app-profile-id --instance=my-instance-id --description="New description"
-
-          To update the request priority for an app profile to PRIORITY_LOW, run:
-
-            $ {command} my-app-profile-id --instance=my-instance-id --priority=PRIORITY_LOW
-
-          To update an app profile to enable Data Boost which bills usage to the host project, run:
-
-            $ {command} my-app-profile-id --instance=my-instance-id --data-boost --data-boost-compute-billing-owner=HOST_PAYS
-
-          To update an app profile to enable row-affinity routing, run:
-
-            $ {command} my-app-profile-id --instance=my-instance-id --route-any --row-affinity
-
-          To update an app profile to use the memory layer, run:
-
-            $ {command} my-app-profile-id --instance=my-instance-id --use-memory-layer
-
-          """),
-  }
-
-  @staticmethod
-  def Args(parser):
-    arguments.AddAppProfileResourceArg(parser, 'to update')
-    (
-        arguments.ArgAdder(parser)
-        .AddDescription('app profile', required=False)
-        .AddAppProfileRouting(required=False)
-        .AddIsolation(allow_memory_layer=True)
-        .AddForce('update')
-        .AddAsync()
-    )
-
-  def _UpdateAppProfile(self, app_profile_ref, args):
-    """Updates an AppProfile with the given arguments.
-
-    Args:
-      app_profile_ref: A resource reference of the new app profile.
-      args: an argparse namespace. All the arguments that were provided to this
-        command invocation.
-
-    Raises:
-      ConflictingArgumentsException,
-      OneOfArgumentsRequiredException:
-        See app_profiles.Update(...)
-
-    Returns:
-      Long running operation.
-    """
-    arguments.ValidateStandardIsolationArgs(args, allow_memory_layer=True)
-    return app_profiles.Update(
-        app_profile_ref,
-        cluster=args.route_to,
-        description=args.description,
-        multi_cluster=args.route_any,
-        restrict_to=args.restrict_to,
-        use_memory_layer=args.use_memory_layer,
-        transactional_writes=args.transactional_writes,
-        row_affinity=args.row_affinity,
-        priority=args.priority,
-        data_boost=args.data_boost,
-        data_boost_compute_billing_owner=args.data_boost_compute_billing_owner,
-        force=args.force,
-    )
-
-
-@base.ReleaseTracks(base.ReleaseTrack.ALPHA)
-class UpdateAppProfileAlpha(UpdateAppProfileBeta):
-  """Update a Bigtable app profile."""
-
-  @staticmethod
-  def Args(parser):
-    arguments.AddAppProfileResourceArg(parser, 'to update')
-    (
-        arguments.ArgAdder(parser)
-        .AddDescription('app profile', required=False)
-        .AddAppProfileRouting(
-            required=False,
-        )
-        .AddIsolation(allow_memory_layer=True)
-        .AddForce('update')
-        .AddAsync()
-    )
-
-  def _UpdateAppProfile(self, app_profile_ref, args):
-    """Updates an AppProfile with the given arguments.
-
-    Args:
-      app_profile_ref: A resource reference of the new app profile.
-      args: an argparse namespace. All the arguments that were provided to this
-        command invocation.
-
-    Raises:
-      ConflictingArgumentsException,
-      OneOfArgumentsRequiredException:
-        See app_profiles.Update(...)
-
-    Returns:
-      Long running operation.
-    """
-    arguments.ValidateStandardIsolationArgs(args, allow_memory_layer=True)
-    return app_profiles.Update(
-        app_profile_ref,
-        cluster=args.route_to,
-        description=args.description,
-        multi_cluster=args.route_any,
-        restrict_to=args.restrict_to,
-        transactional_writes=args.transactional_writes,
-        row_affinity=args.row_affinity,
-        priority=args.priority,
-        use_memory_layer=args.use_memory_layer,
-        data_boost=args.data_boost,
-        data_boost_compute_billing_owner=args.data_boost_compute_billing_owner,
-        force=args.force,
-    )

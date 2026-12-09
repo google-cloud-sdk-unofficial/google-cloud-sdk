@@ -21,6 +21,7 @@ from googlecloudsdk.api_lib.container.fleet import client
 from googlecloudsdk.api_lib.container.fleet import types
 from googlecloudsdk.api_lib.container.fleet import util
 from googlecloudsdk.calliope import base
+from googlecloudsdk.calliope import exceptions as calliope_exceptions
 from googlecloudsdk.calliope import parser_arguments
 from googlecloudsdk.calliope import parser_extensions
 from googlecloudsdk.command_lib.container.fleet.rollouts import flags as rollout_flags
@@ -48,6 +49,8 @@ class Resume(base.UpdateCommand):
     flags.AddRolloutResourceArg()
     flags.AddScheduleOffset()
     flags.AddValidateOnly()
+    if cls.ReleaseTrack() == base.ReleaseTrack.ALPHA:
+      flags.AddSkipProgressionGate()
     flags.AddAsync()
 
   def Run(self, args: parser_extensions.Namespace) -> types.Operation:
@@ -61,13 +64,19 @@ class Resume(base.UpdateCommand):
     )
     rollout_ref = util.RolloutRef(args)
     utils = _Utils(args, operation_client, fleet_client)
+    skip_progression_gate = flag_parser.SkipProgressionGate()
+    if skip_progression_gate and flag_parser.ScheduleOffset():
+      raise calliope_exceptions.ConflictingArgumentsException(
+          '--schedule-offset', '--skip-progression-gate'
+      )
 
     if flag_parser.Async():
       # This effectively skips the confirmation prompt when resuming with an
       # offset.
       operation = utils.resume_rollout_async(
           flag_parser.ScheduleOffset(),
-          flag_parser.ValidateOnly()
+          flag_parser.ValidateOnly(),
+          skip_progression_gate=skip_progression_gate,
       )
       core.log.Print(
           'Resume in progress for Fleet rollout [{}]'.format(
@@ -78,14 +87,19 @@ class Resume(base.UpdateCommand):
 
     if flag_parser.ValidateOnly():
       completed_operation = utils.resume_rollout_sync(
-          flag_parser.ScheduleOffset(), True)
-      utils.log_schedule(completed_operation, rollout_ref)
+          flag_parser.ScheduleOffset(),
+          True,
+          skip_progression_gate=skip_progression_gate,
+      )
+      if not skip_progression_gate:
+        utils.log_schedule(completed_operation, rollout_ref)
     elif flag_parser.ScheduleOffset():
       # This is not a transaction - the rollout could theoretically be resumed
       # with a different schedule than that displayed to the user, if a
       # concurrent resume is invoked before the user confirms.
       completed_operation = utils.resume_rollout_sync(
-          flag_parser.ScheduleOffset(), True
+          flag_parser.ScheduleOffset(),
+          True,
       )
       utils.log_schedule(completed_operation, rollout_ref)
 
@@ -97,14 +111,17 @@ class Resume(base.UpdateCommand):
           cancel_on_no=True,
       )
       completed_operation = utils.resume_rollout_sync(
-          flag_parser.ScheduleOffset(), False
+          flag_parser.ScheduleOffset(),
+          False,
       )
       core.log.status.Print(
           'Resumed Fleet rollout [{}].'.format(rollout_ref.SelfLink())
       )
     else:
       completed_operation = utils.resume_rollout_sync(
-          flag_parser.ScheduleOffset(), flag_parser.ValidateOnly()
+          flag_parser.ScheduleOffset(),
+          flag_parser.ValidateOnly(),
+          skip_progression_gate=skip_progression_gate,
       )
       core.log.status.Print(
           'Resumed Fleet rollout [{}].'.format(rollout_ref.SelfLink())
@@ -126,20 +143,41 @@ class _Utils:
     self.operation_client = operation_client
     self.fleet_client = fleet_client
 
-  def resume_rollout_async(self, offset: str, validate_only: bool) -> Any:
+  def resume_rollout_async(
+      self,
+      offset: str,
+      validate_only: bool,
+      skip_progression_gate: bool = False,
+  ) -> Any:
+    """Resumes the rollout asynchronously and returns the LRO."""
     req = (
         self.fleet_client.messages
         .GkehubProjectsLocationsRolloutsResumeRequest()
     )
     req.name = self.rollout_name
+    resume_req_kwargs = {
+        'scheduleOffset': offset,
+        'validateOnly': validate_only,
+    }
+    if skip_progression_gate:
+      resume_req_kwargs['progressionGateSkipped'] = True
     req.resumeRolloutRequest = self.fleet_client.messages.ResumeRolloutRequest(
-        scheduleOffset=offset,
-        validateOnly=validate_only,
+        **resume_req_kwargs
     )
     return self.fleet_client.ResumeRollout(req)
 
-  def resume_rollout_sync(self, offset: str, validate_only: bool) -> Any:
-    operation = self.resume_rollout_async(offset, validate_only)
+  def resume_rollout_sync(
+      self,
+      offset: str,
+      validate_only: bool,
+      skip_progression_gate: bool = False,
+  ) -> Any:
+    """Resumes the rollout and waits for the LRO to complete."""
+    operation = self.resume_rollout_async(
+        offset,
+        validate_only,
+        skip_progression_gate=skip_progression_gate,
+    )
     return self.operation_client.Wait(util.OperationRef(operation))
 
   @staticmethod

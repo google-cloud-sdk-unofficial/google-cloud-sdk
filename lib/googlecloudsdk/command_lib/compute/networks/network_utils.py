@@ -194,13 +194,14 @@ def AddInternalIpv6RangeArg(parser):
   )
 
 
-def AddNetworkFirewallPolicyEnforcementOrderArg(parser):
+def AddNetworkFirewallPolicyEnforcementOrderArg(parser, help_text=None):
   """Adds the --network-firewall-policy-enforcement-order flag."""
   parser.add_argument(
       '--network-firewall-policy-enforcement-order',
       choices=_NETWORK_FIREWALL_POLICY_ENFORCEMENT_ORDER_CHOICES,
       metavar='NETWORK_FIREWALL_POLICY_ENFORCEMENT_ORDER',
-      help="""The Network Firewall Policy enforcement order of this network. If
+      help=help_text
+      or """The Network Firewall Policy enforcement order of this network. If
               not specified, defaults to AFTER_CLASSIC_FIREWALL.""",
   )
 
@@ -226,7 +227,13 @@ def AddUpdateArgs(parser):
   mode_args.add_argument(
       '--switch-to-custom-subnet-mode',
       action='store_true',
-      help="""Switch to custom subnet mode. This action cannot be undone.""",
+      help=(
+          'Switch the VPC network from auto subnet mode to custom subnet mode.'
+          ' Applying this flag permanently disables the automatic creation of'
+          ' subnets across regions for the specified network, requiring all'
+          ' future subnets to be manually provisioned with specific IP address'
+          ' ranges. This action cannot be undone.'
+      ),
   )
 
   mode_args.add_argument(
@@ -241,7 +248,17 @@ def AddUpdateArgs(parser):
   AddInternalIpv6RangeArg(parser)
   AddEnableUlaInternalIpv6Arg(parser)
 
-  AddNetworkFirewallPolicyEnforcementOrderArg(parser)
+  AddNetworkFirewallPolicyEnforcementOrderArg(
+      parser,
+      help_text=(
+          'Network Firewall Policy enforcement order for the VPC network,'
+          ' specified as a string enum. The accepted values are'
+          ' `AFTER_CLASSIC_FIREWALL` (the policy is enforced after classic'
+          ' firewall rules) and `BEFORE_CLASSIC_FIREWALL` (the policy is'
+          ' enforced before classic firewall rules). If omitted during an'
+          ' update, the existing enforcement order remains unchanged.'
+      ),
+  )
   AddBgpBestPathSelectionArgGroup(parser)
 
 

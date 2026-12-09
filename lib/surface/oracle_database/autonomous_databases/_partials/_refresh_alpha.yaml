@@ -23,7 +23,12 @@
   hidden: true
   help_text:
     brief: Refresh an AutonomousDatabase clone.
-    description: Refresh an AutonomousDatabase clone to data from a specified point-in-time.
+    description: |-
+      Refresh an AutonomousDatabase clone to data from a specified point-in-time.
+      The `--refresh-cutoff-time` timestamp must be at least 1 minute in the past,
+      at most 7 days in the past, and later than the previous refresh point.
+      If more than 7 days pass without a refresh, the clone automatically disconnects
+      from its source database and you must re-clone the database.
     examples: |-
       To refresh an AutonomousDatabase clone with id `my-instance` in location `us-east4` to data from point-in-time `2026-01-24T12:00:00Z`, run:
 
@@ -48,10 +53,16 @@
         The timestamp to which the Autonomous Database refreshable clone will
         be refreshed. Changes made in the primary database after this timestamp are
         not part of the data refresh.
+
+        The timestamp must be at least 1 minute in the past, at most 7 days in the
+        past, and later than the previous refresh point. If more than 7 days pass
+        without a refresh, the clone automatically disconnects from its source
+        database and you must re-clone the database.
   request:
     api_version: v1alpha
     collection:
     - oracledatabase.projects.locations.autonomousDatabases
+    regional_endpoint_compatibility: NOT_SUPPORTED
     method: refresh
   async:
     collection:

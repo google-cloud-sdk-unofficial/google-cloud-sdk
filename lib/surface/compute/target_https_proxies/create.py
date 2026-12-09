@@ -81,12 +81,27 @@ def _Args(
   target_proxies_utils.AddHttpKeepAliveTimeoutSec(parser)
 
   ns_resource_args.GetServerTlsPolicyResourceArg(
-      'to attach', name='server-tls-policy', region_fallthrough=True
+      (
+          'to attach to the target HTTPS proxy, specified as a short ID (for'
+          ' example, `my-tls-policy`) or a fully qualified resource identifier'
+          ' (for example,'
+          ' `projects/my-project/locations/global/serverTlsPolicies/my-tls-policy`).'
+          ' Configures client authentication and TLS parameters for incoming'
+          ' connections'
+      ),
+      name='server-tls-policy',
+      region_fallthrough=True,
   ).AddToParser(parser)
 
   cm_resource_args.AddCertificateMapResourceArg(
       parser,
-      'to attach',
+      (
+          'to attach to the target HTTPS proxy, specified as a short ID (for'
+          ' example, `my-cert-map`) or a fully qualified resource identifier'
+          ' (for example,'
+          ' `projects/my-project/locations/global/certificateMaps/my-cert-map`)'
+      ),
+      noun='Certificate Manager certificate map',
       name='certificate-map',
       positional=False,
       required=False,

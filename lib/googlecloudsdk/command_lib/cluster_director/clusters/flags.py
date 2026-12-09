@@ -746,8 +746,12 @@ def AddSlurmNodeSets(
         Defaults:
         - type: gce
         - enablePublicIps: false
+        - serviceAccount.email: the project's default Compute Engine service account
+        - serviceAccount.scopes: the cloud-platform scope
 
         Note:
+        - serviceAccount:
+          - Cannot be changed after the nodeset is created.
         - startupScript:
           - Either str or file_path
           - For file_path, only bash file format (.sh or .bash) is supported.
@@ -765,8 +769,12 @@ def AddSlurmNodeSets(
         For example --{name} id=ns1,computeId=c1,staticNodeCount=1,maxDynamicNodeCount=2,computeInstance=[startupScript="echo hello",labels="k1=v1"]
 
         Defaults:
+        - serviceAccount.email: the project's default Compute Engine service account
+        - serviceAccount.scopes: the cloud-platform scope
 
         Note:
+        - serviceAccount:
+          - Cannot be changed after the nodeset is created.
         - startupScript:
           - Either str or file_path
           - For file_path, only bash file format (.sh or .bash) is supported.
@@ -803,7 +811,7 @@ def AddSlurmNodeSets(
         help=alpha_update_help
         if api_version == "v1alpha"
         else beta_update_help,
-        type=flag_types.FlagTypes(api_version).GetSlurmNodeSetsObject(),
+        type=flag_types.FlagTypes(api_version).GetSlurmNodeSetsUpdateObject(),
         action=arg_parsers.FlattenAction(),
         required=required,
         hidden=hidden,
@@ -938,6 +946,8 @@ def AddSlurmLoginNode(
         - enableOsLogin: true
         - enablePublicIPs: true
         - bootDisk.sizeGb: 100
+        - serviceAccount.email: the project's default Compute Engine service account
+        - serviceAccount.scopes: the cloud-platform scope
 
         Note:
         - startupScript:
@@ -964,6 +974,8 @@ def AddSlurmLoginNode(
         - enableOsLogin: true
         - enablePublicIPs: true
         - bootDisk.sizeGb: 100
+        - serviceAccount.email: the project's default Compute Engine service account
+        - serviceAccount.scopes: the cloud-platform scope
 
         Note:
         - startupScript:
@@ -978,20 +990,28 @@ def AddSlurmLoginNode(
     flag_name = f"update-{name}"
     alpha_update_help = textwrap.dedent(f"""
         Parameters to update slurm cluster login node.
-        Only bootDisk, count and startupScript can be updated.
+        Only bootDisk, count, serviceAccount, and startupScript can be updated.
 
         For example --{flag_name} count=2,startupScript="echo hello",bootDisk=type=hyperdisk-balanced,storagePools=[zones/us-central1-a/storagePools/pool1]
 
         Note:
+        - serviceAccount:
+          - Changing the service account restarts the login nodes and changes
+            their SSH host keys.
         - bootDisk.storagePools:
           - At most 1 storage pool is supported.
           - storagePools: The name of the storage pool to use, in the format zones/us-central1-a/storagePools/pool1.
     """)
     beta_update_help = textwrap.dedent(f"""
         Parameters to update slurm cluster login node.
-        Only bootDisk, count and startupScript can be updated.
+        Only bootDisk, count, serviceAccount, and startupScript can be updated.
 
         For example --{flag_name} count=2,startupScript="echo hello"
+
+        Note:
+        - serviceAccount:
+          - Changing the service account restarts the login nodes and changes
+            their SSH host keys.
     """)
     help_text = (
         alpha_update_help if api_version == "v1alpha" else beta_update_help
@@ -1308,9 +1328,8 @@ def AddManagedInstanceGroups(
         For example: `{update_example}`.
 
         Note:
-        - For `labels`, `metadata`, and `additionalDisks`, entries are merged
-          into existing maps; pass `key=""` or `disk1={{}}` to remove a key,
-          or `{{}}` to clear the map.
+        - For `labels` and `metadata`, entries are merged into existing maps;
+          pass `key=""` to remove a key, or `{{}}` to clear the map.
         """)
     parser.add_argument(
         f"--{update_flag_name}",

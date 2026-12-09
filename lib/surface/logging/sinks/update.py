@@ -70,8 +70,11 @@ class Update(base.UpdateCommand):
         required=False,
         action='store_true',
         help=(
-            'Whether to export logs from all child projects and folders. '
-            'Only applies to sinks for organizations and folders.'
+            'Whether to export log entries from all child projects and '
+            'folders. Only applies to sinks for organizations and folders. To '
+            'filter for a specific log across child resources, use the '
+            '[log_id function](https://cloud.google.com/logging/docs/'
+            'view/logging-query-language#log_id).'
         ),
     )
     parser.add_argument(
@@ -79,8 +82,11 @@ class Update(base.UpdateCommand):
         required=False,
         action='store_true',
         help=(
-            'Whether to intercept logs from all child projects and folders. '
-            'Only applies to sinks for organizations and folders.'
+            'Whether to intercept log entries from all child projects and '
+            'folders. Only applies to sinks for organizations and folders. To '
+            'filter for a specific log across child resources, use the '
+            '[log_id function](https://cloud.google.com/logging/docs/'
+            'view/logging-query-language#log_id).'
         ),
     )
     parser.add_argument(

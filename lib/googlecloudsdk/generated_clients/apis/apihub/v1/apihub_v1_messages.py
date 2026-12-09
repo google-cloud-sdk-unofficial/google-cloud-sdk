@@ -127,7 +127,7 @@ class ApihubProjectsLocationsApiHubInstancesPatchRequest(_messages.Message):
       resource to be passed as the request body.
     name: Identifier. Format: `projects/{project}/locations/{location}/apiHubI
       nstances/{apiHubInstance}`.
-    updateMask: Optional. The list of fields to update.
+    updateMask: Required. The list of fields to update.
   """
 
   googleCloudApihubV1ApiHubInstance = _messages.MessageField('GoogleCloudApihubV1ApiHubInstance', 1)
@@ -2062,7 +2062,7 @@ class ApihubProjectsLocationsRetrieveApiViewsRequest(_messages.Message):
   Fields:
     filter: Optional. The filter expression.
     pageSize: Optional. The maximum number of results to return. Default to
-      100.
+      50.
     pageToken: Optional. A page token, received from a previous
       `RetrieveApiViews` call. Provide this to retrieve the subsequent page.
     parent: Required. The parent resource name. Format:
@@ -2401,8 +2401,8 @@ class GoogleCloudApihubV1AgentRegistrySyncConfig(_messages.Message):
   r"""The configuration for Agent Registry sync.
 
   Fields:
-    disabled: Optional. If true, the MCP data sync to the Agent Registry will
-      be disabled. The default value is false.
+    disabled: Optional. If true, agents and MCP servers in the API Hub
+      instance do not sync to the Agent Registry. The default value is false.
   """
 
   disabled = _messages.BooleanField(1)
@@ -3225,8 +3225,10 @@ class GoogleCloudApihubV1Config(_messages.Message):
       no encryption type is provided, GMEK will be used.
 
   Fields:
-    agentRegistrySyncConfig: Optional. The configuration for syncing MCP data
-      in the API Hub instance to the Agent Registry.
+    agentRegistrySyncConfig: Optional. The configuration for syncing agents
+      and MCP servers in the API Hub instance to the Agent Registry. The
+      update mask path `config.agent_registry_sync_config` changes `disabled`
+      only.
     cmekKeyName: Optional. The Customer Managed Encryption Key (CMEK) used for
       data encryption. The CMEK name should follow the format of `projects/([^
       /]+)/locations/([^/]+)/keyRings/([^/]+)/cryptoKeys/([^/]+)`, where the
@@ -4280,7 +4282,7 @@ class GoogleCloudApihubV1GatewayPluginConfig(_messages.Message):
       gateways.
     pluginInstance: Required. The name of the gateway plugin instance for
       which the config is to be specified. Format: projects/{project}/location
-      s/{location}/plugins/{plugin}/pluginInstances/{plugin_instance}
+      s/{location}/plugins/{plugin}/instances/{instance}
   """
 
   apigeeEdgeConfig = _messages.MessageField('GoogleCloudApihubV1ApigeeEdgeConfig', 1)

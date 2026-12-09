@@ -36,6 +36,10 @@ _DETAILED_HELP = {
 
           $ {command} --project=123 --location=us-central1 --audit-schedule-id=my-schedule --compliance-framework=organizations/456/locations/global/frameworks/builtin-nist-800-53-revision5 --report-format=odf --gcs-uri=gs://testbucketauditmanager --start-time="2026-03-01T00:00:00Z" --frequency=DAILY
 
+        To create the same Audit Schedule and also export each scheduled audit report in `pdf` format, run:
+
+          $ {command} --project=123 --location=us-central1 --audit-schedule-id=my-schedule --compliance-framework=organizations/456/locations/global/frameworks/builtin-nist-800-53-revision5 --report-format=odf --report-export-formats=pdf --gcs-uri=gs://testbucketauditmanager --start-time="2026-03-01T00:00:00Z" --frequency=DAILY
+
         If the compliance framework is parameterized, to create the same Audit Schedule while overriding cloud control parameters defined in the file `overrides.json`, run:
 
           $ {command} --project=123 --location=us-central1 --audit-schedule-id=my-schedule --compliance-framework=organizations/456/locations/global/frameworks/builtin-nist-800-53-revision5 --report-format=odf --gcs-uri=gs://testbucketauditmanager --start-time="2026-03-01T00:00:00Z" --frequency=DAILY --parameter-overrides=overrides.json
@@ -61,6 +65,7 @@ class Create(base.CreateCommand):
     flags.AddAuditScheduleIdFlag(parser)
     flags.AddComplianceFrameworkFlag(parser)
     flags.AddReportFormatFlag(parser)
+    flags.AddReportExportFormatsFlag(parser)
     flags.AddDestinationFlags(parser)
     flags.AddScheduleConfigFlags(parser)
     flags.AddDisplayNameFlag(parser)
@@ -100,6 +105,7 @@ class Create(base.CreateCommand):
           is_parent_folder=is_parent_folder,
           is_parent_organization=is_parent_organization,
           parameter_overrides=args.parameter_overrides,
+          report_export_formats=args.report_export_formats,
       )
 
     except apitools_exceptions.HttpError as error:

@@ -129,8 +129,6 @@ class CreateHelper(object):
       cls,
       parser,
       support_subsetting_subset_size,
-      support_ip_port_dynamic_forwarding,
-      support_forward_proxy,
       support_allow_multinetwork,
       support_iap_alpha=False,
       support_connect_timeout=False,
@@ -211,8 +209,7 @@ class CreateHelper(object):
     flags.AddCompressionMode(parser)
     flags.AddIpAddressSelectionPolicy(parser)
     flags.AddBackendServiceCustomMetrics(parser)
-    if support_ip_port_dynamic_forwarding:
-      flags.AddDynamicForwarding(parser, support_forward_proxy)
+    flags.AddDynamicForwarding(parser)
     flags.AddZonalAffinity(parser)
     if support_allow_multinetwork:
       flags.AddAllowMultinetwork(parser)
@@ -225,16 +222,10 @@ class CreateHelper(object):
       self,
       support_subsetting_subset_size,
       release_track,
-      support_ip_port_dynamic_forwarding,
-      support_forward_proxy,
       support_allow_multinetwork,
       support_network_attachment=False,
   ):
     self._support_subsetting_subset_size = support_subsetting_subset_size
-    self._support_ip_port_dynamic_forwarding = (
-        support_ip_port_dynamic_forwarding
-    )
-    self._support_forward_proxy = support_forward_proxy
     self._support_allow_multinetwork = support_allow_multinetwork
     self._release_track = release_track
     self._support_network_attachment = support_network_attachment
@@ -367,12 +358,10 @@ class CreateHelper(object):
 
     backend_services_utils.ApplyCustomMetrics(args, backend_service)
 
-    if self._support_ip_port_dynamic_forwarding:
-      backend_services_utils.IpPortDynamicForwarding(
-          client, args, backend_service
-      )
-    if self._support_forward_proxy:
-      backend_services_utils.ForwardProxy(client, args, backend_service)
+    backend_services_utils.IpPortDynamicForwarding(
+        client, args, backend_service
+    )
+    backend_services_utils.ForwardProxy(client, args, backend_service)
 
     if self._support_allow_multinetwork:
       backend_service.allowMultinetwork = args.allow_multinetwork
@@ -531,12 +520,10 @@ class CreateHelper(object):
 
     backend_services_utils.ApplyCustomMetrics(args, backend_service)
 
-    if self._support_ip_port_dynamic_forwarding:
-      backend_services_utils.IpPortDynamicForwarding(
-          client, args, backend_service
-      )
-    if self._support_forward_proxy:
-      backend_services_utils.ForwardProxy(client, args, backend_service)
+    backend_services_utils.IpPortDynamicForwarding(
+        client, args, backend_service
+    )
+    backend_services_utils.ForwardProxy(client, args, backend_service)
 
     backend_services_utils.ZonalAffinity(client, args, backend_service)
 
@@ -697,24 +684,27 @@ class CreateGA(base.CreateCommand):
   """
 
   _support_subsetting_subset_size = False
-  _support_ip_port_dynamic_forwarding = False
-  _support_forward_proxy = False
   _support_allow_multinetwork = False
   _support_iap_alpha = False
   _support_connect_timeout = False
   _support_network_attachment = False
 
   @classmethod
+  def _SupportNetworkAttachment(cls):
+    return (
+        cls._support_network_attachment
+        or cls.ReleaseTrack() == base.ReleaseTrack.PREVIEW
+    )
+
+  @classmethod
   def Args(cls, parser):
     CreateHelper.Args(
         parser,
         support_subsetting_subset_size=cls._support_subsetting_subset_size,
-        support_ip_port_dynamic_forwarding=cls._support_ip_port_dynamic_forwarding,
-        support_forward_proxy=cls._support_forward_proxy,
         support_allow_multinetwork=cls._support_allow_multinetwork,
         support_iap_alpha=cls._support_iap_alpha,
         support_connect_timeout=cls._support_connect_timeout,
-        support_network_attachment=cls._support_network_attachment,
+        support_network_attachment=cls._SupportNetworkAttachment(),
     )
 
   def Run(self, args):
@@ -723,11 +713,9 @@ class CreateGA(base.CreateCommand):
     holder = base_classes.ComputeApiHolder(self.ReleaseTrack())
     return CreateHelper(
         support_subsetting_subset_size=self._support_subsetting_subset_size,
-        support_ip_port_dynamic_forwarding=self._support_ip_port_dynamic_forwarding,
-        support_forward_proxy=self._support_forward_proxy,
         support_allow_multinetwork=self._support_allow_multinetwork,
         release_track=self.ReleaseTrack(),
-        support_network_attachment=self._support_network_attachment,
+        support_network_attachment=self._SupportNetworkAttachment(),
     ).Run(args, holder)
 
 
@@ -750,8 +738,6 @@ class CreateBeta(CreateGA):
   https://cloud.google.com/load-balancing/docs/backend-service.
   """
   _support_subsetting_subset_size = True
-  _support_ip_port_dynamic_forwarding = True
-  _support_forward_proxy = True
   _support_allow_multinetwork = False
   _support_connect_timeout = True
   _support_network_attachment = False
@@ -776,8 +762,6 @@ class CreateAlpha(CreateBeta):
   https://cloud.google.com/load-balancing/docs/backend-service.
   """
   _support_subsetting_subset_size = True
-  _support_ip_port_dynamic_forwarding = True
-  _support_forward_proxy = True
   _support_allow_multinetwork = True
   _support_iap_alpha = True
   _support_network_attachment = True

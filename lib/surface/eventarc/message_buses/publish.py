@@ -23,7 +23,8 @@ from googlecloudsdk.core import log
 
 _DETAILED_HELP = {
     'DESCRIPTION': '{description}',
-    'EXAMPLES': """ \
+    'EXAMPLES': (
+        """ \
         To publish an event to the message bus `my-message-bus` with event id `1234`, event type `event-provider.event.v1.eventType`, event source `//event-provider/event/source`, event data `{ "key": "value" }` and  event attributes of `attribute1=value`, run:
 
           $ {command} my-message-bus --location=us-central1 --event-id=1234 --event-type=event-provider.event.v1.eventType --event-source="//event-provider/event/source" --event-data='{"key": "value"}' --event-attributes=attribute1=value
@@ -31,7 +32,12 @@ _DETAILED_HELP = {
         To publish an event to the message bus `my-message-bus` with a json message, run:
 
           $ {command} my-message-bus --location=us-central1 --json-message='{"id": 1234, "type": "event-provider.event.v1.eventType", "source": "//event-provider/event/source", "specversion": "1.0", "data": {"key": "value"}}'
-        """,
+
+        To publish a base64-encoded Avro message to the message bus `my-message-bus`, run:
+
+          $ {command} my-message-bus --location=us-central1 --avro-message="CARpZAYIMTIzNAxzb3VyY2UGKC8vZXhhbXBsZS5jb20vc291cmNlFnNwZWN2ZXJzaW9uBgYxLjAIdHlwZQYiY29tLmV4YW1wbGUuZXZlbnQADB57ImtleSI6InZhbHVlIn0="
+        """
+    ),
 }
 
 

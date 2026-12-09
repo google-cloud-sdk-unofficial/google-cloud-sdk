@@ -7625,8 +7625,8 @@ such as debian-cloud or windows-cloud.
 
     def Patch(self, request, global_params=None):
       r"""Patches the specified image with the data included in the request.
-Only the following fields can be modified: family, description,
-deprecation status.
+Only the following fields can be modified: family, description, and
+architecture.
 
       Args:
         request: (ComputeImagesPatchRequest) input message
@@ -9628,7 +9628,9 @@ field;
     )
 
     def DetachDisk(self, request, global_params=None):
-      r"""Detaches a disk from an instance.
+      r"""Detaches a disk from an instance. To prevent issues on subsequent reboots.
+of the instance, you must remove or comment out the disk's entry from
+the `/etc/fstab` file, if one exists, after detaching the disk.
 
       Args:
         request: (ComputeInstancesDetachDiskRequest) input message
@@ -10670,6 +10672,34 @@ Suspending and resuming an instance.
         request_field='testPermissionsRequest',
         request_type_name='ComputeInstancesTestIamPermissionsRequest',
         response_type_name='TestPermissionsResponse',
+        supports_download=False,
+    )
+
+    def Troubleshoot(self, request, global_params=None):
+      r"""Initiates diagnostic troubleshooting on the specified instance.
+This operation cannot be cancelled.
+
+      Args:
+        request: (ComputeInstancesTroubleshootRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (Operation) The response message.
+      """
+      config = self.GetMethodConfig('Troubleshoot')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Troubleshoot.method_config = lambda: base_api.ApiMethodInfo(
+        api_version_param='2026-10-01-preview',
+        http_method='POST',
+        method_id='compute.instances.troubleshoot',
+        ordered_params=['project', 'zone', 'instance'],
+        path_params=['instance', 'project', 'zone'],
+        query_params=['requestId'],
+        relative_path='projects/{project}/zones/{zone}/instances/{instance}/troubleshoot',
+        request_field='instancesTroubleshootRequest',
+        request_type_name='ComputeInstancesTroubleshootRequest',
+        response_type_name='Operation',
         supports_download=False,
     )
 

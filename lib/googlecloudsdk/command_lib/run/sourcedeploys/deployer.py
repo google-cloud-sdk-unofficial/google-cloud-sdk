@@ -97,6 +97,7 @@ def CreateImage(
           region=region,
           service_ref=resource_ref,
           kms_key=kms_key,
+          archive_type=sources.ArchiveType.ZIP,
       )
     else:
       tracker.UpdateHeaderMessage('Uploading sources.')

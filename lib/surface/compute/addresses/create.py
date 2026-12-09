@@ -33,6 +33,7 @@ def _Args(
     support_psc_google_apis,
     support_passthrough_lb_availability_groups,
     support_network_attachment=False,
+    support_system_managed=False,
 ):
   """Argument parsing."""
 
@@ -48,6 +49,7 @@ def _Args(
       parser,
       support_psc_google_apis,
       support_passthrough_lb_availability_groups,
+      support_system_managed=support_system_managed,
   )
   flags.AddIPv6EndPointType(parser)
 
@@ -117,6 +119,7 @@ class Create(base.CreateCommand):
   _support_psc_google_apis = True
   _support_passthrough_lb_availability_groups = True
   _support_network_attachment = True
+  _support_system_managed = False
 
   @classmethod
   def _SupportsPassthroughLbAvailabilityGroups(cls):
@@ -137,6 +140,7 @@ class Create(base.CreateCommand):
             cls._SupportsPassthroughLbAvailabilityGroups()
         ),
         support_network_attachment=cls._support_network_attachment,
+        support_system_managed=cls._support_system_managed,
     )
 
   def ConstructNetworkTier(self, messages, args):
@@ -210,14 +214,27 @@ class Create(base.CreateCommand):
 
     return names, addresses
 
-  def CheckPurposeInSubnetwork(self, messages, purpose):
-    if (purpose != messages.Address.PurposeValueValuesEnum.GCE_ENDPOINT and
-        purpose !=
-        messages.Address.PurposeValueValuesEnum.SHARED_LOADBALANCER_VIP):
+  def CheckPurposeInSubnetwork(
+      self, messages, purpose, support_system_managed=False
+  ):
+    allowed_purposes = [
+        messages.Address.PurposeValueValuesEnum.GCE_ENDPOINT,
+        messages.Address.PurposeValueValuesEnum.SHARED_LOADBALANCER_VIP,
+    ]
+    if support_system_managed:
+      allowed_purposes.append(
+          messages.Address.PurposeValueValuesEnum.SYSTEM_MANAGED
+      )
+    if purpose not in allowed_purposes:
+      allowed_purposes_str = (
+          'GCE_ENDPOINT, SHARED_LOADBALANCER_VIP, or SYSTEM_MANAGED'
+          if support_system_managed
+          else 'GCE_ENDPOINT or SHARED_LOADBALANCER_VIP'
+      )
       raise exceptions.InvalidArgumentException(
           '--purpose',
-          'must be GCE_ENDPOINT or SHARED_LOADBALANCER_VIP for regional '
-          'internal addresses.')
+          f'must be {allowed_purposes_str} for regional internal addresses.',
+      )
 
   def _IsGlobalPassthroughNetLb(self, args):
     if not self._SupportsPassthroughLbAvailabilityGroups():
@@ -269,8 +286,21 @@ class Create(base.CreateCommand):
       # ipv6 address should be allocated.
       ip_version = None
 
+    has_network_attachment = (
+        self._support_network_attachment
+        and args.IsSpecified('network_attachment')
+    )
+
     if args.subnet and args.network:
       raise exceptions.ConflictingArgumentsException('--network', '--subnet')
+    if has_network_attachment and args.network:
+      raise exceptions.ConflictingArgumentsException(
+          '--network-attachment', '--network'
+      )
+    if has_network_attachment and args.subnet:
+      raise exceptions.ConflictingArgumentsException(
+          '--network-attachment', '--subnet'
+      )
 
     purpose = None
     address_type = None
@@ -285,11 +315,25 @@ class Create(base.CreateCommand):
             '--subnet',
             'may not be specified with purpose set to {}'.format(args.purpose),
         )
+      if has_network_attachment:
+        raise exceptions.InvalidArgumentException(
+            '--network-attachment',
+            f'may not be specified with purpose set to {args.purpose!r}',
+        )
       purpose = messages.Address.PurposeValueValuesEnum(args.purpose)
       address_type = messages.Address.AddressTypeValueValuesEnum.EXTERNAL
-    elif args.purpose and not args.network and not args.subnet:
-      raise exceptions.MinimumArgumentException(['--network', '--subnet'],
-                                                ' if --purpose is specified')
+    elif (
+        args.purpose
+        and not args.network
+        and not args.subnet
+        and not has_network_attachment
+    ):
+      required_args = ['--network', '--subnet']
+      if self._support_network_attachment:
+        required_args.append('--network-attachment')
+      raise exceptions.MinimumArgumentException(
+          required_args, ' if --purpose is specified'
+      )
 
     # TODO(b/36862747): get rid of args.subnet check
     if args.subnet:
@@ -304,7 +348,11 @@ class Create(base.CreateCommand):
         # External IPv6 reservation does not need purpose field.
         purpose = messages.Address.PurposeValueValuesEnum(args.purpose or
                                                           'GCE_ENDPOINT')
-        self.CheckPurposeInSubnetwork(messages, purpose)
+        self.CheckPurposeInSubnetwork(
+            messages,
+            purpose,
+            support_system_managed=self._support_system_managed,
+        )
     else:
       subnetwork_url = None
 
@@ -332,12 +380,28 @@ class Create(base.CreateCommand):
               'global internal addresses.'.format(' or '.join(
                   supported_purposes.keys())))
 
+    if has_network_attachment:
+      if args.endpoint_type:
+        raise exceptions.ConflictingArgumentsException(
+            '--network-attachment', '--endpoint-type'
+        )
+      if address_ref.Collection() == 'compute.globalAddresses':
+        raise exceptions.BadArgumentException(
+            '--network-attachment',
+            '[--network-attachment] may not be specified for global addresses.',
+        )
+      if args.purpose:
+        purpose = messages.Address.PurposeValueValuesEnum(args.purpose)
+        self.CheckPurposeInSubnetwork(messages, purpose)
+
     ipv6_endpoint_type = None
     if args.endpoint_type:
       ipv6_endpoint_type = messages.Address.Ipv6EndpointTypeValueValuesEnum(
           args.endpoint_type)
 
-    if args.endpoint_type:
+    if has_network_attachment:
+      address_type = messages.Address.AddressTypeValueValuesEnum.INTERNAL
+    elif args.endpoint_type:
       address_type = messages.Address.AddressTypeValueValuesEnum.EXTERNAL
     elif subnetwork_url or network_url:
       address_type = messages.Address.AddressTypeValueValuesEnum.INTERNAL
@@ -354,19 +418,29 @@ class Create(base.CreateCommand):
       if address and not address_type:
         # This is address promotion.
         address_type = messages.Address.AddressTypeValueValuesEnum.EXTERNAL
-      elif (
-          (address is None or ip_address.version != 6)
-          and purpose != messages.Address.PurposeValueValuesEnum.VPC_PEERING
-          and purpose
-          != messages.Address.PurposeValueValuesEnum.IPSEC_INTERCONNECT
-      ):
-        raise exceptions.InvalidArgumentException(
-            '--prefix-length',
-            'can only be used with [--purpose VPC_PEERING/IPSEC_INTERCONNECT]'
-            ' or Internal/External IPv6 reservation. Found {e}'.format(
-                e=purpose
-            ),
-        )
+      else:
+        allowed_prefix_length_purposes = [
+            messages.Address.PurposeValueValuesEnum.VPC_PEERING,
+            messages.Address.PurposeValueValuesEnum.IPSEC_INTERCONNECT,
+        ]
+        if self._support_system_managed:
+          allowed_prefix_length_purposes.append(
+              messages.Address.PurposeValueValuesEnum.SYSTEM_MANAGED
+          )
+        if (
+            (address is None or ip_address.version != 6)
+            and purpose not in allowed_prefix_length_purposes
+        ):
+          allowed_purposes_str = (
+              'VPC_PEERING/IPSEC_INTERCONNECT/SYSTEM_MANAGED'
+              if self._support_system_managed
+              else 'VPC_PEERING/IPSEC_INTERCONNECT'
+          )
+          raise exceptions.InvalidArgumentException(
+              '--prefix-length',
+              f'can only be used with [--purpose {allowed_purposes_str}]'
+              f' or Internal/External IPv6 reservation. Found {purpose}',
+          )
 
     if not args.prefix_length:
       if purpose == messages.Address.PurposeValueValuesEnum.VPC_PEERING:
@@ -399,17 +473,8 @@ class Create(base.CreateCommand):
       address_msg.ipCollection = args.internal_range
 
     if self._support_network_attachment:
-      if args.IsSpecified('network_attachment'):
-        if address_ref.Collection() == 'compute.globalAddresses':
-          raise exceptions.BadArgumentException(
-              '--network-attachment',
-              '[--network-attachment] may not be specified for global'
-              ' addresses.',
-          )
+      if has_network_attachment:
         address_msg.networkAttachment = args.network_attachment
-        address_msg.addressType = (
-            messages.Address.AddressTypeValueValuesEnum.INTERNAL
-        )
 
       if args.IsSpecified('service_class_id'):
         address_msg.serviceClassId = args.service_class_id
@@ -484,6 +549,7 @@ class CreateBeta(Create):
   _support_psc_google_apis = True
   _support_passthrough_lb_availability_groups = True
   _support_network_attachment = False
+  _support_system_managed = True
 
 
 @base.ReleaseTracks(base.ReleaseTrack.ALPHA)
@@ -552,3 +618,4 @@ class CreateAlpha(CreateBeta):
   _support_psc_google_apis = True
   _support_passthrough_lb_availability_groups = True
   _support_network_attachment = True
+  _support_system_managed = True

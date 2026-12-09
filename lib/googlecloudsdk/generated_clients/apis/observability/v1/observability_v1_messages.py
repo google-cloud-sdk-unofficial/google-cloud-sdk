@@ -191,6 +191,19 @@ class ListOperationsResponse(_messages.Message):
   unreachable = _messages.StringField(3, repeated=True)
 
 
+class ListReportsResponse(_messages.Message):
+  r"""Response for listing Reports.
+
+  Fields:
+    nextPageToken: A token, which can be sent as `page_token` to retrieve the
+      next page. If this field is omitted, there are no subsequent pages.
+    reports: The list of reports.
+  """
+
+  nextPageToken = _messages.StringField(1)
+  reports = _messages.MessageField('Report', 2, repeated=True)
+
+
 class ListTraceScopesResponse(_messages.Message):
   r"""Response for listing TraceScopes.
 
@@ -857,6 +870,98 @@ class ObservabilityProjectsLocationsOperationsListRequest(_messages.Message):
   returnPartialSuccess = _messages.BooleanField(5)
 
 
+class ObservabilityProjectsLocationsReportsCreateRequest(_messages.Message):
+  r"""A ObservabilityProjectsLocationsReportsCreateRequest object.
+
+  Fields:
+    parent: Required. The full resource name of the location where the report
+      should be created projects/[PROJECT_ID]/locations/[LOCATION_ID] For
+      example: projects/my-project/locations/global
+    report: A Report resource to be passed as the request body.
+    reportId: Required. A client-assigned identifier for the report. The
+      maximum length is 63 characters. Valid characters are
+      `a-zA-Z0-9-._~%!$&'()*+,;=@`
+  """
+
+  parent = _messages.StringField(1, required=True)
+  report = _messages.MessageField('Report', 2)
+  reportId = _messages.StringField(3)
+
+
+class ObservabilityProjectsLocationsReportsDeleteRequest(_messages.Message):
+  r"""A ObservabilityProjectsLocationsReportsDeleteRequest object.
+
+  Fields:
+    name: Required. The resource name of the report to delete. Format:
+      projects/{project}/locations/{location}/reports/{REPORT_ID}
+  """
+
+  name = _messages.StringField(1, required=True)
+
+
+class ObservabilityProjectsLocationsReportsGetRequest(_messages.Message):
+  r"""A ObservabilityProjectsLocationsReportsGetRequest object.
+
+  Fields:
+    name: Required. The resource name of the report to retrieve. Format:
+      projects/{project}/locations/{location}/reports/{REPORT_ID}
+  """
+
+  name = _messages.StringField(1, required=True)
+
+
+class ObservabilityProjectsLocationsReportsListRequest(_messages.Message):
+  r"""A ObservabilityProjectsLocationsReportsListRequest object.
+
+  Fields:
+    pageSize: Optional. The maximum number of results to return from this
+      request. Note that the server may return fewer reports than requested.
+      If unspecified, the server will pick an appropriate default. The maximum
+      value is 100; values above 100 will be coerced to 100. If not provided,
+      the default page size is 10.
+    pageToken: Optional. A page token, received from a previous `ListReports`
+      call. Provide this to retrieve the subsequent page. When paginating, all
+      other parameters provided to `ListReports` must match the call that
+      provided the page token (except `page_size`, which may differ).
+    parent: Required. The scope of reports to list Format:
+      projects/{project}/locations/{location}
+  """
+
+  pageSize = _messages.IntegerField(1, variant=_messages.Variant.INT32)
+  pageToken = _messages.StringField(2)
+  parent = _messages.StringField(3, required=True)
+
+
+class ObservabilityProjectsLocationsReportsPatchRequest(_messages.Message):
+  r"""A ObservabilityProjectsLocationsReportsPatchRequest object.
+
+  Fields:
+    name: Identifier. The resource name of the report. Format:
+      projects/{project}/locations/{location}/reports/{report}
+    report: A Report resource to be passed as the request body.
+    updateMask: Optional. The field mask specifying which fields of the report
+      are to be updated.
+  """
+
+  name = _messages.StringField(1, required=True)
+  report = _messages.MessageField('Report', 2)
+  updateMask = _messages.StringField(3)
+
+
+class ObservabilityProjectsLocationsReportsSendRequest(_messages.Message):
+  r"""A ObservabilityProjectsLocationsReportsSendRequest object.
+
+  Fields:
+    name: Required. The resource name of the report to send. Format:
+      projects/{project}/locations/{location}/reports/{REPORT_ID}
+    sendReportRequest: A SendReportRequest resource to be passed as the
+      request body.
+  """
+
+  name = _messages.StringField(1, required=True)
+  sendReportRequest = _messages.MessageField('SendReportRequest', 2)
+
+
 class ObservabilityProjectsLocationsScopesGetRequest(_messages.Message):
   r"""A ObservabilityProjectsLocationsScopesGetRequest object.
 
@@ -1120,6 +1225,103 @@ class OperationMetadata(_messages.Message):
   verb = _messages.StringField(7)
 
 
+class RenderingOptions(_messages.Message):
+  r"""Rendering options for the report.
+
+  Fields:
+    collapsibleGroupsExpanded: Optional. Whether widgets within a collapsible
+      group are expanded by default.
+    legendsIncluded: Optional. Whether legends are included on widgets.
+  """
+
+  collapsibleGroupsExpanded = _messages.BooleanField(1)
+  legendsIncluded = _messages.BooleanField(2)
+
+
+class Report(_messages.Message):
+  r"""A Cloud Observability report configuration.
+
+  Enums:
+    ReportTypeValueValuesEnum: Optional. The type of the report.
+
+  Fields:
+    createTime: Output only. When the report was created.
+    creatorUsername: Output only. The username of the user who created the
+      report. This may be an email or a formatted subject and identity pool
+      identifier. The following are examples: alice.smith@example.com
+      alice.smith@example.com (global/workforcePools/example-com-us-employees)
+      my-workload
+      (projects/1234/locations/global/workloadIdentityPools/example-workload-
+      pool) This value may be empty if the creating user was deleted, or if
+      the username is otherwise unavailable.
+    dashboard: Required. The dashboard to render in the report. Note that
+      dashboards are snapshotted on report creation, so changes to the
+      dashboard after report creation will not be reflected in the report. For
+      example: //monitoring.googleapis.com/projects/my-project/dashboards/my-
+      dashboard
+    description: Optional. A description of the report. Useful for documenting
+      how the report is intended to be used.
+    displayName: Optional. The human readable name of the report. The maximum
+      length is 63 characters.
+    etag: Optional. This checksum is computed by the server based on the value
+      of other fields, and may be sent on update and delete requests to ensure
+      the client has an up-to-date value before proceeding.
+    latestRunTime: Output only. When the report was last successfully run.
+    name: Identifier. The resource name of the report. Format:
+      projects/{project}/locations/{location}/reports/{report}
+    recipientEmails: Optional. The list of email addresses to receive the
+      report.
+    renderingOptions: Optional. Rendering options for the report.
+    reportType: Optional. The type of the report.
+    schedulingJob: Optional. The associated cloud scheduling job, if this is a
+      scheduled report. For example:
+      cloudscheduler.googleapis.com/projects/my-
+      project/locations/global/jobs/my-job
+    timeWindow: Optional. The time window of the report data, ending at the
+      time the report is generated. If not specified, defaults to the last 7
+      days.
+    updateTime: Output only. When the report was last updated.
+    updaterUsername: Output only. The username of the user who updated the
+      report. This may be an email or a formatted subject and identity pool
+      identifier. The following are examples: alice.smith@example.com
+      alice.smith@example.com (global/workforcePools/example-com-us-employees)
+      my-workload
+      (projects/1234/locations/global/workloadIdentityPools/example-workload-
+      pool) This value may be empty if the updating user was deleted, or if
+      the username is otherwise unavailable.
+  """
+
+  class ReportTypeValueValuesEnum(_messages.Enum):
+    r"""Optional. The type of the report.
+
+    Values:
+      REPORT_TYPE_UNSPECIFIED: Unspecified report type.
+      PNG: Render the report to a PNG image.
+      PDF: Render the report to a PDF document.
+      HTML: Render the report as an HTML document.
+    """
+    REPORT_TYPE_UNSPECIFIED = 0
+    PNG = 1
+    PDF = 2
+    HTML = 3
+
+  createTime = _messages.StringField(1)
+  creatorUsername = _messages.StringField(2)
+  dashboard = _messages.StringField(3)
+  description = _messages.StringField(4)
+  displayName = _messages.StringField(5)
+  etag = _messages.StringField(6)
+  latestRunTime = _messages.StringField(7)
+  name = _messages.StringField(8)
+  recipientEmails = _messages.StringField(9, repeated=True)
+  renderingOptions = _messages.MessageField('RenderingOptions', 10)
+  reportType = _messages.EnumField('ReportTypeValueValuesEnum', 11)
+  schedulingJob = _messages.StringField(12)
+  timeWindow = _messages.StringField(13)
+  updateTime = _messages.StringField(14)
+  updaterUsername = _messages.StringField(15)
+
+
 class ReprovisionBucketRequest(_messages.Message):
   r"""Request for reprovisioning a bucket, replaces configuration with that of
   the configured Observability settings.
@@ -1149,6 +1351,10 @@ class Scope(_messages.Message):
   name = _messages.StringField(2)
   traceScope = _messages.StringField(3)
   updateTime = _messages.StringField(4)
+
+
+class SendReportRequest(_messages.Message):
+  r"""Request for sending a Report via email."""
 
 
 class Settings(_messages.Message):

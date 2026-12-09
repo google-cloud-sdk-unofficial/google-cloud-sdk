@@ -122,21 +122,15 @@ def ProcessInstanceTypeAndNodes(args):
   return num_nodes
 
 
-def ValidateStandardIsolationArgs(args, allow_memory_layer=False):
+def ValidateStandardIsolationArgs(args):
   """Check that if --standard is specified, at least one standard isolation arg must be specified."""
   if not args.standard:
     return
-  if allow_memory_layer:
-    if args.priority is None and args.use_memory_layer is None:
-      raise exceptions.OneOfArgumentsRequiredException(
-          ['--priority', '--use-memory-layer'],
-          'Either --priority or --use-memory-layer must be specified with'
-          ' --standard.',
-      )
-  elif args.priority is None:
+  if args.priority is None and args.use_memory_layer is None:
     raise exceptions.OneOfArgumentsRequiredException(
-        ['--priority'],
-        '--priority must be specified with --standard.',
+        ['--priority', '--use-memory-layer'],
+        'Either --priority or --use-memory-layer must be specified with'
+        ' --standard.',
     )
 
 
@@ -410,7 +404,7 @@ class ArgAdder(object):
     )
     return self
 
-  def AddIsolation(self, allow_memory_layer=False):
+  def AddIsolation(self):
     """Add argument for isolating this app profile's traffic to parser."""
     isolation_group = self.parser.add_mutually_exclusive_group()
     standard_isolation_group = isolation_group.add_group(
@@ -440,36 +434,28 @@ class ArgAdder(object):
         ),
     )
 
-    standard_help = (
-        'Use standard provisioned node compute option, rather than Data'
-        ' Boost compute option. If specified, `--priority` is required.'
-    )
-    if allow_memory_layer:
-      standard_help = (
-          'Use standard provisioned node compute option, rather than Data'
-          ' Boost compute option. If specified, `--priority` or'
-          ' `--use-memory-layer` is required.'
-      )
-
     standard_isolation_group.add_argument(
         '--standard',
         action='store_true',
         default=False,
-        help=standard_help,
+        help=(
+            'Use standard provisioned node compute option, rather than Data'
+            ' Boost compute option. If specified, `--priority` or'
+            ' `--use-memory-layer` is required.'
+        ),
     )
 
-    if allow_memory_layer:
-      standard_isolation_group.add_argument(
-          '--use-memory-layer',
-          action='store_true',
-          default=None,
-          help=(
-              'Enables the in-memory layer for standard provisioned node'
-              ' compute. This option sets the compute option to `--standard`'
-              ' with the in-memory layer enabled. Use `--no-use-memory-layer`'
-              ' to disable the in-memory layer.'
-          ),
-      )
+    standard_isolation_group.add_argument(
+        '--use-memory-layer',
+        action='store_true',
+        default=None,
+        help=(
+            'Enables the in-memory layer for standard provisioned node'
+            ' compute. This option sets the compute option to `--standard`'
+            ' with the in-memory layer enabled. Use `--no-use-memory-layer`'
+            ' to disable the in-memory layer.'
+        ),
+    )
 
     data_boost_isolation_group = isolation_group.add_group(
         'Data Boost Read-only Isolation',

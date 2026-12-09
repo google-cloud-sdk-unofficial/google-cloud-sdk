@@ -21,6 +21,8 @@ import os
 from typing import Sequence
 
 from googlecloudsdk.command_lib.storage import errors
+from googlecloudsdk.command_lib.storage import errors_util
+from googlecloudsdk.command_lib.storage import storage_url
 from googlecloudsdk.core.util import files
 
 
@@ -103,3 +105,63 @@ def get_new_source_config(
   elif source_folders_list is not None:
     return f'sourceFolders: {source_folders_list}'
   return None
+
+
+def parse_cloud_storage_destinations(
+    command_list: Sequence[str],
+    destinations: Sequence[str],
+) -> Sequence[str]:
+  """Normalizes and validates Cloud Storage sink destination buckets.
+
+  Accepts either bare bucket names (for example, `my-bucket`) or Cloud Storage
+  bucket URLs (for example, `gs://my-bucket` or `gs://my-bucket/`) and returns
+  bare bucket names without the `gs://` prefix.
+
+  Args:
+    command_list: Command path tokens from `args.command_path`.
+    destinations: Raw destination bucket strings supplied by the user.
+
+  Returns:
+    A list of validated bare Cloud Storage bucket names.
+
+  Raises:
+    errors.InvalidUrlError: If any entry is not a valid GCS bucket URL or bare
+      bucket name.
+  """
+  normalized_buckets = []
+  for destination in destinations:
+    bucket_url = storage_url.storage_url_from_string(
+        storage_url.add_gcs_scheme_if_missing(destination)
+    )
+    errors_util.raise_error_if_not_gcs_bucket(command_list, bucket_url)
+    normalized_buckets.append(bucket_url.bucket_name)
+  return normalized_buckets
+
+
+def get_sink_kwargs(args):
+  """Extracts non-None Cloud Storage sink keyword arguments from CLI args.
+
+  Args:
+    args: Parsed Calliope command arguments containing sink flags.
+
+  Returns:
+    A dict of non-None sink keyword arguments for InsightsApi create/update.
+  """
+  sink_kwargs = {}
+  if args.sinks is not None:
+    sink_kwargs['sinks'] = args.sinks
+  if args.cloud_storage_destinations is not None:
+    sink_kwargs['cloud_storage_destinations'] = (
+        parse_cloud_storage_destinations(
+            args.command_path, args.cloud_storage_destinations
+        )
+    )
+  if args.cloud_storage_destination_path is not None:
+    sink_kwargs['cloud_storage_destination_path'] = (
+        args.cloud_storage_destination_path
+    )
+  if args.cloud_storage_schedule_repeats is not None:
+    sink_kwargs['cloud_storage_schedule_repeats'] = (
+        args.cloud_storage_schedule_repeats
+    )
+  return sink_kwargs

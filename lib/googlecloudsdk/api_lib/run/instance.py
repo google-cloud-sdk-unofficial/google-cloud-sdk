@@ -52,7 +52,6 @@ class Instance(container_resource.ContainerResource):
   SQUARE_SYMBOL = '\N{BLACK SQUARE}'
 
   OPERATION_ID_ANNOTATION = 'run.googleapis.com/operation-id'
-  INSTANCE_SSH_ENABLED_ANNOTATION = 'run.googleapis.com/ssh-enabled'
 
   INSTANCE_SYMBOLS = {
       InstanceStatus.PENDING: InstanceSymbol(

@@ -41,3 +41,4 @@
     api_version: v1alpha
     collection:
     - oracledatabase.projects.locations.cloudExadataInfrastructures
+    regional_endpoint_compatibility: NOT_SUPPORTED

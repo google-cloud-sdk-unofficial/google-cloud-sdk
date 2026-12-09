@@ -82,7 +82,6 @@
         The launch URL for workstations. Requests sent to unstarted workstations
         will be redirected to this URL with 'workstation' and 'project' query params.
     - arg_name: console-base-url
-      release_tracks: [BETA, ALPHA]
       api_field: workstationCluster.consoleBaseUrl
       type: str
       help_text: |

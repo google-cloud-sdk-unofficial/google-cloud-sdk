@@ -74,6 +74,8 @@ class ExecutionsAsyncClient:
     parse_crypto_key_path = staticmethod(ExecutionsClient.parse_crypto_key_path)
     execution_path = staticmethod(ExecutionsClient.execution_path)
     parse_execution_path = staticmethod(ExecutionsClient.parse_execution_path)
+    git_repository_link_path = staticmethod(ExecutionsClient.git_repository_link_path)
+    parse_git_repository_link_path = staticmethod(ExecutionsClient.parse_git_repository_link_path)
     job_path = staticmethod(ExecutionsClient.job_path)
     parse_job_path = staticmethod(ExecutionsClient.parse_job_path)
     secret_path = staticmethod(ExecutionsClient.secret_path)

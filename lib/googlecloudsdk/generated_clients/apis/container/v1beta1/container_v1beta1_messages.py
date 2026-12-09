@@ -1890,6 +1890,10 @@ class ClusterAutoscaling(_messages.Message):
       default compute class.
     enableNodeAutoprovisioning: Enables automatic node pool creation and
       deletion.
+    expendablePodsPriorityCutoff: Optional. Priority cutoff for expendable
+      pods in Cluster Autoscaler. Pods with priority strictly lower than this
+      value will not trigger cluster scale-up and will not prevent node scale-
+      down. If not set, defaults to `-10`.
     managedAutoscalingDisabled: Optional. Disable GKE managed autoscaling in
       the cluster. This setting disables the CA component in the cluster. It
       is used to enable self-hosting of GKE CA by customer.
@@ -1931,9 +1935,10 @@ class ClusterAutoscaling(_messages.Message):
   autoscalingProfile = _messages.EnumField('AutoscalingProfileValueValuesEnum', 5)
   defaultComputeClassConfig = _messages.MessageField('DefaultComputeClassConfig', 6)
   enableNodeAutoprovisioning = _messages.BooleanField(7)
-  managedAutoscalingDisabled = _messages.BooleanField(8)
-  resourceLimits = _messages.MessageField('ResourceLimit', 9, repeated=True)
-  scaleToZeroConfig = _messages.MessageField('ScaleToZeroConfig', 10)
+  expendablePodsPriorityCutoff = _messages.IntegerField(8, variant=_messages.Variant.INT32)
+  managedAutoscalingDisabled = _messages.BooleanField(9)
+  resourceLimits = _messages.MessageField('ResourceLimit', 10, repeated=True)
+  scaleToZeroConfig = _messages.MessageField('ScaleToZeroConfig', 11)
 
 
 class ClusterNetworkPerformanceConfig(_messages.Message):

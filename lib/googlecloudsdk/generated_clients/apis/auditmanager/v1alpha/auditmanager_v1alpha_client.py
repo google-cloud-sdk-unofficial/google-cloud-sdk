@@ -172,7 +172,7 @@ class AuditmanagerV1alpha(base_api.BaseApiClient):
           }
 
     def Create(self, request, global_params=None):
-      r"""Creates a new audit schedule in a given project and location.
+      r"""Creates a new audit schedule in a given location for an organization, folder, or project.
 
       Args:
         request: (AuditmanagerFoldersLocationsAuditSchedulesCreateRequest) input message
@@ -226,7 +226,7 @@ class AuditmanagerV1alpha(base_api.BaseApiClient):
     )
 
     def List(self, request, global_params=None):
-      r"""Lists audit schedules in a given project and location.
+      r"""Lists audit schedules in a given location for an organization, folder, or project.
 
       Args:
         request: (AuditmanagerFoldersLocationsAuditSchedulesListRequest) input message
@@ -650,7 +650,7 @@ class AuditmanagerV1alpha(base_api.BaseApiClient):
           }
 
     def Create(self, request, global_params=None):
-      r"""Creates a new audit schedule in a given project and location.
+      r"""Creates a new audit schedule in a given location for an organization, folder, or project.
 
       Args:
         request: (AuditmanagerOrganizationsLocationsAuditSchedulesCreateRequest) input message
@@ -704,7 +704,7 @@ class AuditmanagerV1alpha(base_api.BaseApiClient):
     )
 
     def List(self, request, global_params=None):
-      r"""Lists audit schedules in a given project and location.
+      r"""Lists audit schedules in a given location for an organization, folder, or project.
 
       Args:
         request: (AuditmanagerOrganizationsLocationsAuditSchedulesListRequest) input message
@@ -1246,7 +1246,7 @@ class AuditmanagerV1alpha(base_api.BaseApiClient):
           }
 
     def Create(self, request, global_params=None):
-      r"""Creates a new audit schedule in a given project and location.
+      r"""Creates a new audit schedule in a given location for an organization, folder, or project.
 
       Args:
         request: (AuditmanagerProjectsLocationsAuditSchedulesCreateRequest) input message
@@ -1300,7 +1300,7 @@ class AuditmanagerV1alpha(base_api.BaseApiClient):
     )
 
     def List(self, request, global_params=None):
-      r"""Lists audit schedules in a given project and location.
+      r"""Lists audit schedules in a given location for an organization, folder, or project.
 
       Args:
         request: (AuditmanagerProjectsLocationsAuditSchedulesListRequest) input message

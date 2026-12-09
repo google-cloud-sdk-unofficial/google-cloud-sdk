@@ -22,6 +22,7 @@ from googlecloudsdk.api_lib.services import apikeys
 from googlecloudsdk.api_lib.services import services_util
 from googlecloudsdk.calliope import base
 from googlecloudsdk.calliope import exceptions
+from googlecloudsdk.command_lib.express import hooks as express_hooks
 from googlecloudsdk.command_lib.services import common_flags
 from googlecloudsdk.core import log
 from googlecloudsdk.core import properties
@@ -99,6 +100,7 @@ class Create(base.CreateCommand):
     common_flags.service_account_flag(parser)
     base.ASYNC_FLAG.AddToParser(parser)
 
+  @express_hooks.TrackCommand('services.api-keys.create')
   def Run(self, args):
     """Run command.
 

@@ -23,7 +23,6 @@ from googlecloudsdk.api_lib.storage.gcs_grpc import client as gcs_grpc_client
 from googlecloudsdk.api_lib.storage.gcs_json import client as gcs_json_client
 from googlecloudsdk.api_lib.storage.gcs_xml import client as gcs_xml_client
 from googlecloudsdk.api_lib.storage.s3_xml import client as s3_xml_client
-from googlecloudsdk.command_lib.storage import bucket_detection_util
 from googlecloudsdk.command_lib.storage import errors
 from googlecloudsdk.command_lib.storage import storage_url
 from googlecloudsdk.core import log
@@ -38,28 +37,36 @@ _INVALID_PROVIDER_PREFIX_MESSAGE = (
     )
 )
 
-# Module variable for holding one API instance per thread per (provider + bucket
-# type).
+# Module variable for holding one API instance per thread per (provider + bidi
+# streaming mode).
 _cloud_api_thread_local_storage = None
 
 
-def _get_api_class(provider, is_zonal_bucket):
+def _validate_bidi_streaming_provider(provider, use_bidi_streaming):
+  """Raises an error if bidi streaming is requested for a non-GCS provider."""
+  if use_bidi_streaming and provider != storage_url.ProviderPrefix.GCS:
+    raise errors.Error('Bidi streaming is only supported for GCS.')
+
+
+def _get_api_class(provider, use_bidi_streaming=False):
   """Returns a CloudApi subclass corresponding to the requested provider.
 
   Args:
     provider (storage_url.ProviderPrefix): Cloud provider prefix.
-    is_zonal_bucket (bool): Whether the bucket is a zonal bucket.
+    use_bidi_streaming (bool): Whether to use the gRPC bidi streaming client.
 
   Returns:
     An appropriate CloudApi subclass.
 
   Raises:
-    Error: If provider is not a cloud scheme in storage_url.ProviderPrefix.
+    Error: If provider is not a cloud scheme in storage_url.ProviderPrefix, or
+      if use_bidi_streaming is True for a non-GCS provider.
   """
+  _validate_bidi_streaming_provider(provider, use_bidi_streaming)
   if provider == storage_url.ProviderPrefix.GCS:
 
-    if is_zonal_bucket:
-      log.debug('Using gRPC Bidi Streaming client for zonal bucket.')
+    if use_bidi_streaming:
+      log.debug('Using gRPC Bidi Streaming client.')
       # pylint: disable=g-import-not-at-top
       from googlecloudsdk.api_lib.storage.gcs_grpc_bidi_streaming import client as grpc_bidi_streaming_client
 
@@ -90,39 +97,35 @@ def _get_api_class(provider, is_zonal_bucket):
     raise errors.Error(_INVALID_PROVIDER_PREFIX_MESSAGE)
 
 
-def _get_thread_local_storage_key(provider, is_zonal_bucket):
-  """Returns the thread local storage key for the given provider and bucket."""
-  if is_zonal_bucket:
-    return f'{provider.value}_zonal'
+def _get_thread_local_storage_key(provider, use_bidi_streaming=False):
+  """Returns the thread local storage key for the given provider and client."""
+  if use_bidi_streaming:
+    return f'{provider.value}_bidi'
   return f'{provider.value}'
 
 
-def get_api(provider, bucket_name=None):
-  """Returns thread local API instance based on provider and bucket(if available).
+def get_api(provider, use_bidi_streaming=False):
+  """Returns thread local API instance based on provider and bidi streaming.
 
   Uses thread local storage to make sure only one instance of an API exists
-  per thread per provider + bucket type.
+  per thread per provider + bidi streaming mode.
 
   Args:
     provider (storage_url.ProviderPrefix): Cloud provider prefix.
-    bucket_name (str): Name of the bucket. If available, the API client will be
-      chosen based on the bucket type as well. Currently only supported for GCS.
+    use_bidi_streaming (bool): Whether to use the gRPC bidi streaming client.
+      Currently only supported for GCS.
 
   Returns:
     CloudApi client object for the arguments.
 
   Raises:
-    Error: If provider is not a cloud scheme in storage_url.ProviderPrefix.
+    Error: If provider is not a cloud scheme in storage_url.ProviderPrefix, or
+      if use_bidi_streaming is True for a non-GCS provider.
   """
   global _cloud_api_thread_local_storage
 
-  # Bucket name is used to determine if the bucket is a zonal bucket. A single
-  # zonal bucket client(gRPC Bidi Streaming) can be shared across multiple
-  # zonal buckets. Hence, We only use whether a bucket is zonal or not to
-  # determine the thread local storage key.
-  is_zonal_bucket = bucket_detection_util.is_gcs_zonal_bucket(
-      provider=provider, bucket_name=bucket_name
-  )
+  use_bidi = bool(use_bidi_streaming)
+  _validate_bidi_streaming_provider(provider, use_bidi)
 
   if properties.VALUES.storage.use_threading_local.GetBool():
     if not _cloud_api_thread_local_storage:
@@ -130,32 +133,32 @@ def get_api(provider, bucket_name=None):
 
     api_client = getattr(
         _cloud_api_thread_local_storage,
-        _get_thread_local_storage_key(provider, is_zonal_bucket),
+        _get_thread_local_storage_key(provider, use_bidi),
         None,
     )
     if api_client:
       return api_client
 
-  api_class = _get_api_class(provider, is_zonal_bucket)
+  api_class = _get_api_class(provider, use_bidi)
   api_client = api_class()
 
   if properties.VALUES.storage.use_threading_local.GetBool():
     setattr(
         _cloud_api_thread_local_storage,
-        _get_thread_local_storage_key(provider, is_zonal_bucket),
+        _get_thread_local_storage_key(provider, use_bidi),
         api_client,
     )
 
   return api_client
 
 
-def get_capabilities(provider, bucket_name=None):
+def get_capabilities(provider, use_bidi_streaming=False):
   """Gets the capabilities of a cloud provider.
 
   Args:
     provider (storage_url.ProviderPrefix): Cloud provider prefix.
-    bucket_name (str): Name of the bucket. If available, the API client will be
-      chosen based on the bucket type as well. Currently only supported for GCS.
+    use_bidi_streaming (bool): Whether to use the gRPC bidi streaming client.
+      Currently only supported for GCS.
 
   Returns:
     The CloudApi.capabilities attribute for the requested provider.
@@ -163,12 +166,7 @@ def get_capabilities(provider, bucket_name=None):
   Raises:
     Error: If provider is not a cloud scheme in storage_url.ProviderPrefix.
   """
-  api_class = _get_api_class(
-      provider,
-      bucket_detection_util.is_gcs_zonal_bucket(
-          provider=provider, bucket_name=bucket_name
-      ),
-  )
+  api_class = _get_api_class(provider, bool(use_bidi_streaming))
   return api_class.capabilities
 
 

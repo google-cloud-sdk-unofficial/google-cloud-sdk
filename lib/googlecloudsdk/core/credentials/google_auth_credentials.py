@@ -282,6 +282,104 @@ _NON_RETRYABLE_OAUTH_ERRORS = frozenset([
 ])
 
 
+# HTTP client error statuses that are still worth retrying.
+_RETRYABLE_CLIENT_ERROR_STATUSES = frozenset([408, 429])
+
+
+def _GetErrorResponses(exc):
+  """Yields the parsed response bodies attached to a google-auth error.
+
+  google-auth attaches the token endpoint or API response to its errors as a
+  later argument, either already parsed (`RefreshError(details, response_data)`
+  from google.oauth2._client) or as raw text (`OAuthError(details,
+  response_body)` from the STS client, `RefreshError(details, response_body)`
+  from impersonated credentials).
+
+  Args:
+    exc: google.auth.exceptions.GoogleAuthError, the error to inspect.
+
+  Yields:
+    dict, Each response body that is a JSON object.
+  """
+  for response in exc.args[1:]:
+    if isinstance(response, (six.text_type, six.binary_type)):
+      try:
+        response = json.loads(response)
+      except ValueError:
+        continue
+    if isinstance(response, dict):
+      yield response
+
+
+def _IsNonRetryableErrorResponse(response):
+  """Classifies an error response body.
+
+  Args:
+    response: dict, The parsed error response body.
+
+  Returns:
+    True if the response is a non-retryable rejection, False if it is a
+    retryable error, or None if the response does not describe an error in a
+    known format.
+  """
+  error = response.get('error')
+  # OAuth 2.0 token endpoint format: {"error": "invalid_grant", ...}.
+  if isinstance(error, six.string_types):
+    return error in _NON_RETRYABLE_OAUTH_ERRORS
+  # Google API format, for example the IAM credentials API used for service
+  # account impersonation: {"error": {"code": 403, "status": ...}}.
+  if isinstance(error, dict):
+    code = error.get('code')
+    if isinstance(code, bool) or not isinstance(code, six.integer_types):
+      return False
+    return 400 <= code < 500 and code not in _RETRYABLE_CLIENT_ERROR_STATUSES
+  return None
+
+
+def IsNonRetryableRefreshError(exc):
+  """Returns True if retrying a failed token refresh cannot succeed.
+
+  This is the case when the server rejected the refresh request itself:
+  either an OAuth 2.0 token endpoint returned a standard RFC 6749 client error
+  such as `invalid_grant` (for example, an expired or revoked refresh token),
+  or a Google API used to obtain the token (such as the IAM credentials API
+  for service account impersonation) returned an HTTP 4xx status other than
+  408 or 429. The same request will be rejected the same way on every retry.
+
+  Server errors, throttling, transport errors, local failures that do not
+  reach a server (such as a missing credential source file), and errors that
+  can be resolved without new credentials (reauth, context aware access) are
+  not considered non-retryable.
+
+  google-auth does not mark these errors consistently: the STS client and
+  impersonated credentials raise errors without a retryable flag for every
+  non-200 response, including 5xx. The response body is therefore used
+  instead of `retryable` alone.
+
+  Args:
+    exc: Exception, the error raised while refreshing credentials.
+
+  Returns:
+    bool, True if the refresh failure is non-retryable.
+  """
+  if isinstance(exc, (ReauthRequiredError, ContextAwareAccessDeniedError)):
+    return False
+  if not isinstance(
+      exc,
+      (google_auth_exceptions.RefreshError, google_auth_exceptions.OAuthError),
+  ):
+    return False
+  if exc.retryable:
+    return False
+  for response in _GetErrorResponses(exc):
+    verdict = _IsNonRetryableErrorResponse(response)
+    if verdict is not None:
+      return verdict
+  # Fall back to the error message when no response body could be parsed.
+  message = six.text_type(exc.args[0]) if exc.args else ''
+  return any(code in message for code in _NON_RETRYABLE_OAUTH_ERRORS)
+
+
 def _ShouldRetryServerInternalError(exc_type, exc_value, exc_traceback, state):
   """Whether to retry the request when receive errors.
 

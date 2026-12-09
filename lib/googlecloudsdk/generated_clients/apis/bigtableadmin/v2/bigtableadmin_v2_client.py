@@ -838,7 +838,7 @@ class BigtableadminV2(base_api.BaseApiClient):
     )
 
     def UpdateNodeScalingFactor(self, request, global_params=None):
-      r"""Update a cluster's node scaling factor. This updates the cluster's `node_scaling_factor` to the requested value. Changing the node scaling factor adjusts the node count granularity requirements (e.g. node counts must be multiples of the target scaling factor) when manually scaling or configuring autoscaling. See https://docs.cloud.google.com/bigtable/docs/scaling#node-scaling To qualify for a node scaling factor update: * Autoscaling must be disabled * `serve_nodes` must be manually scaled to a multiple of the target scaling factor (e.g., an even node count when updating to 2x) Note that node scaling factor updates (both upgrades and downgrades) are only supported for SSD clusters.
+      r"""Update a cluster's node scaling factor. This updates the cluster's `node_scaling_factor` to the requested value. Changing the node scaling factor adjusts the node count granularity requirements (e.g. node counts must be multiples of the target node scaling factor) when manually scaling or configuring autoscaling. See https://docs.cloud.google.com/bigtable/docs/scaling#node-scaling To qualify for a node scaling factor update: * For manually scaled clusters, `serve_nodes` must be a multiple of the target node scaling factor (e.g., an even node count when updating to `NODE_SCALING_FACTOR_2X`). * For autoscaled clusters, `min_serve_nodes` and `max_serve_nodes` in `cluster_config.cluster_autoscaling_config.autoscaling_limits` must be multiples of the target node scaling factor. If the current `serve_nodes` is not a multiple of the target node scaling factor, it is rounded up to the nearest multiple during the update. Note that node scaling factor updates are only supported for SSD clusters, and downgrading the node scaling factor is not supported.
 
       Args:
         request: (BigtableadminProjectsInstancesClustersUpdateNodeScalingFactorRequest) input message
@@ -2032,7 +2032,7 @@ class BigtableadminV2(base_api.BaseApiClient):
     )
 
     def GenerateConsistencyToken(self, request, global_params=None):
-      r"""Generates a consistency token for a Table, which can be used in CheckConsistency to check whether mutations to the table that finished before this call started have been replicated. The tokens will be available for 90 days.
+      r"""Generates a consistency token for a Table, which can be used in CheckConsistency to check whether mutations to the table that finished before this call started have been replicated. The tokens will be available for 30 days.
 
       Args:
         request: (BigtableadminProjectsInstancesTablesGenerateConsistencyTokenRequest) input message

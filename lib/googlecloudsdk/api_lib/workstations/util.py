@@ -25,19 +25,30 @@ VERSION_MAP = {
 }
 
 
-def GetClientInstance(release_track=base.ReleaseTrack.GA, location=None):
+def GetClientInstance(
+    release_track=base.ReleaseTrack.GA,
+    location=None,
+    redact_request_body_reason=None,
+):
   """Returns the API client instance for Cloud Workstations.
 
   Args:
     release_track: The desired value of the enum
       googlecloudsdk.calliope.base.ReleaseTrack.
     location: Optional location for regional endpoint resolution.
+    redact_request_body_reason: Optional str, reason to redact request bodies
+      when --log-http is enabled.
 
   Returns:
     base_api.BaseApiClient: An instance of the Cloud Workstations client.
   """
   api_version = VERSION_MAP.get(release_track)
-  return apis.GetClientInstance('workstations', api_version, location=location)
+  return apis.GetClientInstance(
+      'workstations',
+      api_version,
+      location=location,
+      redact_request_body_reason=redact_request_body_reason,
+  )
 
 
 def GetMessagesModule(release_track=base.ReleaseTrack.GA):

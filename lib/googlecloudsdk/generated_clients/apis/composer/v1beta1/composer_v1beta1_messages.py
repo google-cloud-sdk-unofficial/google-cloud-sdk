@@ -1113,6 +1113,7 @@ class ComposerWorkloadStatus(_messages.Message):
       ERROR: Workload is not running due to an error.
       SUCCEEDED: Workload has finished execution with success.
       FAILED: Workload has finished execution with failure.
+      RETIRING: Workload is retiring.
     """
     COMPOSER_WORKLOAD_STATE_UNSPECIFIED = 0
     PENDING = 1
@@ -1121,6 +1122,7 @@ class ComposerWorkloadStatus(_messages.Message):
     ERROR = 4
     SUCCEEDED = 5
     FAILED = 6
+    RETIRING = 7
 
   detailedStatusMessage = _messages.StringField(1)
   state = _messages.EnumField('StateValueValuesEnum', 2)
@@ -1313,6 +1315,8 @@ class DagRun(_messages.Message):
       MANUAL: Manually triggered run.
       DATASET_TRIGGERED: Triggered by a dataset update.
       ASSET_TRIGGERED: Triggered by an asset update.
+      OPERATOR_TRIGGERED: Triggered by an operator, for example
+        `TriggerDagRunOperator`.
     """
     TYPE_UNSPECIFIED = 0
     BACKFILL = 1
@@ -1320,6 +1324,7 @@ class DagRun(_messages.Message):
     MANUAL = 3
     DATASET_TRIGGERED = 4
     ASSET_TRIGGERED = 5
+    OPERATOR_TRIGGERED = 6
 
   cloudLoggingFilter = _messages.StringField(1)
   dagId = _messages.StringField(2)

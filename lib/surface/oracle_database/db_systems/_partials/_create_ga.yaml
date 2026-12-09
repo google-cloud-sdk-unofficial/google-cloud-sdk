@@ -653,6 +653,7 @@
     api_version: v1
     collection:
     - oracledatabase.projects.locations.dbSystems
+    regional_endpoint_compatibility: NOT_SUPPORTED
   async:
     collection:
     - oracledatabase.projects.locations.operations

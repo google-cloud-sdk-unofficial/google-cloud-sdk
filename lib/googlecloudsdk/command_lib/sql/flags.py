@@ -4561,6 +4561,29 @@ def AddEnforceCmekLogEncryptionAtSource(parser, hidden=True):
   )
 
 
+def AddAutoReencryptResources(parser, hidden=True):
+  """Adds --auto-reencrypt-resources and --clear-auto-reencrypt-resources."""
+  group = parser.add_mutually_exclusive_group(hidden=hidden)
+  group.add_argument(
+      '--auto-reencrypt-resources',
+      type=arg_parsers.ArgList(choices=['instance'], min_length=1),
+      metavar='RESOURCE',
+      required=False,
+      hidden=hidden,
+      help=(
+          'Resources to re-encrypt automatically with the new primary version'
+          " of the instance's Cloud KMS key when the key is rotated."
+      ),
+  )
+  group.add_argument(
+      '--clear-auto-reencrypt-resources',
+      action='store_true',
+      required=False,
+      hidden=hidden,
+      help='Turn off automatic CMEK re-encryption for the instance.',
+  )
+
+
 def AddDataApiAccess(parser):
   """Adds --data-api-access flag."""
   parser.add_argument(

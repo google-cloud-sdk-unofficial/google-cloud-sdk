@@ -211,6 +211,10 @@ def _GetConfirmedClearedFields(args, patch_instance, original_instance):
     cleared_fields.append('settings.activeDirectoryConfig')
   if args.IsKnownAndSpecified('clear_database_center_integration'):
     cleared_fields.append('databaseCenterIntegration')
+  if getattr(args, 'clear_auto_reencrypt_resources', False):
+    cleared_fields.append(
+        'diskEncryptionConfiguration.autoReencryptConfig.resources'
+    )
 
   log.status.write(
       'The following message will be used for the patch API method.\n'
@@ -475,6 +479,7 @@ def AddAlphaArgs(parser):
   flags.AddMsdtcHostMappings(parser, hidden=True)
   flags.AddSemiManagedSqlServer(parser, hidden=True)
   flags.AddEnforceCmekLogEncryptionAtSource(parser, hidden=True)
+  flags.AddAutoReencryptResources(parser, hidden=True)
 
 
 def RunBasePatchCommand(args, release_track):

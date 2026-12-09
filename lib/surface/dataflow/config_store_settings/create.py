@@ -52,11 +52,7 @@ class Create(base.CreateCommand):
   @staticmethod
   def Args(parser):
     config_store_util.AddConfigStoreSettingResourceArg(parser, 'to create')
-    parser.add_argument(
-        '--value',
-        required=True,
-        help='The string value of the configuration setting.',
-    )
+    config_store_util.AddSettingValueArgs(parser)
 
   def Run(self, args):
     parsed_resource = args.CONCEPTS.setting.Parse()
@@ -66,7 +62,7 @@ class Create(base.CreateCommand):
     client = dataflow_apis.GetClientInstance()
     messages = dataflow_apis.GetMessagesModule()
 
-    setting_value = messages.ConfigStoreSettingValue(stringValue=args.value)
+    setting_value = config_store_util.BuildSettingValue(args, messages)
     setting_obj = messages.ConfigStoreSetting(value=setting_value)
 
     service_map = {

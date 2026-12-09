@@ -65,10 +65,14 @@ def _should_perform_sliced_download(source_resource, destination_resource):
   component_size = scaled_integer.ParseInteger(
       properties.VALUES.storage.sliced_object_download_component_size.Get()
   )
-  args = [source_resource.storage_url.scheme]
-  if properties.VALUES.storage.enable_zonal_buckets_bidi_streaming.GetBool():
-    args.append(source_resource.storage_url.bucket_name)
-  api_capabilities = api_factory.get_capabilities(*args)
+  use_bidi_streaming = bucket_detection_util.is_bidi_download_eligible(
+      provider=source_resource.storage_url.scheme,
+      bucket_name=source_resource.storage_url.bucket_name,
+  )
+  api_capabilities = api_factory.get_capabilities(
+      source_resource.storage_url.scheme,
+      use_bidi_streaming=use_bidi_streaming,
+  )
   return (
       source_resource.size
       and threshold != 0
@@ -143,7 +147,7 @@ class FileDownloadTask(copy_util.ObjectCopyTaskWithExitHandler):
 
   @property
   def is_bidi_download(self):
-    return bucket_detection_util.is_gcs_zonal_bucket(
+    return bucket_detection_util.is_bidi_download_eligible(
         provider=self._source_resource.storage_url.scheme,
         bucket_name=self._source_resource.storage_url.bucket_name,
     )

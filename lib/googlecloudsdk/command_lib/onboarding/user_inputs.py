@@ -19,8 +19,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 import dataclasses
 from typing import TYPE_CHECKING
-import urllib.parse
 
+from googlecloudsdk.api_lib.onboarding import browser_urls
 from googlecloudsdk.calliope import exceptions as calliope_exceptions
 from googlecloudsdk.command_lib.onboarding import browser
 from googlecloudsdk.command_lib.onboarding import exceptions as onboarding_exceptions
@@ -39,6 +39,7 @@ FREE_TRIAL_TOS_ID = 'cloud-free-trial'
 GMP_DEMO_API_KEY_TOS_ID = 'gmp-demo-api-key'
 FIREBASE_TOS_ID = 'firebase'
 UNIVERSAL_TOS_ID = 'universal'
+FIREBASE_B2B_TOS_ID = 'firebase_b2b'
 
 _TOS_HEADER = (
     'To provision resources on the starter tier, review and accept the terms of'
@@ -67,6 +68,10 @@ _GOOGLE_APIS_TOS = _ToSInfo(
     title='Google APIs Terms of Service',
     url='https://developers.google.com/terms/',
 )
+_FIREBASE_TOS = _ToSInfo(
+    title='Firebase Terms of Service',
+    url='https://firebase.google.com/terms',
+)
 
 _TOS_REGISTRY: dict[str, _ToSInfo] = {
     CLOUD_TOS_ID: _ToSInfo(
@@ -83,11 +88,9 @@ _TOS_REGISTRY: dict[str, _ToSInfo] = {
         title='Google Maps Platform Demo API Key Terms of Service',
         url='https://cloud.google.com/terms/maps-platform/demo-project-terms',
     ),
-    FIREBASE_TOS_ID: _ToSInfo(
-        title='Firebase Terms of Service',
-        url='https://firebase.google.com/terms',
-    ),
+    FIREBASE_TOS_ID: _FIREBASE_TOS,
     UNIVERSAL_TOS_ID: _GOOGLE_APIS_TOS,
+    FIREBASE_B2B_TOS_ID: _FIREBASE_TOS,
 }
 
 VALID_TOS_IDS = tuple(_TOS_REGISTRY)
@@ -227,9 +230,11 @@ _REGION_MESSAGE = (
 _SINGLE_CLOUD_REGION_MESSAGE = 'One region found and selected: [{region}].'
 _AVAILABLE_CLOUD_REGIONS_MESSAGE = 'Available regions:'
 _SUGGESTED_CLOUD_REGION_SUFFIX = ' [suggested]'
+_CLOUD_REGION_PROJECT_LINE = 'Project: {project}\n'
 _CLOUD_REGION_REQUIRED_MESSAGE = (
     'A region must be selected to continue, but prompting is disabled. Rerun'
-    ' the command with [{flag}=REGION].\n{available_message}\n{available}'
+    ' the command with [{flag}=REGION].\n{project_line}{available_message}\n'
+    '{available}'
 )
 _UNSUPPORTED_CLOUD_REGION_MESSAGE = (
     'Region [{region}] is not supported. Supported regions are: {supported}.'
@@ -237,11 +242,13 @@ _UNSUPPORTED_CLOUD_REGION_MESSAGE = (
 
 _PROJECT_MESSAGE = 'Please select the project to use:'
 _SINGLE_PROJECT_MESSAGE = 'One project found and selected: {project}.'
-
-_SESSION_NAME_PREFIX = 'sessions/'
-_DIRECT_START_BASE_URL = (
-    'https://console.cloud.google.com/onboarding/ui/direct-start'
+_AVAILABLE_PROJECTS_MESSAGE = 'Available projects:'
+_PROJECT_REQUIRED_MESSAGE = (
+    'A project must be selected to continue, but prompting is disabled. Rerun'
+    ' the command interactively to select a project.\n'
+    '{available_message}\n{available}'
 )
+
 _BROWSER_OPENED_MESSAGE = (
     'Your browser has been opened to complete onboarding:\n\n'
     '    {url}\n\n'
@@ -386,20 +393,44 @@ def HandleUserInputSelectProject(
 ) -> onboarding_messages.Project | None:
   """Prompts the user to select a project to use for onboarding.
 
-  If exactly one project is available, it is selected automatically without
-  prompting, and the user is informed of the selection. Otherwise, the first
-  project is the default, chosen if the user presses Enter without a value or
-  if prompts are disabled.
+  If prompts are disabled (e.g. `--quiet` or a non-interactive session), the
+  available projects are listed in the error and `ProjectNotSelectedError` is
+  raised instead of silently selecting a project (even when only one project
+  is available).
+
+  In interactive sessions, if exactly one project is available, it is selected
+  automatically without prompting, and the user is informed of the selection.
+  Otherwise, the first project is the default, chosen if the user presses
+  Enter without a value.
 
   Args:
     projects: Projects the user can select from.
 
   Returns:
-    The project selected by the user (or the only/default project), or None
-    if there are no projects to select from or the user chose to cancel.
+    The project selected by the user (or the only project interactively), or
+    None if there are no projects to select from or the user chose to cancel.
+
+  Raises:
+    onboarding_exceptions.ProjectNotSelectedError: If prompts are disabled.
   """
   if not projects:
     return None
+
+  if not console_io.CanPrompt():
+    # Don't silently pick an existing project when unattended (even when only
+    # one project is returned). Instead, list the eligible projects in the
+    # error (rather than status output) so callers see the options even if
+    # status output is suppressed.
+    available = '\n'.join(f' - {FormatProject(p)}' for p in projects)
+    telemetry.RecordEvent(
+        telemetry.PROJECT_DECISION_KEY, telemetry.DECISION_UNATTENDED
+    )
+    raise onboarding_exceptions.ProjectNotSelectedError(
+        _PROJECT_REQUIRED_MESSAGE.format(
+            available_message=_AVAILABLE_PROJECTS_MESSAGE,
+            available=available,
+        )
+    )
 
   if len(projects) == 1:
     project = projects[0]
@@ -411,7 +442,6 @@ def HandleUserInputSelectProject(
     )
     return project
 
-  can_prompt = console_io.CanPrompt()
   try:
     idx = console_io.PromptChoice(
         [FormatProject(p) for p in projects],
@@ -422,9 +452,7 @@ def HandleUserInputSelectProject(
   except console_io.OperationCancelledError:
     idx = None
 
-  if not can_prompt:
-    decision = telemetry.DECISION_UNATTENDED
-  elif idx is None:
+  if idx is None:
     decision = telemetry.DECISION_DECLINED
   else:
     decision = telemetry.DECISION_CONFIRMED
@@ -443,6 +471,7 @@ def HandleUserInputSelectCloudRegion(
     regions: Sequence[onboarding_messages.CloudRegion],
     default_region: onboarding_messages.CloudRegion | None = None,
     selected_region_name: str | None = None,
+    project: onboarding_messages.Project | None = None,
 ) -> onboarding_messages.CloudRegion | None:
   """Prompts the user to select a Google Cloud region to use for onboarding.
 
@@ -468,6 +497,9 @@ def HandleUserInputSelectCloudRegion(
     selected_region_name: Optional name of the region to select without
       prompting (e.g. `us-east1`). Matched case-insensitively, ignoring
       surrounding whitespace.
+    project: Optional project already associated with the onboarding session,
+      included in the unattended error message so callers know which project
+      `--region` will configure.
 
   Returns:
     The region selected by the user (or the only/default region), or None if
@@ -529,12 +561,18 @@ def HandleUserInputSelectCloudRegion(
         + (_SUGGESTED_CLOUD_REGION_SUFFIX if name == default_name else '')
         for name in region_names
     )
+    project_line = (
+        _CLOUD_REGION_PROJECT_LINE.format(project=FormatProject(project))
+        if project and project.name
+        else ''
+    )
     telemetry.RecordEvent(
         telemetry.CLOUD_REGION_DECISION_KEY, telemetry.DECISION_UNATTENDED
     )
     raise onboarding_exceptions.CloudRegionNotSelectedError(
         _CLOUD_REGION_REQUIRED_MESSAGE.format(
             flag=REGION_FLAG,
+            project_line=project_line,
             available_message=_AVAILABLE_CLOUD_REGIONS_MESSAGE,
             available=available,
         )
@@ -564,27 +602,6 @@ def HandleUserInputSelectCloudRegion(
   return regions[idx] if idx is not None else None
 
 
-def BuildBrowserOnboardingUrl(
-    session_id: str,
-    xp_id: str | None = None,
-) -> str:
-  """Builds the Cloud Console direct-start URL for an onboarding session.
-
-  Args:
-    session_id: The session resource name (e.g. `sessions/<uuid>`) or raw
-      session ID.
-    xp_id: Optional experience ID (`xpid`) for the onboarding session.
-
-  Returns:
-    The formatted direct-start URL string.
-  """
-  raw_session_id = session_id.removeprefix(_SESSION_NAME_PREFIX)
-  query_params: dict[str, str] = {'session_id': raw_session_id}
-  if xp_id:
-    query_params['xpid'] = xp_id
-  return f'{_DIRECT_START_BASE_URL}?{urllib.parse.urlencode(query_params)}'
-
-
 def HandleUserInputInBrowser(
     session_id: str,
     xp_id: str | None = None,
@@ -597,13 +614,13 @@ def HandleUserInputInBrowser(
     xp_id: Optional experience ID (`xpid`) for the onboarding session.
 
   Returns:
-    The direct-start URL that was displayed/opened.
+    The onboarding URL that was displayed/opened.
 
   Raises:
     onboarding_exceptions.BrowserInputRequiredError: If prompts are disabled
       (e.g. `--quiet` or a non-interactive terminal).
   """
-  url = BuildBrowserOnboardingUrl(session_id, xp_id=xp_id)
+  url = browser_urls.BuildBrowserOnboardingUrl(session_id, xp_id=xp_id)
   if not console_io.CanPrompt():
     raise onboarding_exceptions.BrowserInputRequiredError(
         _BROWSER_REQUIRED_UNATTENDED_MESSAGE.format(url=url)

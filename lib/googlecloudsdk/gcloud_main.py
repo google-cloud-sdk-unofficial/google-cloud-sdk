@@ -133,11 +133,6 @@ def CreateCLI(surfaces, translator=None):
   def HandleKnownErrorFunc():
     crash_handling.ReportError(is_crash=False)
 
-  if translator is None:
-    # pylint:disable=g-import-not-at-top
-    from googlecloudsdk.command_lib.util.apis import yaml_command_translator
-    translator = yaml_command_translator.Translator()
-
   pkg_root = os.path.dirname(os.path.dirname(surface.__file__))
   loader = cli.CLILoader(
       name='gcloud',

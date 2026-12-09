@@ -217,8 +217,10 @@ def GetClearCertificateMapArgumentForOtherResource(resource_type,
       action='store_true',
       default=False,
       required=required,
-      help='Removes any attached certificate map from the {}.'.format(
-          resource_type))
+      help=(
+          'If set, removes any attached Certificate Manager certificate map'
+          ' from the target {}.'.format(resource_type)
+      ))
 
 
 def AddCertificateMapEntryResourceArg(parser, verb, noun=None, positional=True):

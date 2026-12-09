@@ -26,8 +26,9 @@ from googlecloudsdk.core import log
 from googlecloudsdk.core.console import console_io
 
 
-# TODO(b/571177773): Drop `alpha` from the wait-for-reencryption
-# references here and in NOTES once that command is promoted or replaced.
+# TODO(b/571177773): Drop `beta` from the wait-for-reencryption
+# references here and in NOTES once that command reaches GA or is
+# replaced.
 def _PrintReencryptionNotice(database_ref, args, asynchronous):
   """Prints guidance on waiting for background CMEK re-encryption."""
   if not (args.kms_keys or args.clear_kms_keys):
@@ -45,7 +46,7 @@ def _PrintReencryptionNotice(database_ref, args, asynchronous):
   log.status.Print(
       '{prefix}Existing data is re-encrypted in the background, which can take'
       ' several hours. To wait until re-encryption finishes, run:\n'
-      '  $ gcloud alpha spanner databases wait-for-reencryption {db}'
+      '  $ gcloud beta spanner databases wait-for-reencryption {db}'
       ' --instance={inst} --project={proj} {target_flag}\n'
       'Do not disable or destroy the previous KMS key(s) until re-encryption'
       ' finishes. Backups are not re-encrypted; keep the key(s) they were'
@@ -98,7 +99,7 @@ class Update(base.UpdateCommand):
 
         To wait until background re-encryption finishes, run:
 
-          $ gcloud alpha spanner databases wait-for-reencryption DATABASE --instance=INSTANCE (--kms-keys="KEY1,KEY2" | --clear-kms-keys)
+          $ gcloud beta spanner databases wait-for-reencryption DATABASE --instance=INSTANCE (--kms-keys="KEY1,KEY2" | --clear-kms-keys)
 
         Or check progress manually with:
 

@@ -65,6 +65,8 @@ logger = logging.getLogger(__name__)
 class DumbHTTPObjectStore(BaseObjectStore):
     """Object store implementation that fetches objects over dumb HTTP."""
 
+    _temp_pack_dir: str | None = None
+
     def __init__(
         self,
         base_url: str,
@@ -86,7 +88,6 @@ class DumbHTTPObjectStore(BaseObjectStore):
         self._http_request = http_request_func
         self._packs: list[tuple[str, PackIndex | None]] | None = None
         self._cached_objects: dict[bytes, tuple[int, bytes]] = {}
-        self._temp_pack_dir: str | None = None
 
     def _ensure_temp_pack_dir(self) -> None:
         """Ensure we have a temporary directory for storing pack files."""
@@ -560,16 +561,17 @@ class DumbRemoteHTTPRepo:
             # Parse the object to find references to other objects
             obj = ShaFile.from_raw_string(type_num, content)
 
-            if isinstance(obj, Commit):  # Commit
-                to_fetch.add(obj.tree)
-                for parent in obj.parents:
-                    to_fetch.add(parent)
-            elif isinstance(obj, Tag):  # Tag
-                to_fetch.add(obj.object[1])
-            elif isinstance(obj, Tree):  # Tree
-                for _, _, item_sha in obj.items():
-                    assert item_sha is not None
-                    to_fetch.add(item_sha)
+            match obj:
+                case Commit():
+                    to_fetch.add(obj.tree)
+                    for parent in obj.parents:
+                        to_fetch.add(parent)
+                case Tag():
+                    to_fetch.add(obj.object[1])
+                case Tree():
+                    for _, _, item_sha in obj.items():
+                        assert item_sha is not None
+                        to_fetch.add(item_sha)
 
             if progress:
                 progress(f"Fetching objects: {len(seen)} done\n".encode())

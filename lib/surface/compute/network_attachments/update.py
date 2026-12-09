@@ -24,16 +24,24 @@ from googlecloudsdk.command_lib.compute.network_attachments import flags
 from googlecloudsdk.command_lib.compute.networks.subnets import flags as subnetwork_flags
 
 
-def _DetailedHelp():
+def _DetailedHelp(
+    support_connection_preference: bool = False,
+) -> dict[str, str]:
+  """Returns the detailed help dict for the update command."""
+  connection_preference_field = (
+      'connection-preference, ' if support_connection_preference else ''
+  )
   return {
       'brief': 'Update a Google Compute Engine network attachment.',
-      'DESCRIPTION': """\
-      *{command}* is used to update network attachments. You can update the
-      following fields: description, subnets, producer-accept-list and
-      producer-reject-list. If you update the producer-accept-list or
-      producer-reject-list, the full new list should be specified.
-      """,
-      'EXAMPLES': """\
+      'DESCRIPTION': (
+          '*{command}* is used to update network attachments. You can update'
+          ' the following fields: description, subnets, '
+          f'{connection_preference_field}producer-accept-list and'
+          ' producer-reject-list. If you update the producer-accept-list or'
+          ' producer-reject-list, the full new list should be specified.'
+      ),
+      'EXAMPLES': (
+          """\
       To update all the parameters with the new list, run:
 
         $ {command} NETWORK_ATTACHMENT_NAME --region=us-central1 --subnets=MY_SUBNET2 --description='default network attachment' --producer-accept-list=PROJECT5,PROJECT6 --producer-reject-list=PROJECT7,PROJECT8
@@ -42,21 +50,21 @@ def _DetailedHelp():
 
         $ {command} NETWORK_ATTACHMENT_NAME --region=us-central1 --subnets=MY_SUBNET3
 
-      """,
+      """
+      ),
   }
 
 
 @base.UniverseCompatible
 @base.ReleaseTracks(
-    base.ReleaseTrack.ALPHA,
-    base.ReleaseTrack.BETA,
     base.ReleaseTrack.GA,
-    base.ReleaseTrack.PREVIEW,
+    base.ReleaseTrack.BETA,
 )
 class Update(base.UpdateCommand):
   """Update a Google Compute Engine network attachment."""
 
   NETWORK_ATTACHMENT_ARG = None
+  _support_connection_preference = False
   detailed_help = _DetailedHelp()
 
   @classmethod
@@ -69,6 +77,8 @@ class Update(base.UpdateCommand):
     cls.SUBNETWORK_ARG.AddArgument(parser)
 
     flags.AddDescription(parser)
+    if cls._support_connection_preference:
+      flags.AddConnectionPreferenceForUpdate(parser)
     flags.AddProducerRejectList(
         parser,
         help_text=(
@@ -132,6 +142,16 @@ class Update(base.UpdateCommand):
         replacement.description = args.description
         is_updated = True
 
+    if self._support_connection_preference and args.IsSpecified(
+        'connection_preference'
+    ):
+      new_connection_preference = flags.GetConnectionPreference(
+          args, holder.client.messages
+      )
+      if new_connection_preference != old_resource.connectionPreference:
+        replacement.connectionPreference = new_connection_preference
+        is_updated = True
+
     if args.IsSpecified('producer_reject_list'):
       new_reject_list = sorted(args.producer_reject_list)
       if old_resource.producerRejectLists is None or new_reject_list != sorted(
@@ -175,3 +195,15 @@ class Update(base.UpdateCommand):
       return client.MakeRequests(
           [self._GetPatchRequest(client, network_attachment_ref, replacement)]
       )
+
+
+@base.ReleaseTracks(
+    base.ReleaseTrack.ALPHA,
+    base.ReleaseTrack.PREVIEW,
+)
+@base.UniverseCompatible
+class UpdateAlphaPreview(Update):
+  """Update a Google Compute Engine network attachment."""
+
+  _support_connection_preference = True
+  detailed_help = _DetailedHelp(support_connection_preference=True)

@@ -30,7 +30,8 @@ class Update(base.UpdateCommand):
   """
 
   detailed_help = {
-      'EXAMPLES': """\
+      'EXAMPLES': (
+          """\
           To replace the Python packages of environment `my-env` in
           `us-central1`, run:
 
@@ -47,7 +48,23 @@ class Update(base.UpdateCommand):
 
             $ {command} my-env --location=us-central1 \\
                 --clear-python-packages-repository
-          """,
+
+          To update the build service account, VPC subnetwork, and network tags
+          of the environment, run:
+
+            $ {command} my-env --location=us-central1 \\
+                --service-account=my-sa@my-project.iam.gserviceaccount.com \\
+                --subnetwork=my-subnetwork \\
+                --network-tags=tag-1,tag-2
+
+          To update the description only if the environment matches a specific
+          etag, run:
+
+            $ {command} my-env --location=us-central1 \\
+                --description="Updated environment" \\
+                --etag=ETAG
+          """
+      ),
   }
 
   @classmethod

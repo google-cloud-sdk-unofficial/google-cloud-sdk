@@ -150,9 +150,10 @@ def _read_local_file_stream(path):
 
 def _read_cloud_file_stream(path):
   read_file = subprocess.Popen(
-      ['gsutil', 'cp', path, '-'],
+      ['gcloud', 'storage', 'cp', path, '-'],
       stdout=subprocess.PIPE,
-      stderr=subprocess.PIPE)
+      stderr=subprocess.PIPE,
+  )
   with read_file.stdout as file_in:
     for line in file_in:
       yield line

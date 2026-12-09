@@ -31,7 +31,7 @@ from googlecloudsdk.core import yaml
 from googlecloudsdk.core.console import console_io
 
 
-@base.ReleaseTracks(base.ReleaseTrack.BETA, base.ReleaseTrack.ALPHA)
+@base.ReleaseTracks(base.ReleaseTrack.GA)
 class Enable(features_base.EnableCommand,
              features_base.UpdateCommand,
              command.Common):
@@ -50,42 +50,67 @@ class Enable(features_base.EnableCommand,
   """
   feature_name = utils.CONFIG_MANAGEMENT_FEATURE_NAME
 
+  _support_apply_spec = False
+  _no_apply_spec_help_text = textwrap.dedent(
+      """\
+      Unlike in the `beta` and `alpha` release tracks, this flag does not
+      support the
+      [apply spec schema](https://docs.cloud.google.com/kubernetes-engine/config-sync/docs/reference/gcloud-apply-fields).
+
+      To create a Config Management feature with a fleet-default membership
+      configuration, populate a `config.yaml` file and run:
+
+        $ {command} --fleet-default-member-config=config.yaml"""
+  )
+  _legacy_apply_spec_help_text = textwrap.dedent(
+      """\
+      For backward compatibility, this flag supports setting the fleet-default
+      membership configuration on both feature creation and updates using the
+      [apply spec schema](https://docs.cloud.google.com/kubernetes-engine/config-sync/docs/reference/gcloud-apply-fields)
+      in a YAML file. Parses the file in the apply spec schema instead of the
+      `MembershipSpec` API field schema only if the `applySpecVersion` field is
+      present. Logs the schema used at verbosity level `info`.
+
+      To create a Config Management feature with a fleet-default membership
+      configuration and inform the process with logs, populate a `config.yaml`
+      file and run:
+
+        $ {command} --fleet-default-member-config=config.yaml --verbosity=info"""
+  )
+
   @classmethod
   def Args(cls, parser):
     v1_api_version = util.VERSION_MAP[cls.ReleaseTrack()]
+    if cls._support_apply_spec:
+      apply_spec_note = cls._legacy_apply_spec_help_text
+    else:
+      apply_spec_note = cls._no_apply_spec_help_text
     parser.add_argument(
         '--fleet-default-member-config',
-        help=textwrap.dedent(
-            f"""\
-            Path to YAML file, or `-` to read from stdin, that specifies the
-            [fleet-default membership configuration](https://docs.cloud.google.com/kubernetes-engine/fleet-management/docs/manage-features)
-            to create the feature with. Errors if the feature already exists.
-            Accepts the same schema as the `MembershipSpec`
-            [API field](https://docs.cloud.google.com/kubernetes-engine/fleet-management/docs/reference/rpc/google.cloud.gkehub.configmanagement.{v1_api_version}#google.cloud.gkehub.configmanagement.{v1_api_version}.MembershipSpec).
-            Provides the additional field-handling documented at
-            https://docs.cloud.google.com/kubernetes-engine/config-sync/docs/reference/gcloud-configuration-field-behavior.
-            Use the `update` command to update the fleet-default membership
-            configuration or sync a membership to the fleet-default membership
-            configuration.
+        help='\n\n'.join([
+            textwrap.dedent(
+                f"""\
+                Path to YAML file, or `-` to read from stdin, that specifies the
+                [fleet-default membership configuration](https://docs.cloud.google.com/kubernetes-engine/fleet-management/docs/manage-features)
+                to create the feature with. Errors if the feature already
+                exists. Accepts the same schema as the `MembershipSpec`
+                [API field](https://docs.cloud.google.com/kubernetes-engine/fleet-management/docs/reference/rpc/google.cloud.gkehub.configmanagement.{v1_api_version}#google.cloud.gkehub.configmanagement.{v1_api_version}.MembershipSpec).
+                Provides the additional field-handling documented at
+                https://docs.cloud.google.com/kubernetes-engine/config-sync/docs/reference/gcloud-configuration-field-behavior.
+                Use the `update` command to update the fleet-default membership
+                configuration or sync a membership to the fleet-default
+                membership configuration."""
+            ), apply_spec_note,
+            textwrap.dedent(
+                """\
+                To create a Config Management feature in the current project
+                with the same fleet-default membership configuration as another
+                project ``${PROJECT_ID}'', run:
 
-            To create a Config Management feature with a fleet-default
-            membership configuration and inform the process with logs, populate
-            a `config.yaml` and run:
-
-              $ {{command}} --fleet-default-member-config=config.yaml --verbosity=info
-
-            To create a Config Management feature in the current project with
-            the same fleet-default membership configuration as another project
-            ``${{PROJECT_ID}}'', run:
-
-              $ gcloud {cls.ReleaseTrack().prefix} container fleet config-management describe --view=fleet-default-member-config --project="${{PROJECT_ID}}" | {{command}} --fleet-default-member-config="-"
-
-            Supports fleet-default membership configuration updates in
-            the
-            [apply spec schema](https://docs.cloud.google.com/kubernetes-engine/config-sync/docs/reference/gcloud-apply-fields)
-            in YAML files for backward compatibility.
-            """
-        )
+                  $ {parent_command} describe --view=fleet-default-member-config --project="${PROJECT_ID}" | {command} --fleet-default-member-config="-"
+                """
+            )
+        ])
     )
 
   @api_lib_exceptions.CatchHTTPErrorRaiseHTTPException('{message}')
@@ -95,36 +120,9 @@ class Enable(features_base.EnableCommand,
     is_fleet_default = args.fleet_default_member_config is not None
     is_apply_spec = False
     if is_fleet_default:
-      data = console_io.ReadFromFileOrStdin(args.fleet_default_member_config,
-                                            binary=False)
-      yaml_data = yaml.load(data)
-      if not isinstance(yaml_data, dict):
-        raise exceptions.Error(
-            '--fleet-default-member-config'
-            f' [{args.fleet_default_member_config}] is not a YAML mapping node.'
-            ' See'
-            ' https://docs.cloud.google.com/kubernetes-engine/config-sync/docs/reference/gcloud-configuration-field-behavior#example_configuration_files'
-            ' for examples'
-        )
-      is_apply_spec = yaml_data.get('applySpecVersion')
-      if is_apply_spec:
-        log.info(
-            "'applySpecVersion' field is present. Using old apply spec schema."
-        )
-        log.warning(
-            'Consider using the new API schema instead of the apply spec schema'
-            ' for the --fleet-default-member-config flag. See --help for how'
-            ' the new API schema works with the describe command and the new'
-            ' --fleet-default-member-config flag on the update command.'
-        )
-        cm_spec = self.parse_config_management(args.fleet_default_member_config)
-      else:
-        log.info(
-            "'applySpecVersion' field is not present. Using new API schema."
-        )
-        cm_spec = flags.Parser(self).parse_config_data(
-            data, is_fleet_default=True
-        )
+      cm_spec, is_apply_spec = self._parse_fleet_default(
+          args, self._support_apply_spec
+      )
       feature.fleetDefaultMemberConfig = (
           self.messages.CommonFleetDefaultMemberConfigSpec(
               configmanagement=cm_spec
@@ -156,3 +154,75 @@ class Enable(features_base.EnableCommand,
               ' instead'
           )
       raise e
+
+  def _parse_fleet_default(self, args, allow_apply_spec: bool):
+    """Parse --fleet-default-member-config from args.
+
+    Args:
+      args: Run() argument that holds args.fleet_default_member_config.
+      allow_apply_spec: Whether the release track allows the apply spec schema
+        for backward compatibility.
+
+    Returns:
+      v1 ConfigManagementMembershipSpec: populated from
+        --fleet-default-member-config
+      bool: Whether --fleet-default-member-config used the apply spec schema.
+    Raises:
+      exceptions.Error if --fleet-default-member-config uses the apply spec
+        schema when allow_apply_spec is False or other schema errors.
+    """
+    data = console_io.ReadFromFileOrStdin(
+        args.fleet_default_member_config, binary=False,
+    )
+    yaml_data = yaml.load(data)
+    if not isinstance(yaml_data, dict):
+      raise exceptions.Error(
+          '--fleet-default-member-config'
+          f' [{args.fleet_default_member_config}] is not a YAML mapping node.'
+          ' See'
+          ' https://docs.cloud.google.com/kubernetes-engine/config-sync/docs/reference/gcloud-configuration-field-behavior#example_configuration_files'
+          ' for examples'
+      )
+    # Falsy values for applySpecVersion count as using the apply spec schema.
+    if 'applySpecVersion' in yaml_data:
+      if not allow_apply_spec:
+        raise exceptions.Error(
+            '--fleet-default-member-config does not support the apply spec'
+            ' schema in the GA release track. See --help for details'
+        )
+      log.info(
+          "'applySpecVersion' field is present. Using old apply spec schema."
+      )
+      log.warning(
+          'Consider using the new API schema instead of the apply spec schema'
+          ' for the --fleet-default-member-config flag. See --help for how'
+          ' the new API schema works with the describe command and the new'
+          ' --fleet-default-member-config flag on the update command.'
+      )
+      return self.parse_config_management(
+          args.fleet_default_member_config
+      ), True
+    # Only log schema used if release track allows > 1 schema.
+    if allow_apply_spec:
+      log.info(
+          "'applySpecVersion' field is not present. Using new API schema."
+      )
+    # Avoid low-likelihood edge case where user specifies 'spec' but forgets
+    # 'applySpecVersion' field, and sees CLH error that 'spec' is an invalid
+    # field as a result.
+    if 'spec' in yaml_data:
+      raise exceptions.Error(
+          "--fleet-default-member-config does not recognize the 'spec' field in"
+          " its API field schema. To revert to the apply spec schema that"
+          " recognizes the 'spec' field, specify the 'applySpecVersion' field."
+          " See --help for details"
+      )
+    return flags.Parser(self).parse_config_data(
+        data, is_fleet_default=True,
+    ), False
+
+
+@base.ReleaseTracks(base.ReleaseTrack.BETA, base.ReleaseTrack.ALPHA)
+class EnableBetaAlpha(Enable):
+  __doc__ = Enable.__doc__
+  _support_apply_spec = True

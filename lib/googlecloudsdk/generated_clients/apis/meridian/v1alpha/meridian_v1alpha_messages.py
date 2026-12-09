@@ -898,7 +898,7 @@ class CreateDatasetRequest(_messages.Message):
       a unique request ID so that if you must retry your request, the server
       will know to ignore the request if it has already been completed. The
       server will guarantee that for at least 60 minutes since the first
-      request. See: go/ccfe-aip-155.
+      request. See https://google.aip.dev/155 for more details.
   """
 
   dataset = _messages.MessageField('Dataset', 1)
@@ -1825,6 +1825,28 @@ class ExperimentPriorCalibration(_messages.Message):
 
   channelCalibrations = _messages.MessageField('ChannelCalibration', 1, repeated=True)
   defaultAlpha = _messages.FloatField(2)
+
+
+class ExportArtifactRequest(_messages.Message):
+  r"""Message for requesting ExportArtifact.
+
+  Fields:
+    temporaryGcsDestination: Optional. A temporary copy in the caller's
+      project.
+  """
+
+  temporaryGcsDestination = _messages.MessageField('TemporaryGcsDestination', 1)
+
+
+class ExportArtifactResponse(_messages.Message):
+  r"""Response message for ExportArtifact.
+
+  Fields:
+    temporaryGcsResult: The temporary copy, for a `TemporaryGcsDestination`
+      (or no destination).
+  """
+
+  temporaryGcsResult = _messages.MessageField('TemporaryGcsExportResult', 1)
 
 
 class FeatureSelection(_messages.Message):
@@ -3596,7 +3618,7 @@ class MeridianProjectsLocationsWorkspacesDatasetsCreateRequest(_messages.Message
       a unique request ID so that if you must retry your request, the server
       will know to ignore the request if it has already been completed. The
       server will guarantee that for at least 60 minutes since the first
-      request. See: go/ccfe-aip-155.
+      request. See https://google.aip.dev/155 for more details.
   """
 
   dataset = _messages.MessageField('Dataset', 1)
@@ -3738,6 +3760,21 @@ class MeridianProjectsLocationsWorkspacesDatasetsModelsArtifactsCreateRequest(_m
   modelArtifactId = _messages.StringField(2)
   parent = _messages.StringField(3, required=True)
   requestId = _messages.StringField(4)
+
+
+class MeridianProjectsLocationsWorkspacesDatasetsModelsArtifactsExportRequest(_messages.Message):
+  r"""A
+  MeridianProjectsLocationsWorkspacesDatasetsModelsArtifactsExportRequest
+  object.
+
+  Fields:
+    exportArtifactRequest: A ExportArtifactRequest resource to be passed as
+      the request body.
+    name: Required. Name of the artifact to export.
+  """
+
+  exportArtifactRequest = _messages.MessageField('ExportArtifactRequest', 1)
+  name = _messages.StringField(2, required=True)
 
 
 class MeridianProjectsLocationsWorkspacesDatasetsModelsArtifactsGetRequest(_messages.Message):
@@ -4263,6 +4300,10 @@ class Model(_messages.Message):
     tenantProjectModelId: Output only. The tenant project model ID.
     trainingEndTime: Output only. Timestamp when actual model training compute
       execution completed.
+    trainingProgress: Output only. Progress of the model's current or most
+      recent training run. It is cleared when a new training run is requested
+      and updated while the run is in progress; after the run ends it keeps
+      the last reported value. Unset if the run has not reported any progress.
     trainingStartTime: Output only. Timestamp when actual model training
       compute execution started.
     updateTime: Output only. The time the model was last updated.
@@ -4281,11 +4322,14 @@ class Model(_messages.Message):
         progress.
       MODEL_SCENARIO_PLANNING_STATE_COMPLETED: Scenario planning is completed.
       MODEL_SCENARIO_PLANNING_STATE_FAILED: Scenario planning failed.
+      MODEL_SCENARIO_PLANNING_STATE_CANCELLED: Scenario planning was
+        cancelled, for example because the reservation it ran on was deleted.
     """
     MODEL_SCENARIO_PLANNING_STATE_UNSPECIFIED = 0
     MODEL_SCENARIO_PLANNING_STATE_IN_PROGRESS = 1
     MODEL_SCENARIO_PLANNING_STATE_COMPLETED = 2
     MODEL_SCENARIO_PLANNING_STATE_FAILED = 3
+    MODEL_SCENARIO_PLANNING_STATE_CANCELLED = 4
 
   class ModelingJobStateValueValuesEnum(_messages.Enum):
     r"""Output only. Deprecated: Use modeling_state instead. State of the
@@ -4297,12 +4341,15 @@ class Model(_messages.Message):
       MODELING_JOB_STATE_COMPLETED: Job completed successfully.
       MODELING_JOB_STATE_FAILED: Job failed.
       MODELING_JOB_STATE_QUEUED: Job queued.
+      MODELING_JOB_STATE_CANCELLED: Job cancelled, for example because the
+        reservation it ran on was deleted.
     """
     MODELING_JOB_STATE_UNSPECIFIED = 0
     MODELING_JOB_STATE_IN_PROGRESS = 1
     MODELING_JOB_STATE_COMPLETED = 2
     MODELING_JOB_STATE_FAILED = 3
     MODELING_JOB_STATE_QUEUED = 4
+    MODELING_JOB_STATE_CANCELLED = 5
 
   class ModelingStateValueValuesEnum(_messages.Enum):
     r"""Output only. The current state of the model.
@@ -4317,6 +4364,8 @@ class Model(_messages.Message):
       MODELING_STATE_DELETING: Model is being deleted.
       MODELING_STATE_DELETED: Model is deleted.
       MODELING_STATE_QUEUED: Model is queued for training.
+      MODELING_STATE_CANCELLED: Model training was cancelled, for example
+        because the reservation it ran on was deleted.
     """
     MODELING_STATE_UNSPECIFIED = 0
     MODELING_STATE_CREATING = 1
@@ -4327,6 +4376,7 @@ class Model(_messages.Message):
     MODELING_STATE_DELETING = 6
     MODELING_STATE_DELETED = 7
     MODELING_STATE_QUEUED = 8
+    MODELING_STATE_CANCELLED = 9
 
   @encoding.MapUnrecognizedFields('additionalProperties')
   class LabelsValue(_messages.Message):
@@ -4373,10 +4423,11 @@ class Model(_messages.Message):
   scenarioPlanningParams = _messages.MessageField('ScenarioPlanningParameters', 19)
   tenantProjectModelId = _messages.StringField(20)
   trainingEndTime = _messages.StringField(21)
-  trainingStartTime = _messages.StringField(22)
-  updateTime = _messages.StringField(23)
-  version = _messages.IntegerField(24, variant=_messages.Variant.INT32)
-  warnings = _messages.MessageField('ModelWarning', 25, repeated=True)
+  trainingProgress = _messages.MessageField('TrainingProgress', 22)
+  trainingStartTime = _messages.StringField(23)
+  updateTime = _messages.StringField(24)
+  version = _messages.IntegerField(25, variant=_messages.Variant.INT32)
+  warnings = _messages.MessageField('ModelWarning', 26, repeated=True)
 
 
 class ModelArtifact(_messages.Message):
@@ -5702,6 +5753,44 @@ class SamplingParameters(_messages.Message):
   priorSamplingParameters = _messages.MessageField('PriorSamplingParameters', 2)
 
 
+class SamplingProgress(_messages.Message):
+  r"""Progress of MCMC posterior sampling.
+
+  Enums:
+    StageValueValuesEnum: Output only. The stage the sampler is in.
+
+  Fields:
+    completedDrawCount: Output only. Number of draws completed so far,
+      counting adaptation, burn-in, and kept draws. Draws are counted per
+      sampling step, not per chain: chains that are sampled together advance
+      in the same draw.
+    stage: Output only. The stage the sampler is in.
+    totalDrawCount: Output only. Number of draws in the whole run, counted the
+      same way as `completed_draw_count`. It is 0 until the sampler has
+      reported its first draw.
+  """
+
+  class StageValueValuesEnum(_messages.Enum):
+    r"""Output only. The stage the sampler is in.
+
+    Values:
+      STAGE_UNSPECIFIED: Default value. Also used when the stage is not known.
+      ADAPTATION: Adaptation draws (`PosteriorSamplingParameters.n_adapt`),
+        during which the sampler tunes itself.
+      BURN_IN: Burn-in draws (`PosteriorSamplingParameters.n_burnin`), which
+        are discarded.
+      SAMPLING: Draws that are kept (`PosteriorSamplingParameters.n_keep`).
+    """
+    STAGE_UNSPECIFIED = 0
+    ADAPTATION = 1
+    BURN_IN = 2
+    SAMPLING = 3
+
+  completedDrawCount = _messages.IntegerField(1, variant=_messages.Variant.INT32)
+  stage = _messages.EnumField('StageValueValuesEnum', 2)
+  totalDrawCount = _messages.IntegerField(3, variant=_messages.Variant.INT32)
+
+
 class SaturationByChannel(_messages.Message):
   r"""Specifies the saturation function for each channel. Next ID: 2
 
@@ -6036,6 +6125,30 @@ class StringList(_messages.Message):
   """
 
   values = _messages.StringField(1, repeated=True)
+
+
+class TemporaryGcsDestination(_messages.Message):
+  r"""A temporary copy of the artifact in the Meridian-managed `meridian-
+  studio-{project_number}-{location}` Cloud Storage bucket in the caller's
+  project. The copy is deleted after `ttl`.
+
+  Fields:
+    ttl: Optional. How long to keep the copy. Defaults to 1 day; max 365 days.
+  """
+
+  ttl = _messages.StringField(1)
+
+
+class TemporaryGcsExportResult(_messages.Message):
+  r"""Result of exporting to a `TemporaryGcsDestination`.
+
+  Fields:
+    authenticatedUrl: Authenticated URL of the exported object.
+    expireTime: When the exported object expires.
+  """
+
+  authenticatedUrl = _messages.StringField(1)
+  expireTime = _messages.StringField(2)
 
 
 class TensorProto(_messages.Message):
@@ -6432,6 +6545,62 @@ class TrainingPeriod(_messages.Message):
   lastDate = _messages.MessageField('Date', 2)
 
 
+class TrainingProgress(_messages.Message):
+  r"""Progress of a model training run. Progress is reported on a best-effort
+  basis: it can lag behind the run, and some runs don't report it at all. Use
+  `Model.modeling_state`, not this message, to tell whether training is still
+  running, has finished, or has failed.
+
+  Enums:
+    PhaseValueValuesEnum: Output only. The phase the run is in.
+
+  Fields:
+    percentComplete: Output only. Overall progress of the run, as a percentage
+      in the range [0, 100].
+    phase: Output only. The phase the run is in.
+    sampling: Output only. Progress of posterior sampling. Set once `phase`
+      reaches `SAMPLING_POSTERIOR`.
+    updateTime: Output only. The time at which the run reported this progress.
+  """
+
+  class PhaseValueValuesEnum(_messages.Enum):
+    r"""Output only. The phase the run is in.
+
+    Values:
+      PHASE_UNSPECIFIED: Default value. Also used when the phase is not known.
+      PENDING_COMPUTE: The run is waiting for compute resources.
+      INITIALIZING: Compute resources are available and the run is starting
+        up.
+      LOADING_DATA: The input data is being loaded.
+      SAMPLING_PRIOR: The prior distribution is being sampled.
+      SAMPLING_POSTERIOR: The posterior distribution is being sampled with
+        MCMC. `sampling` reports the progress of the sampler.
+      FINALIZING_SAMPLES: All draws are complete and the posterior is being
+        assembled from them.
+      SAVING_MODEL: The trained model is being saved.
+      GENERATING_REPORTS: The model's reports and other artifacts are being
+        generated.
+      COMPLETED: The run finished successfully.
+      FAILED: The run failed.
+    """
+    PHASE_UNSPECIFIED = 0
+    PENDING_COMPUTE = 1
+    INITIALIZING = 2
+    LOADING_DATA = 3
+    SAMPLING_PRIOR = 4
+    SAMPLING_POSTERIOR = 5
+    FINALIZING_SAMPLES = 6
+    SAVING_MODEL = 7
+    GENERATING_REPORTS = 8
+    COMPLETED = 9
+    FAILED = 10
+
+  percentComplete = _messages.IntegerField(1, variant=_messages.Variant.INT32)
+  phase = _messages.EnumField('PhaseValueValuesEnum', 2)
+  sampling = _messages.MessageField('SamplingProgress', 3)
+  updateTime = _messages.StringField(4)
+
+
 class Transformed(_messages.Message):
   r"""A distribution that is transformed by a bijector.
 
@@ -6601,6 +6770,9 @@ class Workspace(_messages.Message):
     deleteTime: Output only. Deprecated: resource is hard deleted on deletion
       hence it will stop being visible in `GetWorkspace`/`ListWorkspaces`
       methods. Output only. The time the workspace was deleted.
+    deletionProtection: Optional. Whether deletion protection is enabled for
+      this workspace. When enabled, the workspace and its child datasets and
+      models cannot be deleted.
     displayName: Required. User-friendly display name.
     error: Output only. Error details if any.
     labels: Optional. Labels as key value pairs
@@ -6664,16 +6836,17 @@ class Workspace(_messages.Message):
   creatorId = _messages.StringField(3)
   dataDateRange = _messages.MessageField('DateRange', 4)
   deleteTime = _messages.StringField(5)
-  displayName = _messages.StringField(6)
-  error = _messages.MessageField('ErrorInfo', 7)
-  labels = _messages.MessageField('LabelsValue', 8)
-  name = _messages.StringField(9)
-  purgeTime = _messages.StringField(10)
-  sourceWorkspace = _messages.StringField(11)
-  state = _messages.EnumField('StateValueValuesEnum', 12)
-  updateTime = _messages.StringField(13)
-  updaterId = _messages.StringField(14)
-  v1Config = _messages.MessageField('WorkspaceConfigV1', 15)
+  deletionProtection = _messages.BooleanField(6)
+  displayName = _messages.StringField(7)
+  error = _messages.MessageField('ErrorInfo', 8)
+  labels = _messages.MessageField('LabelsValue', 9)
+  name = _messages.StringField(10)
+  purgeTime = _messages.StringField(11)
+  sourceWorkspace = _messages.StringField(12)
+  state = _messages.EnumField('StateValueValuesEnum', 13)
+  updateTime = _messages.StringField(14)
+  updaterId = _messages.StringField(15)
+  v1Config = _messages.MessageField('WorkspaceConfigV1', 16)
 
 
 class WorkspaceConfig(_messages.Message):

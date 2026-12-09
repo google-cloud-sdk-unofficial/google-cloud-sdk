@@ -88,6 +88,8 @@ def ListOccurrences(response, args):
     project, resource = _GenerateNPMPackageResourceFromResponse(resource)
   elif repository.format == messages.Repository.FormatValueValuesEnum.PYTHON:
     project, resource = _GeneratePythonPackageResourceFromResponse(resource)
+  elif repository.format == messages.Repository.FormatValueValuesEnum.RUBY:
+    project, resource = _GenerateRubyArtifactResourceFromResponse(resource)
   else:
     log.warning(
         "Unsupported repository format. Skipping showing vulnerability scan."
@@ -208,6 +210,26 @@ def _GeneratePythonPackageResourceFromResponse(resource):
       )
   )
   return resource.projectsId, python_resource
+
+
+def _GenerateRubyArtifactResourceFromResponse(resource):
+  """Generates the Ruby artifact resource from the version resource name.
+
+  Args:
+    resource: The version resource name.
+
+  Returns:
+    The project ID and the Ruby artifact resource name.
+  """
+  # Format directly because rubyArtifacts has no get collection in
+  # artifactregistry_v1.json, so resources.REGISTRY.Create would raise
+  # InvalidCollectionException.
+  ruby_artifact_resource = (
+      f"projects/{resource.projectsId}/locations/{resource.locationsId}/"
+      f"repositories/{resource.repositoriesId}/rubyArtifacts/"
+      f"{resource.packagesId}:{resource.versionsId}"
+  )
+  return resource.projectsId, ruby_artifact_resource
 
 
 def ListVersions(args):

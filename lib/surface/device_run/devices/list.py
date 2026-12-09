@@ -110,7 +110,7 @@ class List(base.ListCommand):
         'table(name.segment(-1):label=ID, '
         'manufacturer:label=MAKE, '
         'displayName:label=NAME, '
-        'modelCode:label=MODEL, '
+        'lifecycle.state:label=STATE, '
         'hardwareType:label=HARDWARE_TYPE, '
         'osVersion:label=OS_VERSION, '
         'capacity_status():label=CAPACITY, '

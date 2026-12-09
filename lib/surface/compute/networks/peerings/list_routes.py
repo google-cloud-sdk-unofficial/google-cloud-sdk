@@ -22,6 +22,7 @@ from googlecloudsdk.core import properties
 from googlecloudsdk.core.resource import resource_projector
 
 
+@base.DefaultUniverseOnly
 @base.ReleaseTracks(
     base.ReleaseTrack.ALPHA,
     base.ReleaseTrack.BETA,
@@ -55,7 +56,15 @@ class ListRoutes(base.ListCommand):
   def Args(parser):
     parser.add_argument('name', help='Name of the peering to list routes for.')
     parser.add_argument(
-        '--network', required=True, help='Network of the peering.')
+        '--network',
+        required=True,
+        help=(
+            'Name of the VPC network containing the specified peering'
+            ' connection (for example, `my-vpc-network`). This string value'
+            ' specifies the network context used to query for imported or'
+            ' exported routes exchanged over the peering relationship.'
+        ),
+    )
     parser.add_argument(
         '--region', required=True, help='Region to list the routes for.')
     parser.add_argument(

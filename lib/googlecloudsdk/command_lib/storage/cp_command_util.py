@@ -224,7 +224,11 @@ def add_preserve_symlinks_flag(parser_or_group, default=False):
   )
 
 
-def add_cp_mv_rsync_flags(parser, release_track=base.ReleaseTrack.GA):
+def add_cp_mv_rsync_flags(
+    parser,
+    release_track=base.ReleaseTrack.GA,
+    include_storage_class_short_flag=False,
+):
   """Adds flags shared by cp, mv, and rsync."""
   flags.add_additional_headers_flag(parser)
   flags.add_continue_on_error_flag(parser)
@@ -263,13 +267,32 @@ def add_cp_mv_rsync_flags(parser, release_track=base.ReleaseTrack.GA):
       action='store_true',
       help='Skip objects with unsupported object types.',
   )
+  if include_storage_class_short_flag:
+    storage_class_names = ('-s', '--storage-class')
+  else:
+    storage_class_names = ('--storage-class',)
+  parser.add_argument(
+      *storage_class_names,
+      help=(
+          'Specify the storage class of the destination object. Applies only'
+          ' when objects are copied to the destination, and does not change'
+          ' the storage class of existing destination objects that are skipped'
+          ' or not overwritten. If not specified, the default storage class of'
+          ' the destination bucket is used. This option is not valid for'
+          ' copying to non-cloud destinations.'
+      ),
+  )
 
 
 def add_cp_and_mv_flags(parser, release_track=base.ReleaseTrack.GA):
   """Adds flags to cp, mv, or other cp-based commands."""
   parser.add_argument('source', nargs='*', help='The source path(s) to copy.')
   parser.add_argument('destination', help='The destination path.')
-  add_cp_mv_rsync_flags(parser, release_track=release_track)
+  add_cp_mv_rsync_flags(
+      parser,
+      release_track=release_track,
+      include_storage_class_short_flag=True,
+  )
   parser.add_argument(
       '-A', '--all-versions', action='store_true', help=_ALL_VERSIONS_HELP_TEXT)
   parser.add_argument(
@@ -301,12 +324,6 @@ def add_cp_and_mv_flags(parser, release_track=base.ReleaseTrack.GA):
       '--print-created-message',
       action='store_true',
       help='Prints the version-specific URL for each copied object.')
-  parser.add_argument(
-      '-s',
-      '--storage-class',
-      help='Specify the storage class of the destination object. If not'
-      ' specified, the default storage class of the destination bucket is'
-      ' used. This option is not valid for copying to non-cloud destinations.')
 
   gzip_flags_group = parser.add_group(mutex=True)
   add_gzip_in_flight_flags(gzip_flags_group)
@@ -403,6 +420,19 @@ def validate_include_managed_folders(
   errors_util.raise_error_if_not_gcs(args.command_path, raw_destination_url)
 
 
+def validate_storage_class(args, raw_destination_url):
+  """Raises error if storage class is set for a non-cloud destination."""
+  if (
+      isinstance(raw_destination_url, storage_url.FileUrl)
+      and args.storage_class
+  ):
+    raise errors.Error(
+        'Cannot specify storage class for a non-cloud destination: {}'.format(
+            raw_destination_url
+        )
+    )
+
+
 def _validate_args(args, raw_destination_url):
   """Raises errors if invalid flags are passed."""
   if args.no_clobber and args.if_generation_match:
@@ -413,13 +443,7 @@ def _validate_args(args, raw_destination_url):
   if args.preserve_symlinks and platforms.OperatingSystem.IsWindows():
     raise errors.Error('Symlink preservation is not supported for Windows.')
 
-  if (isinstance(raw_destination_url, storage_url.FileUrl) and
-      args.storage_class):
-    raise errors.Error(
-        'Cannot specify storage class for a non-cloud destination: {}'.format(
-            raw_destination_url
-        )
-    )
+  validate_storage_class(args, raw_destination_url)
   validate_include_managed_folders(args, args.source, raw_destination_url)
 
 

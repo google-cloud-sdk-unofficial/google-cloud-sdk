@@ -4204,10 +4204,11 @@ class GenerateApplicationTemplateAssessmentReportRequest(_messages.Message):
   r"""Message for generate assessment report application template.
 
   Fields:
-    serviceAccount: Optional. Deprecated: This field is no longer used since
-      we moved to fast plan assessment. - This service account will be used to
-      execute the preview process. - The caller must have the
-      'iam.serviceAccounts.actAs' permission on this service account. Format:
+    serviceAccount: Optional. Service account used to run an Infrastructure
+      Manager preview when the application template (or requested component)
+      uses service-maintained Terraform providers such as `google-internal`.
+      The caller must have `iam.serviceAccounts.actAs` permission on this
+      service account. Format:
       projects/{PROJECT}/serviceAccounts/{EMAIL_ADDRESS}
   """
 
@@ -7038,7 +7039,7 @@ class TerraformConfig(_messages.Message):
 
 
 class TerraformError(_messages.Message):
-  r"""Errors encountered during actuation using Terraform
+  r"""Errors encountered during actuation using Terraform.
 
   Fields:
     error: Output only. Original error response from underlying Google API, if

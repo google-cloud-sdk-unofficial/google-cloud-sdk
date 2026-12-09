@@ -941,7 +941,7 @@ class IamV1(base_api.BaseApiClient):
     )
 
     def SuggestClaimMapping(self, request, global_params=None):
-      r"""Suggests a SCIM Tenant claim mapping based on the parent provider attribute mapping.
+      r"""Suggests a SCIM Tenant claim mapping from an existing provider or an inline provider configuration under an existing workforce pool.
 
       Args:
         request: (IamLocationsWorkforcePoolsProvidersScimTenantsSuggestClaimMappingRequest) input message
@@ -955,13 +955,13 @@ class IamV1(base_api.BaseApiClient):
 
     SuggestClaimMapping.method_config = lambda: base_api.ApiMethodInfo(
         flat_path='v1/locations/{locationsId}/workforcePools/{workforcePoolsId}/providers/{providersId}/scimTenants:suggestClaimMapping',
-        http_method='GET',
+        http_method='POST',
         method_id='iam.locations.workforcePools.providers.scimTenants.suggestClaimMapping',
         ordered_params=['parent'],
         path_params=['parent'],
-        query_params=['intendedScimUsage'],
+        query_params=[],
         relative_path='v1/{+parent}/scimTenants:suggestClaimMapping',
-        request_field='',
+        request_field='suggestScimTenantClaimMappingRequest',
         request_type_name='IamLocationsWorkforcePoolsProvidersScimTenantsSuggestClaimMappingRequest',
         response_type_name='SuggestScimTenantClaimMappingResponse',
         supports_download=False,
@@ -1517,6 +1517,33 @@ class IamV1(base_api.BaseApiClient):
         request_field='setIamPolicyRequest',
         request_type_name='IamLocationsWorkforcePoolsSetIamPolicyRequest',
         response_type_name='Policy',
+        supports_download=False,
+    )
+
+    def SuggestScimTenantClaimMapping(self, request, global_params=None):
+      r"""Suggests a SCIM Tenant claim mapping from an existing provider or an inline provider configuration under an existing workforce pool.
+
+      Args:
+        request: (IamLocationsWorkforcePoolsSuggestScimTenantClaimMappingRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (SuggestScimTenantClaimMappingResponse) The response message.
+      """
+      config = self.GetMethodConfig('SuggestScimTenantClaimMapping')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    SuggestScimTenantClaimMapping.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1/locations/{locationsId}/workforcePools/{workforcePoolsId}:suggestScimTenantClaimMapping',
+        http_method='POST',
+        method_id='iam.locations.workforcePools.suggestScimTenantClaimMapping',
+        ordered_params=['parent'],
+        path_params=['parent'],
+        query_params=[],
+        relative_path='v1/{+parent}:suggestScimTenantClaimMapping',
+        request_field='suggestScimTenantClaimMappingRequest',
+        request_type_name='IamLocationsWorkforcePoolsSuggestScimTenantClaimMappingRequest',
+        response_type_name='SuggestScimTenantClaimMappingResponse',
         supports_download=False,
     )
 

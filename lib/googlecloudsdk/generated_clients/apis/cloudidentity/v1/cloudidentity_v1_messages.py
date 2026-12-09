@@ -1365,9 +1365,9 @@ class CloudidentityInboundSsoAssignmentsListRequest(_messages.Message):
 
   Fields:
     filter: A CEL expression to filter the results. The only supported filter
-      is filtering by customer. For example: `customer==customers/C0123abc`.
+      is filtering by customer. For example: `customer=="customers/C0123abc"`.
       Omitting the filter or specifying a filter of
-      `customer==customers/my_customer` will return the assignments for the
+      `customer=="customers/my_customer"` will return the assignments for the
       customer that the caller (authenticated user) belongs to.
     pageSize: The maximum number of assignments to return. The service may
       return fewer than this value. If omitted (or defaulted to zero) the

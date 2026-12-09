@@ -88,61 +88,6 @@ class Collections(enum.Enum):
       ['name'],
       True
   )
-  PROJECTS_LOCATIONS_APPCONNECTIONS = (
-      'projects.locations.appConnections',
-      '{+name}',
-      {
-          '':
-              'projects/{projectsId}/locations/{locationsId}/appConnections/'
-              '{appConnectionsId}',
-      },
-      ['name'],
-      True
-  )
-  PROJECTS_LOCATIONS_APPCONNECTORS = (
-      'projects.locations.appConnectors',
-      '{+name}',
-      {
-          '':
-              'projects/{projectsId}/locations/{locationsId}/appConnectors/'
-              '{appConnectorsId}',
-      },
-      ['name'],
-      True
-  )
-  PROJECTS_LOCATIONS_APPGATEWAYS = (
-      'projects.locations.appGateways',
-      '{+name}',
-      {
-          '':
-              'projects/{projectsId}/locations/{locationsId}/appGateways/'
-              '{appGatewaysId}',
-      },
-      ['name'],
-      True
-  )
-  PROJECTS_LOCATIONS_CONNECTIONS = (
-      'projects.locations.connections',
-      '{+name}',
-      {
-          '':
-              'projects/{projectsId}/locations/{locationsId}/connections/'
-              '{connectionsId}',
-      },
-      ['name'],
-      True
-  )
-  PROJECTS_LOCATIONS_CONNECTORS = (
-      'projects.locations.connectors',
-      '{+name}',
-      {
-          '':
-              'projects/{projectsId}/locations/{locationsId}/connectors/'
-              '{connectorsId}',
-      },
-      ['name'],
-      True
-  )
   PROJECTS_LOCATIONS_INSIGHTS = (
       'projects.locations.insights',
       '{+name}',

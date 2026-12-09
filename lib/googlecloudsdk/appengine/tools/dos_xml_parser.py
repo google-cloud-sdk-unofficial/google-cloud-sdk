@@ -25,12 +25,13 @@ from __future__ import absolute_import
 from __future__ import division
 from __future__ import unicode_literals
 
+import ipaddress
 import re
 from xml.etree import ElementTree
 
+from googlecloudsdk.appengine._internal import six_subset
 from googlecloudsdk.appengine.tools import xml_parser_utils
 from googlecloudsdk.appengine.tools.app_engine_config_exception import AppEngineConfigException
-import ipaddr
 
 MISSING_SUBNET = '<blacklist> node must have a subnet specified'
 BAD_IPV_SUBNET = '"%s" is not a valid IPv4 or IPv6 subnet'
@@ -72,7 +73,7 @@ class DosXmlParser(object):
       if xml_root.tag != 'blacklistentries':
         raise AppEngineConfigException('Root tag must be <blacklistentries>')
 
-      for child in list(xml_root.getchildren()):
+      for child in list(xml_root):
         self.ProcessBlacklistNode(child)
 
       if self.errors:
@@ -114,7 +115,7 @@ class DosXmlParser(object):
     if not entry.subnet:
       return MISSING_SUBNET
     try:
-      ipaddr.IPNetwork(entry.subnet)
+      ipaddress.ip_network(six_subset.text_type(entry.subnet), strict=False)
     except ValueError:
       return BAD_IPV_SUBNET % entry.subnet
     parts = entry.subnet.split('/')

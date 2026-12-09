@@ -226,6 +226,16 @@ def _root_xml_bytes(
   if proxy.display_name:
     _sub_text(root, 'DisplayName', proxy.display_name)
 
+  # <ProxyOperationMode> child: text content plus an optional
+  # defaultLlmProvider="X" attribute (see models.ProxyOperationMode and the Go
+  # reference in edge/configstore/bundle/api_proxy.go). An empty value means
+  # "unspecified", so no element is emitted (matches element-absent semantics).
+  pom = proxy.proxy_operation_mode
+  if pom is not None and pom.value:
+    pom_el = _sub_text(root, 'ProxyOperationMode', pom.value)
+    if pom.default_llm_provider:
+      pom_el.set('defaultLlmProvider', pom.default_llm_provider)
+
   # Policies list
   policies_el = ET.SubElement(root, 'Policies')
   for policy in proxy.policies:
@@ -580,6 +590,25 @@ def _files_to_proxy(files: dict[str, bytes]) -> models.Proxy:
   dn = root_el.find('DisplayName')
   if dn is not None and dn.text:
     proxy.display_name = dn.text
+  # <ProxyOperationMode> text content + optional defaultLlmProvider attribute.
+  # An empty-string attribute is normalized to None to match the forward path,
+  # which only writes the attribute when it is truthy. The model constructor
+  # validates the allowed values; surface a bad value as an InvalidBundleError
+  # so bundle_to_proxy keeps its documented exception contract. An empty
+  # <ProxyOperationMode/> element means "unspecified": it normalizes to a None
+  # proxy_operation_mode (rather than ProxyOperationMode(value="")) to match the
+  # forward path, which only emits the element when the value is truthy.
+  pom_el = root_el.find('ProxyOperationMode')
+  if pom_el is not None:
+    try:
+      pom = models.ProxyOperationMode(
+          value=pom_el.text or '',
+          default_llm_provider=pom_el.get('defaultLlmProvider') or None,
+      )
+    except models.AftSchemaError as e:
+      raise InvalidBundleError(str(e)) from e
+    if pom.value:
+      proxy.proxy_operation_mode = pom
 
   # Parse policies (one per apiproxy/policies/*.xml).
   for path in sorted(files):

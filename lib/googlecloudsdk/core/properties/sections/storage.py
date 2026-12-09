@@ -41,6 +41,14 @@ class _SectionStorage(_Section):
     ALWAYS = 'always'
     NEVER = 'never'
 
+  class FinalizeAppendableWrites(str, enum.Enum):
+    """FinalizeAppendableWrites."""
+
+    __str__ = str.__str__
+
+    RAPID_CACHE_ULTRA_ONLY = 'rapid_cache_ultra_only'
+    NEVER = 'never'
+
   class StoragePreferredApi(str, enum.Enum):
     """StoragePreferredApi."""
 
@@ -137,12 +145,19 @@ class _SectionStorage(_Section):
         hidden=True,
         help_text='Enables task graph debugging for gcloud storage commands.',
     )
-    self.enable_zonal_buckets_bidi_streaming = self._AddBool(
-        'enable_zonal_buckets_bidi_streaming',
+    self.enable_grpc_bidi_streaming = self._AddBool(
+        'enable_grpc_bidi_streaming',
         default=True,
         hidden=True,
+        help_text='Enables gRPC bidi streaming for gcloud storage commands.',
+    )
+    self.enable_rcu_bidi_streaming = self._AddBool(
+        'enable_rcu_bidi_streaming',
+        default=False,
+        hidden=True,
         help_text=(
-            'Enables zonal buckets bidi streaming for gcloud storage commands.'
+            'Enables gRPC bidi streaming for Rapid Cache Ultra enabled regional'
+            ' buckets in gcloud storage commands.'
         ),
     )
     self.use_mrd_bidi_downloads = self._AddBool(
@@ -470,14 +485,17 @@ class _SectionStorage(_Section):
             ' limits.'
         ),
     )
-    self.bidi_streaming_finalize_writes = self._AddBool(
-        'bidi_streaming_finalize_writes',
-        default=False,
+    self.finalize_appendable_writes = self._Add(
+        'finalize_appendable_writes',
+        default='rapid_cache_ultra_only',
         hidden=True,
+        choices=['rapid_cache_ultra_only', 'never'],
         help_text=(
-            'If True, the upload will be finalized when the last chunk is'
-            ' written. If False, objects will be left in the default'
-            ' unfinalized state.'
+            'Determines when appendable writes via gRPC bidi streaming are'
+            " finalized.\n'rapid_cache_ultra_only' finalizes appendable writes"
+            ' only on Rapid Cache\nUltra enabled regional buckets, leaving'
+            " Rapid bucket writes unfinalized.\n'never' leaves all appendable"
+            ' writes unfinalized.'
         ),
     )
     self.rsync_files_directory = self._Add(

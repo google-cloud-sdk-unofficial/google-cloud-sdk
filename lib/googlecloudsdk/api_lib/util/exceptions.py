@@ -339,14 +339,33 @@ class HttpErrorPayload(FormattableErrorPayload):
     Returns:
       The mTLS endpoint override, if one exists. Otherwise, None.
     """
-    if 'sandbox.googleapis.com' in endpoint_override:
-      return endpoint_override.replace(
-          'sandbox.googleapis.com', 'mtls.sandbox.googleapis.com'
-      )
-    elif 'googleapis.com' in endpoint_override:
-      return endpoint_override.replace('googleapis.com', 'mtls.googleapis.com')
-    else:
+    if not isinstance(endpoint_override, str) or not endpoint_override:
       return None
+    try:
+      parsed = urllib.parse.urlparse(endpoint_override)
+      hostname = parsed.hostname
+    except ValueError:
+      return None
+    if not hostname:
+      return None
+    if self._IsExistingOverrideMTLS(endpoint_override):
+      return endpoint_override
+    for suffix, mtls_suffix in (
+        ('.pa.sandbox.googleapis.com', '.mtls.pa.sandbox.googleapis.com'),
+        ('.pa.googleapis.com', '.mtls.pa.googleapis.com'),
+        ('.sandbox.googleapis.com', '.mtls.sandbox.googleapis.com'),
+        ('.googleapis.com', '.mtls.googleapis.com'),
+    ):
+      if hostname.endswith(suffix):
+        prefix = hostname[: -len(suffix)]
+        if not prefix or prefix.startswith('.') or prefix.endswith('.'):
+          return None
+        mtls_hostname = prefix + mtls_suffix
+        userinfo, at, hostport = parsed.netloc.rpartition('@')
+        _, colon, port = hostport.partition(':')
+        mtls_netloc = f'{userinfo}{at}{mtls_hostname}{colon}{port}'
+        return urllib.parse.urlunparse(parsed._replace(netloc=mtls_netloc))
+    return None
 
   def _IsMTLSEnabledAndApiEndpointOverridesPresent(self):
     """Returns whether mTLS is enabled and an endpoint override is present for the current gcloud invocation."""
@@ -358,12 +377,15 @@ class HttpErrorPayload(FormattableErrorPayload):
 
   def _IsExistingOverrideMTLS(self, endpoint_override):
     """Returns whether the existing endpoint override is using mTLS already."""
-    urlparsed = urllib.parse.urlparse(endpoint_override)
-    domain_parts = urlparsed.netloc
-    if not domain_parts:
+    if not isinstance(endpoint_override, str) or not endpoint_override:
       return None
-    domain = domain_parts.split('.')
-    return 'mtls' in domain
+    try:
+      hostname = urllib.parse.urlparse(endpoint_override).hostname
+    except ValueError:
+      return None
+    if not hostname:
+      return None
+    return 'mtls' in hostname.split('.')
 
   def _ErrorUrlMatchesEndpointOverride(self, error_url, endpoint_override):
     """Returns whether the error URL matches the endpoint override.

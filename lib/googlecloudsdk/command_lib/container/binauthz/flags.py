@@ -70,6 +70,7 @@ def _GetAttestorResourceSpec():
   return concepts.ResourceSpec(
       'binaryauthorization.projects.attestors',
       resource_name='attestor',
+      api_version='v1',
       projectsId=concepts.DEFAULT_PROJECT_ATTRIBUTE_CONFIG,
       attestorsId=concepts.ResourceParameterAttributeConfig(
           name='name',

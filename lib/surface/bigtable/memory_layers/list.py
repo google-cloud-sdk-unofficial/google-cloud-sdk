@@ -41,7 +41,9 @@ def _TransformCluster(resource):
 
 
 @base.UniverseCompatible
-@base.ReleaseTracks(base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA)
+@base.ReleaseTracks(
+    base.ReleaseTrack.GA, base.ReleaseTrack.BETA, base.ReleaseTrack.ALPHA
+)
 class ListMemoryLayers(base.ListCommand):
   """List Bigtable memory layers."""
 

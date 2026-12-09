@@ -82,6 +82,20 @@ class CloudStorageBuckets(_messages.Message):
   cloudStorageBuckets = _messages.MessageField('CloudStorageBucket', 1, repeated=True)
 
 
+class CloudStorageDestination(_messages.Message):
+  r"""Destination configuration for a single Cloud Storage bucket.
+
+  Fields:
+    destinationBucket: Required. Destination bucket where Parquet files for
+      the metadata catalog will be exported.
+    location: Output only. Location of the bucket (auto-populated by the
+      service).
+  """
+
+  destinationBucket = _messages.StringField(1)
+  location = _messages.StringField(2)
+
+
 class CloudStorageDestinationOptions(_messages.Message):
   r"""Options to store inventory reports in Cloud Storage.
 
@@ -115,6 +129,25 @@ class CloudStorageLocations(_messages.Message):
   locations = _messages.StringField(1, repeated=True)
 
 
+class CloudStorageSinkOptions(_messages.Message):
+  r"""Defines the options for delivering dataset to Cloud Storage bucket.
+
+  Fields:
+    destinationPath: Optional. Destination path prefix within the bucket where
+      the metadata catalog will be stored. Supports Hive-style partitioning
+      (`key=value`) and dynamic keywords (`{{dataset-config-id}}`, `{{bucket-
+      name}}`, `{{date}}`), e.g., `catalog={{dataset-config-id}}/dt={{date}}`.
+    destinations: Required. List of destination buckets to export the reports
+      to. NOTE: Exactly one destination bucket is permitted per unique GCS
+      location.
+    exportOption: Optional. Options for the output Parquet dumps.
+  """
+
+  destinationPath = _messages.StringField(1)
+  destinations = _messages.MessageField('CloudStorageDestination', 2, repeated=True)
+  exportOption = _messages.MessageField('ExportOption', 3)
+
+
 class DatasetConfig(_messages.Message):
   r"""Message describing the dataset configuration properties. For more
   information, see [Dataset configuration
@@ -124,6 +157,7 @@ class DatasetConfig(_messages.Message):
   Enums:
     DatasetConfigStateValueValuesEnum: Output only. State of the
       `datasetConfig`.
+    SinksValueListEntryValuesEnum:
 
   Messages:
     LabelsValue: Labels as key value pairs
@@ -140,6 +174,8 @@ class DatasetConfig(_messages.Message):
       `projects/1234567890`. - Folder identifier, formatted as
       `folders/{folder_number}`, for example, `folders/9876543210`. Path must
       be in the format `gs://{bucket_name}/{object_name}`.
+    cloudStorageSinkOptions: Optional. Options for delivering dataset to Cloud
+      Storage buckets.
     createTime: Output only. The UTC time at which the dataset configuration
       was created. This is auto-populated.
     datasetConfigState: Output only. State of the `datasetConfig`.
@@ -162,6 +198,7 @@ class DatasetConfig(_messages.Message):
     organizationScope: Defines the options for providing a source organization
       for the dataset.
     retentionPeriodDays: Number of days of history that must be retained.
+    sinks: Optional. If unspecified, defaults to `BIGQUERY` only.
     skipVerificationAndIngest: Optional. If set to `false`, then all the
       permission checks must be successful before the system can start
       ingesting data. This field can only be updated before the system ingests
@@ -196,6 +233,18 @@ class DatasetConfig(_messages.Message):
     CONFIG_STATE_CREATED = 3
     CONFIG_STATE_PROCESSING = 4
 
+  class SinksValueListEntryValuesEnum(_messages.Enum):
+    r"""SinksValueListEntryValuesEnum enum type.
+
+    Values:
+      SINK_UNSPECIFIED: Defaults to `BIGQUERY`.
+      BIGQUERY: Delivered to the BigQuery linked dataset.
+      CLOUD_STORAGE: Delivered as Parquet files in configured GCS bucket(s).
+    """
+    SINK_UNSPECIFIED = 0
+    BIGQUERY = 1
+    CLOUD_STORAGE = 2
+
   @encoding.MapUnrecognizedFields('additionalProperties')
   class LabelsValue(_messages.Message):
     r"""Labels as key value pairs
@@ -222,27 +271,29 @@ class DatasetConfig(_messages.Message):
 
   activityDataRetentionPeriodDays = _messages.IntegerField(1, variant=_messages.Variant.INT32)
   cloudStorageObjectPath = _messages.StringField(2)
-  createTime = _messages.StringField(3)
-  datasetConfigState = _messages.EnumField('DatasetConfigStateValueValuesEnum', 4)
-  description = _messages.StringField(5)
-  excludeCloudStorageBuckets = _messages.MessageField('CloudStorageBuckets', 6)
-  excludeCloudStorageLocations = _messages.MessageField('CloudStorageLocations', 7)
-  identity = _messages.MessageField('Identity', 8)
-  includeCloudStorageBuckets = _messages.MessageField('CloudStorageBuckets', 9)
-  includeCloudStorageLocations = _messages.MessageField('CloudStorageLocations', 10)
-  includeNewlyCreatedBuckets = _messages.BooleanField(11)
-  labels = _messages.MessageField('LabelsValue', 12)
-  link = _messages.MessageField('Link', 13)
-  name = _messages.StringField(14)
-  organizationNumber = _messages.IntegerField(15)
-  organizationScope = _messages.BooleanField(16)
-  retentionPeriodDays = _messages.IntegerField(17, variant=_messages.Variant.INT32)
-  skipVerificationAndIngest = _messages.BooleanField(18)
-  sourceFolders = _messages.MessageField('SourceFolders', 19)
-  sourceProjects = _messages.MessageField('SourceProjects', 20)
-  status = _messages.MessageField('Status', 21)
-  uid = _messages.StringField(22)
-  updateTime = _messages.StringField(23)
+  cloudStorageSinkOptions = _messages.MessageField('CloudStorageSinkOptions', 3)
+  createTime = _messages.StringField(4)
+  datasetConfigState = _messages.EnumField('DatasetConfigStateValueValuesEnum', 5)
+  description = _messages.StringField(6)
+  excludeCloudStorageBuckets = _messages.MessageField('CloudStorageBuckets', 7)
+  excludeCloudStorageLocations = _messages.MessageField('CloudStorageLocations', 8)
+  identity = _messages.MessageField('Identity', 9)
+  includeCloudStorageBuckets = _messages.MessageField('CloudStorageBuckets', 10)
+  includeCloudStorageLocations = _messages.MessageField('CloudStorageLocations', 11)
+  includeNewlyCreatedBuckets = _messages.BooleanField(12)
+  labels = _messages.MessageField('LabelsValue', 13)
+  link = _messages.MessageField('Link', 14)
+  name = _messages.StringField(15)
+  organizationNumber = _messages.IntegerField(16)
+  organizationScope = _messages.BooleanField(17)
+  retentionPeriodDays = _messages.IntegerField(18, variant=_messages.Variant.INT32)
+  sinks = _messages.EnumField('SinksValueListEntryValuesEnum', 19, repeated=True)
+  skipVerificationAndIngest = _messages.BooleanField(20)
+  sourceFolders = _messages.MessageField('SourceFolders', 21)
+  sourceProjects = _messages.MessageField('SourceProjects', 22)
+  status = _messages.MessageField('Status', 23)
+  uid = _messages.StringField(24)
+  updateTime = _messages.StringField(25)
 
 
 class Date(_messages.Message):
@@ -328,6 +379,31 @@ class Empty(_messages.Message):
   Bar(google.protobuf.Empty) returns (google.protobuf.Empty); }
   """
 
+
+
+class ExportOption(_messages.Message):
+  r"""Options for the output Parquet dumps.
+
+  Enums:
+    FrequencyValueValuesEnum: Optional. Frequency of the dump.
+
+  Fields:
+    frequency: Optional. Frequency of the dump.
+  """
+
+  class FrequencyValueValuesEnum(_messages.Enum):
+    r"""Optional. Frequency of the dump.
+
+    Values:
+      FREQUENCY_UNSPECIFIED: Defaults to `DAILY`.
+      DAILY: Dumped daily.
+      WEEKLY: Dumped weekly.
+    """
+    FREQUENCY_UNSPECIFIED = 0
+    DAILY = 1
+    WEEKLY = 2
+
+  frequency = _messages.EnumField('FrequencyValueValuesEnum', 1)
 
 
 class FrequencyOptions(_messages.Message):

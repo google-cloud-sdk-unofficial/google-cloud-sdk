@@ -56,6 +56,7 @@ def _Run(args, holder, url_map_arg):
   return client.MakeRequests([(service, 'Get', request)])[0]
 
 
+@base.UniverseCompatible
 @base.ReleaseTracks(
     base.ReleaseTrack.ALPHA,
     base.ReleaseTrack.BETA,
@@ -70,7 +71,9 @@ class Describe(base.DescribeCommand):
 
   @classmethod
   def Args(cls, parser):
-    cls.URL_MAP_ARG = flags.UrlMapArgument()
+    cls.URL_MAP_ARG = flags.UrlMapArgument(
+        detailed_help='Name of the URL map resource to describe.'
+    )
     cls.URL_MAP_ARG.AddArgument(parser, operation_type='describe')
 
   def Run(self, args):

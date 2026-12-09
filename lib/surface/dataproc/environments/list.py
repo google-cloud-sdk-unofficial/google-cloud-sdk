@@ -16,6 +16,7 @@
 
 from apitools.base.py import list_pager
 from googlecloudsdk.api_lib.dataproc import dataproc as dp
+from googlecloudsdk.api_lib.util import common_args
 from googlecloudsdk.calliope import base
 from googlecloudsdk.command_lib.dataproc import flags
 
@@ -27,7 +28,8 @@ class List(base.ListCommand):
   """List Managed Service for Apache Spark environments."""
 
   detailed_help = {
-      'DESCRIPTION': """\
+      'DESCRIPTION': (
+          """\
           List Managed Service for Apache Spark environments in a location.
 
           An optional filter can be used to constrain the environments
@@ -39,8 +41,16 @@ class List(base.ListCommand):
           be one of `CREATING`, `ACTIVE`, `FAILED`, or `DELETING`.
           `create_time` and `update_time` take RFC 3339 timestamps, for
           example `"2026-01-01T00:00:00Z"`.
-          """,
-      'EXAMPLES': """\
+
+          An optional sort order can be specified with `--sort-by`. The sort
+          order is evaluated by the service. Supported fields are
+          `environment_id`, `uid`, `state`, `create_time`, and `update_time`.
+          Prefix a field with `~` for descending order (for example,
+          `--sort-by=~update_time`).
+          """
+      ),
+      'EXAMPLES': (
+          """\
           To list all environments in `us-central1`, run:
 
             $ {command} --location=us-central1
@@ -53,13 +63,19 @@ class List(base.ListCommand):
           `env=prod`, run:
 
             $ {command} --location=us-central1 --filter='labels.env = "prod"'
-          """,
+
+          To list environments in `us-central1` sorted by most recently
+          updated first, run:
+
+            $ {command} --location=us-central1 --sort-by=~update_time
+          """
+      ),
   }
 
   @classmethod
   def Args(cls, parser):
     dataproc = dp.Dataproc(cls.ReleaseTrack(), api_version='v2')
-    flags.AddEnvironmentLocationResourceArg(
+    flags.AddLocationResourceArg(
         parser, 'list environments', dataproc.api_version
     )
     base.URI_FLAG.RemoveFromParser(parser)
@@ -88,11 +104,15 @@ class List(base.ListCommand):
     )
     # `--filter` is evaluated by the service. Clear `args.filter` so that gcloud
     # does not filter the results again client-side.
-    # TODO(b/545765872): The service rejects any non-empty filter until AIP-160
-    # filtering is rolled out. Verify the documented filter fields then.
     if args.filter:
       request.filter = args.filter
       args.filter = None
+
+    # `--sort-by` is evaluated by the service. Clear `args.sort_by` so that
+    # gcloud does not sort the results again client-side.
+    if args.sort_by:
+      request.orderBy = common_args.ParseSortByArg(args.sort_by)
+      args.sort_by = None
 
     return list_pager.YieldFromList(
         dataproc.client.projects_locations_environments,

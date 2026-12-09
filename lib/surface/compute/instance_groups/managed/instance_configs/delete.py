@@ -36,6 +36,7 @@ from six.moves import map
     base.ReleaseTrack.ALPHA,
     base.ReleaseTrack.PREVIEW,
 )
+@base.UniverseCompatible
 class Delete(base.DeleteCommand):
   """Delete per-instance configs from managed instance group."""
 
@@ -49,7 +50,19 @@ class Delete(base.DeleteCommand):
         metavar='INSTANCE',
         required=True,
         type=arg_parsers.ArgList(min_length=1),
-        help='Names of instances to delete instance-configs from.')
+        help="""
+        Comma-separated list of instance names or URIs whose per-instance
+        configurations should be deleted from the managed instance group.
+        Deleting the instance configuration removes any per-instance overrides
+        (such as custom metadata or stateful disks), reverting the instances to
+        exactly match the group's defined instance template upon their next
+        update or recreation. This operation only deletes the configuration
+        overrides and does not delete the underlying compute instances.
+
+        Example:
+
+          $ {command} my-mig --instances=my-instance-1,my-instance-2 --zone=us-central1-a
+        """)
 
   @staticmethod
   def _GetInstanceNameListFromUrlList(holder, instances):

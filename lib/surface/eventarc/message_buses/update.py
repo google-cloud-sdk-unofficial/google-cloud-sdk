@@ -67,16 +67,23 @@ class Update(base.UpdateCommand):
     )
 
     original_message_bus = client.Get(message_bus_ref)
-    labels_update_result = labels_util.Diff.FromUpdateArgs(args).Apply(
+    labels_diff = labels_util.Diff.FromUpdateArgs(args)
+    labels_update_result = labels_diff.Apply(
         client.LabelsValueClass(), original_message_bus.labels
     )
 
-    update_mask = client.BuildUpdateMask(
-        logging_config=args.IsSpecified('logging_config'),
-        crypto_key=args.IsSpecified('crypto_key'),
-        clear_crypto_key=args.clear_crypto_key,
-        labels=labels_update_result.needs_update,
-    )
+    try:
+      update_mask = client.BuildUpdateMask(
+          logging_config=args.IsSpecified('logging_config'),
+          crypto_key=args.IsSpecified('crypto_key'),
+          clear_crypto_key=args.clear_crypto_key,
+          labels=labels_update_result.needs_update,
+      )
+    except message_buses.NoFieldsSpecifiedError:
+      if not labels_diff.MayHaveUpdates():
+        raise
+      log.status.Print('No update to perform.')
+      return None
 
     operation = client.Patch(
         message_bus_ref,

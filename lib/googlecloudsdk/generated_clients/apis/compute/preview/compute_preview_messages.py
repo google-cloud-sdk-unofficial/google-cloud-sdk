@@ -983,12 +983,12 @@ class AccessConfig(_messages.Message):
     ipCollection: Reference to the source of external IPv4 addresses, like a
       PublicDelegatedPrefix (PDP) for BYOIP. The PDP must support enhanced
       IPv4 allocations.  Use one of the following formats to specify a PDP
-      when allocating an external IPv4 address using BYOIP.        -     Full
-      resource URL, as inhttps://www.googleapis.com/compute/v1/projects/projec
-      tId/regions/region/publicDelegatedPrefixes/pdp-name    -     Partial
-      URL, as in                        -
-      projects/projectId/regions/region/publicDelegatedPrefixes/pdp-name
-      - regions/region/publicDelegatedPrefixes/pdp-name
+      when allocating an external IPv4 address using BYOIP.        - Full
+      resource URL, as in    `https://www.googleapis.com/compute/v1/projects/{
+      projectId}/regions/{region}/publicDelegatedPrefixes/{pdp-name}`    -
+      Partial URL, as in                        -
+      `projects/{projectId}/regions/{region}/publicDelegatedPrefixes/{pdp-
+      name}`           - `regions/{region}/publicDelegatedPrefixes/{pdp-name}`
     kind: Output only. [Output Only] Type of the resource.
       Alwayscompute#accessConfig for access configs.
     name: The name of this access configuration. In accessConfigs (IPv4), the
@@ -1182,8 +1182,8 @@ class Address(_messages.Message):
     network: The URL of the network in which to reserve the address. This
       field can only be used with INTERNAL type with theVPC_PEERING purpose.
     networkAttachment: Optional. The URL of the network attachment that this
-      address comes from in the following format: projects/{project}/regions/{
-      region_name}/networkAttachments/{network_attachment_name}.
+      address comes from in the following format: `projects/{project}/regions/
+      {region_name}/networkAttachments/{network_attachment_name}`.
     networkTier: This signifies the networking tier used for configuring this
       address and can only take the following values: PREMIUM orSTANDARD.
       Internal IP addresses are always Premium Tier; global external IP
@@ -1221,9 +1221,9 @@ class Address(_messages.Message):
       to global addresses.*
     selfLink: [Output Only] Server-defined URL for the resource.
     serviceClassId: Optional. Producer Service's Service class ID for the
-      region of this address. Can only be used with network_attachment. It is
-      not possible to use on its own; however, network_attachment can be used
-      without service_class_id.
+      region of this address. Can only be used with `network_attachment`. It
+      is not possible to use on its own; however, `network_attachment` can be
+      used without `service_class_id`.
     status: Output only. [Output Only] The status of the address, which can be
       one ofRESERVING, RESERVED, or IN_USE. An address that is RESERVING is
       currently in the process of being reserved. A RESERVED address is
@@ -3364,7 +3364,6 @@ class AutoscalerAggregatedList(_messages.Message):
       their own nextPageToken to continue paging through the results.
     selfLink: Output only. [Output Only] Server-defined URL for this resource.
     unreachables: Output only. [Output Only] Unreachable resources.
-      end_interface: MixerListResponseWithEtagBuilder
     warning: [Output Only] Informational warning message.
   """
 
@@ -9884,10 +9883,10 @@ class Commitment(_messages.Message):
       COMPUTE_OPTIMIZED_C2D,  COMPUTE_OPTIMIZED_C3,
       COMPUTE_OPTIMIZED_C3D,COMPUTE_OPTIMIZED_H3,
       GENERAL_PURPOSE,GENERAL_PURPOSE_C4,
-      GENERAL_PURPOSE_E2,GENERAL_PURPOSE_N2,
-      GENERAL_PURPOSE_N2D,GENERAL_PURPOSE_N4,
-      GENERAL_PURPOSE_T2D,GRAPHICS_OPTIMIZED,
-      GRAPHICS_OPTIMIZED_G4,GRAPHICS_OPTIMIZED_G4_VGPU,MEMORY_OPTIMIZED,
+      GENERAL_PURPOSE_E2,GENERAL_PURPOSE_E4A,
+      GENERAL_PURPOSE_N2,GENERAL_PURPOSE_N2D,
+      GENERAL_PURPOSE_N4,GENERAL_PURPOSE_T2D, GRAPHICS_OPTIMIZED,GRAPHICS_OPTI
+      MIZED_G4,GRAPHICS_OPTIMIZED_G4_VGPU,MEMORY_OPTIMIZED,
       MEMORY_OPTIMIZED_M3,MEMORY_OPTIMIZED_X4,
       STORAGE_OPTIMIZED_Z3,STORAGE_OPTIMIZED_Z4DS,
       STORAGE_OPTIMIZED_Z4DH,STORAGE_OPTIMIZED_Z4D4T,STORAGE_OPTIMIZED_Z4M.
@@ -9981,10 +9980,10 @@ class Commitment(_messages.Message):
       COMPUTE_OPTIMIZED_C2D,  COMPUTE_OPTIMIZED_C3,
       COMPUTE_OPTIMIZED_C3D,COMPUTE_OPTIMIZED_H3,
       GENERAL_PURPOSE,GENERAL_PURPOSE_C4,
-      GENERAL_PURPOSE_E2,GENERAL_PURPOSE_N2,
-      GENERAL_PURPOSE_N2D,GENERAL_PURPOSE_N4,
-      GENERAL_PURPOSE_T2D,GRAPHICS_OPTIMIZED,
-      GRAPHICS_OPTIMIZED_G4,GRAPHICS_OPTIMIZED_G4_VGPU,MEMORY_OPTIMIZED,
+      GENERAL_PURPOSE_E2,GENERAL_PURPOSE_E4A,
+      GENERAL_PURPOSE_N2,GENERAL_PURPOSE_N2D,
+      GENERAL_PURPOSE_N4,GENERAL_PURPOSE_T2D, GRAPHICS_OPTIMIZED,GRAPHICS_OPTI
+      MIZED_G4,GRAPHICS_OPTIMIZED_G4_VGPU,MEMORY_OPTIMIZED,
       MEMORY_OPTIMIZED_M3,MEMORY_OPTIMIZED_X4,
       STORAGE_OPTIMIZED_Z3,STORAGE_OPTIMIZED_Z4DS,
       STORAGE_OPTIMIZED_Z4DH,STORAGE_OPTIMIZED_Z4D4T,STORAGE_OPTIMIZED_Z4M.
@@ -10056,10 +10055,11 @@ class Commitment(_messages.Message):
     ACCELERATOR_OPTIMIZED_A3,ACCELERATOR_OPTIMIZED_A3_MEGA,COMPUTE_OPTIMIZED,
     COMPUTE_OPTIMIZED_C2D,  COMPUTE_OPTIMIZED_C3,
     COMPUTE_OPTIMIZED_C3D,COMPUTE_OPTIMIZED_H3,
-    GENERAL_PURPOSE,GENERAL_PURPOSE_C4, GENERAL_PURPOSE_E2,GENERAL_PURPOSE_N2,
-    GENERAL_PURPOSE_N2D,GENERAL_PURPOSE_N4,
-    GENERAL_PURPOSE_T2D,GRAPHICS_OPTIMIZED,
-    GRAPHICS_OPTIMIZED_G4,GRAPHICS_OPTIMIZED_G4_VGPU,MEMORY_OPTIMIZED,
+    GENERAL_PURPOSE,GENERAL_PURPOSE_C4,
+    GENERAL_PURPOSE_E2,GENERAL_PURPOSE_E4A,
+    GENERAL_PURPOSE_N2,GENERAL_PURPOSE_N2D,
+    GENERAL_PURPOSE_N4,GENERAL_PURPOSE_T2D, GRAPHICS_OPTIMIZED,GRAPHICS_OPTIMI
+    ZED_G4,GRAPHICS_OPTIMIZED_G4_VGPU,MEMORY_OPTIMIZED,
     MEMORY_OPTIMIZED_M3,MEMORY_OPTIMIZED_X4,
     STORAGE_OPTIMIZED_Z3,STORAGE_OPTIMIZED_Z4DS,
     STORAGE_OPTIMIZED_Z4DH,STORAGE_OPTIMIZED_Z4D4T,STORAGE_OPTIMIZED_Z4M. For
@@ -10087,6 +10087,7 @@ class Commitment(_messages.Message):
       GENERAL_PURPOSE_C4A: <no description>
       GENERAL_PURPOSE_C4D: <no description>
       GENERAL_PURPOSE_E2: <no description>
+      GENERAL_PURPOSE_E4A: CUD bucket for General Purpose E4A machines.
       GENERAL_PURPOSE_N2: <no description>
       GENERAL_PURPOSE_N2D: <no description>
       GENERAL_PURPOSE_N4: <no description>
@@ -10162,46 +10163,47 @@ class Commitment(_messages.Message):
     GENERAL_PURPOSE_C4A = 14
     GENERAL_PURPOSE_C4D = 15
     GENERAL_PURPOSE_E2 = 16
-    GENERAL_PURPOSE_N2 = 17
-    GENERAL_PURPOSE_N2D = 18
-    GENERAL_PURPOSE_N4 = 19
-    GENERAL_PURPOSE_N4A = 20
-    GENERAL_PURPOSE_N4D = 21
-    GENERAL_PURPOSE_T2D = 22
-    GRAPHICS_OPTIMIZED = 23
-    GRAPHICS_OPTIMIZED_G4 = 24
-    GRAPHICS_OPTIMIZED_G4_VGPU = 25
-    MEMORY_OPTIMIZED = 26
-    MEMORY_OPTIMIZED_M3 = 27
-    MEMORY_OPTIMIZED_M4 = 28
-    MEMORY_OPTIMIZED_M4N = 29
-    MEMORY_OPTIMIZED_M4N_6TB = 30
-    MEMORY_OPTIMIZED_M4_6TB = 31
-    MEMORY_OPTIMIZED_X4_1440_24T = 32
-    MEMORY_OPTIMIZED_X4_16TB = 33
-    MEMORY_OPTIMIZED_X4_1920_32T = 34
-    MEMORY_OPTIMIZED_X4_24TB = 35
-    MEMORY_OPTIMIZED_X4_32TB = 36
-    MEMORY_OPTIMIZED_X4_480_6T = 37
-    MEMORY_OPTIMIZED_X4_480_8T = 38
-    MEMORY_OPTIMIZED_X4_960_12T = 39
-    MEMORY_OPTIMIZED_X4_960_16T = 40
-    MEMORY_OPTIMIZED_X5_1376_24T = 41
-    MEMORY_OPTIMIZED_X5_1376_32T = 42
-    MEMORY_OPTIMIZED_X5_2064_48T = 43
-    MEMORY_OPTIMIZED_X5_2752_64T = 44
-    MEMORY_OPTIMIZED_X5_688_12T = 45
-    MEMORY_OPTIMIZED_X5_688_16T = 46
-    NETWORK_OPTIMIZED_C4N = 47
-    NETWORK_OPTIMIZED_U4C = 48
-    NETWORK_OPTIMIZED_U4P = 49
-    NETWORK_OPTIMIZED_U4S = 50
-    STORAGE_OPTIMIZED_Z3 = 51
-    STORAGE_OPTIMIZED_Z4D4T = 52
-    STORAGE_OPTIMIZED_Z4DH = 53
-    STORAGE_OPTIMIZED_Z4DS = 54
-    STORAGE_OPTIMIZED_Z4M = 55
-    TYPE_UNSPECIFIED = 56
+    GENERAL_PURPOSE_E4A = 17
+    GENERAL_PURPOSE_N2 = 18
+    GENERAL_PURPOSE_N2D = 19
+    GENERAL_PURPOSE_N4 = 20
+    GENERAL_PURPOSE_N4A = 21
+    GENERAL_PURPOSE_N4D = 22
+    GENERAL_PURPOSE_T2D = 23
+    GRAPHICS_OPTIMIZED = 24
+    GRAPHICS_OPTIMIZED_G4 = 25
+    GRAPHICS_OPTIMIZED_G4_VGPU = 26
+    MEMORY_OPTIMIZED = 27
+    MEMORY_OPTIMIZED_M3 = 28
+    MEMORY_OPTIMIZED_M4 = 29
+    MEMORY_OPTIMIZED_M4N = 30
+    MEMORY_OPTIMIZED_M4N_6TB = 31
+    MEMORY_OPTIMIZED_M4_6TB = 32
+    MEMORY_OPTIMIZED_X4_1440_24T = 33
+    MEMORY_OPTIMIZED_X4_16TB = 34
+    MEMORY_OPTIMIZED_X4_1920_32T = 35
+    MEMORY_OPTIMIZED_X4_24TB = 36
+    MEMORY_OPTIMIZED_X4_32TB = 37
+    MEMORY_OPTIMIZED_X4_480_6T = 38
+    MEMORY_OPTIMIZED_X4_480_8T = 39
+    MEMORY_OPTIMIZED_X4_960_12T = 40
+    MEMORY_OPTIMIZED_X4_960_16T = 41
+    MEMORY_OPTIMIZED_X5_1376_24T = 42
+    MEMORY_OPTIMIZED_X5_1376_32T = 43
+    MEMORY_OPTIMIZED_X5_2064_48T = 44
+    MEMORY_OPTIMIZED_X5_2752_64T = 45
+    MEMORY_OPTIMIZED_X5_688_12T = 46
+    MEMORY_OPTIMIZED_X5_688_16T = 47
+    NETWORK_OPTIMIZED_C4N = 48
+    NETWORK_OPTIMIZED_U4C = 49
+    NETWORK_OPTIMIZED_U4P = 50
+    NETWORK_OPTIMIZED_U4S = 51
+    STORAGE_OPTIMIZED_Z3 = 52
+    STORAGE_OPTIMIZED_Z4D4T = 53
+    STORAGE_OPTIMIZED_Z4DH = 54
+    STORAGE_OPTIMIZED_Z4DS = 55
+    STORAGE_OPTIMIZED_Z4M = 56
+    TYPE_UNSPECIFIED = 57
 
   autoRenew = _messages.BooleanField(1)
   category = _messages.EnumField('CategoryValueValuesEnum', 2)
@@ -11494,7 +11496,9 @@ class ComputeAcceleratorInterconnectMemberInstancesListRequest(_messages.Message
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -11507,7 +11511,13 @@ class ComputeAcceleratorInterconnectMemberInstancesListRequest(_messages.Message
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -11632,7 +11642,9 @@ class ComputeAcceleratorInterconnectsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -11645,7 +11657,13 @@ class ComputeAcceleratorInterconnectsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -11698,7 +11716,9 @@ class ComputeAcceleratorInterconnectsQueryFormabilityRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -11711,7 +11731,13 @@ class ComputeAcceleratorInterconnectsQueryFormabilityRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -11767,7 +11793,9 @@ class ComputeAcceleratorTypesAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -11787,7 +11815,13 @@ class ComputeAcceleratorTypesAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -11856,7 +11890,9 @@ class ComputeAcceleratorTypesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -11869,7 +11905,13 @@ class ComputeAcceleratorTypesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -11921,7 +11963,9 @@ class ComputeAddressesAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -11941,7 +11985,13 @@ class ComputeAddressesAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -12060,7 +12110,9 @@ class ComputeAddressesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -12073,7 +12125,13 @@ class ComputeAddressesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -12296,7 +12354,9 @@ class ComputeAliasNetworkEndpointsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -12309,7 +12369,13 @@ class ComputeAliasNetworkEndpointsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -12361,7 +12427,9 @@ class ComputeAutoscalersAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -12381,7 +12449,13 @@ class ComputeAutoscalersAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -12500,7 +12574,9 @@ class ComputeAutoscalersListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -12513,7 +12589,13 @@ class ComputeAutoscalersListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -12664,7 +12746,9 @@ class ComputeBackendBucketsAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -12684,7 +12768,13 @@ class ComputeBackendBucketsAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -12837,7 +12927,9 @@ class ComputeBackendBucketsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -12850,7 +12942,13 @@ class ComputeBackendBucketsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -12900,7 +12998,9 @@ class ComputeBackendBucketsListUsableRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -12913,7 +13013,13 @@ class ComputeBackendBucketsListUsableRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -13098,7 +13204,9 @@ class ComputeBackendServicesAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -13118,7 +13226,13 @@ class ComputeBackendServicesAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -13304,7 +13418,9 @@ class ComputeBackendServicesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -13317,7 +13433,13 @@ class ComputeBackendServicesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -13367,7 +13489,9 @@ class ComputeBackendServicesListUsableRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -13380,7 +13504,13 @@ class ComputeBackendServicesListUsableRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -13545,8 +13675,7 @@ class ComputeCrossSiteNetworksDeleteRequest(_messages.Message):
       received, and if so, will ignore the second request. This prevents
       clients from accidentally creating duplicate commitments.  The request
       ID must be a valid UUID with the exception that zero UUID is not
-      supported (00000000-0000-0000-0000-000000000000). end_interface:
-      MixerMutationRequestBuilder
+      supported (00000000-0000-0000-0000-000000000000).
   """
 
   crossSiteNetwork = _messages.StringField(1, required=True)
@@ -13582,8 +13711,7 @@ class ComputeCrossSiteNetworksInsertRequest(_messages.Message):
       received, and if so, will ignore the second request. This prevents
       clients from accidentally creating duplicate commitments.  The request
       ID must be a valid UUID with the exception that zero UUID is not
-      supported (00000000-0000-0000-0000-000000000000). end_interface:
-      MixerMutationRequestBuilder
+      supported (00000000-0000-0000-0000-000000000000).
     validateOnly: [Input Only] Validate the new configuration, but don't
       create it.
   """
@@ -13630,7 +13758,9 @@ class ComputeCrossSiteNetworksListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -13643,7 +13773,13 @@ class ComputeCrossSiteNetworksListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -13674,8 +13810,7 @@ class ComputeCrossSiteNetworksPatchRequest(_messages.Message):
       received, and if so, will ignore the second request. This prevents
       clients from accidentally creating duplicate commitments.  The request
       ID must be a valid UUID with the exception that zero UUID is not
-      supported (00000000-0000-0000-0000-000000000000). end_interface:
-      MixerMutationRequestBuilder
+      supported (00000000-0000-0000-0000-000000000000).
     updateMask: update_mask indicates fields to be updated as part of this
       request.
     validateOnly: [Input Only] Validate the new configuration, but don't
@@ -13726,7 +13861,9 @@ class ComputeDiskTypesAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -13746,7 +13883,13 @@ class ComputeDiskTypesAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -13815,7 +13958,9 @@ class ComputeDiskTypesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -13828,7 +13973,13 @@ class ComputeDiskTypesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -13908,7 +14059,9 @@ class ComputeDisksAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -13928,7 +14081,13 @@ class ComputeDisksAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -14149,7 +14308,9 @@ class ComputeDisksListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -14162,7 +14323,13 @@ class ComputeDisksListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -14532,7 +14699,9 @@ class ComputeExternalVpnGatewaysListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -14545,7 +14714,13 @@ class ComputeExternalVpnGatewaysListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -14812,7 +14987,9 @@ class ComputeFirewallPoliciesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -14825,7 +15002,13 @@ class ComputeFirewallPoliciesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -15082,7 +15265,9 @@ class ComputeFirewallsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -15095,7 +15280,13 @@ class ComputeFirewallsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -15210,7 +15401,9 @@ class ComputeFolderGlobalVmExtensionPoliciesAggregatedListRequest(_messages.Mess
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     folder: Folder ID for this request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
@@ -15231,7 +15424,13 @@ class ComputeFolderGlobalVmExtensionPoliciesAggregatedListRequest(_messages.Mess
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -15362,7 +15561,9 @@ class ComputeFolderGlobalVmExtensionPoliciesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     folder: Folder ID for this request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
@@ -15376,7 +15577,13 @@ class ComputeFolderGlobalVmExtensionPoliciesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -15425,7 +15632,9 @@ class ComputeFolderGlobalVmExtensionPoliciesListVmExtensionsRequest(_messages.Me
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     folder: Required. Folder ID for this request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
@@ -15439,7 +15648,13 @@ class ComputeFolderGlobalVmExtensionPoliciesListVmExtensionsRequest(_messages.Me
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -15572,7 +15787,9 @@ class ComputeFolderRolloutPlansListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     folder: Folder ID for this request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
@@ -15586,7 +15803,13 @@ class ComputeFolderRolloutPlansListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -15723,7 +15946,9 @@ class ComputeFolderRolloutsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     folder: Required. Folder ID for this request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
@@ -15737,7 +15962,13 @@ class ComputeFolderRolloutsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -15917,7 +16148,9 @@ class ComputeFolderZoneVmExtensionPoliciesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     folder: Folder ID for this request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
@@ -15931,7 +16164,13 @@ class ComputeFolderZoneVmExtensionPoliciesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -15982,7 +16221,9 @@ class ComputeFolderZoneVmExtensionPoliciesListVmExtensionsRequest(_messages.Mess
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     folder: Folder ID for this request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
@@ -15996,7 +16237,13 @@ class ComputeFolderZoneVmExtensionPoliciesListVmExtensionsRequest(_messages.Mess
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -16075,7 +16322,9 @@ class ComputeForwardingRulesAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -16095,7 +16344,13 @@ class ComputeForwardingRulesAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -16232,7 +16487,9 @@ class ComputeForwardingRulesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -16245,7 +16502,13 @@ class ComputeForwardingRulesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -16382,7 +16645,9 @@ class ComputeFutureReservationsAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -16402,7 +16667,13 @@ class ComputeFutureReservationsAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -16550,7 +16821,9 @@ class ComputeFutureReservationsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -16563,7 +16836,13 @@ class ComputeFutureReservationsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -16705,7 +16984,9 @@ class ComputeGlobalAddressesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -16718,7 +16999,13 @@ class ComputeGlobalAddressesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -16836,7 +17123,9 @@ class ComputeGlobalFolderOperationsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     folder: Folder ID for this request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
@@ -16850,7 +17139,13 @@ class ComputeGlobalFolderOperationsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -16975,7 +17270,9 @@ class ComputeGlobalForwardingRulesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -16988,7 +17285,13 @@ class ComputeGlobalForwardingRulesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -17252,7 +17555,9 @@ class ComputeGlobalNetworkEndpointGroupsListNetworkEndpointsRequest(_messages.Me
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -17268,7 +17573,13 @@ class ComputeGlobalNetworkEndpointGroupsListNetworkEndpointsRequest(_messages.Me
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -17319,7 +17630,9 @@ class ComputeGlobalNetworkEndpointGroupsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -17332,7 +17645,13 @@ class ComputeGlobalNetworkEndpointGroupsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -17382,7 +17701,9 @@ class ComputeGlobalOperationsAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -17402,7 +17723,13 @@ class ComputeGlobalOperationsAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -17487,7 +17814,9 @@ class ComputeGlobalOperationsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -17500,7 +17829,13 @@ class ComputeGlobalOperationsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -17594,7 +17929,9 @@ class ComputeGlobalOrganizationOperationsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -17607,7 +17944,13 @@ class ComputeGlobalOrganizationOperationsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -17718,7 +18061,9 @@ class ComputeGlobalPublicDelegatedPrefixesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -17731,7 +18076,13 @@ class ComputeGlobalPublicDelegatedPrefixesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -17808,7 +18159,9 @@ class ComputeGlobalVmExtensionPoliciesAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -17828,7 +18181,13 @@ class ComputeGlobalVmExtensionPoliciesAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -17960,7 +18319,9 @@ class ComputeGlobalVmExtensionPoliciesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -17973,7 +18334,13 @@ class ComputeGlobalVmExtensionPoliciesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -18023,7 +18390,9 @@ class ComputeGlobalVmExtensionPoliciesListVmExtensionsRequest(_messages.Message)
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -18036,7 +18405,13 @@ class ComputeGlobalVmExtensionPoliciesListVmExtensionsRequest(_messages.Message)
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -18112,7 +18487,9 @@ class ComputeHaControllersAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -18132,7 +18509,13 @@ class ComputeHaControllersAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -18262,7 +18645,9 @@ class ComputeHaControllersListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -18275,7 +18660,13 @@ class ComputeHaControllersListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -18351,7 +18742,9 @@ class ComputeHealthChecksAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -18371,7 +18764,13 @@ class ComputeHealthChecksAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -18484,7 +18883,9 @@ class ComputeHealthChecksListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -18497,7 +18898,13 @@ class ComputeHealthChecksListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -18667,7 +19074,9 @@ class ComputeHostsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -18680,7 +19089,13 @@ class ComputeHostsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -18792,7 +19207,9 @@ class ComputeHttpHealthChecksListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -18805,7 +19222,13 @@ class ComputeHttpHealthChecksListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -18981,7 +19404,9 @@ class ComputeHttpsHealthChecksListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -18994,7 +19419,13 @@ class ComputeHttpsHealthChecksListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -19139,7 +19570,9 @@ class ComputeImageViewsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -19152,7 +19585,13 @@ class ComputeImageViewsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -19317,7 +19756,9 @@ class ComputeImagesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -19330,7 +19771,13 @@ class ComputeImagesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -19561,7 +20008,9 @@ class ComputeInstanceGroupManagerResizeRequestsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     instanceGroupManager: The name of the managed instance group. The name
       should conform to RFC1035.
     maxResults: The maximum number of results per page that should be
@@ -19576,7 +20025,13 @@ class ComputeInstanceGroupManagerResizeRequestsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -19659,7 +20114,9 @@ class ComputeInstanceGroupManagersAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -19679,7 +20136,13 @@ class ComputeInstanceGroupManagersAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -19905,7 +20368,9 @@ class ComputeInstanceGroupManagersListErrorsRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     instanceGroupManager: The name of the managed instance group. It must be a
       string that meets the requirements in RFC1035, or an unsigned long
       integer: must match regexp pattern:
@@ -19922,7 +20387,13 @@ class ComputeInstanceGroupManagersListErrorsRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -19976,7 +20447,9 @@ class ComputeInstanceGroupManagersListManagedInstancesRequest(_messages.Message)
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     instanceGroupManager: The name of the managed instance group.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
@@ -19990,7 +20463,13 @@ class ComputeInstanceGroupManagersListManagedInstancesRequest(_messages.Message)
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -20043,7 +20522,9 @@ class ComputeInstanceGroupManagersListPerInstanceConfigsRequest(_messages.Messag
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     instanceGroupManager: The name of the managed instance group. It should
       conform to RFC1035.
     maxResults: The maximum number of results per page that should be
@@ -20058,7 +20539,13 @@ class ComputeInstanceGroupManagersListPerInstanceConfigsRequest(_messages.Messag
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -20112,7 +20599,9 @@ class ComputeInstanceGroupManagersListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -20125,7 +20614,13 @@ class ComputeInstanceGroupManagersListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -20536,7 +21031,9 @@ class ComputeInstanceGroupsAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -20556,7 +21053,13 @@ class ComputeInstanceGroupsAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -20675,7 +21178,9 @@ class ComputeInstanceGroupsListInstancesRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     instanceGroup: The name of the instance group from which you want to
       generate a list of included instances.
     instanceGroupsListInstancesRequest: A InstanceGroupsListInstancesRequest
@@ -20692,7 +21197,13 @@ class ComputeInstanceGroupsListInstancesRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -20746,7 +21257,9 @@ class ComputeInstanceGroupsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -20759,7 +21272,13 @@ class ComputeInstanceGroupsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -20928,7 +21447,9 @@ class ComputeInstanceTemplatesAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -20948,7 +21469,13 @@ class ComputeInstanceTemplatesAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -21076,7 +21603,9 @@ class ComputeInstanceTemplatesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -21089,7 +21618,13 @@ class ComputeInstanceTemplatesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -21256,7 +21791,9 @@ class ComputeInstancesAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -21276,7 +21813,13 @@ class ComputeInstancesAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -21666,7 +22209,9 @@ class ComputeInstancesListReferrersRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     instance: Name of the target instance scoping this request, or '-' if the
       request should span over all instances in the container.
     maxResults: The maximum number of results per page that should be
@@ -21681,7 +22226,13 @@ class ComputeInstancesListReferrersRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -21734,7 +22285,9 @@ class ComputeInstancesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -21747,7 +22300,13 @@ class ComputeInstancesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -22479,6 +23038,34 @@ class ComputeInstancesTestIamPermissionsRequest(_messages.Message):
   zone = _messages.StringField(4, required=True)
 
 
+class ComputeInstancesTroubleshootRequest(_messages.Message):
+  r"""A ComputeInstancesTroubleshootRequest object.
+
+  Fields:
+    instance: Name of the instance scoping this request.
+    instancesTroubleshootRequest: A InstancesTroubleshootRequest resource to
+      be passed as the request body.
+    project: Project ID for this request.
+    requestId: An optional request ID to identify requests. Specify a unique
+      request ID so that if you must retry your request, the server will know
+      to ignore the request if it has already been completed.  For example,
+      consider a situation where you make an initial request and the request
+      times out. If you make the request again with the same request ID, the
+      server can check if original operation with the same request ID was
+      received, and if so, will ignore the second request. This prevents
+      clients from accidentally creating duplicate commitments.  The request
+      ID must be a valid UUID with the exception that zero UUID is not
+      supported (00000000-0000-0000-0000-000000000000).
+    zone: The name of the zone for this request.
+  """
+
+  instance = _messages.StringField(1, required=True)
+  instancesTroubleshootRequest = _messages.MessageField('InstancesTroubleshootRequest', 2)
+  project = _messages.StringField(3, required=True)
+  requestId = _messages.StringField(4)
+  zone = _messages.StringField(5, required=True)
+
+
 class ComputeInstancesUpdateAccessConfigRequest(_messages.Message):
   r"""A ComputeInstancesUpdateAccessConfigRequest object.
 
@@ -22759,7 +23346,7 @@ class ComputeInstantSnapshotGroupsInsertRequest(_messages.Message):
       clients from accidentally creating duplicate commitments.  The request
       ID must be a valid UUID with the exception that zero UUID is not
       supported (00000000-0000-0000-0000-000000000000).
-    sourceConsistencyGroup: begin_interface: MixerMutationRequestBuilder
+    sourceConsistencyGroup: A string attribute.
     zone: Name of the zone for this request.
   """
 
@@ -22806,7 +23393,9 @@ class ComputeInstantSnapshotGroupsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -22819,7 +23408,13 @@ class ComputeInstantSnapshotGroupsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -22905,7 +23500,9 @@ class ComputeInstantSnapshotsAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -22925,7 +23522,13 @@ class ComputeInstantSnapshotsAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -23061,7 +23664,9 @@ class ComputeInstantSnapshotsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -23074,7 +23679,13 @@ class ComputeInstantSnapshotsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -23168,8 +23779,7 @@ class ComputeInterconnectAttachmentGroupsDeleteRequest(_messages.Message):
       received, and if so, will ignore the second request. This prevents
       clients from accidentally creating duplicate commitments.  The request
       ID must be a valid UUID with the exception that zero UUID is not
-      supported (00000000-0000-0000-0000-000000000000). end_interface:
-      MixerMutationRequestBuilder
+      supported (00000000-0000-0000-0000-000000000000).
   """
 
   interconnectAttachmentGroup = _messages.StringField(1, required=True)
@@ -23233,8 +23843,7 @@ class ComputeInterconnectAttachmentGroupsInsertRequest(_messages.Message):
       received, and if so, will ignore the second request. This prevents
       clients from accidentally creating duplicate commitments.  The request
       ID must be a valid UUID with the exception that zero UUID is not
-      supported (00000000-0000-0000-0000-000000000000). end_interface:
-      MixerMutationRequestBuilder
+      supported (00000000-0000-0000-0000-000000000000).
   """
 
   interconnectAttachmentGroup = _messages.MessageField('InterconnectAttachmentGroup', 1)
@@ -23278,7 +23887,9 @@ class ComputeInterconnectAttachmentGroupsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -23291,7 +23902,13 @@ class ComputeInterconnectAttachmentGroupsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -23323,8 +23940,7 @@ class ComputeInterconnectAttachmentGroupsPatchRequest(_messages.Message):
       received, and if so, will ignore the second request. This prevents
       clients from accidentally creating duplicate commitments.  The request
       ID must be a valid UUID with the exception that zero UUID is not
-      supported (00000000-0000-0000-0000-000000000000). end_interface:
-      MixerMutationRequestBuilder
+      supported (00000000-0000-0000-0000-000000000000).
     updateMask: The list of fields to update.
   """
 
@@ -23401,7 +24017,9 @@ class ComputeInterconnectAttachmentsAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -23421,7 +24039,13 @@ class ComputeInterconnectAttachmentsAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -23543,7 +24167,9 @@ class ComputeInterconnectAttachmentsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -23556,7 +24182,13 @@ class ComputeInterconnectAttachmentsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -23659,8 +24291,7 @@ class ComputeInterconnectGroupsDeleteRequest(_messages.Message):
       received, and if so, will ignore the second request. This prevents
       clients from accidentally creating duplicate commitments.  The request
       ID must be a valid UUID with the exception that zero UUID is not
-      supported (00000000-0000-0000-0000-000000000000). end_interface:
-      MixerMutationRequestBuilder
+      supported (00000000-0000-0000-0000-000000000000).
   """
 
   interconnectGroup = _messages.StringField(1, required=True)
@@ -23722,8 +24353,7 @@ class ComputeInterconnectGroupsInsertRequest(_messages.Message):
       received, and if so, will ignore the second request. This prevents
       clients from accidentally creating duplicate commitments.  The request
       ID must be a valid UUID with the exception that zero UUID is not
-      supported (00000000-0000-0000-0000-000000000000). end_interface:
-      MixerMutationRequestBuilder
+      supported (00000000-0000-0000-0000-000000000000).
   """
 
   interconnectGroup = _messages.MessageField('InterconnectGroup', 1)
@@ -23767,7 +24397,9 @@ class ComputeInterconnectGroupsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -23780,7 +24412,13 @@ class ComputeInterconnectGroupsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -23811,8 +24449,7 @@ class ComputeInterconnectGroupsPatchRequest(_messages.Message):
       received, and if so, will ignore the second request. This prevents
       clients from accidentally creating duplicate commitments.  The request
       ID must be a valid UUID with the exception that zero UUID is not
-      supported (00000000-0000-0000-0000-000000000000). end_interface:
-      MixerMutationRequestBuilder
+      supported (00000000-0000-0000-0000-000000000000).
     updateMask: The list of fields to update.
   """
 
@@ -23901,7 +24538,9 @@ class ComputeInterconnectLocationsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -23914,7 +24553,13 @@ class ComputeInterconnectLocationsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -23977,7 +24622,9 @@ class ComputeInterconnectRemoteLocationsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -23990,7 +24637,13 @@ class ComputeInterconnectRemoteLocationsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -24122,7 +24775,9 @@ class ComputeInterconnectsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -24135,7 +24790,13 @@ class ComputeInterconnectsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -24380,7 +25041,9 @@ class ComputeLicensesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -24393,7 +25056,13 @@ class ComputeLicensesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -24576,7 +25245,9 @@ class ComputeMachineImagesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -24589,7 +25260,13 @@ class ComputeMachineImagesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -24684,7 +25361,9 @@ class ComputeMachineTypesAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -24704,7 +25383,13 @@ class ComputeMachineTypesAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -24773,7 +25458,9 @@ class ComputeMachineTypesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -24786,7 +25473,13 @@ class ComputeMachineTypesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -24850,7 +25543,9 @@ class ComputeManagedRulesetsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -24863,7 +25558,13 @@ class ComputeManagedRulesetsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -24913,7 +25614,9 @@ class ComputeNetworkAttachmentsAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -24933,7 +25636,13 @@ class ComputeNetworkAttachmentsAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -24968,8 +25677,7 @@ class ComputeNetworkAttachmentsDeleteRequest(_messages.Message):
       received, and if so, will ignore the second request. This prevents
       clients from accidentally creating duplicate commitments.  The request
       ID must be a valid UUID with the exception that zero UUID is not
-      supported (00000000-0000-0000-0000-000000000000). end_interface:
-      MixerMutationRequestBuilder
+      supported (00000000-0000-0000-0000-000000000000).
   """
 
   networkAttachment = _messages.StringField(1, required=True)
@@ -25025,8 +25733,7 @@ class ComputeNetworkAttachmentsInsertRequest(_messages.Message):
       received, and if so, will ignore the second request. This prevents
       clients from accidentally creating duplicate commitments.  The request
       ID must be a valid UUID with the exception that zero UUID is not
-      supported (00000000-0000-0000-0000-000000000000). end_interface:
-      MixerMutationRequestBuilder
+      supported (00000000-0000-0000-0000-000000000000).
   """
 
   networkAttachment = _messages.MessageField('NetworkAttachment', 1)
@@ -25071,7 +25778,9 @@ class ComputeNetworkAttachmentsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -25084,7 +25793,13 @@ class ComputeNetworkAttachmentsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -25118,8 +25833,7 @@ class ComputeNetworkAttachmentsPatchRequest(_messages.Message):
       received, and if so, will ignore the second request. This prevents
       clients from accidentally creating duplicate commitments.  The request
       ID must be a valid UUID with the exception that zero UUID is not
-      supported (00000000-0000-0000-0000-000000000000). end_interface:
-      MixerMutationRequestBuilder
+      supported (00000000-0000-0000-0000-000000000000).
   """
 
   networkAttachment = _messages.StringField(1, required=True)
@@ -25199,7 +25913,9 @@ class ComputeNetworkEdgeSecurityServicesAggregatedListRequest(_messages.Message)
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -25219,7 +25935,13 @@ class ComputeNetworkEdgeSecurityServicesAggregatedListRequest(_messages.Message)
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -25376,7 +26098,9 @@ class ComputeNetworkEndpointGroupsAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -25396,7 +26120,13 @@ class ComputeNetworkEndpointGroupsAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -25583,7 +26313,9 @@ class ComputeNetworkEndpointGroupsListNetworkEndpointsRequest(_messages.Message)
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -25602,7 +26334,13 @@ class ComputeNetworkEndpointGroupsListNetworkEndpointsRequest(_messages.Message)
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -25657,7 +26395,9 @@ class ComputeNetworkEndpointGroupsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -25670,7 +26410,13 @@ class ComputeNetworkEndpointGroupsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -25839,7 +26585,9 @@ class ComputeNetworkFirewallPoliciesAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -25859,7 +26607,13 @@ class ComputeNetworkFirewallPoliciesAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -26057,7 +26811,9 @@ class ComputeNetworkFirewallPoliciesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -26070,7 +26826,13 @@ class ComputeNetworkFirewallPoliciesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -26322,7 +27084,9 @@ class ComputeNetworkLocationBindingsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -26335,7 +27099,13 @@ class ComputeNetworkLocationBindingsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -26399,7 +27169,9 @@ class ComputeNetworkProfilesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -26412,7 +27184,13 @@ class ComputeNetworkProfilesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -26589,7 +27367,9 @@ class ComputeNetworksListPeeringRoutesRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -26603,7 +27383,13 @@ class ComputeNetworksListPeeringRoutesRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -26671,7 +27457,9 @@ class ComputeNetworksListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -26684,7 +27472,13 @@ class ComputeNetworksListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -26915,7 +27709,9 @@ class ComputeNodeGroupsAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -26935,7 +27731,13 @@ class ComputeNodeGroupsAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -27100,7 +27902,9 @@ class ComputeNodeGroupsListNodesRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -27114,7 +27918,13 @@ class ComputeNodeGroupsListNodesRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -27167,7 +27977,9 @@ class ComputeNodeGroupsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -27180,7 +27992,13 @@ class ComputeNodeGroupsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -27379,7 +28197,9 @@ class ComputeNodeTemplatesAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -27399,7 +28219,13 @@ class ComputeNodeTemplatesAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -27534,7 +28360,9 @@ class ComputeNodeTemplatesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -27547,7 +28375,13 @@ class ComputeNodeTemplatesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -27633,7 +28467,9 @@ class ComputeNodeTypesAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -27653,7 +28489,13 @@ class ComputeNodeTypesAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -27722,7 +28564,9 @@ class ComputeNodeTypesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -27735,7 +28579,13 @@ class ComputeNodeTypesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -27788,7 +28638,9 @@ class ComputeOrganizationGlobalVmExtensionPoliciesAggregatedListRequest(_message
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -27808,7 +28660,13 @@ class ComputeOrganizationGlobalVmExtensionPoliciesAggregatedListRequest(_message
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     organization: Organization ID for this request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
@@ -27941,7 +28799,9 @@ class ComputeOrganizationGlobalVmExtensionPoliciesListRequest(_messages.Message)
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -27954,7 +28814,13 @@ class ComputeOrganizationGlobalVmExtensionPoliciesListRequest(_messages.Message)
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     organization: Organization ID for this request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
@@ -28005,7 +28871,9 @@ class ComputeOrganizationGlobalVmExtensionPoliciesListVmExtensionsRequest(_messa
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -28018,7 +28886,13 @@ class ComputeOrganizationGlobalVmExtensionPoliciesListVmExtensionsRequest(_messa
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     organization: Required. Organization ID for this request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
@@ -28266,7 +29140,9 @@ class ComputeOrganizationSecurityPoliciesListPreconfiguredExpressionSetsRequest(
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -28279,7 +29155,13 @@ class ComputeOrganizationSecurityPoliciesListPreconfiguredExpressionSetsRequest(
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -28329,7 +29211,9 @@ class ComputeOrganizationSecurityPoliciesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -28342,7 +29226,13 @@ class ComputeOrganizationSecurityPoliciesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -28591,7 +29481,9 @@ class ComputeOrganizationZoneVmExtensionPoliciesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -28604,7 +29496,13 @@ class ComputeOrganizationZoneVmExtensionPoliciesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     organization: Organization ID for this request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
@@ -28657,7 +29555,9 @@ class ComputeOrganizationZoneVmExtensionPoliciesListVmExtensionsRequest(_message
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -28670,7 +29570,13 @@ class ComputeOrganizationZoneVmExtensionPoliciesListVmExtensionsRequest(_message
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     organization: Organization ID for this request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
@@ -28750,7 +29656,9 @@ class ComputePacketMirroringsAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -28770,7 +29678,13 @@ class ComputePacketMirroringsAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -28890,7 +29804,9 @@ class ComputePacketMirroringsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -28903,7 +29819,13 @@ class ComputePacketMirroringsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -29012,7 +29934,9 @@ class ComputePreviewFeaturesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -29025,7 +29949,13 @@ class ComputePreviewFeaturesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -29225,7 +30155,9 @@ class ComputeProjectsGetXpnResourcesRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -29238,7 +30170,13 @@ class ComputeProjectsGetXpnResourcesRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -29288,7 +30226,9 @@ class ComputeProjectsListXpnHostsRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -29301,7 +30241,13 @@ class ComputeProjectsListXpnHostsRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -29583,7 +30529,9 @@ class ComputePublicAdvertisedPrefixesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -29596,7 +30544,13 @@ class ComputePublicAdvertisedPrefixesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -29697,7 +30651,9 @@ class ComputePublicDelegatedPrefixesAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -29717,7 +30673,13 @@ class ComputePublicDelegatedPrefixesAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -29866,7 +30828,9 @@ class ComputePublicDelegatedPrefixesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -29879,7 +30843,13 @@ class ComputePublicDelegatedPrefixesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -30051,7 +31021,9 @@ class ComputeRegionAutoscalersListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -30064,7 +31036,13 @@ class ComputeRegionAutoscalersListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -30169,8 +31147,7 @@ class ComputeRegionBackendBucketsDeleteRequest(_messages.Message):
       received, and if so, will ignore the second request. This prevents
       clients from accidentally creating duplicate commitments.  The request
       ID must be a valid UUID with the exception that zero UUID is not
-      supported (00000000-0000-0000-0000-000000000000). end_interface:
-      MixerMutationRequestBuilder
+      supported (00000000-0000-0000-0000-000000000000).
   """
 
   backendBucket = _messages.StringField(1, required=True)
@@ -30270,7 +31247,9 @@ class ComputeRegionBackendBucketsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -30283,7 +31262,13 @@ class ComputeRegionBackendBucketsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -30335,7 +31320,9 @@ class ComputeRegionBackendBucketsListUsableRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -30348,7 +31335,13 @@ class ComputeRegionBackendBucketsListUsableRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -30383,8 +31376,7 @@ class ComputeRegionBackendBucketsPatchRequest(_messages.Message):
       received, and if so, will ignore the second request. This prevents
       clients from accidentally creating duplicate commitments.  The request
       ID must be a valid UUID with the exception that zero UUID is not
-      supported (00000000-0000-0000-0000-000000000000). end_interface:
-      MixerMutationRequestBuilder
+      supported (00000000-0000-0000-0000-000000000000).
   """
 
   backendBucket = _messages.StringField(1, required=True)
@@ -30563,7 +31555,9 @@ class ComputeRegionBackendServicesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -30576,7 +31570,13 @@ class ComputeRegionBackendServicesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -30628,7 +31628,9 @@ class ComputeRegionBackendServicesListUsableRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -30641,7 +31643,13 @@ class ComputeRegionBackendServicesListUsableRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -30813,7 +31821,9 @@ class ComputeRegionCommitmentsAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -30833,7 +31843,13 @@ class ComputeRegionCommitmentsAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -30927,7 +31943,9 @@ class ComputeRegionCommitmentsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -30940,7 +31958,13 @@ class ComputeRegionCommitmentsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -31025,7 +32049,9 @@ class ComputeRegionCompositeHealthChecksAggregatedListRequest(_messages.Message)
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -31045,7 +32071,13 @@ class ComputeRegionCompositeHealthChecksAggregatedListRequest(_messages.Message)
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -31180,7 +32212,9 @@ class ComputeRegionCompositeHealthChecksListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -31193,7 +32227,13 @@ class ComputeRegionCompositeHealthChecksListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -31305,7 +32345,9 @@ class ComputeRegionDiskTypesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -31318,7 +32360,13 @@ class ComputeRegionDiskTypesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -31534,7 +32582,9 @@ class ComputeRegionDisksListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -31547,7 +32597,13 @@ class ComputeRegionDisksListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -31860,7 +32916,9 @@ class ComputeRegionHealthAggregationPoliciesAggregatedListRequest(_messages.Mess
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -31880,7 +32938,13 @@ class ComputeRegionHealthAggregationPoliciesAggregatedListRequest(_messages.Mess
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -32002,7 +33066,9 @@ class ComputeRegionHealthAggregationPoliciesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -32015,7 +33081,13 @@ class ComputeRegionHealthAggregationPoliciesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -32114,7 +33186,9 @@ class ComputeRegionHealthCheckServicesAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -32134,7 +33208,13 @@ class ComputeRegionHealthCheckServicesAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -32256,7 +33336,9 @@ class ComputeRegionHealthCheckServicesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -32269,7 +33351,13 @@ class ComputeRegionHealthCheckServicesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -32431,7 +33519,9 @@ class ComputeRegionHealthChecksListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -32444,7 +33534,13 @@ class ComputeRegionHealthChecksListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -32569,7 +33665,9 @@ class ComputeRegionHealthSourcesAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -32589,7 +33687,13 @@ class ComputeRegionHealthSourcesAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -32722,7 +33826,9 @@ class ComputeRegionHealthSourcesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -32735,7 +33841,13 @@ class ComputeRegionHealthSourcesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -32943,7 +34055,9 @@ class ComputeRegionInstanceGroupManagerResizeRequestsListRequest(_messages.Messa
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     instanceGroupManager: The name of the managed instance group. The name
       should conform to RFC1035.
     maxResults: The maximum number of results per page that should be
@@ -32958,7 +34072,13 @@ class ComputeRegionInstanceGroupManagerResizeRequestsListRequest(_messages.Messa
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -33213,7 +34333,9 @@ class ComputeRegionInstanceGroupManagersListErrorsRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     instanceGroupManager: The name of the managed instance group. It must be a
       string that meets the requirements in RFC1035, or an unsigned long
       integer: must match regexp pattern:
@@ -33230,7 +34352,13 @@ class ComputeRegionInstanceGroupManagersListErrorsRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -33284,7 +34412,9 @@ class ComputeRegionInstanceGroupManagersListManagedInstancesRequest(_messages.Me
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     instanceGroupManager: The name of the managed instance group.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
@@ -33298,7 +34428,13 @@ class ComputeRegionInstanceGroupManagersListManagedInstancesRequest(_messages.Me
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -33352,7 +34488,9 @@ class ComputeRegionInstanceGroupManagersListPerInstanceConfigsRequest(_messages.
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     instanceGroupManager: The name of the managed instance group. It should
       conform to RFC1035.
     maxResults: The maximum number of results per page that should be
@@ -33367,7 +34505,13 @@ class ComputeRegionInstanceGroupManagersListPerInstanceConfigsRequest(_messages.
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -33421,7 +34565,9 @@ class ComputeRegionInstanceGroupManagersListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -33434,7 +34580,13 @@ class ComputeRegionInstanceGroupManagersListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -33829,7 +34981,9 @@ class ComputeRegionInstanceGroupsListInstancesRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     instanceGroup: Name of the regional instance group for which we want to
       list the instances.
     maxResults: The maximum number of results per page that should be
@@ -33844,7 +34998,13 @@ class ComputeRegionInstanceGroupsListInstancesRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -33901,7 +35061,9 @@ class ComputeRegionInstanceGroupsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -33914,7 +35076,13 @@ class ComputeRegionInstanceGroupsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -34078,7 +35246,9 @@ class ComputeRegionInstanceTemplatesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -34091,7 +35261,13 @@ class ComputeRegionInstanceTemplatesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -34206,7 +35382,7 @@ class ComputeRegionInstantSnapshotGroupsInsertRequest(_messages.Message):
       clients from accidentally creating duplicate commitments.  The request
       ID must be a valid UUID with the exception that zero UUID is not
       supported (00000000-0000-0000-0000-000000000000).
-    sourceConsistencyGroup: begin_interface: MixerMutationRequestBuilder
+    sourceConsistencyGroup: A string attribute.
   """
 
   instantSnapshotGroup = _messages.MessageField('InstantSnapshotGroup', 1)
@@ -34252,7 +35428,9 @@ class ComputeRegionInstantSnapshotGroupsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -34265,7 +35443,13 @@ class ComputeRegionInstantSnapshotGroupsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -34432,7 +35616,9 @@ class ComputeRegionInstantSnapshotsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -34445,7 +35631,13 @@ class ComputeRegionInstantSnapshotsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -34604,8 +35796,7 @@ class ComputeRegionNetworkEndpointGroupsDetachNetworkEndpointsRequest(_messages.
       received, and if so, will ignore the second request. This prevents
       clients from accidentally creating duplicate commitments.  The request
       ID must be a valid UUID with the exception that zero UUID is not
-      supported (00000000-0000-0000-0000-000000000000). end_interface:
-      MixerMutationRequestBuilder
+      supported (00000000-0000-0000-0000-000000000000).
   """
 
   networkEndpointGroup = _messages.StringField(1, required=True)
@@ -34694,7 +35885,9 @@ class ComputeRegionNetworkEndpointGroupsListNetworkEndpointsRequest(_messages.Me
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -34710,7 +35903,13 @@ class ComputeRegionNetworkEndpointGroupsListNetworkEndpointsRequest(_messages.Me
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -34764,7 +35963,9 @@ class ComputeRegionNetworkEndpointGroupsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -34777,7 +35978,13 @@ class ComputeRegionNetworkEndpointGroupsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -35059,7 +36266,9 @@ class ComputeRegionNetworkFirewallPoliciesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -35072,7 +36281,13 @@ class ComputeRegionNetworkFirewallPoliciesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -35298,7 +36513,9 @@ class ComputeRegionNotificationEndpointsAggregatedListRequest(_messages.Message)
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -35318,7 +36535,13 @@ class ComputeRegionNotificationEndpointsAggregatedListRequest(_messages.Message)
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -35438,7 +36661,9 @@ class ComputeRegionNotificationEndpointsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -35451,7 +36676,13 @@ class ComputeRegionNotificationEndpointsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -35554,7 +36785,9 @@ class ComputeRegionOperationsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -35567,7 +36800,13 @@ class ComputeRegionOperationsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -35737,7 +36976,9 @@ class ComputeRegionSecurityPoliciesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -35750,7 +36991,13 @@ class ComputeRegionSecurityPoliciesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -36020,7 +37267,9 @@ class ComputeRegionSnapshotsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -36033,7 +37282,13 @@ class ComputeRegionSnapshotsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -36256,7 +37511,9 @@ class ComputeRegionSslCertificatesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -36269,7 +37526,13 @@ class ComputeRegionSslCertificatesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -36387,7 +37650,9 @@ class ComputeRegionSslPoliciesListAvailableFeaturesRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -36400,7 +37665,13 @@ class ComputeRegionSslPoliciesListAvailableFeaturesRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -36452,7 +37723,9 @@ class ComputeRegionSslPoliciesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -36465,7 +37738,13 @@ class ComputeRegionSslPoliciesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -36610,7 +37889,9 @@ class ComputeRegionTargetHttpProxiesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -36623,7 +37904,13 @@ class ComputeRegionTargetHttpProxiesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -36768,7 +38055,9 @@ class ComputeRegionTargetHttpsProxiesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -36781,7 +38070,13 @@ class ComputeRegionTargetHttpsProxiesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -36984,7 +38279,9 @@ class ComputeRegionTargetTcpProxiesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -36997,7 +38294,13 @@ class ComputeRegionTargetTcpProxiesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -37019,8 +38322,7 @@ class ComputeRegionUrlMapsDeleteRequest(_messages.Message):
   Fields:
     project: Project ID for this request.
     region: Name of the region scoping this request.
-    requestId: begin_interface: MixerMutationRequestBuilder Request ID to
-      support idempotency.
+    requestId: Request ID to support idempotency.
     urlMap: Name of the UrlMap resource to delete.
   """
 
@@ -37050,8 +38352,7 @@ class ComputeRegionUrlMapsInsertRequest(_messages.Message):
   Fields:
     project: Project ID for this request.
     region: Name of the region scoping this request.
-    requestId: begin_interface: MixerMutationRequestBuilder Request ID to
-      support idempotency.
+    requestId: Request ID to support idempotency.
     urlMap: A UrlMap resource to be passed as the request body.
   """
 
@@ -37097,7 +38398,9 @@ class ComputeRegionUrlMapsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -37110,7 +38413,13 @@ class ComputeRegionUrlMapsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -37132,8 +38441,7 @@ class ComputeRegionUrlMapsPatchRequest(_messages.Message):
   Fields:
     project: Project ID for this request.
     region: Name of the region scoping this request.
-    requestId: begin_interface: MixerMutationRequestBuilder Request ID to
-      support idempotency.
+    requestId: Request ID to support idempotency.
     urlMap: Name of the UrlMap resource to patch.
     urlMapResource: A UrlMap resource to be passed as the request body.
   """
@@ -37151,8 +38459,7 @@ class ComputeRegionUrlMapsUpdateRequest(_messages.Message):
   Fields:
     project: Project ID for this request.
     region: Name of the region scoping this request.
-    requestId: begin_interface: MixerMutationRequestBuilder Request ID to
-      support idempotency.
+    requestId: Request ID to support idempotency.
     urlMap: Name of the UrlMap resource to update.
     urlMapResource: A UrlMap resource to be passed as the request body.
   """
@@ -37217,7 +38524,9 @@ class ComputeRegionZonesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -37230,7 +38539,13 @@ class ComputeRegionZonesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -37294,7 +38609,9 @@ class ComputeRegionsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -37307,7 +38624,13 @@ class ComputeRegionsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -37369,7 +38692,9 @@ class ComputeReliabilityRisksListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -37382,7 +38707,13 @@ class ComputeReliabilityRisksListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -37488,7 +38819,9 @@ class ComputeReservationBlocksListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -37501,7 +38834,13 @@ class ComputeReservationBlocksListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -37707,7 +39046,9 @@ class ComputeReservationSlotsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -37720,7 +39061,13 @@ class ComputeReservationSlotsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -37890,7 +39237,9 @@ class ComputeReservationSubBlocksListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -37903,7 +39252,13 @@ class ComputeReservationSubBlocksListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -38066,7 +39421,9 @@ class ComputeReservationsAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -38086,7 +39443,13 @@ class ComputeReservationsAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -38221,7 +39584,9 @@ class ComputeReservationsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -38234,7 +39599,13 @@ class ComputeReservationsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -38412,7 +39783,9 @@ class ComputeResourcePoliciesAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -38432,7 +39805,13 @@ class ComputeResourcePoliciesAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -38568,7 +39947,9 @@ class ComputeResourcePoliciesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -38581,7 +39962,13 @@ class ComputeResourcePoliciesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -38756,7 +40143,9 @@ class ComputeRolloutPlansListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -38769,7 +40158,13 @@ class ComputeRolloutPlansListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -38907,7 +40302,9 @@ class ComputeRolloutsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -38920,7 +40317,13 @@ class ComputeRolloutsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -39022,7 +40425,9 @@ class ComputeRoutersAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -39042,7 +40447,13 @@ class ComputeRoutersAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -39214,7 +40625,9 @@ class ComputeRoutersGetNatMappingInfoRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -39230,7 +40643,13 @@ class ComputeRoutersGetNatMappingInfoRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -39366,7 +40785,9 @@ class ComputeRoutersListBgpRoutesRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -39379,7 +40800,13 @@ class ComputeRoutersListBgpRoutesRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -39470,7 +40897,9 @@ class ComputeRoutersListNamedSetsRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -39483,7 +40912,13 @@ class ComputeRoutersListNamedSetsRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -39538,7 +40973,9 @@ class ComputeRoutersListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -39551,7 +40988,13 @@ class ComputeRoutersListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -39603,7 +41046,9 @@ class ComputeRoutersListRoutePoliciesRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -39616,7 +41061,13 @@ class ComputeRoutersListRoutePoliciesRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -39907,7 +41358,9 @@ class ComputeRoutesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -39920,7 +41373,13 @@ class ComputeRoutesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -40002,7 +41461,9 @@ class ComputeSecurityPoliciesAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -40022,7 +41483,13 @@ class ComputeSecurityPoliciesAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -40153,7 +41620,9 @@ class ComputeSecurityPoliciesListPreconfiguredExpressionSetsRequest(_messages.Me
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -40166,7 +41635,13 @@ class ComputeSecurityPoliciesListPreconfiguredExpressionSetsRequest(_messages.Me
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -40216,7 +41691,9 @@ class ComputeSecurityPoliciesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -40229,7 +41706,13 @@ class ComputeSecurityPoliciesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -40357,7 +41840,9 @@ class ComputeServiceAttachmentsAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -40377,7 +41862,13 @@ class ComputeServiceAttachmentsAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -40515,7 +42006,9 @@ class ComputeServiceAttachmentsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -40528,7 +42021,13 @@ class ComputeServiceAttachmentsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -40753,7 +42252,9 @@ class ComputeSnapshotsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -40766,7 +42267,13 @@ class ComputeSnapshotsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -40888,7 +42395,9 @@ class ComputeSslCertificatesAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -40908,7 +42417,13 @@ class ComputeSslCertificatesAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -41035,7 +42550,9 @@ class ComputeSslCertificatesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -41048,7 +42565,13 @@ class ComputeSslCertificatesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -41098,7 +42621,9 @@ class ComputeSslPoliciesAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -41118,7 +42643,13 @@ class ComputeSslPoliciesAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -41233,7 +42764,9 @@ class ComputeSslPoliciesListAvailableFeaturesRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -41246,7 +42779,13 @@ class ComputeSslPoliciesListAvailableFeaturesRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -41296,7 +42835,9 @@ class ComputeSslPoliciesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -41309,7 +42850,13 @@ class ComputeSslPoliciesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -41385,7 +42932,9 @@ class ComputeStoragePoolTypesAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -41405,7 +42954,13 @@ class ComputeStoragePoolTypesAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -41474,7 +43029,9 @@ class ComputeStoragePoolTypesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -41487,7 +43044,13 @@ class ComputeStoragePoolTypesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -41539,7 +43102,9 @@ class ComputeStoragePoolsAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -41559,7 +43124,13 @@ class ComputeStoragePoolsAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -41694,7 +43265,9 @@ class ComputeStoragePoolsListDisksRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -41707,7 +43280,13 @@ class ComputeStoragePoolsListDisksRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -41761,7 +43340,9 @@ class ComputeStoragePoolsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -41774,7 +43355,13 @@ class ComputeStoragePoolsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -41896,7 +43483,9 @@ class ComputeSubnetworksAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -41916,7 +43505,13 @@ class ComputeSubnetworksAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -42121,7 +43716,9 @@ class ComputeSubnetworksListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -42134,7 +43731,13 @@ class ComputeSubnetworksListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -42202,7 +43805,9 @@ class ComputeSubnetworksListUsableRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -42215,7 +43820,13 @@ class ComputeSubnetworksListUsableRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -42428,7 +44039,9 @@ class ComputeTargetGrpcProxiesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -42441,7 +44054,13 @@ class ComputeTargetGrpcProxiesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -42517,7 +44136,9 @@ class ComputeTargetHttpProxiesAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -42537,7 +44158,13 @@ class ComputeTargetHttpProxiesAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -42651,7 +44278,9 @@ class ComputeTargetHttpProxiesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -42664,7 +44293,13 @@ class ComputeTargetHttpProxiesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -42766,7 +44401,9 @@ class ComputeTargetHttpsProxiesAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -42786,7 +44423,13 @@ class ComputeTargetHttpsProxiesAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -42900,7 +44543,9 @@ class ComputeTargetHttpsProxiesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -42913,7 +44558,13 @@ class ComputeTargetHttpsProxiesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -43129,7 +44780,9 @@ class ComputeTargetInstancesAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -43149,7 +44802,13 @@ class ComputeTargetInstancesAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -43269,7 +44928,9 @@ class ComputeTargetInstancesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -43282,7 +44943,13 @@ class ComputeTargetInstancesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -43436,7 +45103,9 @@ class ComputeTargetPoolsAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -43456,7 +45125,13 @@ class ComputeTargetPoolsAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -43593,7 +45268,9 @@ class ComputeTargetPoolsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -43606,7 +45283,13 @@ class ComputeTargetPoolsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -43849,7 +45532,9 @@ class ComputeTargetSslProxiesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -43862,7 +45547,13 @@ class ComputeTargetSslProxiesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -44067,7 +45758,9 @@ class ComputeTargetTcpProxiesAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -44087,7 +45780,13 @@ class ComputeTargetTcpProxiesAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -44201,7 +45900,9 @@ class ComputeTargetTcpProxiesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -44214,7 +45915,13 @@ class ComputeTargetTcpProxiesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -44335,7 +46042,9 @@ class ComputeTargetVpnGatewaysAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -44355,7 +46064,13 @@ class ComputeTargetVpnGatewaysAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -44475,7 +46190,9 @@ class ComputeTargetVpnGatewaysListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -44488,7 +46205,13 @@ class ComputeTargetVpnGatewaysListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -44568,7 +46291,9 @@ class ComputeUrlMapsAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -44588,7 +46313,13 @@ class ComputeUrlMapsAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -44727,7 +46458,9 @@ class ComputeUrlMapsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -44740,7 +46473,13 @@ class ComputeUrlMapsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -44870,7 +46609,9 @@ class ComputeVpnGatewaysAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -44890,7 +46631,13 @@ class ComputeVpnGatewaysAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -45023,7 +46770,9 @@ class ComputeVpnGatewaysListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -45036,7 +46785,13 @@ class ComputeVpnGatewaysListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -45133,7 +46888,9 @@ class ComputeVpnTunnelsAggregatedListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     includeAllScopes: Indicates whether every visible scope for each scope
       type (zone, region, global) should be included in the response. For new
       resource types added after this field, the flag has no effect as new
@@ -45153,7 +46910,13 @@ class ComputeVpnTunnelsAggregatedListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -45272,7 +47035,9 @@ class ComputeVpnTunnelsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -45285,7 +47050,13 @@ class ComputeVpnTunnelsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -45344,8 +47115,7 @@ class ComputeWireGroupsDeleteRequest(_messages.Message):
       received, and if so, will ignore the second request. This prevents
       clients from accidentally creating duplicate commitments.  The request
       ID must be a valid UUID with the exception that zero UUID is not
-      supported (00000000-0000-0000-0000-000000000000). end_interface:
-      MixerMutationRequestBuilder
+      supported (00000000-0000-0000-0000-000000000000).
     wireGroup: Name of the wire group resource to delete.
   """
 
@@ -45384,8 +47154,7 @@ class ComputeWireGroupsInsertRequest(_messages.Message):
       received, and if so, will ignore the second request. This prevents
       clients from accidentally creating duplicate commitments.  The request
       ID must be a valid UUID with the exception that zero UUID is not
-      supported (00000000-0000-0000-0000-000000000000). end_interface:
-      MixerMutationRequestBuilder
+      supported (00000000-0000-0000-0000-000000000000).
     validateOnly: [Input Only] Validate the new configuration, but don't
       create it.
     wireGroup: A WireGroup resource to be passed as the request body.
@@ -45435,7 +47204,9 @@ class ComputeWireGroupsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -45448,7 +47219,13 @@ class ComputeWireGroupsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -45478,8 +47255,7 @@ class ComputeWireGroupsPatchRequest(_messages.Message):
       received, and if so, will ignore the second request. This prevents
       clients from accidentally creating duplicate commitments.  The request
       ID must be a valid UUID with the exception that zero UUID is not
-      supported (00000000-0000-0000-0000-000000000000). end_interface:
-      MixerMutationRequestBuilder
+      supported (00000000-0000-0000-0000-000000000000).
     updateMask: update_mask indicates fields to be updated as part of this
       request.
     validateOnly: [Input Only] Validate the new configuration, but don't
@@ -45547,7 +47323,9 @@ class ComputeZoneFolderOperationsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     folder: Folder ID for this request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
@@ -45561,7 +47339,13 @@ class ComputeZoneFolderOperationsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -45646,7 +47430,9 @@ class ComputeZoneOperationsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -45659,7 +47445,13 @@ class ComputeZoneOperationsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -45741,7 +47533,9 @@ class ComputeZoneOrganizationOperationsListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -45754,7 +47548,13 @@ class ComputeZoneOrganizationOperationsListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     organization: Organization ID for this request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
@@ -45885,7 +47685,9 @@ class ComputeZoneVmExtensionPoliciesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -45898,7 +47700,13 @@ class ComputeZoneVmExtensionPoliciesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -45950,7 +47758,9 @@ class ComputeZoneVmExtensionPoliciesListVmExtensionsRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -45963,7 +47773,13 @@ class ComputeZoneVmExtensionPoliciesListVmExtensionsRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -46055,7 +47871,9 @@ class ComputeZonesListRequest(_messages.Message):
       library syntax. The literal value must match the entire field.  For
       example, to filter for instances that do not end with name "instance",
       you would use `name ne .*instance`.  You cannot combine constraints on
-      multiple fields using regular expressions.
+      multiple fields using regular expressions.  Note: For non-aggregated
+      `list` requests, `filter` and `orderBy` cannot be combined in the same
+      request.
     maxResults: The maximum number of results per page that should be
       returned. If the number of available results is larger than
       `maxResults`, Compute Engine returns a `nextPageToken` that can be used
@@ -46068,7 +47886,13 @@ class ComputeZonesListRequest(_messages.Message):
       the `creationTimestamp` field in reverse chronological order (newest
       result first). Use this to sort resources like operations so that the
       newest operation is returned first.  Currently, only sorting by `name`
-      or `creationTimestamp desc` is supported.
+      (or `name asc`) and `creationTimestamp desc` is supported. Sorting by
+      `name desc` or `creationTimestamp` (which defaults to ascending order)
+      is not supported.  For `aggregatedList` requests, `orderBy` sorts
+      resources within each individual location (`zones/*`, `regions/*`, or
+      `global`) rather than across all locations. For non-aggregated `list`
+      requests, `orderBy` cannot be combined with `filter` in the same
+      request.
     pageToken: Specifies a page token to use. Set `pageToken` to the
       `nextPageToken` returned by a previous list request to get the next page
       of results.
@@ -46313,7 +48137,6 @@ class CrossSiteNetworkList(_messages.Message):
       their own nextPageToken to continue paging through the results.
     selfLink: [Output Only] Server-defined URL for this resource.
     unreachables: Output only. [Output Only] Unreachable resources.
-      end_interface: MixerListResponseWithEtagBuilder
     warning: [Output Only] Informational warning message.
   """
 
@@ -50099,13 +51922,15 @@ class FirewallPolicy(_messages.Message):
     will be used.
 
     Values:
+      NCC_GATEWAY_POLICY: A NCC Gateway firewall policy.
       RDMA_ROCE_POLICY: <no description>
       ULL_POLICY: <no description>
       VPC_POLICY: <no description>
     """
-    RDMA_ROCE_POLICY = 0
-    ULL_POLICY = 1
-    VPC_POLICY = 2
+    NCC_GATEWAY_POLICY = 0
+    RDMA_ROCE_POLICY = 1
+    ULL_POLICY = 2
+    VPC_POLICY = 3
 
   associations = _messages.MessageField('FirewallPolicyAssociation', 1, repeated=True)
   creationTimestamp = _messages.StringField(2)
@@ -50695,7 +52520,6 @@ class FolderRolloutsListResponse(_messages.Message):
       their own nextPageToken to continue paging through the results.
     selfLink: Output only. [Output Only] Server-defined URL for this resource.
     unreachables: Output only. [Output Only] Unreachable resources.
-      end_interface: MixerListResponseWithEtagBuilder
     warning: [Output Only] Informational warning message.
   """
 
@@ -56103,8 +57927,9 @@ class HaControllerZoneConfigurationReservationAffinity(_messages.Message):
       (default),SPECIFIC_RESERVATION, or NO_RESERVATION. See Consuming
       reserved instances for examples.
     key: Corresponds to the label key of a reservation resource. To target
-      aSPECIFIC_RESERVATION by name, specifygoogleapis.com/reservation-name as
-      the key and specify the name of your reservation as its value.
+      aSPECIFIC_RESERVATION by name,
+      specifycompute.googleapis.com/reservation-name as the key and specify
+      the name of your reservation as its value.
     values: Corresponds to the label values of a reservation resource. This
       can be either a name to a reservation in the same project or
       "projects/different-project/reservations/some-reservation-name" to
@@ -59611,8 +61436,7 @@ class HostsListResponse(_messages.Message):
       next list request. Subsequent list requests will have their own
       nextPageToken to continue paging through the results.
     selfLink: The server-defined URL for this resource.
-    unreachables: Unreachable resources. end_interface:
-      MixerListResponseWithEtagBuilder
+    unreachables: Unreachable resources.
     warning: An informational warning message.
   """
 
@@ -67528,6 +69352,21 @@ class InstancesTroubleshootOperationMetadata(_messages.Message):
   troubleshootOutput = _messages.StringField(1)
 
 
+class InstancesTroubleshootRequest(_messages.Message):
+  r"""Request message for instances.troubleshoot.
+
+  Fields:
+    endTime: Input only. Timestamp representing the end of the troubleshooting
+      window in RFC3339 text format. If omitted, defaults to 'now'.
+    startTime: Input only. Timestamp representing the beginning of the
+      troubleshooting window in RFC3339 text format. If omitted, defaults to
+      the last 12 hours.
+  """
+
+  endTime = _messages.StringField(1)
+  startTime = _messages.StringField(2)
+
+
 class InstantSnapshot(_messages.Message):
   r"""Represents a InstantSnapshot resource.  You can use instant snapshots to
   create disk rollback points quickly..
@@ -69993,7 +71832,6 @@ class InterconnectAttachmentGroupsListResponse(_messages.Message):
       their own nextPageToken to continue paging through the results.
     selfLink: [Output Only] Server-defined URL for this resource.
     unreachables: Output only. [Output Only] Unreachable resources.
-      end_interface: MixerListResponseWithEtagBuilder
     warning: [Output Only] Informational warning message.
   """
 
@@ -71550,7 +73388,6 @@ class InterconnectGroupsListResponse(_messages.Message):
       their own nextPageToken to continue paging through the results.
     selfLink: [Output Only] Server-defined URL for this resource.
     unreachables: Output only. [Output Only] Unreachable resources.
-      end_interface: MixerListResponseWithEtagBuilder
     warning: [Output Only] Informational warning message.
   """
 
@@ -73066,7 +74903,7 @@ class InterconnectsGetMacsecConfigResponse(_messages.Message):
   r"""Response for the InterconnectsGetMacsecConfigRequest.
 
   Fields:
-    etag: end_interface: MixerGetResponseWithEtagBuilder
+    etag: A string attribute.
     result: A InterconnectMacsecConfig attribute.
   """
 
@@ -73561,7 +75398,6 @@ class ListInstantSnapshotGroups(_messages.Message):
       their own nextPageToken to continue paging through the results.
     selfLink: Output only. [Output Only] Server-defined URL for this resource.
     unreachables: Output only. [Output Only] Unreachable resources.
-      end_interface: MixerListResponseWithEtagBuilder
     warning: [Output Only] Informational warning message.
   """
 
@@ -78901,7 +80737,6 @@ class NetworkLocationBindingList(_messages.Message):
       their own nextPageToken to continue paging through the results.
     selfLink: [Output Only] Server-defined URL for this resource.
     unreachables: Output only. [Output Only] Unreachable resources.
-      end_interface: MixerListResponseWithEtagBuilder
     warning: [Output Only] Informational warning message.
   """
 
@@ -79973,13 +81808,15 @@ class NetworkProfileNetworkFeatures(_messages.Message):
     r"""FirewallPolicyTypesValueListEntryValuesEnum enum type.
 
     Values:
+      NCC_GATEWAY_POLICY: A NCC Gateway firewall policy.
       RDMA_ROCE_POLICY: <no description>
       ULL_POLICY: <no description>
       VPC_POLICY: <no description>
     """
-    RDMA_ROCE_POLICY = 0
-    ULL_POLICY = 1
-    VPC_POLICY = 2
+    NCC_GATEWAY_POLICY = 0
+    RDMA_ROCE_POLICY = 1
+    ULL_POLICY = 2
+    VPC_POLICY = 3
 
   class InterfaceTypesValueListEntryValuesEnum(_messages.Enum):
     r"""InterfaceTypesValueListEntryValuesEnum enum type.
@@ -80040,6 +81877,8 @@ class NetworkProfileNetworkFeatures(_messages.Message):
       INTERNAL_HTTPS_LOAD_BALANCER: Subnet reserved for Internal HTTP(S) Load
         Balancing. This is a legacy purpose, please use REGIONAL_MANAGED_PROXY
         instead.
+      MANAGED_VPC_ENDPOINT: Subnetwork will be used for managed proxy
+        endpoints.
       PEER_MIGRATION: Subnetwork will be used for Migration from one peered
         VPC to another. (a transient state of subnetwork while migrating
         resources from one project to another).
@@ -80053,12 +81892,13 @@ class NetworkProfileNetworkFeatures(_messages.Message):
     """
     GLOBAL_MANAGED_PROXY = 0
     INTERNAL_HTTPS_LOAD_BALANCER = 1
-    PEER_MIGRATION = 2
-    PRIVATE = 3
-    PRIVATE_NAT = 4
-    PRIVATE_RFC_1918 = 5
-    PRIVATE_SERVICE_CONNECT = 6
-    REGIONAL_MANAGED_PROXY = 7
+    MANAGED_VPC_ENDPOINT = 2
+    PEER_MIGRATION = 3
+    PRIVATE = 4
+    PRIVATE_NAT = 5
+    PRIVATE_RFC_1918 = 6
+    PRIVATE_SERVICE_CONNECT = 7
+    REGIONAL_MANAGED_PROXY = 8
 
   class SubnetworkStackTypesValueListEntryValuesEnum(_messages.Enum):
     r"""SubnetworkStackTypesValueListEntryValuesEnum enum type.
@@ -80218,7 +82058,6 @@ class NetworkProfilesListResponse(_messages.Message):
       their own nextPageToken to continue paging through the results.
     selfLink: Output only. [Output Only] Server-defined URL for this resource.
     unreachables: Output only. [Output Only] Unreachable resources.
-      end_interface: MixerListResponseWithEtagBuilder
     warning: [Output Only] Informational warning message.
   """
 
@@ -81659,7 +83498,7 @@ class NodeTemplate(_messages.Message):
     serverBinding: Sets the binding properties for the physical server. Valid
       values include:        - *[Default]* RESTART_NODE_ON_ANY_SERVER:
       Restarts VMs on any available    physical server    -
-      RESTART_NODE_ON_MINIMAL_SERVER: Restarts VMs on the same    physical
+      RESTART_NODE_ON_MINIMAL_SERVERS: Restarts VMs on the same    physical
       server whenever possible    See Sole-tenant node options for more
       information.
     status: Output only. [Output Only] The status of the node template. One of
@@ -86210,7 +88049,6 @@ class PreviewFeatureList(_messages.Message):
       their own nextPageToken to continue paging through the results.
     selfLink: Output only. [Output Only] Server-defined URL for this resource.
     unreachables: Output only. [Output Only] Unreachable resources.
-      end_interface: MixerListResponseWithEtagBuilder
     warning: [Output Only] Informational warning message.
   """
 
@@ -88988,8 +90826,7 @@ class RegionInstanceGroupManagerResizeRequestsListResponse(_messages.Message):
       pageToken in the next list request. Subsequent list requests will have
       their own nextPageToken to continue paging through the results.
     selfLink: Output only. Server-defined URL for this resource.
-    unreachables: Output only. Unreachable resources. end_interface:
-      MixerListResponseWithEtagBuilder
+    unreachables: Output only. Unreachable resources.
     warning: Output only. Informational warning message.
   """
 
@@ -90215,7 +92052,6 @@ class ReliabilityRisksListResponse(_messages.Message):
       their own nextPageToken to continue paging through the results.
     selfLink: Output only. [Output Only] Server-defined URL for this resource.
     unreachables: Output only. [Output Only] Unreachable resources.
-      end_interface: MixerListResponseWithEtagBuilder
     warning: [Output Only] Informational warning message.
   """
 
@@ -94263,7 +96099,6 @@ class RolloutPlansListResponse(_messages.Message):
       their own nextPageToken to continue paging through the results.
     selfLink: Output only. [Output Only] Server-defined URL for this resource.
     unreachables: Output only. [Output Only] Unreachable resources.
-      end_interface: MixerListResponseWithEtagBuilder
     warning: [Output Only] Informational warning message.
   """
 
@@ -94579,7 +96414,6 @@ class RolloutsListResponse(_messages.Message):
       their own nextPageToken to continue paging through the results.
     selfLink: Output only. [Output Only] Server-defined URL for this resource.
     unreachables: Output only. [Output Only] Unreachable resources.
-      end_interface: MixerListResponseWithEtagBuilder
     warning: [Output Only] Informational warning message.
   """
 
@@ -96951,7 +98785,7 @@ class RoutersGetNamedSetResponse(_messages.Message):
   r"""A RoutersGetNamedSetResponse object.
 
   Fields:
-    etag: end_interface: MixerGetResponseWithEtagBuilder
+    etag: A string attribute.
     resource: A NamedSet attribute.
   """
 
@@ -100246,17 +102080,14 @@ class ServiceAttachment(_messages.Message):
     producerForwardingRule: The URL of a forwarding rule with
       loadBalancingScheme INTERNAL* that is serving the endpoint identified by
       this service attachment.
-    propagatedConnectionLimit: The number of consumer spokes that connected
-      Private Service Connect endpoints can be propagated to through Network
-      Connectivity Center. This limit lets the service producer limit how many
-      propagated Private Service Connect connections can be established to
-      this service attachment from a single consumer.  If the connection
-      preference of the service attachment is ACCEPT_MANUAL, the limit applies
-      to each project or network that is listed in the consumer accept list.
-      If the connection preference of the service attachment is
-      ACCEPT_AUTOMATIC, the limit applies to each project that contains a
-      connected endpoint.  If unspecified, the default propagated connection
-      limit is 250.
+    propagatedConnectionLimit: The maximum number of propagated Private
+      Service Connect connections that can be established to this service
+      attachment from the following resources:              - If the
+      connection preference is ACCEPT_MANUAL, the limit     applies to each
+      project, network, or endpoint that is listed in the     consumer accept
+      list.     - If the connection preference is ACCEPT_AUTOMATIC, the
+      limit applies to each project that contains a connected endpoint.    If
+      unspecified, the default propagated connection limit is 250.
     pscServiceAttachmentId: Output only. [Output Only] An 128-bit global
       unique ID of the PSC service attachment.
     reconcileConnections: This flag determines whether a consumer
@@ -103452,6 +105283,10 @@ class SslPolicy(_messages.Message):
     FIPS_202205, the min_tls_version field must be set to TLS_1_2.
 
     Values:
+      CNSA1_2026: CNSA 1.0 profile. Supports a reduced set of SSL features,
+        intended to meet CNSA 1.0 compliance requirements.
+      CNSA2_2026: CNSA 2.0 profile. Supports a reduced set of SSL features,
+        intended to meet CNSA 2.0 compliance requirements.
       COMPATIBLE: Compatible profile. Allows the broadset set of clients, even
         those which support only out-of-date SSL features to negotiate with
         the load balancer.
@@ -103464,11 +105299,13 @@ class SslPolicy(_messages.Message):
       RESTRICTED: Restricted profile. Supports a reduced set of SSL features,
         intended to meet stricter compliance requirements.
     """
-    COMPATIBLE = 0
-    CUSTOM = 1
-    FIPS_202205 = 2
-    MODERN = 3
-    RESTRICTED = 4
+    CNSA1_2026 = 0
+    CNSA2_2026 = 1
+    COMPATIBLE = 2
+    CUSTOM = 3
+    FIPS_202205 = 4
+    MODERN = 5
+    RESTRICTED = 6
 
   class WarningsValueListEntry(_messages.Message):
     r"""A WarningsValueListEntry object.
@@ -104403,7 +106240,6 @@ class StoragePoolList(_messages.Message):
       their own nextPageToken to continue paging through the results.
     selfLink: Output only. [Output Only] Server-defined URL for this resource.
     unreachables: Output only. [Output Only] Unreachable resources.
-      end_interface: MixerListResponseWithEtagBuilder
     warning: [Output Only] Informational warning message.
   """
 
@@ -104576,7 +106412,6 @@ class StoragePoolListDisks(_messages.Message):
       results.
     selfLink: Output only. [Output Only] Server-defined URL for this resource.
     unreachables: Output only. [Output Only] Unreachable resources.
-      end_interface: MixerListResponseWithEtagBuilder
     warning: Output only. [Output Only] Informational warning message.
   """
 
@@ -105847,6 +107682,8 @@ class Subnetwork(_messages.Message):
       INTERNAL_HTTPS_LOAD_BALANCER: Subnet reserved for Internal HTTP(S) Load
         Balancing. This is a legacy purpose, please use REGIONAL_MANAGED_PROXY
         instead.
+      MANAGED_VPC_ENDPOINT: Subnetwork will be used for managed proxy
+        endpoints.
       PEER_MIGRATION: Subnetwork will be used for Migration from one peered
         VPC to another. (a transient state of subnetwork while migrating
         resources from one project to another).
@@ -105860,12 +107697,13 @@ class Subnetwork(_messages.Message):
     """
     GLOBAL_MANAGED_PROXY = 0
     INTERNAL_HTTPS_LOAD_BALANCER = 1
-    PEER_MIGRATION = 2
-    PRIVATE = 3
-    PRIVATE_NAT = 4
-    PRIVATE_RFC_1918 = 5
-    PRIVATE_SERVICE_CONNECT = 6
-    REGIONAL_MANAGED_PROXY = 7
+    MANAGED_VPC_ENDPOINT = 2
+    PEER_MIGRATION = 3
+    PRIVATE = 4
+    PRIVATE_NAT = 5
+    PRIVATE_RFC_1918 = 6
+    PRIVATE_SERVICE_CONNECT = 7
+    REGIONAL_MANAGED_PROXY = 8
 
   class ResolveSubnetMaskValueValuesEnum(_messages.Enum):
     r"""Configures subnet mask resolution for this subnetwork.
@@ -108106,11 +109944,11 @@ class TargetHttpsProxy(_messages.Message):
       Application Load Balancer or Classic Application Load Balancer, use
       certificate_map instead.  Currently, you may specify up to 15 Classic
       SSL Certificates or up to 100 Certificate Manager Certificates.
-      Certificate Manager Certificates accepted formats are:        - //certif
-      icatemanager.googleapis.com/projects/{project}/locations/{location}/cert
-      ificates/{resourceName}.    - https://certificatemanager.{universeDomain
-      }/v1alpha1/projects/{project}/locations/{location}/certificates/{resourc
-      eName}.
+      Certificate Manager Certificates accepted formats are:        - `//certi
+      ficatemanager.googleapis.com/projects/{project}/locations/{location}/cer
+      tificates/{resourceName}`.    - `https://certificatemanager.{universeDom
+      ain}/v1alpha1/projects/{project}/locations/{location}/certificates/{reso
+      urceName}`.
     sslPolicy: URL of SslPolicy resource that will be associated with the
       TargetHttpsProxy resource. If not set, the TargetHttpsProxy resource has
       no SSL policy configured.
@@ -112764,6 +114602,7 @@ class UsableSubnetwork(_messages.Message):
       INTERNAL_HTTPS_LOAD_BALANCER: Subnet reserved for Internal HTTP(S) Load
         Balancing. This is a legacy purpose, please use REGIONAL_MANAGED_PROXY
         instead.
+      MANAGED_VPC_ENDPOINT: Subnetwork used for Managed VPC Endpoint.
       PEER_MIGRATION: Subnetwork will be used for Migration from one peered
         VPC to another. (a transient state of subnetwork while migrating
         resources from one project to another).
@@ -112777,12 +114616,13 @@ class UsableSubnetwork(_messages.Message):
     """
     GLOBAL_MANAGED_PROXY = 0
     INTERNAL_HTTPS_LOAD_BALANCER = 1
-    PEER_MIGRATION = 2
-    PRIVATE = 3
-    PRIVATE_NAT = 4
-    PRIVATE_RFC_1918 = 5
-    PRIVATE_SERVICE_CONNECT = 6
-    REGIONAL_MANAGED_PROXY = 7
+    MANAGED_VPC_ENDPOINT = 2
+    PEER_MIGRATION = 3
+    PRIVATE = 4
+    PRIVATE_NAT = 5
+    PRIVATE_RFC_1918 = 6
+    PRIVATE_SERVICE_CONNECT = 7
+    REGIONAL_MANAGED_PROXY = 8
 
   class RoleValueValuesEnum(_messages.Enum):
     r"""The role of subnetwork. Currently, this field is only used when
@@ -116204,7 +118044,6 @@ class WireGroupList(_messages.Message):
       their own nextPageToken to continue paging through the results.
     selfLink: [Output Only] Server-defined URL for this resource.
     unreachables: Output only. [Output Only] Unreachable resources.
-      end_interface: MixerListResponseWithEtagBuilder
     warning: [Output Only] Informational warning message.
   """
 

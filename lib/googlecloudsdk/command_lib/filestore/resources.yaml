@@ -85,3 +85,45 @@ backup:
     attribute_name: backup
     help: The name of the Filestore backup.
   disable_auto_completers: false
+
+# The optional --location of `volume-pools list`. It has no property fallthrough,
+# because omitting --location lists volume pools in all locations. As a resource
+# attribute, it also selects the regional endpoint when regional/endpoint_mode
+# is set.
+volume_pool_list_location:
+  name: location
+  collection: file.projects.locations
+  attributes:
+  - parameter_name: locationsId
+    attribute_name: location
+    help: |
+      Location of the volume pools to list. If omitted, volume pools in all
+      locations are listed.
+  disable_auto_completers: false
+
+volume_pool:
+  name: volume pool
+  collection: file.projects.locations.volumePools
+  request_id_field: volumePoolId
+  attributes:
+  - *location
+  - parameter_name: volumePoolsId
+    attribute_name: volume_pool
+    help: The name of the Filestore volume pool.
+  disable_auto_completers: false
+
+volume:
+  name: volume
+  collection: file.projects.locations.volumePools.volumes
+  request_id_field: volumeId
+  attributes:
+  - *location
+  # A separate attribute so the non-anchor flag is spelled --volume-pool. A
+  # hyphenated attribute name cannot be used as an anchor (positional) name.
+  - parameter_name: volumePoolsId
+    attribute_name: volume-pool
+    help: The Filestore volume pool of the {resource}.
+  - parameter_name: volumesId
+    attribute_name: volume
+    help: The name of the Filestore volume.
+  disable_auto_completers: false

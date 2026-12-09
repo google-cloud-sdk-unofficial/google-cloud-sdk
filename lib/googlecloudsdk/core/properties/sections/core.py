@@ -24,6 +24,7 @@
 
 import enum
 from googlecloudsdk.core.properties.completers import COMPLETERS
+from googlecloudsdk.core.properties.providers import PROVIDERS
 from googlecloudsdk.core.properties.types import _Section
 from googlecloudsdk.core.properties.validators import VALIDATORS
 
@@ -115,6 +116,7 @@ class _SectionCore(_Section):
     )
     self.disable_usage_reporting = self._AddBool(
         'disable_usage_reporting',
+        default=PROVIDERS['CoreDisableUsageReportingDefault'](),
         help_text=(
             'If True, anonymous statistics on SDK usage will not be collected.'
             ' This value is set by your choices during installation, but can be'

@@ -42,5 +42,6 @@
     api_version: v1alpha
     collection:
     - faulttesting.projects.locations.experiments
+    regional_endpoint_compatibility: NOT_SUPPORTED
     method: stopAll
   command_type: GENERIC

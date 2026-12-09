@@ -159,26 +159,6 @@ class ChannelConfig(_messages.Message):
   defaultVersion = _messages.StringField(1)
 
 
-class CloudRouter(_messages.Message):
-  r"""The Cloud Router info.
-
-  Fields:
-    name: The associated Cloud Router name.
-  """
-
-  name = _messages.StringField(1)
-
-
-class CloudVpn(_messages.Message):
-  r"""The Cloud VPN info.
-
-  Fields:
-    gateway: The created Cloud VPN gateway name.
-  """
-
-  gateway = _messages.StringField(1)
-
-
 class Cluster(_messages.Message):
   r"""A Google Distributed Cloud Edge Kubernetes cluster.
 
@@ -602,39 +582,6 @@ class DescribeServiceAccountKeyResponse(_messages.Message):
 
   key_id = _messages.StringField(1)
   valid_before = _messages.StringField(2)
-
-
-class Details(_messages.Message):
-  r"""The created connection details.
-
-  Enums:
-    StateValueValuesEnum: The state of this connection.
-
-  Fields:
-    cloudRouter: The Cloud Router info.
-    cloudVpns: Each connection has multiple Cloud VPN gateways.
-    error: The error message. This is only populated when state=ERROR.
-    state: The state of this connection.
-  """
-
-  class StateValueValuesEnum(_messages.Enum):
-    r"""The state of this connection.
-
-    Values:
-      STATE_UNSPECIFIED: Unknown.
-      STATE_CONNECTED: Connected.
-      STATE_CONNECTING: Still connecting.
-      STATE_ERROR: Error occurred.
-    """
-    STATE_UNSPECIFIED = 0
-    STATE_CONNECTED = 1
-    STATE_CONNECTING = 2
-    STATE_ERROR = 3
-
-  cloudRouter = _messages.MessageField('CloudRouter', 1)
-  cloudVpns = _messages.MessageField('CloudVpn', 2, repeated=True)
-  error = _messages.StringField(3)
-  state = _messages.EnumField('StateValueValuesEnum', 4)
 
 
 class DisableServiceAccountKeyRequest(_messages.Message):
@@ -1301,68 +1248,6 @@ class EdgecontainerProjectsLocationsServiceAccountsListRequest(_messages.Message
   parent = _messages.StringField(5, required=True)
 
 
-class EdgecontainerProjectsLocationsVpnConnectionsCreateRequest(_messages.Message):
-  r"""A EdgecontainerProjectsLocationsVpnConnectionsCreateRequest object.
-
-  Fields:
-    parent: Required. The parent location where this vpn connection will be
-      created.
-    requestId: A unique identifier for this request. Restricted to 36 ASCII
-      characters. A random UUID is recommended. This request is only
-      idempotent if `request_id` is provided.
-    vpnConnection: A VpnConnection resource to be passed as the request body.
-    vpnConnectionId: Required. The VPN connection identifier.
-  """
-
-  parent = _messages.StringField(1, required=True)
-  requestId = _messages.StringField(2)
-  vpnConnection = _messages.MessageField('VpnConnection', 3)
-  vpnConnectionId = _messages.StringField(4)
-
-
-class EdgecontainerProjectsLocationsVpnConnectionsDeleteRequest(_messages.Message):
-  r"""A EdgecontainerProjectsLocationsVpnConnectionsDeleteRequest object.
-
-  Fields:
-    name: Required. The resource name of the vpn connection.
-    requestId: A unique identifier for this request. Restricted to 36 ASCII
-      characters. A random UUID is recommended. This request is only
-      idempotent if `request_id` is provided.
-  """
-
-  name = _messages.StringField(1, required=True)
-  requestId = _messages.StringField(2)
-
-
-class EdgecontainerProjectsLocationsVpnConnectionsGetRequest(_messages.Message):
-  r"""A EdgecontainerProjectsLocationsVpnConnectionsGetRequest object.
-
-  Fields:
-    name: Required. The resource name of the vpn connection.
-  """
-
-  name = _messages.StringField(1, required=True)
-
-
-class EdgecontainerProjectsLocationsVpnConnectionsListRequest(_messages.Message):
-  r"""A EdgecontainerProjectsLocationsVpnConnectionsListRequest object.
-
-  Fields:
-    filter: Only resources matching this filter will be listed.
-    orderBy: Specifies the order in which resources will be listed.
-    pageSize: The maximum number of resources to list.
-    pageToken: A page token received from previous list request.
-    parent: Required. The parent location, which owns this collection of VPN
-      connections.
-  """
-
-  filter = _messages.StringField(1)
-  orderBy = _messages.StringField(2)
-  pageSize = _messages.IntegerField(3, variant=_messages.Variant.INT32)
-  pageToken = _messages.StringField(4)
-  parent = _messages.StringField(5, required=True)
-
-
 class EdgecontainerProjectsLocationsZonalServicesDisableRequest(_messages.Message):
   r"""A EdgecontainerProjectsLocationsZonalServicesDisableRequest object.
 
@@ -1785,20 +1670,6 @@ class ListServiceAccountsResponse(_messages.Message):
   nextPageToken = _messages.StringField(1)
   serviceAccounts = _messages.MessageField('ServiceAccount', 2, repeated=True)
   unreachable = _messages.StringField(3, repeated=True)
-
-
-class ListVpnConnectionsResponse(_messages.Message):
-  r"""List of VPN connections in a location.
-
-  Fields:
-    nextPageToken: A token to retrieve next page of results.
-    unreachable: Locations that could not be reached.
-    vpnConnections: VpnConnections in the location.
-  """
-
-  nextPageToken = _messages.StringField(1)
-  unreachable = _messages.StringField(2, repeated=True)
-  vpnConnections = _messages.MessageField('VpnConnection', 3, repeated=True)
 
 
 class ListZonalProjectsResponse(_messages.Message):
@@ -3099,103 +2970,6 @@ class VersionRollout(_messages.Message):
 
   availableZones = _messages.StringField(1, repeated=True)
   version = _messages.StringField(2)
-
-
-class VpcProject(_messages.Message):
-  r"""Project detail of the VPC network.
-
-  Fields:
-    projectId: The project of the VPC to connect to. If not specified, it is
-      the same as the cluster project.
-    serviceAccount: Optional. Deprecated: do not use.
-  """
-
-  projectId = _messages.StringField(1)
-  serviceAccount = _messages.StringField(2)
-
-
-class VpnConnection(_messages.Message):
-  r"""A VPN connection .
-
-  Enums:
-    BgpRoutingModeValueValuesEnum: Dynamic routing mode of the VPC network,
-      `regional` or `global`.
-
-  Messages:
-    LabelsValue: Labels associated with this resource.
-
-  Fields:
-    bgpRoutingMode: Dynamic routing mode of the VPC network, `regional` or
-      `global`.
-    cluster: The canonical Cluster name to connect to. It is in the form of
-      projects/{project}/locations/{location}/clusters/{cluster}.
-    createTime: Output only. The time when the VPN connection was created.
-    details: Output only. The created connection details.
-    enableHighAvailability: Whether this VPN connection has HA enabled on
-      cluster side. If enabled, when creating VPN connection we will attempt
-      to use 2 ANG floating IPs.
-    labels: Labels associated with this resource.
-    name: Required. The resource name of VPN connection
-    natGatewayIp: NAT gateway IP, or WAN IP address. If a customer has
-      multiple NAT IPs, the customer needs to configure NAT such that only one
-      external IP maps to the GMEC Anthos cluster. This is empty if NAT is not
-      used.
-    router: Optional. The VPN connection Cloud Router name.
-    updateTime: Output only. The time when the VPN connection was last
-      updated.
-    vpc: The network ID of VPC to connect to.
-    vpcProject: Optional. Project detail of the VPC network. Required if VPC
-      is in a different project than the cluster project.
-  """
-
-  class BgpRoutingModeValueValuesEnum(_messages.Enum):
-    r"""Dynamic routing mode of the VPC network, `regional` or `global`.
-
-    Values:
-      BGP_ROUTING_MODE_UNSPECIFIED: Unknown.
-      REGIONAL: Regional mode.
-      GLOBAL: Global mode.
-    """
-    BGP_ROUTING_MODE_UNSPECIFIED = 0
-    REGIONAL = 1
-    GLOBAL = 2
-
-  @encoding.MapUnrecognizedFields('additionalProperties')
-  class LabelsValue(_messages.Message):
-    r"""Labels associated with this resource.
-
-    Messages:
-      AdditionalProperty: An additional property for a LabelsValue object.
-
-    Fields:
-      additionalProperties: Additional properties of type LabelsValue
-    """
-
-    class AdditionalProperty(_messages.Message):
-      r"""An additional property for a LabelsValue object.
-
-      Fields:
-        key: Name of the additional property.
-        value: A string attribute.
-      """
-
-      key = _messages.StringField(1)
-      value = _messages.StringField(2)
-
-    additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
-
-  bgpRoutingMode = _messages.EnumField('BgpRoutingModeValueValuesEnum', 1)
-  cluster = _messages.StringField(2)
-  createTime = _messages.StringField(3)
-  details = _messages.MessageField('Details', 4)
-  enableHighAvailability = _messages.BooleanField(5)
-  labels = _messages.MessageField('LabelsValue', 6)
-  name = _messages.StringField(7)
-  natGatewayIp = _messages.StringField(8)
-  router = _messages.StringField(9)
-  updateTime = _messages.StringField(10)
-  vpc = _messages.StringField(11)
-  vpcProject = _messages.MessageField('VpcProject', 12)
 
 
 class ZonalProject(_messages.Message):

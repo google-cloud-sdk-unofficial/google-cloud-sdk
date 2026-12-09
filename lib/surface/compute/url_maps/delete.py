@@ -61,6 +61,7 @@ def _Run(args, holder, url_map_arg):
   return client.MakeRequests(requests)
 
 
+@base.UniverseCompatible
 @base.ReleaseTracks(
     base.ReleaseTrack.ALPHA,
     base.ReleaseTrack.BETA,
@@ -75,7 +76,13 @@ class Delete(base.DeleteCommand):
 
   @classmethod
   def Args(cls, parser):
-    cls.URL_MAP_ARG = flags.UrlMapArgument(plural=True)
+    cls.URL_MAP_ARG = flags.UrlMapArgument(
+        plural=True,
+        detailed_help=(
+            'Names of one or more URL maps to delete. The specified URL maps'
+            ' must not be referenced by any target HTTP or HTTPS proxies.'
+        ),
+    )
     cls.URL_MAP_ARG.AddArgument(parser, operation_type='delete')
     parser.display_info.AddCacheUpdater(flags.UrlMapsCompleter)
 

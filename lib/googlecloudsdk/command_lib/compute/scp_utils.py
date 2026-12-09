@@ -46,13 +46,29 @@ class BaseScpHelper(ssh_utils.BaseSSHCLIHelper):
     parser.add_argument(
         'sources',
         completer=FilesCompleter,
-        help='Specifies the files to copy.',
+        help=(
+            'One or more source file or directory paths to copy. Sources can'
+            ' be local filesystem paths or remote instance paths formatted as'
+            ' `[[USER@]INSTANCE:]SRC` (for example,'
+            ' `admin@example-instance:~/config.txt`). For `scp` commands,'
+            ' `--recurse` must also be specified when copying directories'
+            ' (`copy-files` copies directories recursively by default).'
+        ),
         metavar='[[USER@]INSTANCE:]SRC',
         nargs='+')
 
     parser.add_argument(
         'destination',
-        help='Specifies a destination for the source files.',
+        help=(
+            'Target file or directory path where the source files are copied.'
+            ' When copying files from the local machine to a remote Compute'
+            ' Engine instance, specify the instance name (and optional'
+            ' username) followed by a colon and the remote path'
+            ' (`[[USER@]INSTANCE:]DEST`, for example,'
+            ' `example-instance:~/workspace/`). When copying files from a'
+            ' remote instance to the local machine, specify a local'
+            ' filesystem path (for example, `/tmp/downloads/`).'
+        ),
         metavar='[[USER@]INSTANCE:]DEST')
 
     parser.add_argument(

@@ -26,17 +26,11 @@ from __future__ import unicode_literals
 # information in docstrings.  If you must communicate internal information in
 # this source file, please place them in comments only.
 
+import ipaddress
 import os
 import re
 
 from googlecloudsdk.appengine._internal import six_subset
-
-# ipaddr is py2-only, so conditionally import based on python version. See
-# comments under SubnetValidator.Validate for more context.
-if six_subset.PY2:
-  import ipaddr  # pylint:disable=g-import-not-at-top
-else:
-  ipaddr = None
 
 # pylint: disable=g-import-not-at-top
 if os.environ.get('APPENGINE_RUNTIME') == 'python27':
@@ -70,16 +64,13 @@ class SubnetValidator(validation.Validator):
     if not isinstance(value, six_subset.string_types):
       raise validation.ValidationError('subnet must be a string, not \'%r\'' %
                                        type(value))
-    # If we're running on py3 and don't have access to the ipaddr module,
-    # then the server will still do the validation on the IP address.
-    if ipaddr:
-      try:
-        ipaddr.IPNetwork(value)
-      except ValueError:
-        raise validation.ValidationError(
-            '%s is not a valid IPv4 or IPv6 subnet' % value)
+    try:
+      ipaddress.ip_network(six_subset.text_type(value), strict=False)
+    except ValueError:
+      raise validation.ValidationError(
+          '%s is not a valid IPv4 or IPv6 subnet' % value)
 
-    # Extra validation check since ipaddr accepts quad-dotted subnet masks.
+    # Extra validation check since ipaddress accepts quad-dotted subnet masks.
     parts = value.split('/')
     if len(parts) == 2 and not re.match('^[0-9]+$', parts[1]):
       raise validation.ValidationError('Prefix length of subnet %s must be an '

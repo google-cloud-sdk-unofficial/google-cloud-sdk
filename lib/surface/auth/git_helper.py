@@ -69,7 +69,6 @@ def _GetAccessTokenFromAdc():
           domain are not supported by gcloud auth git-helper.
           """))
       return None
-    c_creds.DisableRegionalAccessBoundaryIfNonDefaultUniverse(creds)
     creds.refresh(requests.GoogleAuthRequest())
   except google_auth_exceptions.DefaultCredentialsError as e:
     sys.stderr.write(textwrap.dedent(f"""\
@@ -226,7 +225,11 @@ class GitHelper(base.Command):
     """
     account = properties.VALUES.core.account.Get()
     try:
-      cred = c_store.Load(account)
+      # Defer refresh until after the universe check below so non-default
+      # universe credentials fail closed. Note: service account impersonation
+      # still refreshes inside store.Load, but stays within the credential's
+      # universe domain and is still rejected by the check below.
+      cred = c_store.Load(account, prevent_refresh=True)
       if not c_creds.HasDefaultUniverseDomain(cred):
         sys.stderr.write(textwrap.dedent("""\
             ERROR: Credentials from a non-default universe domain are not

@@ -187,7 +187,18 @@ def AddCommonArgs(parser, support_user_licenses=False):
   parser.add_argument(
       '--licenses',
       type=arg_parsers.ArgList(),
-      help='Comma-separated list of URIs to license resources.')
+      help="""\
+          License resource URIs to associate with the created image.
+          Formatted as a comma-separated list, these URIs specify the billing
+          and software usage conditions applied to any virtual machine instances
+          launched from this image. Valid inputs include fully qualified
+          compute API URIs or partial resource paths, allowing the attachment
+          of one or multiple custom software licenses.
+
+          Example:
+
+            $ {command} my-enterprise-image --source-disk=my-boot-disk --source-disk-zone=us-central1-a --licenses=projects/windows-cloud/global/licenses/windows-server-2022-dc,projects/my-project/global/licenses/custom-app-license
+          """)
 
 
 def AddCommonSourcesArgs(parser, sources_group):

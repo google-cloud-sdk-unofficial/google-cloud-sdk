@@ -22,12 +22,23 @@
     read_only: false
   hidden: true
   help_text:
-    brief: Update odbDnsZones
-    description: Update an odbDnsZone
+    brief: Update labels of an OdbDnsZone.
+    description: |-
+      Update labels of an OdbDnsZone. Only labels can be updated on this resource;
+      use `--update-labels`, `--remove-labels`, or `--clear-labels` to manage them.
     examples: |-
-      To update the odbDnsZone, run:
+      To add or update labels on an OdbDnsZone with id `my-odb-dns-zone` in the location `us-east4`
+      for a given OdbNetwork with id `my-odbnetwork`, run:
 
-          $ {command}
+        $ {command} my-odb-dns-zone --odb-network=my-odbnetwork --location=us-east4 --update-labels=env=prod,team=oasis
+
+      To remove the label `team` from the OdbDnsZone, run:
+
+        $ {command} my-odb-dns-zone --odb-network=my-odbnetwork --location=us-east4 --remove-labels=team
+
+      To clear all labels from the OdbDnsZone, run:
+
+        $ {command} my-odb-dns-zone --odb-network=my-odbnetwork --location=us-east4 --clear-labels
   arguments:
     params:
     - help_text: |-
@@ -64,6 +75,7 @@
     api_version: v1alpha
     collection:
     - oracledatabase.projects.locations.odbNetworks.odbDnsZones
+    regional_endpoint_compatibility: NOT_SUPPORTED
   async:
     collection:
     - oracledatabase.projects.locations.operations

@@ -3667,6 +3667,43 @@ class SetIamPolicyRequest(_messages.Message):
   updateMask = _messages.StringField(2)
 
 
+class SourceLocation(_messages.Message):
+  r"""The location of a trigger's event source.
+
+  Enums:
+    LocationTypeValueValuesEnum: Output only. Whether the event source's
+      location is a single region or a multi-region.
+
+  Fields:
+    locationId: Output only. The ID of the event source's location, as the
+      event source's own API reports it, for example `us-central1` or `nam5`.
+    locationType: Output only. Whether the event source's location is a single
+      region or a multi-region.
+    regions: Output only. The regions that the event source's location covers,
+      in alphabetical order. For a single region, this is the region itself.
+      For a Cloud Firestore multi-region database, these are the database's
+      read-write regions.
+  """
+
+  class LocationTypeValueValuesEnum(_messages.Enum):
+    r"""Output only. Whether the event source's location is a single region or
+    a multi-region.
+
+    Values:
+      LOCATION_TYPE_UNSPECIFIED: Location type unspecified.
+      REGION: A single region, for example `us-central1`.
+      MULTI_REGION: A multi-region location that spans several regions, for
+        example `nam5`.
+    """
+    LOCATION_TYPE_UNSPECIFIED = 0
+    REGION = 1
+    MULTI_REGION = 2
+
+  locationId = _messages.StringField(1)
+  locationType = _messages.EnumField('LocationTypeValueValuesEnum', 2)
+  regions = _messages.StringField(3, repeated=True)
+
+
 class StandardQueryParameters(_messages.Message):
   r"""Query parameters accepted by all methods.
 
@@ -3922,6 +3959,8 @@ class Trigger(_messages.Message):
       sent to the destination.
     labels: Optional. User labels attached to the triggers that can be used to
       group resources.
+    loggingConfig: Optional. Config to control Platform Logging for Triggers.
+      Only supported when the Trigger has a MessageBus; ignored otherwise.
     messageBus: Optional. The resource name of the MessageBus to which the
       trigger is bound. Format:
       `projects/{project}/locations/{location}/messageBuses/{message_bus}` or
@@ -3943,6 +3982,11 @@ class Trigger(_messages.Message):
       For more information, see the [Roles and
       permissions](/eventarc/docs/all-roles-permissions) page specific to the
       trigger destination.
+    sourceLocation: Output only. The location of the event source that the
+      trigger subscribes to. It can differ from the trigger's own location,
+      which is part of the trigger's resource name. For example, a trigger in
+      `us-central1` can subscribe to a Cloud Firestore database in `nam5`.
+      Only set for triggers whose event source is a Cloud Firestore database.
     transport: Optional. To deliver messages, Eventarc might use other Google
       Cloud products as a transport intermediary. This field contains a
       reference to that transport intermediary. This information can be used
@@ -4012,14 +4056,16 @@ class Trigger(_messages.Message):
   eventDataContentType = _messages.StringField(8)
   eventFilters = _messages.MessageField('EventFilter', 9, repeated=True)
   labels = _messages.MessageField('LabelsValue', 10)
-  messageBus = _messages.StringField(11)
-  name = _messages.StringField(12)
-  retryPolicy = _messages.MessageField('RetryPolicy', 13)
-  satisfiesPzs = _messages.BooleanField(14)
-  serviceAccount = _messages.StringField(15)
-  transport = _messages.MessageField('Transport', 16)
-  uid = _messages.StringField(17)
-  updateTime = _messages.StringField(18)
+  loggingConfig = _messages.MessageField('LoggingConfig', 11)
+  messageBus = _messages.StringField(12)
+  name = _messages.StringField(13)
+  retryPolicy = _messages.MessageField('RetryPolicy', 14)
+  satisfiesPzs = _messages.BooleanField(15)
+  serviceAccount = _messages.StringField(16)
+  sourceLocation = _messages.MessageField('SourceLocation', 17)
+  transport = _messages.MessageField('Transport', 18)
+  uid = _messages.StringField(19)
+  updateTime = _messages.StringField(20)
 
 
 encoding.AddCustomJsonFieldMapping(

@@ -99,7 +99,12 @@ class ListCacheInvalidations(base.ListCommand):
 
   @classmethod
   def Args(cls, parser):
-    cls.URL_MAP_ARG = flags.GlobalUrlMapArgument()
+    cls.URL_MAP_ARG = flags.GlobalUrlMapArgument(
+        detailed_help=(
+            'Name of the existing URL map resource to query for Cloud CDN'
+            ' cache invalidation requests.'
+        )
+    )
     cls.URL_MAP_ARG.AddArgument(parser, operation_type='describe')
     parser.display_info.AddFormat("""\
         table(

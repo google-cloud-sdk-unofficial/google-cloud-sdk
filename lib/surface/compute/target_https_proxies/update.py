@@ -266,7 +266,14 @@ def _AddServerTLSPolicyArguments(parser):
   """Adds all Server TLS Policy-related arguments."""
   server_tls_group = parser.add_mutually_exclusive_group()
   ns_resource_args.GetServerTlsPolicyResourceArg(
-      'to attach',
+      (
+          'to attach to the target HTTPS proxy, specified as a short ID (for'
+          ' example, `my-tls-policy`) or a fully qualified resource identifier'
+          ' (for example,'
+          ' `projects/my-project/locations/global/serverTlsPolicies/my-tls-policy`).'
+          ' Configures client authentication and TLS parameters for incoming'
+          ' connections'
+      ),
       name='server-tls-policy',
       group=server_tls_group,
       region_fallthrough=True,
@@ -328,7 +335,13 @@ class Update(base.UpdateCommand):
     map_group = group.add_mutually_exclusive_group()
     resource_args.AddCertificateMapResourceArg(
         map_group,
-        'to attach',
+        (
+            'to attach to the target HTTPS proxy, specified as a short ID (for'
+            ' example, `my-cert-map`) or a fully qualified resource identifier'
+            ' (for example,'
+            ' `projects/my-project/locations/global/certificateMaps/my-cert-map`)'
+        ),
+        noun='Certificate Manager certificate map',
         name='certificate-map',
         positional=False,
         required=False,

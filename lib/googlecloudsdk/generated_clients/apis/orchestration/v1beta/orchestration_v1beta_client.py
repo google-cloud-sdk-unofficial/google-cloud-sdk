@@ -252,6 +252,33 @@ class OrchestrationV1beta(base_api.BaseApiClient):
         supports_download=False,
     )
 
+    def QueryPipelineRunGraph(self, request, global_params=None):
+      r"""Queries the run graph and node execution status for a PipelineRun.
+
+      Args:
+        request: (OrchestrationProjectsLocationsPipelinesRunsQueryPipelineRunGraphRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (QueryPipelineRunGraphResponse) The response message.
+      """
+      config = self.GetMethodConfig('QueryPipelineRunGraph')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    QueryPipelineRunGraph.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1beta/projects/{projectsId}/locations/{locationsId}/pipelines/{pipelinesId}/runs/{runsId}:queryPipelineRunGraph',
+        http_method='GET',
+        method_id='orchestration.projects.locations.pipelines.runs.queryPipelineRunGraph',
+        ordered_params=['name'],
+        path_params=['name'],
+        query_params=['pageSize', 'pageToken'],
+        relative_path='v1beta/{+name}:queryPipelineRunGraph',
+        request_field='',
+        request_type_name='OrchestrationProjectsLocationsPipelinesRunsQueryPipelineRunGraphRequest',
+        response_type_name='QueryPipelineRunGraphResponse',
+        supports_download=False,
+    )
+
   class ProjectsLocationsPipelinesService(base_api.BaseApiService):
     """Service class for the projects_locations_pipelines resource."""
 
@@ -308,7 +335,7 @@ class OrchestrationV1beta(base_api.BaseApiClient):
         method_id='orchestration.projects.locations.pipelines.delete',
         ordered_params=['name'],
         path_params=['name'],
-        query_params=['requestId'],
+        query_params=['force', 'requestId'],
         relative_path='v1beta/{+name}',
         request_field='',
         request_type_name='OrchestrationProjectsLocationsPipelinesDeleteRequest',

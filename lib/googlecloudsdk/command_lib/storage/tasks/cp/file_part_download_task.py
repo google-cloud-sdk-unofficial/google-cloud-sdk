@@ -32,7 +32,6 @@ from googlecloudsdk.command_lib.storage import progress_callbacks
 from googlecloudsdk.command_lib.storage import tracker_file_util
 from googlecloudsdk.command_lib.storage.tasks import task
 from googlecloudsdk.command_lib.storage.tasks import task_status
-from googlecloudsdk.command_lib.storage.tasks import task_util
 from googlecloudsdk.command_lib.storage.tasks.cp import copy_component_util
 from googlecloudsdk.command_lib.storage.tasks.cp import download_util
 from googlecloudsdk.command_lib.storage.tasks.cp import file_part_task
@@ -121,7 +120,7 @@ class FilePartDownloadTask(file_part_task.FilePartTask):
 
   @property
   def is_bidi_download(self):
-    return bucket_detection_util.is_gcs_zonal_bucket(
+    return bucket_detection_util.is_bidi_download_eligible(
         provider=self._source_resource.storage_url.scheme,
         bucket_name=self._source_resource.storage_url.bucket_name,
     )
@@ -170,14 +169,9 @@ class FilePartDownloadTask(file_part_task.FilePartTask):
         )) as download_stream:
       download_stream.seek(start_byte)
       provider = self._source_resource.storage_url.scheme
-      enable_zonal_buckets_bidi_streaming = (
-          properties.VALUES.storage.enable_zonal_buckets_bidi_streaming.GetBool()
+      api = api_factory.get_api(
+          provider, use_bidi_streaming=self.is_bidi_download
       )
-      if enable_zonal_buckets_bidi_streaming:
-        bucket_name = self._source_resource.storage_url.bucket_name
-        api = api_factory.get_api(provider, bucket_name=bucket_name)
-      else:
-        api = api_factory.get_api(provider)
       # TODO(b/162264437): Support all of download_object's parameters.
       api_download_result = api.download_object(
           self._source_resource,
@@ -387,16 +381,12 @@ class FilePartDownloadTask(file_part_task.FilePartTask):
         if task_status_queue is not None:
           progress_callback(self._offset, error_occurred=True)
         # pylint:enable=broad-except
-        if task_util.is_pickleable(e):
-          error_payload = e
-        else:
-          log.debug('Error is not pickleable, using str(e) instead.')
-          error_payload = str(e)
+        # The payload crosses process boundaries and is only logged, so send
+        # the message rather than the exception. Some exceptions, e.g.
+        # apitools' HttpError, pickle fine but fail to unpickle.
         return task.Output(
             additional_task_iterators=None,
-            messages=[
-                task.Message(topic=task.Topic.ERROR, payload=error_payload)
-            ],
+            messages=[task.Message(topic=task.Topic.ERROR, payload=str(e))],
         )
 
     elif self._strategy is cloud_api.DownloadStrategy.RESUMABLE:

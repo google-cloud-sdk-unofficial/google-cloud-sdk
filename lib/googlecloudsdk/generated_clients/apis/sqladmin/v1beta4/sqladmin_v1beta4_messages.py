@@ -108,6 +108,33 @@ class Artifact(_messages.Message):
   parts = _messages.MessageField('Part', 1, repeated=True)
 
 
+class AutoReencryptConfig(_messages.Message):
+  r"""Configuration for automatic CMEK re-encryption when the primary version
+  of the instance's Cloud KMS key rotates.
+
+  Enums:
+    ResourcesValueListEntryValuesEnum:
+
+  Fields:
+    resources: Optional. The resources to re-encrypt automatically when the
+      key rotates. An empty list disables automatic re-encryption. Duplicates
+      are rejected. Order is not significant.
+  """
+
+  class ResourcesValueListEntryValuesEnum(_messages.Enum):
+    r"""ResourcesValueListEntryValuesEnum enum type.
+
+    Values:
+      RESOURCE_UNSPECIFIED: Must not be used. Requests that include this value
+        are rejected.
+      INSTANCE: The instance's disks and replication-log storage.
+    """
+    RESOURCE_UNSPECIFIED = 0
+    INSTANCE = 1
+
+  resources = _messages.EnumField('ResourcesValueListEntryValuesEnum', 1, repeated=True)
+
+
 class AvailableDatabaseVersion(_messages.Message):
   r"""An available database version. It can be a major or a minor version.
 
@@ -2541,6 +2568,10 @@ class DiskEncryptionConfiguration(_messages.Message):
   r"""Disk encryption configuration for an instance.
 
   Fields:
+    autoReencryptConfig: Optional. Automatic CMEK re-encryption configuration.
+      If not set on create, the server applies the default (`[INSTANCE]` for
+      CMEK instances). If not set on update, the current value is kept. Set it
+      with an empty `resources` list to opt out.
     cmekSourceLogEncryptionEnforced: Optional. Whether to enforce CMEK log
       encryption at source. When enforced, transaction logs are encrypted
       prior to being uploaded to Cloud Storage. If not enforced, then CMEK
@@ -2552,10 +2583,11 @@ class DiskEncryptionConfiguration(_messages.Message):
     kmsKeyName: Resource name of KMS key for disk encryption
   """
 
-  cmekSourceLogEncryptionEnforced = _messages.BooleanField(1)
-  confidentialMode = _messages.BooleanField(2)
-  kind = _messages.StringField(3)
-  kmsKeyName = _messages.StringField(4)
+  autoReencryptConfig = _messages.MessageField('AutoReencryptConfig', 1)
+  cmekSourceLogEncryptionEnforced = _messages.BooleanField(2)
+  confidentialMode = _messages.BooleanField(3)
+  kind = _messages.StringField(4)
+  kmsKeyName = _messages.StringField(5)
 
 
 class DiskEncryptionStatus(_messages.Message):
@@ -3352,7 +3384,8 @@ class GenerateEphemeralCertRequest(_messages.Message):
     public_key: PEM encoded public key to include in the signed certificate.
     readTime: Optional. Optional snapshot read timestamp to trade freshness
       for performance.
-    validDuration: Optional. If set, it will contain the cert valid duration.
+    validDuration: Optional. The valid duration of the certificate. The
+      maximum duration is 25 hours.
   """
 
   access_token = _messages.StringField(1)
@@ -6255,7 +6288,8 @@ class Settings(_messages.Message):
       Distributed Transaction Coordinator (MSDTC). Takes effect only when
       `msdtc_enabled` is `true`.
     passwordValidationPolicy: The local user password validation policy of the
-      instance for PostgreSQL and MySQL.
+      instance for PostgreSQL and MySQL. For SQL Server, see
+      `sql_server_password_validation_policy`.
     performanceCaptureConfig: Optional. Configuration for Performance Capture,
       provides diagnostic metrics during high load situations.
     pricingPlan: The pricing plan for this instance. This can be either
@@ -7997,19 +8031,6 @@ class SqlInstancesReleaseSsrsLeaseResponse(_messages.Message):
   operationId = _messages.StringField(1)
 
 
-class SqlInstancesRemoveReplicationSourceRequest(_messages.Message):
-  r"""Instance remove replication source request.
-
-  Fields:
-    location: Optional. Region of the Cloud SQL instance.
-    replicationSource: Required. The name of the source metadata instance to
-      remove from replication.
-  """
-
-  location = _messages.StringField(1)
-  replicationSource = _messages.StringField(2)
-
-
 class SqlInstancesRescheduleMaintenanceRequestBody(_messages.Message):
   r"""Reschedule options for maintenance windows.
 
@@ -8791,8 +8812,9 @@ class SqlServerPasswordValidationPolicy(_messages.Message):
       for the instance. Requires `enable_password_policy` to be `true`.
     passwordMinimumLength: Optional. Specifies the minimum number of
       characters required for passwords on local logins. Allowed values range
-      from 8 to 128. If unspecified, defaults to 8. Requires
-      `enable_password_policy` to be `true`.
+      from 8 to 14 for SQL Server 2022, and 8 to 128 for SQL Server 2025. If
+      unspecified, defaults to 8. Requires `enable_password_policy` to be
+      `true`.
   """
 
   enablePasswordPolicy = _messages.BooleanField(1)

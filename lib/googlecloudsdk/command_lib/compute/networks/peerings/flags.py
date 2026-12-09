@@ -16,26 +16,28 @@
 
 
 
-def AddImportCustomRoutesFlag(parser):
+def AddImportCustomRoutesFlag(parser, help_text=None):
   """Adds importCustomRoutes flag to the argparse.ArgumentParser."""
   parser.add_argument(
       '--import-custom-routes',
       action='store_true',
       default=None,
-      help="""\
+      help=help_text
+      or """\
         If set, the network will import custom routes from peer network. Use
         --no-import-custom-routes to disable it.
       """,
   )
 
 
-def AddExportCustomRoutesFlag(parser):
+def AddExportCustomRoutesFlag(parser, help_text=None):
   """Adds exportCustomRoutes flag to the argparse.ArgumentParser."""
   parser.add_argument(
       '--export-custom-routes',
       action='store_true',
       default=None,
-      help="""\
+      help=help_text
+      or """\
         If set, the network will export custom routes to peer network. Use
         --no-export-custom-routes to disable it.
       """,

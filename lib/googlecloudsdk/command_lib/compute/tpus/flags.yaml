@@ -165,7 +165,11 @@ remove_metadata:
 topology:
   arg_name: topology
   help_text: |
-    Chip topology for TPU.
+    Physical chip topology or grid dimensions for the TPU resource, specified
+    as a 2D or 3D layout string depending on the TPU generation (for example,
+    `2x4` or `2x2x4`). Defines the hardware interconnect structure of the
+    requested capacity and cannot be specified together with
+    `--accelerator-type`.
   type: googlecloudsdk.command_lib.util.hooks.types:LowerCaseType
 
 type:

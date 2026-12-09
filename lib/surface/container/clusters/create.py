@@ -216,6 +216,7 @@ _INITIAL_NODE_POOL_FLAGS = (
     'threads_per_core',
     'total_max_nodes',
     'total_min_nodes',
+    'ubuntu_kernel_track',
     'workload_metadata',
     'workload_metadata_from_node',
 )
@@ -362,6 +363,11 @@ def ParseCreateOptionsBase(
       addons = {api_adapter.LUSTRECSIDRIVER: True}
     else:
       addons[api_adapter.LUSTRECSIDRIVER] = True
+  if getattr(args, 'enable_wiz_sensor', None):
+    if addons is None:
+      addons = {api_adapter.WIZ_SENSOR: True}
+    else:
+      addons[api_adapter.WIZ_SENSOR] = True
   enable_pod_snapshots = get_default('pod_snapshots_enabled')
   enable_agent_sandbox = get_default('enable_agent_sandbox')
 
@@ -460,6 +466,7 @@ def ParseCreateOptionsBase(
       image=get_default('image'),
       image_project=get_default('image_project'),
       image_family=get_default('image_family'),
+      ubuntu_kernel_track=get_default('ubuntu_kernel_track'),
       issue_client_certificate=get_default('issue_client_certificate'),
       labels=get_default('labels'),
       local_nvme_ssd_block=(local_nvme_ssd_block),
@@ -623,6 +630,9 @@ def ParseCreateOptionsBase(
       ),
       managed_autoscaling_disabled=get_default(
           'managed_autoscaling_disabled'
+      ),
+      expendable_pods_priority_cutoff=get_default(
+          'expendable_pods_priority_cutoff'
       ),
       enable_multi_networking=get_default('enable_multi_networking'),
       placement_type=get_default('placement_type'),
@@ -841,9 +851,7 @@ flags_to_add = {
         'hpaprofile': flags.AddHPAProfilesFlag,
         'autoupgrade': AddEnableAutoUpgradeWithDefault,
         'autopilotworkloadpolicies': flags.AddAutopilotWorkloadPoliciesFlag,
-        'autopilotclusterpolicies': (
-            lambda p: flags.AddAutopilotClusterPoliciesFlag(p, hidden=True)
-        ),
+        'autopilotclusterpolicies': flags.AddAutopilotClusterPoliciesFlag,
         'authenticatorsecurity': flags.AddAuthenticatorSecurityGroupFlags,
         'args': _Args,
         'basicauth': flags.AddBasicAuthFlags,
@@ -880,6 +888,9 @@ flags_to_add = {
         'imagestreaming': flags.AddEnableImageStreamingFlag,
         'ilbsubsetting': flags.AddILBSubsettingFlags,
         'imageflags': flags.AddImageFlagsCreate,
+        'ubuntuKernelTrack': lambda p: flags.AddUbuntuKernelTrackFlag(
+            p, hidden=True
+        ),
         'intranodevisibility': flags.AddEnableIntraNodeVisibilityFlag,
         'ipalias': flags.AddIpAliasCoreFlag,
         'ipalias_additional': flags.AddIPAliasRelatedFlags,
@@ -1051,6 +1062,9 @@ flags_to_add = {
         'enableCdpf': flags.AddEnableCDPFFlag,
         'wizSensor': lambda p: flags.AddWizSensorFlags(p, hidden=False),
         'managedAutoscaling': flags.AddManagedAutoscalingFlags,
+        'expendablePodsPriorityCutoff': (
+            flags.AddExpendablePodsPriorityCutoffFlag
+        ),
     },
     BETA: {
         'accelerator': lambda p: AddAcceleratorFlag(p, True, True, True, True),
@@ -1064,9 +1078,7 @@ flags_to_add = {
         'authenticatorsecurity': flags.AddAuthenticatorSecurityGroupFlags,
         'autoupgrade': AddEnableAutoUpgradeWithDefault,
         'autopilotworkloadpolicies': flags.AddAutopilotWorkloadPoliciesFlag,
-        'autopilotclusterpolicies': (
-            lambda p: flags.AddAutopilotClusterPoliciesFlag(p, hidden=True)
-        ),
+        'autopilotclusterpolicies': flags.AddAutopilotClusterPoliciesFlag,
         'basicauth': flags.AddBasicAuthFlags,
         'binauthz': lambda p: flags.AddBinauthzFlags(
             p, release_track=base.ReleaseTrack.BETA
@@ -1103,6 +1115,9 @@ flags_to_add = {
         'gcfs': flags.AddEnableGcfsFlag,
         'imagestreaming': flags.AddEnableImageStreamingFlag,
         'imageflags': flags.AddImageFlagsCreate,
+        'ubuntuKernelTrack': lambda p: flags.AddUbuntuKernelTrackFlag(
+            p, hidden=True
+        ),
         'intranodevisibility': flags.AddEnableIntraNodeVisibilityFlag,
         'ipalias': flags.AddIpAliasCoreFlag,
         'ipalias_additional': flags.AddIPAliasRelatedFlags,
@@ -1314,6 +1329,9 @@ flags_to_add = {
         'enableScheduledUpgrades': flags.AddEnableScheduledUpgradesFlag,
         'wizSensor': lambda p: flags.AddWizSensorFlags(p, hidden=False),
         'managedAutoscaling': flags.AddManagedAutoscalingFlags,
+        'expendablePodsPriorityCutoff': (
+            flags.AddExpendablePodsPriorityCutoffFlag
+        ),
     },
     ALPHA: {
         'accelerator': lambda p: AddAcceleratorFlag(p, True, True, True, True),
@@ -1326,9 +1344,7 @@ flags_to_add = {
         'autorepair': AddAutoRepair,
         'autoscalingprofiles': flags.AddAutoscalingProfilesFlag,
         'autopilotworkloadpolicies': flags.AddAutopilotWorkloadPoliciesFlag,
-        'autopilotclusterpolicies': (
-            lambda p: flags.AddAutopilotClusterPoliciesFlag(p, hidden=True)
-        ),
+        'autopilotclusterpolicies': flags.AddAutopilotClusterPoliciesFlag,
         'hpaprofile': flags.AddHPAProfilesFlag,
         'basicauth': flags.AddBasicAuthFlags,
         'cloudlogging': flags.AddEnableCloudLogging,
@@ -1376,6 +1392,9 @@ flags_to_add = {
         ),
         'ilbsubsetting': flags.AddILBSubsettingFlags,
         'imageflags': flags.AddImageFlagsCreate,
+        'ubuntuKernelTrack': lambda p: flags.AddUbuntuKernelTrackFlag(
+            p, hidden=True
+        ),
         'intranodevisibility': flags.AddEnableIntraNodeVisibilityFlag,
         'ipalias': flags.AddIpAliasCoreFlag,
         'ipalias_additional': flags.AddIPAliasRelatedFlags,
@@ -1583,6 +1602,9 @@ flags_to_add = {
         'enableScheduledUpgrades': flags.AddEnableScheduledUpgradesFlag,
         'wizSensor': lambda p: flags.AddWizSensorFlags(p, hidden=False),
         'managedAutoscaling': flags.AddManagedAutoscalingFlags,
+        'expendablePodsPriorityCutoff': (
+            flags.AddExpendablePodsPriorityCutoffFlag
+        ),
     },
 }
 # LINT.ThenChange(create_auto.py:auto_flags)
@@ -1996,6 +2018,9 @@ class CreateBeta(Create):
     ops.managed_autoscaling_disabled = get_default(
         'managed_autoscaling_disabled'
     )
+    ops.expendable_pods_priority_cutoff = get_default(
+        'expendable_pods_priority_cutoff'
+    )
     ops.enable_k8s_certs_via_dns = get_default('enable_k8s_certs_via_dns')
     ops.control_plane_egress_mode = get_default('control_plane_egress')
     ops.gpudirect_strategy = get_default('gpudirect_strategy')
@@ -2188,6 +2213,9 @@ class CreateAlpha(Create):
     ops.default_compute_class = get_default('default_compute_class')
     ops.managed_autoscaling_disabled = get_default(
         'managed_autoscaling_disabled'
+    )
+    ops.expendable_pods_priority_cutoff = get_default(
+        'expendable_pods_priority_cutoff'
     )
     ops.enable_k8s_certs_via_dns = get_default('enable_k8s_certs_via_dns')
     ops.control_plane_egress_mode = get_default('control_plane_egress')

@@ -410,47 +410,61 @@ class FlagTypes:
 
   def GetSlurmNodeSetsObject(self) -> arg_parsers.ArgObject:
     """Returns an ArgObject for parsing Slurm Node Sets configurations."""
+    return self._GetSlurmNodeSetsObject(include_service_account=True)
+
+  def GetSlurmNodeSetsUpdateObject(self) -> arg_parsers.ArgObject:
+    """Returns an ArgObject for parsing Slurm Node Sets updates."""
+    # serviceAccount is immutable on existing node sets.
+    return self._GetSlurmNodeSetsObject(include_service_account=False)
+
+  def _GetSlurmNodeSetsObject(
+      self, include_service_account: bool
+  ) -> arg_parsers.ArgObject:
+    """Returns a Slurm Node Sets ArgObject, optionally with serviceAccount."""
     if self.is_alpha:
+      spec = {
+          "id": str,
+          "computeId": str,
+          "staticNodeCount": int,
+          "maxDynamicNodeCount": int,
+          "config": arg_parsers.ArgObject(
+              spec=self._GetSlurmNodeConfigSpec(),
+              enable_shorthand=True,
+          ),
+          "resourcePolicyConfig": arg_parsers.ArgObject(
+              spec={"acceleratorTopology": str},
+              enable_shorthand=True,
+          ),
+          "enablePublicIps": bool,
+          "computeInstance": arg_parsers.ArgObject(
+              spec={
+                  "startupScript": str,
+                  "labels": LABEL,
+                  "bootDisk": self.GetProtoBootDiskType(),
+                  "startupScriptTimeout": str,
+              },
+              enable_shorthand=True,
+          ),
+          "containerNodePool": arg_parsers.ArgObject(
+              spec={
+                  "resourceLabels": LABEL,
+                  "startupScript": str,
+              },
+              enable_shorthand=True,
+          ),
+          "startupScript": arg_parsers.ArgObject(),
+          "labels": LABEL,
+          "bootDisk": self.GetProtoBootDiskType(),
+          "startupScriptTimeout": str,
+          "container-resource-labels": LABEL,
+          "container-startup-script": arg_parsers.ArgObject(),
+          "type": str,
+          "storageConfigs": STORAGE_CONFIG,
+      }
+      if include_service_account:
+        spec["serviceAccount"] = SERVICE_ACCOUNT_TYPE
       return arg_parsers.ArgObject(
-          spec={
-              "id": str,
-              "computeId": str,
-              "staticNodeCount": int,
-              "maxDynamicNodeCount": int,
-              "config": arg_parsers.ArgObject(
-                  spec=self._GetSlurmNodeConfigSpec(),
-                  enable_shorthand=True,
-              ),
-              "resourcePolicyConfig": arg_parsers.ArgObject(
-                  spec={"acceleratorTopology": str},
-                  enable_shorthand=True,
-              ),
-              "enablePublicIps": bool,
-              "computeInstance": arg_parsers.ArgObject(
-                  spec={
-                      "startupScript": str,
-                      "labels": LABEL,
-                      "bootDisk": self.GetProtoBootDiskType(),
-                      "startupScriptTimeout": str,
-                  },
-                  enable_shorthand=True,
-              ),
-              "containerNodePool": arg_parsers.ArgObject(
-                  spec={
-                      "resourceLabels": LABEL,
-                      "startupScript": str,
-                  },
-                  enable_shorthand=True,
-              ),
-              "startupScript": arg_parsers.ArgObject(),
-              "labels": LABEL,
-              "bootDisk": self.GetProtoBootDiskType(),
-              "startupScriptTimeout": str,
-              "container-resource-labels": LABEL,
-              "container-startup-script": arg_parsers.ArgObject(),
-              "type": str,
-              "storageConfigs": STORAGE_CONFIG,
-          },
+          spec=spec,
           required_keys=["id"],
           enable_shorthand=True,
           repeated=True,
@@ -477,6 +491,8 @@ class FlagTypes:
             spec={"acceleratorTopology": str},
             enable_shorthand=True,
         )
+      if include_service_account:
+        spec["serviceAccount"] = SERVICE_ACCOUNT_TYPE
       return arg_parsers.ArgObject(
           spec=spec,
           required_keys=["id"],
@@ -548,7 +564,6 @@ class FlagTypes:
         "startupScript": arg_parsers.ArgObject(),
         "startupScriptTimeout": str,
         "bootDisk": self.GetProtoBootDiskType(),
-        "additionalDisks": ADDITIONAL_DISKS_TYPE,
         "labels": LABEL,
         "metadata": LABEL,
         "storageConfigs": STORAGE_CONFIG,
@@ -557,6 +572,7 @@ class FlagTypes:
   def GetManagedInstanceGroupsObject(self) -> arg_parsers.ArgObject:
     """Returns an ArgObject for parsing Managed Instance Group configs."""
     spec = self._GetManagedInstanceGroupSpec()
+    spec["additionalDisks"] = ADDITIONAL_DISKS_TYPE
     spec["serviceAccount"] = SERVICE_ACCOUNT_TYPE
     return arg_parsers.ArgObject(
         spec=spec,
@@ -612,6 +628,7 @@ class FlagTypes:
               "networkTags": arg_parsers.ArgObject(
                   value_type=str, repeated=True
               ),
+              "serviceAccount": SERVICE_ACCOUNT_TYPE,
           },
           required_keys=["machineType", "zone"],
           enable_shorthand=True,
@@ -628,6 +645,7 @@ class FlagTypes:
           "labels": LABEL,
           "bootDisk": self.GetProtoBootDiskType(),
           "storageConfigs": STORAGE_CONFIG,
+          "serviceAccount": SERVICE_ACCOUNT_TYPE,
       }
       if self.is_beta:
         spec["networkTags"] = arg_parsers.ArgObject(
@@ -648,6 +666,7 @@ class FlagTypes:
               "count": int,
               "startupScript": arg_parsers.ArgObject(),
               "bootDisk": self.GetProtoBootDiskType(),
+              "serviceAccount": SERVICE_ACCOUNT_TYPE,
           },
           required_keys=[],
           enable_shorthand=True,
@@ -659,6 +678,7 @@ class FlagTypes:
               "count": int,
               "startupScript": str,
               "bootDisk": self.GetProtoBootDiskType(),
+              "serviceAccount": SERVICE_ACCOUNT_TYPE,
           },
           required_keys=[],
           enable_shorthand=True,

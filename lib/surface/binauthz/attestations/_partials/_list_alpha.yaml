@@ -1,0 +1,60 @@
+# -*- coding: utf-8 -*- #
+# Copyright 2026 Google LLC. All Rights Reserved.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#    http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+- release_tracks:
+  - ALPHA
+  hints:
+    read_only: true
+  # TODO(b/587013460): Remove hidden once ready for public Alpha launch.
+  hidden: true
+  help_text:
+    brief: List Binary Authorization attestations.
+    description: |-
+      List attestations in a given project and regional location (`global` is
+      not supported), optionally filtered server-side by subject digest, subject
+      name, predicate type, or envelope predicate type.
+    examples: |-
+      To list all attestations in `us-central1`, run:
+
+        $ {command} --location=us-central1
+
+      To list attestations filtered by subject sha256 digest, run:
+
+        $ {command} --location=us-central1 --filter="subjects.digests['sha256']='41f816b677a884ea890e0b3c2c49d46979e951fa7c473188fb827bb67df567ea'"
+  arguments:
+    params:
+    - help_text: |-
+        Parent regional location to list attestations from (`global` is not
+        supported).
+        Example: `projects/123456789/locations/us-central1`.
+      is_positional: false
+      is_primary_resource: true
+      resource_spec: !REF googlecloudsdk.command_lib.binauthz.policies_resources:projects_locations_regional
+      required: true
+  request:
+    api_version: v2alpha
+    collection:
+    - binaryauthorization.projects.locations.attestations
+    modify_request_hooks:
+    - googlecloudsdk.command_lib.binauthz.attestations:ForwardFilterToRequest
+    # TODO(b/589704183): Switch to SUPPORTED once binauthz v2 supports REP.
+    regional_endpoint_compatibility: NOT_SUPPORTED
+  response:
+    id_field: name
+  output:
+    format: |-
+      table(name.basename():label=ID,
+            predicateType,
+            subjects,
+            createTime)

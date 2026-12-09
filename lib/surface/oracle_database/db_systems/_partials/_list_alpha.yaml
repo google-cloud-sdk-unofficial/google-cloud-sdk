@@ -42,5 +42,6 @@
     api_version: v1alpha
     collection:
     - oracledatabase.projects.locations.dbSystems
+    regional_endpoint_compatibility: NOT_SUPPORTED
   response:
     id_field: name

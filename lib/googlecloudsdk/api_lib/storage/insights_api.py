@@ -16,10 +16,11 @@
 
 
 import collections
-from typing import Sequence, Optional
+from collections.abc import Sequence
+import types
+from typing import Optional
 
 from apitools.base.py import list_pager
-
 from googlecloudsdk.api_lib.storage import errors
 from googlecloudsdk.api_lib.storage.gcs_json import client as gcs_json_client
 from googlecloudsdk.api_lib.util import apis as core_apis
@@ -29,6 +30,14 @@ from googlecloudsdk.core import properties
 # Backend has a limit of 500.
 PAGE_SIZE = 500
 _CSV_PARQUET_ERROR_MESSGE = 'CSV options cannot be set with parquet.'
+_DATASET_CONFIG_SINK_MAP = types.MappingProxyType({
+    'bigquery': 'BIGQUERY',
+    'cloud-storage': 'CLOUD_STORAGE',
+})
+_CLOUD_STORAGE_EXPORT_FREQUENCY_MAP = types.MappingProxyType({
+    'daily': 'DAILY',
+    'weekly': 'WEEKLY',
+})
 
 
 def _get_unescaped_ascii(string):
@@ -68,13 +77,62 @@ class InsightsApi:
     self.client = core_apis.GetClientInstance('storageinsights', 'v1')
     self.messages = core_apis.GetMessagesModule('storageinsights', 'v1')
 
+  def _get_dataset_config_sinks(self, sinks: Sequence[str]):
+    """Maps sink names to Storage Insights DatasetConfig Sink enums."""
+    sink_enum = self.messages.DatasetConfig.SinksValueListEntryValuesEnum
+    result = []
+    for sink in sinks:
+      enum_name = _DATASET_CONFIG_SINK_MAP.get(sink.lower())
+      if enum_name is None:
+        raise ValueError(f'Invalid sink value: {sink}')
+      result.append(sink_enum(enum_name))
+    return result
+
+  def _get_cloud_storage_sink_options(
+      self,
+      cloud_storage_destinations: Sequence[str] | None = None,
+      cloud_storage_destination_path: str | None = None,
+      cloud_storage_schedule_repeats: str | None = None,
+  ):
+    """Builds CloudStorageSinkOptions when at least one option is provided."""
+    if (
+        cloud_storage_destinations is None
+        and cloud_storage_destination_path is None
+        and cloud_storage_schedule_repeats is None
+    ):
+      return None
+
+    sink_options = self.messages.CloudStorageSinkOptions(
+        destinationPath=cloud_storage_destination_path,
+    )
+    if cloud_storage_destinations is not None:
+      sink_options.destinations = [
+          self.messages.CloudStorageDestination(destinationBucket=bucket)
+          for bucket in cloud_storage_destinations
+      ]
+    if cloud_storage_schedule_repeats is not None:
+      frequency_name = _CLOUD_STORAGE_EXPORT_FREQUENCY_MAP.get(
+          cloud_storage_schedule_repeats.lower()
+      )
+      if frequency_name is None:
+        raise ValueError(
+            'Invalid cloud storage schedule repeats value:'
+            f' {cloud_storage_schedule_repeats}'
+        )
+      sink_options.exportOption = self.messages.ExportOption(
+          frequency=self.messages.ExportOption.FrequencyValueValuesEnum(
+              frequency_name
+          )
+      )
+    return sink_options
+
   def create_dataset_config(
       self,
       dataset_config_name: str,
       location: str,
       destination_project: str,
       organization_number: int,
-      retention_period: int,
+      retention_period: int | None = None,
       activity_data_retention_period: Optional[int] = None,
       organization_scope: bool = False,
       source_projects_list: Optional[Sequence[int]] = None,
@@ -88,6 +146,10 @@ class InsightsApi:
       auto_add_new_buckets: bool = False,
       identity_type: str = None,
       description: str = None,
+      sinks: Sequence[str] | None = None,
+      cloud_storage_destinations: Sequence[str] | None = None,
+      cloud_storage_destination_path: str | None = None,
+      cloud_storage_schedule_repeats: str | None = None,
   ):
     """Creates a dataset config.
 
@@ -100,7 +162,8 @@ class InsightsApi:
       organization_number: Organization number of the organization to
         which all source projects / folders must belong.
       retention_period: No of days for which insights data is to be
-        retained in BigQuery instance.
+        retained in BigQuery instance. Optional when only Cloud Storage sink
+        is enabled.
       activity_data_retention_period: No of days for which activity data is to
         be retained in BigQuery instance. If not set, retention period will be
         used by the API.
@@ -136,6 +199,13 @@ class InsightsApi:
         given dataset config. Default option is IDENTITY_TYPE_PER_CONFIG.
       description: Human readable description text for the given dataset
         config.
+      sinks: Optional list of sink names (`bigquery`, `cloud-storage`).
+      cloud_storage_destinations: Optional list of bare destination Cloud
+        Storage bucket names.
+      cloud_storage_destination_path: Optional destination path template within
+        destination buckets.
+      cloud_storage_schedule_repeats: Optional export frequency (`daily` or
+        `weekly`) for Cloud Storage sink.
 
     Returns:
       An instance of Operation message
@@ -221,6 +291,17 @@ class InsightsApi:
           )
       )
 
+    if sinks is not None:
+      dataset_config.sinks = self._get_dataset_config_sinks(sinks)
+
+    cloud_storage_sink_options = self._get_cloud_storage_sink_options(
+        cloud_storage_destinations=cloud_storage_destinations,
+        cloud_storage_destination_path=cloud_storage_destination_path,
+        cloud_storage_schedule_repeats=cloud_storage_schedule_repeats,
+    )
+    if cloud_storage_sink_options is not None:
+      dataset_config.cloudStorageSinkOptions = cloud_storage_sink_options
+
     create_request = self.messages.StorageinsightsProjectsLocationsDatasetConfigsCreateRequest(
         datasetConfig=dataset_config,
         datasetConfigId=dataset_config_name,
@@ -300,6 +381,10 @@ class InsightsApi:
       retention_period: int = None,
       activity_data_retention_period: Optional[int] = None,
       description: str = None,
+      sinks: Sequence[str] | None = None,
+      cloud_storage_destinations: Sequence[str] | None = None,
+      cloud_storage_destination_path: str | None = None,
+      cloud_storage_schedule_repeats: str | None = None,
   ):
     """Returns the update_mask list."""
     update_mask = []
@@ -327,6 +412,19 @@ class InsightsApi:
             activity_data_retention_period is not None,
         ),
         ('description', description is not None),
+        ('sinks', sinks is not None),
+        (
+            'cloudStorageSinkOptions.destinations',
+            cloud_storage_destinations is not None,
+        ),
+        (
+            'cloudStorageSinkOptions.destinationPath',
+            cloud_storage_destination_path is not None,
+        ),
+        (
+            'cloudStorageSinkOptions.exportOption.frequency',
+            cloud_storage_schedule_repeats is not None,
+        ),
     ]
 
     for mask, condition in mask_conditions:
@@ -351,6 +449,10 @@ class InsightsApi:
       retention_period: int = None,
       activity_data_retention_period: Optional[int] = None,
       description: str = None,
+      sinks: Sequence[str] | None = None,
+      cloud_storage_destinations: Sequence[str] | None = None,
+      cloud_storage_destination_path: str | None = None,
+      cloud_storage_schedule_repeats: str | None = None,
   ):
     """Updates the dataset config.
 
@@ -397,6 +499,13 @@ class InsightsApi:
         be retained in BigQuery instance.
       description: Human readable description text for the given dataset
         config.
+      sinks: Optional list of sink names (`bigquery`, `cloud-storage`).
+      cloud_storage_destinations: Optional list of destination Cloud Storage
+        bucket names.
+      cloud_storage_destination_path: Optional destination path template within
+        destination buckets. Pass empty string `""` to reset to bucket root.
+      cloud_storage_schedule_repeats: Optional export frequency (`daily` or
+        `weekly`) for Cloud Storage sink.
 
     Returns:
       An instance of Operation message.
@@ -417,6 +526,10 @@ class InsightsApi:
         retention_period=retention_period,
         activity_data_retention_period=activity_data_retention_period,
         description=description,
+        sinks=sinks,
+        cloud_storage_destinations=cloud_storage_destinations,
+        cloud_storage_destination_path=cloud_storage_destination_path,
+        cloud_storage_schedule_repeats=cloud_storage_schedule_repeats,
     )
 
     if not update_mask:
@@ -495,6 +608,17 @@ class InsightsApi:
               locations=include_source_locations
           )
       )
+
+    if sinks is not None:
+      dataset_config.sinks = self._get_dataset_config_sinks(sinks)
+
+    cloud_storage_sink_options = self._get_cloud_storage_sink_options(
+        cloud_storage_destinations=cloud_storage_destinations,
+        cloud_storage_destination_path=cloud_storage_destination_path,
+        cloud_storage_schedule_repeats=cloud_storage_schedule_repeats,
+    )
+    if cloud_storage_sink_options is not None:
+      dataset_config.cloudStorageSinkOptions = cloud_storage_sink_options
 
     request = self.messages.StorageinsightsProjectsLocationsDatasetConfigsPatchRequest(
         name=dataset_config_relative_name,

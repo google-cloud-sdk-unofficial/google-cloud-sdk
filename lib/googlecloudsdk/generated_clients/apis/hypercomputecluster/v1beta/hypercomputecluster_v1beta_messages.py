@@ -1764,7 +1764,7 @@ class Node(_messages.Message):
       STATE_UNSPECIFIED: Not set.
       CREATING: The node is being provisioned at the infrastructure layer or
         initialized by the orchestrator.
-      ACTIVE: The node is healthy and operational.
+      ACTIVE: The node is running and operational.
       SUSPENDING: The node is transitioning to a stopped or suspended state.
       SUSPENDED: The node is suspended or stopped and not consuming compute
         resources.
@@ -2107,6 +2107,8 @@ class SlurmLoginNodes(_messages.Message):
       login nodes, e.g. `n2-standard-2`.
     networkTags: Optional. Network tags to be applied to each login node
       instance. A maximum of 64 network tags are allowed.
+    serviceAccount: Optional. Service account to be used by login node
+      instances.
     startupScript: Optional. [Startup
       script](https://cloud.google.com/compute/docs/instances/startup-
       scripts/linux) to be run on each login node instance. Max 256KB. The
@@ -2153,9 +2155,10 @@ class SlurmLoginNodes(_messages.Message):
   labels = _messages.MessageField('LabelsValue', 6)
   machineType = _messages.StringField(7)
   networkTags = _messages.StringField(8, repeated=True)
-  startupScript = _messages.StringField(9)
-  storageConfigs = _messages.MessageField('StorageConfig', 10, repeated=True)
-  zone = _messages.StringField(11)
+  serviceAccount = _messages.MessageField('ServiceAccount', 9)
+  startupScript = _messages.StringField(10)
+  storageConfigs = _messages.MessageField('StorageConfig', 11, repeated=True)
+  zone = _messages.StringField(12)
 
 
 class SlurmNodeDetails(_messages.Message):
@@ -2197,6 +2200,8 @@ class SlurmNodeSet(_messages.Message):
       create nodes dynamically, and instead rely only on static nodes.
     resourcePolicyConfig: Optional. Resource policy configuration for the
       nodeset.
+    serviceAccount: Optional. Immutable. Service account to be used by
+      instances in the nodeset.
     staticNodeCount: Optional. Number of nodes to be statically created for
       this nodeset. The cluster will attempt to ensure that at least this many
       nodes exist at all times.
@@ -2209,8 +2214,9 @@ class SlurmNodeSet(_messages.Message):
   id = _messages.StringField(3)
   maxDynamicNodeCount = _messages.IntegerField(4)
   resourcePolicyConfig = _messages.MessageField('ResourcePolicyConfig', 5)
-  staticNodeCount = _messages.IntegerField(6)
-  storageConfigs = _messages.MessageField('StorageConfig', 7, repeated=True)
+  serviceAccount = _messages.MessageField('ServiceAccount', 6)
+  staticNodeCount = _messages.IntegerField(7)
+  storageConfigs = _messages.MessageField('StorageConfig', 8, repeated=True)
 
 
 class SlurmOrchestrator(_messages.Message):

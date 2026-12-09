@@ -16,6 +16,7 @@ class AuditReport(_messages.Message):
   r"""An audit report.
 
   Enums:
+    ReportExportFormatsValueListEntryValuesEnum:
     ReportGenerationStateValueValuesEnum: Output only. State of audit report
       generation.
 
@@ -43,6 +44,8 @@ class AuditReport(_messages.Message):
       rganizations/{organization}/locations/{location}/auditReports/{audit_rep
       ort}`
     operationId: Output only. Client operation ID for the audit report.
+    reportExportFormats: Output only. Additional formats in which the audit
+      report was requested to be exported.
     reportGenerationState: Output only. State of audit report generation.
     reportSummary: Output only. Report summary that includes information about
       compliance and violation counts.
@@ -54,6 +57,16 @@ class AuditReport(_messages.Message):
     scopeId: Output only. Project number, folder ID, or organization ID that
       the audit report was generated for.
   """
+
+  class ReportExportFormatsValueListEntryValuesEnum(_messages.Enum):
+    r"""ReportExportFormatsValueListEntryValuesEnum enum type.
+
+    Values:
+      REPORT_EXPORT_FORMAT_UNSPECIFIED: Default value. This value is unused.
+      REPORT_EXPORT_FORMAT_PDF: Portable Document Format (PDF).
+    """
+    REPORT_EXPORT_FORMAT_UNSPECIFIED = 0
+    REPORT_EXPORT_FORMAT_PDF = 1
 
   class ReportGenerationStateValueValuesEnum(_messages.Enum):
     r"""Output only. State of audit report generation.
@@ -69,12 +82,16 @@ class AuditReport(_messages.Message):
         `OPERATION_STATE_FAILED`.
       SUMMARY_UNKNOWN: The process completed, but the report summary's status
         is unknown. This state isn't used for new reports.
+      DONE_WITH_ERRORS: The process completed and the mandatory report was
+        generated, but an optional additional report export (for example, PDF)
+        failed. The operation state is `OPERATION_STATE_DONE`.
     """
     REPORT_GENERATION_STATE_UNSPECIFIED = 0
     IN_PROGRESS = 1
     COMPLETED = 2
     FAILED = 3
     SUMMARY_UNKNOWN = 4
+    DONE_WITH_ERRORS = 5
 
   @encoding.MapUnrecognizedFields('additionalProperties')
   class CloudControlParameterStatesValue(_messages.Message):
@@ -112,18 +129,22 @@ class AuditReport(_messages.Message):
   destinationDetails = _messages.MessageField('DestinationDetails', 6)
   name = _messages.StringField(7)
   operationId = _messages.StringField(8)
-  reportGenerationState = _messages.EnumField('ReportGenerationStateValueValuesEnum', 9)
-  reportSummary = _messages.MessageField('ReportSummary', 10)
-  scope = _messages.StringField(11)
-  scopeId = _messages.StringField(12)
+  reportExportFormats = _messages.EnumField('ReportExportFormatsValueListEntryValuesEnum', 9, repeated=True)
+  reportGenerationState = _messages.EnumField('ReportGenerationStateValueValuesEnum', 10)
+  reportSummary = _messages.MessageField('ReportSummary', 11)
+  scope = _messages.StringField(12)
+  scopeId = _messages.StringField(13)
 
 
 class AuditSchedule(_messages.Message):
   r"""An audit schedule, in one of the following formats: *
   `projects/{project}/locations/{location}/auditSchedules/{audit_schedule}` *
-  `folders/{folder}/locations/{location}/auditSchedules/{audit_schedule}`
+  `folders/{folder}/locations/{location}/auditSchedules/{audit_schedule}` * `o
+  rganizations/{organization}/locations/{location}/auditSchedules/{audit_sched
+  ule}`
 
   Enums:
+    ReportExportFormatsValueListEntryValuesEnum:
     ReportFormatValueValuesEnum: Required. Format for the audit report.
     StateValueValuesEnum: Optional. State of the audit schedule. While most
       states are managed by the system, you can use UpdateAuditSchedule to
@@ -156,6 +177,9 @@ class AuditSchedule(_messages.Message):
       Control resource name at execution time. For example,
       `{"organizations/123/locations/global/cloudControls/control-1":
       {parameters: [...]}}`
+    reportExportFormats: Optional. Formats in which to export each scheduled
+      audit report, in addition to the ODF report. Each format can be listed
+      only once.
     reportFormat: Required. Format for the audit report.
     scheduleConfig: Required. Configuration that defines when and how often
       audit runs are automatically triggered for this schedule.
@@ -164,6 +188,16 @@ class AuditSchedule(_messages.Message):
       or delete the schedule.
     updateTime: Output only. Timestamp when the schedule was last updated.
   """
+
+  class ReportExportFormatsValueListEntryValuesEnum(_messages.Enum):
+    r"""ReportExportFormatsValueListEntryValuesEnum enum type.
+
+    Values:
+      REPORT_EXPORT_FORMAT_UNSPECIFIED: Default value. This value is unused.
+      REPORT_EXPORT_FORMAT_PDF: Portable Document Format (PDF).
+    """
+    REPORT_EXPORT_FORMAT_UNSPECIFIED = 0
+    REPORT_EXPORT_FORMAT_PDF = 1
 
   class ReportFormatValueValuesEnum(_messages.Enum):
     r"""Required. Format for the audit report.
@@ -238,10 +272,11 @@ class AuditSchedule(_messages.Message):
   name = _messages.StringField(7)
   nextRunTime = _messages.StringField(8)
   parameterOverrides = _messages.MessageField('ParameterOverridesValue', 9)
-  reportFormat = _messages.EnumField('ReportFormatValueValuesEnum', 10)
-  scheduleConfig = _messages.MessageField('ScheduleConfig', 11)
-  state = _messages.EnumField('StateValueValuesEnum', 12)
-  updateTime = _messages.StringField(13)
+  reportExportFormats = _messages.EnumField('ReportExportFormatsValueListEntryValuesEnum', 10, repeated=True)
+  reportFormat = _messages.EnumField('ReportFormatValueValuesEnum', 11)
+  scheduleConfig = _messages.MessageField('ScheduleConfig', 12)
+  state = _messages.EnumField('StateValueValuesEnum', 13)
+  updateTime = _messages.StringField(14)
 
 
 class AuditScopeReport(_messages.Message):
@@ -320,10 +355,11 @@ class AuditmanagerFoldersLocationsAuditSchedulesCreateRequest(_messages.Message)
     auditSchedule: A AuditSchedule resource to be passed as the request body.
     auditScheduleId: Required. ID to use for the audit schedule, which becomes
       the final component of the audit schedule's resource name.
-    parent: Required. Project or folder that this audit schedule is for, in
-      one of the following formats: *
+    parent: Required. Project, folder, or organization that this audit
+      schedule is for, in one of the following formats: *
       `projects/{project}/locations/{location}` *
-      `folders/{folder}/locations/{location}`
+      `folders/{folder}/locations/{location}` *
+      `organizations/{organization}/locations/{location}`
     validateOnly: Optional. If `true`, only validates the request and does not
       create the audit schedule. This executes standard request validation
       (such as schema, framework existence, scope, and IAM checks) and skips
@@ -581,10 +617,11 @@ class AuditmanagerOrganizationsLocationsAuditSchedulesCreateRequest(_messages.Me
     auditSchedule: A AuditSchedule resource to be passed as the request body.
     auditScheduleId: Required. ID to use for the audit schedule, which becomes
       the final component of the audit schedule's resource name.
-    parent: Required. Project or folder that this audit schedule is for, in
-      one of the following formats: *
+    parent: Required. Project, folder, or organization that this audit
+      schedule is for, in one of the following formats: *
       `projects/{project}/locations/{location}` *
-      `folders/{folder}/locations/{location}`
+      `folders/{folder}/locations/{location}` *
+      `organizations/{organization}/locations/{location}`
     validateOnly: Optional. If `true`, only validates the request and does not
       create the audit schedule. This executes standard request validation
       (such as schema, framework existence, scope, and IAM checks) and skips
@@ -901,10 +938,11 @@ class AuditmanagerProjectsLocationsAuditSchedulesCreateRequest(_messages.Message
     auditSchedule: A AuditSchedule resource to be passed as the request body.
     auditScheduleId: Required. ID to use for the audit schedule, which becomes
       the final component of the audit schedule's resource name.
-    parent: Required. Project or folder that this audit schedule is for, in
-      one of the following formats: *
+    parent: Required. Project, folder, or organization that this audit
+      schedule is for, in one of the following formats: *
       `projects/{project}/locations/{location}` *
-      `folders/{folder}/locations/{location}`
+      `folders/{folder}/locations/{location}` *
+      `organizations/{organization}/locations/{location}`
     validateOnly: Optional. If `true`, only validates the request and does not
       create the audit schedule. This executes standard request validation
       (such as schema, framework existence, scope, and IAM checks) and skips
@@ -1398,6 +1436,7 @@ class GenerateAuditReportRequest(_messages.Message):
   r"""Request message for GenerateAuditReport.
 
   Enums:
+    ReportExportFormatsValueListEntryValuesEnum:
     ReportFormatValueValuesEnum: Required. Format for the audit report.
 
   Messages:
@@ -1418,6 +1457,9 @@ class GenerateAuditReportRequest(_messages.Message):
       Control resource name at execution time. For example,
       `{"organizations/123/locations/global/cloudControls/control-1":
       {parameters: [...]}}`
+    reportExportFormats: Optional. Formats in which to export the audit
+      report, in addition to the ODF report. Each format can be listed only
+      once.
     reportFormat: Required. Format for the audit report.
     validateOnly: Optional. If `true`, only validates the request and does not
       generate the audit report. This executes standard request validation
@@ -1431,6 +1473,16 @@ class GenerateAuditReportRequest(_messages.Message):
       safely without triggering expensive Long-Running Operations (LROs) or
       consuming resource quotas.
   """
+
+  class ReportExportFormatsValueListEntryValuesEnum(_messages.Enum):
+    r"""ReportExportFormatsValueListEntryValuesEnum enum type.
+
+    Values:
+      REPORT_EXPORT_FORMAT_UNSPECIFIED: Default value. This value is unused.
+      REPORT_EXPORT_FORMAT_PDF: Portable Document Format (PDF).
+    """
+    REPORT_EXPORT_FORMAT_UNSPECIFIED = 0
+    REPORT_EXPORT_FORMAT_PDF = 1
 
   class ReportFormatValueValuesEnum(_messages.Enum):
     r"""Required. Format for the audit report.
@@ -1475,8 +1527,9 @@ class GenerateAuditReportRequest(_messages.Message):
   complianceStandard = _messages.StringField(2)
   gcsUri = _messages.StringField(3)
   parameterOverrides = _messages.MessageField('ParameterOverridesValue', 4)
-  reportFormat = _messages.EnumField('ReportFormatValueValuesEnum', 5)
-  validateOnly = _messages.BooleanField(6)
+  reportExportFormats = _messages.EnumField('ReportExportFormatsValueListEntryValuesEnum', 5, repeated=True)
+  reportFormat = _messages.EnumField('ReportFormatValueValuesEnum', 6)
+  validateOnly = _messages.BooleanField(7)
 
 
 class GenerateAuditScopeReportRequest(_messages.Message):

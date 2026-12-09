@@ -411,6 +411,7 @@ class Update(base.UpdateCommand):
     flags.AddAutoprovisioningFlags(group)
     flags.AddAutoscalingProfilesFlag(group)
     flags.AddManagedAutoscalingFlags(group)
+    flags.AddExpendablePodsPriorityCutoffFlag(group)
     flags.AddHPAProfilesFlag(group)
     flags.AddEnableShieldedNodesFlags(group)
     flags.AddPrivateIpv6GoogleAccessTypeFlag('v1', group, hidden=False)
@@ -444,8 +445,8 @@ class Update(base.UpdateCommand):
     flags.AddAutopilotWorkloadPoliciesFlag(group)
     flags.AddRemoveWorkloadPoliciesFlag(group)
     flags.AddRemoveAutopilotWorkloadPoliciesFlag(group)
-    flags.AddAutopilotClusterPoliciesFlag(group, hidden=True)
-    flags.AddRemoveAutopilotClusterPoliciesFlag(group, hidden=True)
+    flags.AddAutopilotClusterPoliciesFlag(group)
+    flags.AddRemoveAutopilotClusterPoliciesFlag(group)
     flags.AddEnableMultiNetworkingFlag(group)
     flags.AddContainerdConfigFlag(group)
     flags.AddAutoprovisioningResourceManagerTagsUpdate(group)
@@ -472,9 +473,9 @@ class Update(base.UpdateCommand):
     flags.AddUndrainAdditionalIpRangesFlag(group_add_drain_additional_ip_ranges)
     flags.AddClusterEnablePrivateNodesFlag(group)
     flags.AddDisableL4LbFirewallReconciliationFlag(group, is_update=True)
-    flags.AddGranularNatFlag(group, hidden=True, is_update=True)
+    flags.AddGranularNatFlag(group, is_update=True)
     flags.AddEnableCDPFFlag(group, hidden=True, is_update=True)
-    flags.AddNetworkSuiteFlag(group, hidden=True)
+    flags.AddNetworkSuiteFlag(group)
     flags.AddClusterTierFlag(group)
     flags.AddAutoprovisioningCgroupModeFlag(group)
     flags.AddEnableAutopilotCompatibilityAuditingFlag(group)
@@ -693,6 +694,7 @@ class Update(base.UpdateCommand):
     opts.enable_default_compute_class = args.enable_default_compute_class
     opts.default_compute_class = args.default_compute_class
     opts.managed_autoscaling_disabled = args.managed_autoscaling_disabled
+    opts.expendable_pods_priority_cutoff = args.expendable_pods_priority_cutoff
     opts.enable_cluster_scale_to_zero = args.enable_cluster_scale_to_zero
     opts.cluster_scale_to_zero_delay = args.cluster_scale_to_zero_delay
     opts.network_tier = args.network_tier
@@ -862,7 +864,7 @@ class Update(base.UpdateCommand):
         msg_tmpl = """This will start an IP Rotation on cluster [{name}]. The \
 master will be updated to serve on a new IP address in addition to the current \
 IP address. Kubernetes Engine will then schedule recreation of all nodes \
-({num_nodes} nodes) to point to the new IP address. If maintenence window is \
+({num_nodes} nodes) to point to the new IP address. If maintenance window is \
 used, nodes are not recreated until a maintenance window occurs. See \
 documentation \
 https://cloud.google.com/kubernetes-engine/docs/how-to/ip-rotation on how to \
@@ -914,7 +916,7 @@ completion."""
 address and only serve on the new IP address. Old cluster credentials will be \
 invalidated. Make sure all API clients have been updated to communicate with \
 the new IP address (e.g. by running `gcloud container clusters get-credentials \
---project {project} --location {zone} {name}`). If maintenence window is used, \
+--project {project} --location {zone} {name}`). If maintenance window is used, \
 nodes are not recreated until a maintenance window occurs. See documentation \
 https://cloud.google.com/kubernetes-engine/docs/how-to/credential-rotation \
 on how to manually update nodes. This operation is long-running and \
@@ -1345,6 +1347,7 @@ class UpdateBeta(Update):
     flags.AddAutoprovisioningFlags(group)
     flags.AddAutoscalingProfilesFlag(group)
     flags.AddManagedAutoscalingFlags(group)
+    flags.AddExpendablePodsPriorityCutoffFlag(group)
     flags.AddVerticalPodAutoscalingFlags(group, experimental=True)
     flags.AddResourceUsageExportFlags(group, is_update=True)
     flags.AddIstioConfigFlag(parser)
@@ -1404,8 +1407,8 @@ class UpdateBeta(Update):
     flags.AddAutopilotWorkloadPoliciesFlag(group)
     flags.AddRemoveWorkloadPoliciesFlag(group)
     flags.AddRemoveAutopilotWorkloadPoliciesFlag(group)
-    flags.AddAutopilotClusterPoliciesFlag(group, hidden=True)
-    flags.AddRemoveAutopilotClusterPoliciesFlag(group, hidden=True)
+    flags.AddAutopilotClusterPoliciesFlag(group)
+    flags.AddRemoveAutopilotClusterPoliciesFlag(group)
     flags.AddEnableFqdnNetworkPolicyFlag(group)
     flags.AddHostMaintenanceIntervalFlag(group)
     flags.AddInTransitEncryptionFlag(group)
@@ -1433,9 +1436,9 @@ class UpdateBeta(Update):
     flags.AddUndrainAdditionalIpRangesFlag(group_add_drain_additional_ip_ranges)
     flags.AddClusterEnablePrivateNodesFlag(group)
     flags.AddDisableL4LbFirewallReconciliationFlag(group, is_update=True)
-    flags.AddGranularNatFlag(group, hidden=True, is_update=True)
+    flags.AddGranularNatFlag(group, is_update=True)
     flags.AddEnableCDPFFlag(group, hidden=True, is_update=True)
-    flags.AddNetworkSuiteFlag(group, hidden=True)
+    flags.AddNetworkSuiteFlag(group)
     flags.AddClusterTierFlag(group)
     flags.AddAutoprovisioningCgroupModeFlag(group)
     flags.AddEnableAutopilotCompatibilityAuditingFlag(group)
@@ -1718,6 +1721,7 @@ class UpdateBeta(Update):
     opts.enable_default_compute_class = args.enable_default_compute_class
     opts.default_compute_class = args.default_compute_class
     opts.managed_autoscaling_disabled = args.managed_autoscaling_disabled
+    opts.expendable_pods_priority_cutoff = args.expendable_pods_priority_cutoff
     opts.enable_cluster_scale_to_zero = args.enable_cluster_scale_to_zero
     opts.cluster_scale_to_zero_delay = args.cluster_scale_to_zero_delay
     opts.network_tier = args.network_tier
@@ -1788,6 +1792,7 @@ class UpdateAlpha(Update):
     flags.AddAutoprovisioningFlags(group, hidden=False)
     flags.AddAutoscalingProfilesFlag(group)
     flags.AddManagedAutoscalingFlags(group)
+    flags.AddExpendablePodsPriorityCutoffFlag(group)
     flags.AddMaintenanceDisruptionBudgetFlagGroup(
         group, hidden=False, is_update=True)
     flags.AddDailyMaintenanceWindowFlag(group, add_unset_text=True)
@@ -1856,8 +1861,8 @@ class UpdateAlpha(Update):
     flags.AddAutopilotWorkloadPoliciesFlag(group)
     flags.AddRemoveWorkloadPoliciesFlag(group)
     flags.AddRemoveAutopilotWorkloadPoliciesFlag(group)
-    flags.AddAutopilotClusterPoliciesFlag(group, hidden=True)
-    flags.AddRemoveAutopilotClusterPoliciesFlag(group, hidden=True)
+    flags.AddAutopilotClusterPoliciesFlag(group)
+    flags.AddRemoveAutopilotClusterPoliciesFlag(group)
     flags.AddEnableFqdnNetworkPolicyFlag(group)
     flags.AddHostMaintenanceIntervalFlag(group)
     flags.AddInTransitEncryptionFlag(group)
@@ -1885,9 +1890,9 @@ class UpdateAlpha(Update):
     flags.AddUndrainAdditionalIpRangesFlag(group_add_drain_additional_ip_ranges)
     flags.AddClusterEnablePrivateNodesFlag(group)
     flags.AddDisableL4LbFirewallReconciliationFlag(group, is_update=True)
-    flags.AddGranularNatFlag(group, hidden=True, is_update=True)
+    flags.AddGranularNatFlag(group, is_update=True)
     flags.AddEnableCDPFFlag(group, hidden=True, is_update=True)
-    flags.AddNetworkSuiteFlag(group, hidden=True)
+    flags.AddNetworkSuiteFlag(group)
     flags.AddClusterTierFlag(group)
     flags.AddAutoprovisioningCgroupModeFlag(group)
     flags.AddEnableAutopilotCompatibilityAuditingFlag(group)
@@ -2166,6 +2171,7 @@ class UpdateAlpha(Update):
     opts.enable_default_compute_class = args.enable_default_compute_class
     opts.default_compute_class = args.default_compute_class
     opts.managed_autoscaling_disabled = args.managed_autoscaling_disabled
+    opts.expendable_pods_priority_cutoff = args.expendable_pods_priority_cutoff
     opts.enable_cluster_scale_to_zero = args.enable_cluster_scale_to_zero
     opts.cluster_scale_to_zero_delay = args.cluster_scale_to_zero_delay
     opts.network_tier = args.network_tier

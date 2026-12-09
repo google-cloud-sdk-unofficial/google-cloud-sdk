@@ -300,11 +300,15 @@ def GetBuildEquivalentForSourceRunMessage(name, pack, source, subgroup=''):
 
 def MaybeLogDefaultGpuTypeMessage(args, resource):
   """Logs a user message for GPU type default value if it is not provided."""
-  gpu_set = 'gpu' in args and args.gpu
+  gpu_set = 'gpu' in args and args.gpu and args.gpu != '0'
   gpu_type_set = 'gpu_type' in args and args.gpu_type
   if 'containers' in args and args.containers:
     for _, container_args in args.containers.items():
-      if 'gpu' in container_args and container_args.gpu:
+      if (
+          'gpu' in container_args
+          and container_args.gpu
+          and container_args.gpu != '0'
+      ):
         gpu_set = True
   has_gpu_type = (
       resource
@@ -321,11 +325,15 @@ def MaybeLogDefaultGpuTypeMessage(args, resource):
 
 def MaybeLogDefaultGpuTypeMessageForV2Resource(args, resource):
   """Logs a user message for GPU type default value if it is not provided."""
-  gpu_set = 'gpu' in args and args.gpu
+  gpu_set = 'gpu' in args and args.gpu and args.gpu != '0'
   gpu_type_set = 'gpu_type' in args and args.gpu_type
   if 'containers' in args and args.containers:
     for _, container_args in args.containers.items():
-      if 'gpu' in container_args and container_args.gpu:
+      if (
+          'gpu' in container_args
+          and container_args.gpu
+          and container_args.gpu != '0'
+      ):
         gpu_set = True
   has_gpu_type = (
       resource

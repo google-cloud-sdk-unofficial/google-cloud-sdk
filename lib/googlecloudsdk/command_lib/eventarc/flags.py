@@ -15,11 +15,15 @@
 """Flags for Eventarc commands."""
 
 
+import base64
+import binascii
+import re
 import textwrap
 
 import googlecloudsdk
 from googlecloudsdk.calliope import arg_parsers
 from googlecloudsdk.calliope import base
+from googlecloudsdk.calliope import exceptions as calliope_exceptions
 from googlecloudsdk.calliope.concepts import concepts
 from googlecloudsdk.calliope.concepts import deps
 from googlecloudsdk.command_lib.util.concepts import concept_parsers
@@ -27,6 +31,18 @@ from googlecloudsdk.command_lib.util.concepts import presentation_specs
 from googlecloudsdk.core import properties
 
 _IAM_API_VERSION = 'v1'
+_DEFAULT_MESSAGE_BUS_SENTINEL = 'defaultMessageBus'
+_MESSAGE_BUSES_PREFIX = 'messageBuses/'
+_FULL_MESSAGE_BUS_RE = re.compile(
+    r'^projects/(?:[^/\s]+)/locations/(?P<location>[^/\s]+)/'
+    r'(?:defaultMessageBus|messageBuses/(?P<bus_id>[^/\s]+))\Z'
+)
+_INVALID_MESSAGE_BUS_MSG = (
+    'Invalid message bus resource name [{}]. Expected a message bus ID,'
+    ' `defaultMessageBus`, `messageBuses/ID`, or a fully qualified resource'
+    ' name `projects/PROJECT/locations/LOCATION/defaultMessageBus` or'
+    ' `projects/PROJECT/locations/LOCATION/messageBuses/ID`.'
+)
 
 
 def LocationAttributeConfig(allow_aggregation=False, allow_global=True):
@@ -268,8 +284,17 @@ def AddTriggerResourceArg(parser, group_help_text, required=False):
   ).AddToParser(parser)
 
 
-def AddCreateTrigerResourceArgs(parser, release_track):
-  """Adds trigger and channel arguments to for trigger creation."""
+def AddCreateTrigerResourceArgs(parser, release_track, channel_group=None):
+  """Adds trigger and channel arguments for trigger creation.
+
+  Args:
+    parser: argparse.ArgumentParser, the parser to add resource arguments to.
+    release_track: base.ReleaseTrack, the command release track.
+    channel_group: parser_arguments.ArgumentGroup or None, optional argument
+      group for the `--channel` flag (for example, a mutually exclusive group
+      shared with `--message-bus`). If None, `--channel` is added directly to
+      `parser`.
+  """
   if release_track == base.ReleaseTrack.GA:
     concept_parsers.ConceptParser(
         [
@@ -284,6 +309,7 @@ def AddCreateTrigerResourceArgs(parser, release_track):
                 ChannelResourceSpec(),
                 'The channel to use in the trigger. The channel is needed only'
                 ' if trigger is created for a third-party provider.',
+                group=channel_group,
                 flag_name_overrides={'location': ''},
             ),
         ],
@@ -293,6 +319,141 @@ def AddCreateTrigerResourceArgs(parser, release_track):
     ).AddToParser(parser)
   else:
     AddTriggerResourceArg(parser, 'The trigger to create.', required=True)
+
+
+def AddCustomEventsMessageBusArgs(parser, hidden=True):
+  """Adds message bus arguments for custom event trigger creation."""
+  message_bus_group = parser.add_group(
+      hidden=hidden,
+      help='Flags for specifying a message bus source.',
+  )
+  message_bus_group.add_argument(
+      '--message-bus',
+      required=True,
+      hidden=hidden,
+      help=(
+          'Message bus resource to attach trigger to. Accepts'
+          ' `defaultMessageBus`, a message bus ID, `messageBuses/ID`, or a'
+          ' fully qualified resource name.'
+      ),
+  )
+  message_bus_group.add_argument(
+      '--message-bus-project',
+      hidden=hidden,
+      help=(
+          'Project ID containing the message bus. Defaults to the trigger'
+          ' project. Cannot be specified when `--message-bus` is a fully'
+          ' qualified resource name.'
+      ),
+  )
+
+
+def _ResolveFullMessageBus(args, raw_bus, trigger_location):
+  """Validates a fully qualified `--message-bus` resource name."""
+  match = _FULL_MESSAGE_BUS_RE.match(raw_bus)
+  if not match or match.group('bus_id') == _DEFAULT_MESSAGE_BUS_SENTINEL:
+    raise calliope_exceptions.InvalidArgumentException(
+        '--message-bus', _INVALID_MESSAGE_BUS_MSG.format(raw_bus)
+    )
+  if args.IsSpecified('message_bus_project'):
+    raise calliope_exceptions.InvalidArgumentException(
+        '--message-bus-project',
+        'Cannot specify `--message-bus-project` when `--message-bus` is a'
+        ' fully qualified resource name.',
+    )
+  bus_location = match.group('location')
+  if bus_location != trigger_location:
+    raise calliope_exceptions.InvalidArgumentException(
+        '--message-bus',
+        'Message bus location [{}] must match trigger location [{}].'.format(
+            bus_location, trigger_location
+        ),
+    )
+  return raw_bus
+
+
+def _ResolveMessageBusProject(args, trigger_project):
+  """Resolves and validates `--message-bus-project` or defaults to trigger."""
+  if not args.IsSpecified('message_bus_project'):
+    return trigger_project
+  bus_project = args.message_bus_project
+  if (
+      not bus_project
+      or '/' in bus_project
+      or any(character.isspace() for character in bus_project)
+  ):
+    raise calliope_exceptions.InvalidArgumentException(
+        '--message-bus-project',
+        'Invalid message bus project [{}].'.format(bus_project),
+    )
+  return bus_project
+
+
+def ResolveTriggerMessageBus(args, trigger_ref):
+  """Resolves and validates the message bus resource name for a trigger.
+
+  Args:
+    args: argparse.Namespace, parsed command-line arguments.
+    trigger_ref: Resource, parsed trigger resource reference.
+
+  Returns:
+    str or None: Fully qualified message bus resource name when creating a
+    custom event trigger, or None for standard Google/third-party triggers.
+
+  Raises:
+    calliope_exceptions.InvalidArgumentException: If `--location=global` is
+      used for a custom event trigger, if `--message-bus` or
+      `--message-bus-project` is malformed, if `--message-bus-project` is
+      combined with a fully qualified `--message-bus`, or if the full message
+      bus location does not match the trigger location.
+  """
+  if not (args.IsSpecified('cel_match') or args.IsSpecified('message_bus')):
+    return None
+
+  trigger_location = trigger_ref.Parent().Name()
+  trigger_project = trigger_ref.Parent().Parent().Name()
+  if trigger_location == 'global':
+    raise calliope_exceptions.InvalidArgumentException(
+        '--location',
+        'Global location is not supported for custom event triggers.',
+    )
+
+  if not args.IsSpecified('message_bus'):
+    return 'projects/{}/locations/{}/{}'.format(
+        trigger_project, trigger_location, _DEFAULT_MESSAGE_BUS_SENTINEL
+    )
+
+  raw_bus = args.message_bus
+  if not raw_bus or not raw_bus.strip():
+    raise calliope_exceptions.InvalidArgumentException(
+        '--message-bus', 'Message bus cannot be empty.'
+    )
+  if any(character.isspace() for character in raw_bus):
+    raise calliope_exceptions.InvalidArgumentException(
+        '--message-bus', _INVALID_MESSAGE_BUS_MSG.format(raw_bus)
+    )
+
+  if raw_bus.startswith('projects/'):
+    return _ResolveFullMessageBus(args, raw_bus, trigger_location)
+
+  bus_project = _ResolveMessageBusProject(args, trigger_project)
+  if raw_bus == _DEFAULT_MESSAGE_BUS_SENTINEL:
+    return 'projects/{}/locations/{}/{}'.format(
+        bus_project, trigger_location, _DEFAULT_MESSAGE_BUS_SENTINEL
+    )
+
+  bus_id = (
+      raw_bus[len(_MESSAGE_BUSES_PREFIX) :]
+      if raw_bus.startswith(_MESSAGE_BUSES_PREFIX)
+      else raw_bus
+  )
+  if not bus_id or '/' in bus_id or bus_id == _DEFAULT_MESSAGE_BUS_SENTINEL:
+    raise calliope_exceptions.InvalidArgumentException(
+        '--message-bus', _INVALID_MESSAGE_BUS_MSG.format(raw_bus)
+    )
+  return 'projects/{}/locations/{}/messageBuses/{}'.format(
+      bus_project, trigger_location, bus_id
+  )
 
 
 def AddChannelResourceArg(parser, group_help_text, required=False):
@@ -493,6 +654,56 @@ def AddProviderNameArg(parser):
   )
 
 
+def _ParseBase64AvroMessage(value):
+  """Decodes a base64-encoded binary Avro CloudEvent payload."""
+  compact = ''.join(value.split())
+  has_standard = '+' in compact or '/' in compact
+  has_urlsafe = '-' in compact or '_' in compact
+  if has_standard and has_urlsafe:
+    raise arg_parsers.ArgumentTypeError(
+        'Avro message must be a valid base64-encoded string.'
+    )
+  altchars = b'-_' if has_urlsafe else None
+  try:
+    decoded = base64.b64decode(compact, altchars=altchars, validate=True)
+  except (binascii.Error, ValueError) as err:
+    raise arg_parsers.ArgumentTypeError(
+        'Avro message must be a valid base64-encoded string.'
+    ) from err
+  if not decoded:
+    raise arg_parsers.ArgumentTypeError(
+        'Avro message must be a non-empty base64-encoded string.'
+    )
+  return decoded
+
+
+def _AddPublishingPayloadArgs(parser):
+  """Adds mutually exclusive payload arguments for publishing events."""
+  payload_group = parser.add_mutually_exclusive_group(required=True)
+  protobuf_payload_group = payload_group.add_group()
+  AddEventPublishingArgs(protobuf_payload_group)
+  payload_group.add_argument(
+      '--json-message',
+      help='JSON message to publish to the message bus.',
+  )
+  payload_group.add_argument(
+      '--avro-message',
+      type=_ParseBase64AvroMessage,
+      help='Base64-encoded Avro message to publish to the message bus.',
+  )
+
+
+def AddDefaultMessageBusPublishingArgs(parser):
+  """Adds arguments for publishing to the Eventarc default message bus."""
+  AddLocationResourceArg(
+      parser,
+      'Location of the default message bus. This should be one of the'
+      ' supported regions.',
+      required=True,
+  )
+  _AddPublishingPayloadArgs(parser)
+
+
 def AddMessageBusPublishingArgs(parser):
   """Adds arguments for publishing to an Eventarc message bus."""
   concept_parsers.ConceptParser(
@@ -521,43 +732,33 @@ def AddMessageBusPublishingArgs(parser):
           '--destination-enrollment.location': ['message_bus.location'],
       },
   ).AddToParser(parser)
-  payload_group = parser.add_mutually_exclusive_group(required=True)
-  protobuf_payload_group = payload_group.add_group()
-  AddEventPublishingArgs(protobuf_payload_group)
-  payload_group.add_argument(
-      '--json-message',
-      help='A JSON message to publish to the message bus.',
-  )
-  payload_group.add_argument(
-      '--avro-message',
-      help='An Avro message to publish to the message bus.',
-  )
+  _AddPublishingPayloadArgs(parser)
 
 
 def AddEventPublishingArgs(parser):
-  """Adds arguments for publishing a Cloud Event to Eventarc resources."""
+  """Adds arguments for publishing a CloudEvent to Eventarc resources."""
   parser.add_argument(
       '--event-id',
       required=True,
-      help='An event id. The id of a published event.',
+      help='ID of the published event.',
   )
 
   parser.add_argument(
       '--event-type',
       required=True,
-      help='An event type. The event type of a published event.',
+      help='Event type of the published event.',
   )
 
   parser.add_argument(
       '--event-source',
       required=True,
-      help='An event source. The event source of a published event.',
+      help='Event source of the published event.',
   )
 
   parser.add_argument(
       '--event-data',
       required=True,
-      help='An event data. The event data of a published event.',
+      help='Event data of the published event.',
   )
 
   parser.add_argument(
@@ -566,8 +767,8 @@ def AddEventPublishingArgs(parser):
       type=arg_parsers.ArgDict(),
       metavar='ATTRIBUTE=VALUE',
       help=(
-          'Event attributes. The event attributes of a published event.'
-          'This flag can be repeated to add more attributes.'
+          'Event attributes of the published event. This flag can be repeated'
+          ' to add more attributes.'
       ),
   )
 
@@ -790,6 +991,7 @@ def AddUpdateDestinationArgs(parser, release_track, required=False):
     _AddUpdateGKEDestinationArgs(dest_group)
     _AddUpdateWorkflowDestinationArgs(dest_group)
     _AddUpdateFunctionDestinationArgs(dest_group, hidden=True)
+    _AddUpdateHTTPEndpointDestinationArgs(dest_group, hidden=True)
 
 
 def _AddUpdateCloudRunDestinationArgs(parser, release_track, required=False):
@@ -844,6 +1046,16 @@ def _AddUpdateFunctionDestinationArgs(parser, required=False, hidden=False):
   )
   _AddDestinationFunctionArg(function_group)
   _AddDestinationFunctionLocationArg(function_group)
+
+
+def _AddUpdateHTTPEndpointDestinationArgs(parser, required=False, hidden=False):
+  """Adds HTTP endpoint destination arguments for trigger updates."""
+  http_endpoint_group = parser.add_group(
+      required=required,
+      hidden=hidden,
+      help='Flags for updating an HTTP Endpoint destination.',
+  )
+  _AddDestinationHTTPEndpointUriArg(http_endpoint_group)
 
 
 def AddDestinationRunServiceArg(parser):
@@ -1103,12 +1315,20 @@ def AddCreateChannelArg(parser):
   ).AddToParser(parser)
 
 
-def AddCryptoKeyArg(parser, required=False, hidden=False, with_clear=True):
+def AddCryptoKeyArg(
+    parser,
+    required=False,
+    hidden=False,
+    with_clear=True,
+    resource_type='channel',
+):
   """Adds an argument for the crypto key used for CMEK."""
   policy_group = parser
   if with_clear:
     policy_group = parser.add_mutually_exclusive_group(hidden=hidden)
-    AddClearCryptoNameArg(policy_group, required, hidden)
+    AddClearCryptoNameArg(
+        policy_group, required, hidden, resource_type=resource_type
+    )
   policy_group.add_argument(
       '--crypto-key',
       required=required,
@@ -1121,8 +1341,10 @@ def AddCryptoKeyArg(parser, required=False, hidden=False, with_clear=True):
   )
 
 
-def AddClearCryptoNameArg(parser, required=False, hidden=False):
-  """Adds an argument for the crypto key used for CMEK."""
+def AddClearCryptoNameArg(
+    parser, required=False, hidden=False, resource_type='channel'
+):
+  """Adds an argument for clearing the crypto key used for CMEK."""
   parser.add_argument(
       '--clear-crypto-key',
       required=required,
@@ -1130,18 +1352,26 @@ def AddClearCryptoNameArg(parser, required=False, hidden=False):
       default=False,
       action='store_true',
       help=(
-          'Remove the previously configured crypto key. The channel will'
-          ' continue to be encrypted using Google-managed keys.'
+          'Remove the previously configured crypto key. The {} will'
+          ' continue to be encrypted using Google-managed keys.'.format(
+              resource_type
+          )
       ),
   )
 
 
-def AddCelMatchArg(parser, required=False):
+def AddCelMatchArg(
+    parser,
+    required=False,
+    hidden=False,
+    help_text='The cel match expression for the enrollment.',
+):
   """Adds an argument for the cel match expression."""
   parser.add_argument(
       '--cel-match',
       required=required,
-      help='The cel match expression for the enrollment.',
+      hidden=hidden,
+      help=help_text,
   )
 
 

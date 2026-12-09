@@ -22,7 +22,6 @@ from googlecloudsdk.api_lib.compute import csek_utils
 from googlecloudsdk.api_lib.compute import instance_utils
 from googlecloudsdk.api_lib.compute import kms_utils
 from googlecloudsdk.api_lib.compute import metadata_utils
-from googlecloudsdk.api_lib.compute import partner_metadata_utils
 from googlecloudsdk.api_lib.compute import utils
 from googlecloudsdk.api_lib.compute.instances.create import utils as create_utils
 from googlecloudsdk.api_lib.compute.operations import poller
@@ -88,6 +87,22 @@ DETAILED_HELP = {
 
         """,
 }
+
+
+def _GetPartnerMetadataUtils():
+  """Imports partner_metadata_utils lazily for Beta/Alpha.
+
+  Importing partner_metadata_utils at module load time pulls in the full
+  generated alpha and beta Compute API message modules, adding startup latency
+  and memory overhead to GA and Preview runs that never use partner metadata.
+
+  Returns:
+    The googlecloudsdk.api_lib.compute.partner_metadata_utils module.
+  """
+  # pylint: disable=g-import-not-at-top
+  from googlecloudsdk.api_lib.compute import partner_metadata_utils
+  # pylint: enable=g-import-not-at-top
+  return partner_metadata_utils
 
 
 def _CommonArgs(
@@ -656,6 +671,7 @@ class Create(base.CreateCommand):
       if self._support_partner_metadata and (
           args.partner_metadata or args.partner_metadata_from_file
       ):
+        partner_metadata_utils = _GetPartnerMetadataUtils()
         partner_metadata_dict = (
             partner_metadata_utils.CreatePartnerMetadataDict(args)
         )
@@ -826,6 +842,12 @@ class Create(base.CreateCommand):
     return requests
 
   def Run(self, args):
+    if self._support_partner_metadata:
+      # partner_metadata_utils registers StructuredEntries JSON codecs at
+      # import time. Import it before any request or response handling in
+      # case --partner-metadata was omitted (response decoding) or Args()
+      # did not run in-process (e.g. gocloud hybrid mode).
+      _GetPartnerMetadataUtils()
     instances_flags.ValidateDiskFlags(
         args,
         enable_kms=self._support_kms,
@@ -1043,7 +1065,7 @@ class CreateBeta(Create):
         parser,
         support_flex_start=True,
     )
-    partner_metadata_utils.AddPartnerMetadataArgs(parser)
+    _GetPartnerMetadataUtils().AddPartnerMetadataArgs(parser)
 
 
 @base.ReleaseTracks(base.ReleaseTrack.ALPHA)
@@ -1192,7 +1214,7 @@ class CreateAlpha(CreateBeta):
     )
     instances_flags.AddWindowsLicenseOptimizationMode(parser)
     instances_flags.AddLatencyTolerantArgs(parser)
-    partner_metadata_utils.AddPartnerMetadataArgs(parser)
+    _GetPartnerMetadataUtils().AddPartnerMetadataArgs(parser)
 
 
 Create.detailed_help = DETAILED_HELP

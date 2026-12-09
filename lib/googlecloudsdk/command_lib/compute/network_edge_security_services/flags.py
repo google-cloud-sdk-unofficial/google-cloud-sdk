@@ -15,6 +15,7 @@
 """Flags and helpers for the compute network edge security services commands."""
 
 
+from googlecloudsdk.calliope import arg_parsers
 from googlecloudsdk.command_lib.compute import completers as compute_completers
 from googlecloudsdk.command_lib.compute import flags as compute_flags
 
@@ -37,3 +38,16 @@ def NetworkEdgeSecurityServiceArgument(required=True, plural=False):
       custom_plural='network edge security services',
       required=required,
       regional_collection='compute.networkEdgeSecurityServices')
+
+
+def AddResourceManagerTags(parser):
+  """Adds the --resource-manager-tags flag to the parser."""
+  return parser.add_argument(
+      '--resource-manager-tags',
+      type=arg_parsers.ArgDict(),
+      metavar='KEY=VALUE',
+      help=(
+          'Comma-separated list of Resource Manager tags to apply to the '
+          'network edge security service.'
+      ),
+  )

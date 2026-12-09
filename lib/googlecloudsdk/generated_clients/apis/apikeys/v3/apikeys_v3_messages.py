@@ -69,6 +69,16 @@ class ApikeysKeysLookupSecretRequest(_messages.Message):
   secret = _messages.StringField(1)
 
 
+class ApikeysOperationsGetRequest(_messages.Message):
+  r"""A ApikeysOperationsGetRequest object.
+
+  Fields:
+    name: The name of the operation resource.
+  """
+
+  name = _messages.StringField(1, required=True)
+
+
 class ApikeysProjectsLocationsKeysCreateRequest(_messages.Message):
   r"""A ApikeysProjectsLocationsKeysCreateRequest object.
 
@@ -182,7 +192,9 @@ class ApikeysProjectsLocationsKeysKeyStringsGetRequest(_messages.Message):
   r"""A ApikeysProjectsLocationsKeysKeyStringsGetRequest object.
 
   Fields:
-    name: Required. The resource name of the API key to be retrieved.
+    name: Required. The resource name of the key string to be retrieved.
+      Format: `projects/{project}/locations/{location}/keys/{key}/keyStrings/{
+      key_string}`
   """
 
   name = _messages.StringField(1, required=True)
@@ -192,7 +204,9 @@ class ApikeysProjectsLocationsKeysKeyStringsGetSecretRequest(_messages.Message):
   r"""A ApikeysProjectsLocationsKeysKeyStringsGetSecretRequest object.
 
   Fields:
-    name: Required. The resource name of the API key to be retrieved.
+    name: Required. The resource name of the key string to be retrieved.
+      Format: `projects/{project}/locations/{location}/keys/{key}/keyStrings/{
+      key_string}`
   """
 
   name = _messages.StringField(1, required=True)
@@ -452,7 +466,8 @@ class KeyString(_messages.Message):
       objects.
     createTime: A timestamp identifying the time this key was originally
       created.
-    description: Optional. A description of the key string.
+    description: Optional. A description of the key string. The maximum length
+      is 256 characters.
     disabledReason: Optional. The reason why the key string is disabled.
     etag: A checksum computed by the server based on the current value of the
       KeyString resource. This may be sent on update and delete requests to
@@ -878,11 +893,14 @@ class UpdateExpiryRequest(_messages.Message):
   r"""Request message for `UpdateExpiry` method.
 
   Fields:
+    etag: Optional. The etag known to the client for the expected state of the
+      key string. This is to be used for optimistic concurrency.
     expiryTime: The time when the KeyString will expire. If not set, the
       KeyString will never expire.
   """
 
-  expiryTime = _messages.StringField(1)
+  etag = _messages.StringField(1)
+  expiryTime = _messages.StringField(2)
 
 
 encoding.AddCustomJsonFieldMapping(

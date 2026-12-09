@@ -31,9 +31,6 @@ properties:
   config:
     description: Slurm configuration for the partition.
     $ref: SlurmPartitionConfig.yaml
-  exclusive:
-    description: 'Unstable: Contact hypercompute-service-eng@ before using.'
-    type: boolean
   id:
     description: |-
       ID of the partition, which is how users will identify it. Must conform to

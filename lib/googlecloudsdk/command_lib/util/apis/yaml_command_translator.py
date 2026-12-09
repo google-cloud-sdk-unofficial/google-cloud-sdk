@@ -253,10 +253,13 @@ class AsyncOperationPoller(waiter.OperationPoller):
     relative_name = operation_ref.RelativeName()
     fields = {}
     for f in request_type.all_fields():
-      fields[f.name] = getattr(
-          operation_ref,
-          self.spec.async_.operation_get_method_params.get(f.name, f.name),
-          relative_name)
+      if f.name in self.spec.async_.operation_get_method_params:
+        param = self.spec.async_.operation_get_method_params[f.name]
+        if param is None:
+          continue
+        fields[f.name] = getattr(operation_ref, param, relative_name)
+      else:
+        fields[f.name] = getattr(operation_ref, f.name, relative_name)
     request = request_type(**fields)
     for hook in self.spec.async_.modify_request_hooks:
       request = hook(operation_ref, self.args, request)

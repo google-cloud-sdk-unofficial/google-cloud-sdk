@@ -94,9 +94,31 @@ apis:
     v1:
       discovery_doc: agentidentity_v1.json
       default: true
+      # Collections for the cross-API resource_definition declared in
+      # google/cloud/agentidentity/v1main/auth_provider_service.proto
+      # (secretmanager.googleapis.com/SecretVersion).
+      resources:
+        projects.secrets.versions:
+          path: projects/{projectsId}/secrets/{secretsId}/versions/{versionsId}
+        projects.locations.secrets.versions:
+          path:
+            projects/{projectsId}/locations/{locationsId}/secrets/{secretsId}/versions/{versionsId}
     v1alpha:
       discovery_doc: agentidentity_v1alpha.json
       default: false
+      # Collections for the cross-API resource_definition declared in
+      # google/cloud/agentidentity/v1main/auth_provider_service.proto
+      # (secretmanager.googleapis.com/SecretVersion). The Secret Manager
+      # secret version fields carry a google.api.resource_reference, so the
+      # generated surface produces resource args bound to these collections;
+      # registering them here is what makes them resolvable, the same way
+      # parallelstore registers iam.googleapis.com/ServiceAccount.
+      resources:
+        projects.secrets.versions:
+          path: projects/{projectsId}/secrets/{secretsId}/versions/{versionsId}
+        projects.locations.secrets.versions:
+          path:
+            projects/{projectsId}/locations/{locationsId}/secrets/{secretsId}/versions/{versionsId}
   aiplatform:
     v1beta1:
       default: true
@@ -146,6 +168,8 @@ apis:
         projects.locations.semanticGovernancePolicyEngine:
           path:
             projects/{projectsId}/locations/{locationsId}/semanticGovernancePolicyEngine
+      skip:
+        bug: b/585424240
     v1:
       discovery_doc: aiplatform_v1.json
       gcloud_gapic_library: google/cloud/aiplatform/v1:aiplatform_v1_py
@@ -450,6 +474,9 @@ apis:
         projects.platforms.policies:
           path:
             projects/{projectsId}/platforms/{platformsId}/policies/{policyId}
+    v2alpha:
+      default: false
+      discovery_doc: binaryauthorization_v2alpha.json
   billingbudgets:
     v1beta1:
       discovery_doc: billingbudgets_v1beta1.json
@@ -496,8 +523,12 @@ apis:
     v1:
       discovery_doc: certificatemanager_v1.json
       default: true
+    v2:
+      discovery_doc: certificatemanager_v2.json
     v2alpha:
       discovery_doc: certificatemanager_v2alpha.json
+    v2beta:
+      discovery_doc: certificatemanager_v2beta.json
   cloudasset:
     v1:
       default: true
@@ -857,8 +888,6 @@ apis:
           path: organizations/{organization}/zones/{zone}/operations/{operation}
         zones:
           path: projects/{project}/zones/{zone}
-      skip:
-        bug: b/582700434
   configdelivery:
     v1alpha:
       discovery_doc: configdelivery_v1alpha.json
@@ -1300,6 +1329,10 @@ apis:
       discovery_doc: firestore_v1beta1.json
     v1:
       discovery_doc: firestore_v1.json
+      default: true
+  gdchardwaremanagement:
+    v1alpha:
+      discovery_doc: gdchardwaremanagement_v1alpha.json
       default: true
   gkebackup:
     v1:
@@ -1791,8 +1824,16 @@ apis:
     v1:
       discovery_doc: networkmanagement_v1.json
       default: true
+      resources:
+        projects.locations.global:
+          path: projects/{projectsId}/locations/global
+          enable_uri_parsing: false
     v1beta1:
       discovery_doc: networkmanagement_v1beta1.json
+      resources:
+        projects.locations.global:
+          path: projects/{projectsId}/locations/global
+          enable_uri_parsing: false
     v1alpha1:
       discovery_doc: networkmanagement_v1alpha1.json
   hstprof:
@@ -2158,6 +2199,8 @@ apis:
             projects/{projectsId}/instances/{instancesId}/databases/{databasesId}/databaseRoles/{rolesName}
           gapic_compatible: false
       default: true
+      skip:
+        bug: b/585426108
   speech:
     v1:
       discovery_doc: speech_v1.json
@@ -2461,6 +2504,12 @@ apis:
     v1alpha:
       discovery_doc: telemetrymanagement_v1alpha.json
       default: true
+      skip:
+        bug: b/588395790
+  agentendpoint:
+    v1alpha:
+      discovery_doc: agentendpoint_v1alpha.json
+      default: true
   agentregistry:
     v1alpha:
       discovery_doc: agentregistry_v1alpha.json
@@ -2695,6 +2744,10 @@ canonical_surfaces:
   appengine:
     name: appengine
     command: app
+  agentendpoint:
+    name: agentendpoint
+    command: agent-endpoint
+    hidden: true
   agentregistry:
     name: agentregistry
     command: agent-registry
@@ -2956,6 +3009,10 @@ canonical_surfaces:
   ftp:
     name: ftp
     command: storage ftp
+  gdchardwaremanagement:
+    name: gdchardwaremanagement
+    command: gdc-hardware-management
+    hidden: true
 
   geminicloudassist:
     name: geminicloudassist
@@ -3251,6 +3308,10 @@ canonical_surfaces:
   stream:
     name: stream
     hidden: true
+  telemetrymanagement:
+    name: telemetrymanagement
+    command: telemetry
+    hidden: true
   testing:
     name: testing
     command: firebase test
@@ -3311,4 +3372,3 @@ canonical_surfaces:
   useronboarding:
     name: useronboarding
     command: onboarding
-

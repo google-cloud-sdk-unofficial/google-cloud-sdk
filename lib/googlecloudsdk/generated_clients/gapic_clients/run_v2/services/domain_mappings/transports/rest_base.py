@@ -102,7 +102,7 @@ class _BaseDomainMappingsRestTransport(DomainMappingsTransport):
         def _get_http_options():
             http_options: List[Dict[str, str]] = [{
                 'method': 'post',
-                'uri': '/v2/{parent=projects/*/locations/*}/domainMappings',
+                'uri': '/v2/{parent=projects/*/locations/*}/domainmappings',
                 'body': 'domain_mapping',
             },
             ]
@@ -148,7 +148,7 @@ class _BaseDomainMappingsRestTransport(DomainMappingsTransport):
         def _get_http_options():
             http_options: List[Dict[str, str]] = [{
                 'method': 'delete',
-                'uri': '/v2/{name=projects/*/locations/*/domainMappings/*}',
+                'uri': '/v2/{name=projects/*/locations/*/domainmappings/*}',
             },
             ]
             return http_options
@@ -184,7 +184,7 @@ class _BaseDomainMappingsRestTransport(DomainMappingsTransport):
         def _get_http_options():
             http_options: List[Dict[str, str]] = [{
                 'method': 'get',
-                'uri': '/v2/{name=projects/*/locations/*/domainMappings/*}',
+                'uri': '/v2/{name=projects/*/locations/*/domainmappings/*}',
             },
             ]
             return http_options
@@ -220,7 +220,7 @@ class _BaseDomainMappingsRestTransport(DomainMappingsTransport):
         def _get_http_options():
             http_options: List[Dict[str, str]] = [{
                 'method': 'get',
-                'uri': '/v2/{parent=projects/*/locations/*}/domainMappings',
+                'uri': '/v2/{parent=projects/*/locations/*}/domainmappings',
             },
             ]
             return http_options
@@ -256,7 +256,7 @@ class _BaseDomainMappingsRestTransport(DomainMappingsTransport):
         def _get_http_options():
             http_options: List[Dict[str, str]] = [{
                 'method': 'patch',
-                'uri': '/v2/{domain_mapping.name=projects/*/locations/*/domainMappings/*}',
+                'uri': '/v2/{domain_mapping.name=projects/*/locations/*/domainmappings/*}',
                 'body': 'domain_mapping',
             },
             ]

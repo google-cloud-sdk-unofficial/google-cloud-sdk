@@ -53,7 +53,9 @@ _EVENT_CHOICES = {
 
 
 @base.DefaultUniverseOnly
-@base.ReleaseTracks(base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA)
+@base.ReleaseTracks(
+    base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA, base.ReleaseTrack.GA
+)
 @base.RegionalEndpointsSupported
 class Create(base.CreateCommand):
   """Create a Secure Source Manager hook."""

@@ -1504,6 +1504,18 @@ class Orchestrator(_messages.Message):
   slurm = _messages.MessageField('SlurmOrchestrator', 1)
 
 
+class ServiceAccount(_messages.Message):
+  r"""Service account email and scopes
+
+  Fields:
+    email: Optional. Service account email
+    scopes: Optional. Service account scopes
+  """
+
+  email = _messages.StringField(1)
+  scopes = _messages.StringField(2, repeated=True)
+
+
 class SlurmLoginNodes(_messages.Message):
   r"""Configuration for Slurm [login
   nodes](https://slurm.schedmd.com/quickstart_admin.html#login) in the
@@ -1531,6 +1543,8 @@ class SlurmLoginNodes(_messages.Message):
     machineType: Required. Name of the Compute Engine [machine
       type](https://cloud.google.com/compute/docs/machine-resource) to use for
       login nodes, e.g. `n2-standard-2`.
+    serviceAccount: Optional. Service account to be used by login node
+      instances.
     startupScript: Optional. [Startup
       script](https://cloud.google.com/compute/docs/instances/startup-
       scripts/linux) to be run on each login node instance. Max 256KB. The
@@ -1576,9 +1590,10 @@ class SlurmLoginNodes(_messages.Message):
   instances = _messages.MessageField('ComputeInstance', 5, repeated=True)
   labels = _messages.MessageField('LabelsValue', 6)
   machineType = _messages.StringField(7)
-  startupScript = _messages.StringField(8)
-  storageConfigs = _messages.MessageField('StorageConfig', 9, repeated=True)
-  zone = _messages.StringField(10)
+  serviceAccount = _messages.MessageField('ServiceAccount', 8)
+  startupScript = _messages.StringField(9)
+  storageConfigs = _messages.MessageField('StorageConfig', 10, repeated=True)
+  zone = _messages.StringField(11)
 
 
 class SlurmNodeSet(_messages.Message):
@@ -1600,6 +1615,8 @@ class SlurmNodeSet(_messages.Message):
       dynamic node creation and limit the number of additional nodes the
       cluster can bring online. Leave empty if you do not want the cluster to
       create nodes dynamically, and instead rely only on static nodes.
+    serviceAccount: Optional. Immutable. Service account to be used by
+      instances in the nodeset.
     staticNodeCount: Optional. Number of nodes to be statically created for
       this nodeset. The cluster will attempt to ensure that at least this many
       nodes exist at all times.
@@ -1611,8 +1628,9 @@ class SlurmNodeSet(_messages.Message):
   computeInstance = _messages.MessageField('ComputeInstanceSlurmNodeSet', 2)
   id = _messages.StringField(3)
   maxDynamicNodeCount = _messages.IntegerField(4)
-  staticNodeCount = _messages.IntegerField(5)
-  storageConfigs = _messages.MessageField('StorageConfig', 6, repeated=True)
+  serviceAccount = _messages.MessageField('ServiceAccount', 5)
+  staticNodeCount = _messages.IntegerField(6)
+  storageConfigs = _messages.MessageField('StorageConfig', 7, repeated=True)
 
 
 class SlurmOrchestrator(_messages.Message):

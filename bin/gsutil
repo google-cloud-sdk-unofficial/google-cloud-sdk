@@ -45,7 +45,7 @@ order_python() {
   for python_version in "$@"
   do
     if [ -z "$selected_version" ]; then
-      if "$python_version" -c "import sys; sys.exit(0 if ((3,9) <= (sys.version_info.major, sys.version_info.minor) <= (3,14)) else 1)" > /dev/null 2>&1; then
+      if "$python_version" -c "import sys; sys.exit(0 if ((3,10) <= (sys.version_info.major, sys.version_info.minor) <= (3,14)) else 1)" > /dev/null 2>&1; then
         selected_version=$python_version
       fi
     fi

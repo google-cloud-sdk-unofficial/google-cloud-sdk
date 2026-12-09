@@ -35,6 +35,28 @@ _DETAILED_HELP = {
 }
 
 
+def _ValidateCustomEventArgs(args):
+  """Validates custom event trigger update flags."""
+  if args.IsSpecified('cel_match') and not (args.cel_match or '').strip():
+    raise exceptions.InvalidArgumentException(
+        '--cel-match', 'CEL match expression cannot be empty.'
+    )
+  if (
+      args.IsSpecified('destination_http_endpoint_uri')
+      and not (args.destination_http_endpoint_uri or '').strip()
+  ):
+    raise exceptions.InvalidArgumentException(
+        '--destination-http-endpoint-uri',
+        'HTTP endpoint URI cannot be empty.',
+    )
+  if args.IsSpecified('crypto_key') and not (args.crypto_key or '').strip():
+    raise exceptions.InvalidArgumentException(
+        '--crypto-key',
+        'Crypto key name cannot be empty. Use `--clear-crypto-key` to clear'
+        ' the crypto key.',
+    )
+
+
 @base.ReleaseTracks(base.ReleaseTrack.GA)
 @base.DefaultUniverseOnly
 class Update(base.UpdateCommand):
@@ -45,8 +67,19 @@ class Update(base.UpdateCommand):
   @classmethod
   def Args(cls, parser):
     flags.AddTriggerResourceArg(parser, 'The trigger to update.', required=True)
-    flags.AddEventFiltersArg(parser, cls.ReleaseTrack())
-    flags.AddEventFiltersPathPatternArg(parser, cls.ReleaseTrack())
+    # TODO(b/561617072): Remove disable_default_heading=True when unhiding
+    # --cel-match so markdown renders the full mutex heading cleanly.
+    filter_group = parser.add_mutually_exclusive_group(
+        disable_default_heading=True
+    )
+    event_filters_group = filter_group.add_group()
+    flags.AddEventFiltersArg(event_filters_group, cls.ReleaseTrack())
+    flags.AddEventFiltersPathPatternArg(event_filters_group, cls.ReleaseTrack())
+    flags.AddCelMatchArg(
+        filter_group,
+        hidden=True,
+        help_text='CEL filter expression for the trigger.',
+    )
     flags.AddEventDataContentTypeArg(parser, cls.ReleaseTrack())
     flags.AddUpdateDestinationArgs(parser, cls.ReleaseTrack())
     base.ASYNC_FLAG.AddToParser(parser)
@@ -56,11 +89,15 @@ class Update(base.UpdateCommand):
     flags.AddClearServiceAccountArg(service_account_group)
 
     flags.AddTriggerRetryPolicyArgs(parser, with_clear=True)
+    flags.AddCryptoKeyArg(
+        parser, hidden=True, with_clear=True, resource_type='trigger'
+    )
 
     labels_util.AddUpdateLabelsFlags(parser)
 
   def Run(self, args):
     """Run the update command."""
+    _ValidateCustomEventArgs(args)
     client = triggers.TriggersClientV1()
     trigger_ref = args.CONCEPTS.trigger.Parse()
     event_filters = flags.GetEventFiltersArg(args, self.ReleaseTrack())
@@ -101,6 +138,12 @@ class Update(base.UpdateCommand):
         max_retry_attempts=args.IsSpecified('max_retry_attempts')
         or args.clear_max_retry_attempts,
         labels=labels_update_result.needs_update,
+        cel_match=args.IsSpecified('cel_match'),
+        destination_http_endpoint_uri=args.IsSpecified(
+            'destination_http_endpoint_uri'
+        ),
+        crypto_key=args.IsSpecified('crypto_key'),
+        clear_crypto_key=args.clear_crypto_key,
     )
     # The type can't be updated, so it's safe to use the original trigger's
     # type.
@@ -134,6 +177,10 @@ class Update(base.UpdateCommand):
       function = self.GetFunctionDestination(args, original_trigger)
       destination_message = client.BuildFunctionDestinationMessage(
           trigger_ref.Parent().Parent().Name(), function, location)
+    elif args.IsSpecified('destination_http_endpoint_uri'):
+      destination_message = client.BuildHTTPEndpointDestinationMessage(
+          args.destination_http_endpoint_uri
+      )
     trigger_message = client.BuildTriggerMessage(
         trigger_ref,
         event_filters,
@@ -145,6 +192,8 @@ class Update(base.UpdateCommand):
         None,
         args.max_retry_attempts,
         labels_update_result.GetOrNone(),
+        cel_match=args.cel_match,
+        crypto_key_name=args.crypto_key,
     )
     operation = client.Patch(trigger_ref, trigger_message, update_mask)
     if args.async_:

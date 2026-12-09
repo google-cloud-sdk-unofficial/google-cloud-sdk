@@ -5,9 +5,10 @@
     brief: Update a preview feature's activation status.
     description: Update a preview feature's activation status.
     examples: |
-      To enable/unspecify a preview feature's activation status, run the following command:
+      To enable the preview feature `alpha-api-access` by using the predefined
+      `fast-rollout` plan, run:
 
-      $ {command}
+        $ {command} alpha-api-access --activation-status=enabled --rollout-plan=fast-rollout
 
   request:
     ALPHA:
@@ -57,5 +58,8 @@
           api_field: previewFeatureResource.rolloutOperation.rolloutInput.name
           required: false
           help_text: |-
-            Use a custom rollout plan by name.
+            Resource name of an existing custom rollout plan to apply to the
+            preview feature update. Custom rollout plans are not yet supported;
+            use `--rollout-plan=fast-rollout` instead. This flag is mutually
+            exclusive with `--rollout-plan`.
           type: str

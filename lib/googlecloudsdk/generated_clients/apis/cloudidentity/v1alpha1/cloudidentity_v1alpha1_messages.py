@@ -2641,8 +2641,7 @@ class LatLng(_messages.Message):
 
 
 class ListClientStatesResponse(_messages.Message):
-  r"""Response message that is returned in LRO result of ListClientStates
-  Operation.
+  r"""Response message that is returned in ListClientStates.
 
   Fields:
     clientStates: Client states meeting the list restrictions.

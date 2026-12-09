@@ -75,9 +75,9 @@ class Create(base.CreateCommand):
           collection='backupdr.projects.locations.restoreVerificationPlans',
           api_version=api_version,
       )
-      raw_assoc = getattr(args, 'RESTORE_VERIFICATION_PLAN_ASSOCIATION', None)
+      raw_association = args.RESTORE_VERIFICATION_PLAN_ASSOCIATION
       explicit_project = args.IsSpecified('project') or (
-          raw_assoc and 'projects/' in raw_assoc
+          raw_association and 'projects/' in raw_association
       )
       if explicit_project and association.projectsId != plan_ref.projectsId:
         raise calliope_exceptions.InvalidArgumentException(

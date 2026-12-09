@@ -1,0 +1,33 @@
+- release_tracks: [BETA]
+  hints:
+    read_only: false
+  help_text:
+    brief: Delete a Filestore volume pool.
+    description: |
+      Delete a Filestore volume pool. The volume pool must not contain any
+      volumes.
+
+      This command can fail for the following reasons:
+        * The volume pool specified does not exist.
+        * The volume pool still contains volumes.
+        * The active account does not have permission to delete the given
+          volume pool.
+    examples: |
+      To delete the volume pool `my-pool` in `us-central1`, run:
+
+        $ {command} my-pool --location=us-central1
+
+  arguments:
+    resource:
+      help_text: The Filestore volume pool to delete.
+      spec: !REF googlecloudsdk.command_lib.filestore.resources:volume_pool
+
+  async:
+    collection: file.projects.locations.operations
+    extract_resource_result: false
+
+  request:
+    api_version: v1beta1
+    display_resource_type: volume pool
+    collection: file.projects.locations.volumePools
+    regional_endpoint_compatibility: SUPPORTED

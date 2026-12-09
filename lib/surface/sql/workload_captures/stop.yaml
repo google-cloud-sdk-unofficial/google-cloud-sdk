@@ -21,6 +21,7 @@ async:
   collection: sql.operations
   response_name_field: selfLink
   extract_resource_result: false
+  operation_get_method_params: {location: null}
   state:
     field: status
     success_values: ['DONE']

@@ -15,23 +15,25 @@
 #
 import abc
 import re
-from typing import Awaitable, Callable, Optional, Sequence, Union
 import warnings
+from typing import Awaitable, Callable, Optional, Sequence, Union
 
 import google.auth  # type: ignore
+import cloudsdk.google.protobuf
 from google.auth import credentials as ga_credentials  # type: ignore
 from google.longrunning import operations_pb2
 from google.oauth2 import service_account  # type: ignore
-import cloudsdk.google.protobuf
 from cloudsdk.google.protobuf import empty_pb2, json_format  # type: ignore
 from grpc import Compression
 
 import google.api_core  # type: ignore
 from google.api_core import exceptions as core_exceptions  # type: ignore
-from google.api_core import gapic_v1  # type: ignore
-from google.api_core import general_helpers
+from google.api_core import (
+    gapic_v1,  # type: ignore
+    general_helpers,
+    version,
+)
 from google.api_core import retry as retries  # type: ignore
-from google.api_core import version
 
 PROTOBUF_VERSION = cloudsdk.google.protobuf.__version__
 
@@ -119,8 +121,6 @@ class OperationsTransport(abc.ABC):
             host += ":443"  # pragma: NO COVER
         self._host = host
 
-        scopes_kwargs = {"scopes": scopes, "default_scopes": self.AUTH_SCOPES}
-
         # Save the scopes.
         self._scopes = scopes
 
@@ -133,12 +133,17 @@ class OperationsTransport(abc.ABC):
 
         if credentials_file is not None:
             credentials, _ = google.auth.load_credentials_from_file(
-                credentials_file, **scopes_kwargs, quota_project_id=quota_project_id
+                credentials_file,
+                scopes=scopes,
+                quota_project_id=quota_project_id,
+                default_scopes=self.AUTH_SCOPES,
             )
 
         elif credentials is None:
             credentials, _ = google.auth.default(
-                **scopes_kwargs, quota_project_id=quota_project_id
+                scopes=scopes,
+                quota_project_id=quota_project_id,
+                default_scopes=self.AUTH_SCOPES,
             )
 
         # If the credentials are service account credentials, then always try to use self signed JWT.

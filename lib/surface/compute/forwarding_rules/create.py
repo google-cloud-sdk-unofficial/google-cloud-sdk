@@ -691,11 +691,18 @@ class Create(base.CreateCommand):
   _support_network_attachment = False
 
   @classmethod
+  def _SupportNetworkAttachment(cls):
+    return (
+        cls._support_network_attachment
+        or cls.ReleaseTrack() == base.ReleaseTrack.PREVIEW
+    )
+
+  @classmethod
   def Args(cls, parser):
     CreateHelper.Args(
         parser,
         cls._support_all_protocol,
-        support_network_attachment=cls._support_network_attachment,
+        support_network_attachment=cls._SupportNetworkAttachment(),
     )
 
   def Run(self, args):
@@ -704,7 +711,7 @@ class Create(base.CreateCommand):
         holder,
         self._support_all_protocol,
         self._support_sd_registration_for_regional,
-        support_network_attachment=self._support_network_attachment,
+        support_network_attachment=self._SupportNetworkAttachment(),
     ).Run(args)
 
 

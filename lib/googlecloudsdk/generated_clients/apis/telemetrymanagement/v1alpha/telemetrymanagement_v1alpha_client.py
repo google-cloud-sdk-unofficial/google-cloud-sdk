@@ -59,7 +59,7 @@ class TelemetrymanagementV1alpha(base_api.BaseApiClient):
           }
 
     def Get(self, request, global_params=None):
-      r"""Gets a single Collector, including a point-in-time summary of its self-observability health metrics. Unlike ListCollectors, which returns only basic identity and configuration state, GetCollector also populates `Collector.health`. For historical or time-series data, query Cloud Monitoring directly.
+      r"""Gets a single Collector, including a point-in-time summary of its self-observability health metrics. Unlike ListCollectors, which returns only basic identity, configuration state, and `last_report_time`, GetCollector also populates `Collector.health`. For historical or time-series data, query Cloud Monitoring directly.
 
       Args:
         request: (TelemetrymanagementProjectsLocationsCollectorsGetRequest) input message
@@ -268,13 +268,13 @@ class TelemetrymanagementV1alpha(base_api.BaseApiClient):
     )
 
     def Delete(self, request, global_params=None):
-      r"""Deletes a single Fleet. A fleet that has rollouts cannot be deleted, and requests to delete it fail with `FAILED_PRECONDITION`. Since the most recently created succeeded rollout on a fleet cannot be deleted, a fleet on which a rollout succeeded cannot be deleted.
+      r"""Deletes a single Fleet. The configuration of the fleet is removed from its collectors. A fleet that has rollouts can only be deleted with `force` set to `true`, which also deletes its rollouts; otherwise the request fails with `FAILED_PRECONDITION`. Running rollouts on the fleet are cancelled, then deleted.
 
       Args:
         request: (TelemetrymanagementProjectsLocationsFleetsDeleteRequest) input message
         global_params: (StandardQueryParameters, default: None) global arguments
       Returns:
-        (GoogleProtobufEmpty) The response message.
+        (Operation) The response message.
       """
       config = self.GetMethodConfig('Delete')
       return self._RunMethod(
@@ -286,11 +286,11 @@ class TelemetrymanagementV1alpha(base_api.BaseApiClient):
         method_id='telemetrymanagement.projects.locations.fleets.delete',
         ordered_params=['name'],
         path_params=['name'],
-        query_params=['requestId'],
+        query_params=['force', 'requestId'],
         relative_path='v1alpha/{+name}',
         request_field='',
         request_type_name='TelemetrymanagementProjectsLocationsFleetsDeleteRequest',
-        response_type_name='GoogleProtobufEmpty',
+        response_type_name='Operation',
         supports_download=False,
     )
 

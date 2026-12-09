@@ -41,14 +41,20 @@ class StartTcpTunnel(base.Command):
     --config=my-config my-workstation 22
   """
 
-  @staticmethod
-  def Args(parser):
+  @classmethod
+  def Args(cls, parser):
     workstations_flags.AddWorkstationResourceArg(parser)
     workstations_flags.AddWorkstationPortField(parser)
     workstations_flags.AddLocalHostPortField(parser)
     workstations_flags.AddStartWorkstationFlag(parser)
+    if cls.ReleaseTrack() != base.ReleaseTrack.GA:
+      workstations_flags.AddPushOAuthCredentialsFlag(parser)
 
   def Run(self, args):
     location = args.CONCEPTS.workstation.Parse().locationsId
     client = workstations.Workstations(self.ReleaseTrack(), location=location)
+    if getattr(args, 'start_workstation', False) and getattr(
+        args, 'push_oauth_credentials', False
+    ):
+      client.ValidateLocalOAuthCredentials()
     client.StartTcpTunnel(args)

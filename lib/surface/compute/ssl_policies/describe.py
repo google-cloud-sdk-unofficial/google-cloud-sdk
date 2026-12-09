@@ -23,6 +23,7 @@ from googlecloudsdk.command_lib.compute import scope as compute_scope
 from googlecloudsdk.command_lib.compute.ssl_policies import flags
 
 
+@base.UniverseCompatible
 class Describe(base.DescribeCommand):
   """Describe a Compute Engine ssl policy.
 
@@ -41,7 +42,15 @@ class Describe(base.DescribeCommand):
 
   @classmethod
   def Args(cls, parser):
-    cls.SSL_POLICY_ARG = flags.GetSslPolicyMultiScopeArgument()
+    cls.SSL_POLICY_ARG = flags.GetSslPolicyMultiScopeArgument(
+        help_text=(
+            'Name of the existing SSL policy to describe. This string'
+            ' identifier must match a configured SSL policy in the project,'
+            ' which governs the minimum TLS version, profile, and allowed'
+            ' cipher suites for attached load balancers. If the policy is'
+            ' regionally scoped, you must also specify `--region`.'
+        )
+    )
     cls.SSL_POLICY_ARG.AddArgument(parser, operation_type='describe')
 
   def Run(self, args):

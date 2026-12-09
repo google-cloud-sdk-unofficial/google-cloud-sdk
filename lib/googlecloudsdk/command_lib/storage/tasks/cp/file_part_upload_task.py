@@ -27,6 +27,7 @@ from googlecloudsdk.api_lib.storage import api_factory
 from googlecloudsdk.api_lib.storage import cloud_api
 from googlecloudsdk.api_lib.storage import errors as api_errors
 from googlecloudsdk.api_lib.storage import request_config_factory
+from googlecloudsdk.command_lib.storage import bucket_detection_util
 from googlecloudsdk.command_lib.storage import encryption_util
 from googlecloudsdk.command_lib.storage import errors as command_errors
 from googlecloudsdk.command_lib.storage import fast_crc32c_util
@@ -180,9 +181,21 @@ class FilePartUploadTask(file_part_task.FilePartTask):
 
   def execute(self, task_status_queue=None):
     """Performs upload."""
-    digesters = upload_util.get_digesters(
-        self._source_resource, self._destination_resource)
     destination_url = self._destination_resource.storage_url
+    request_config = request_config_factory.get_request_config(
+        destination_url,
+        content_type=upload_util.get_content_type(
+            self._source_resource.storage_url.resource_name,
+            self._source_resource.storage_url.is_stream),
+        md5_hash=self._source_resource.md5_hash,
+        size=self._length,
+        user_request_args=self._user_request_args)
+    storage_class = getattr(request_config.resource_args, 'storage_class', None)
+    digesters = upload_util.get_digesters(
+        self._source_resource,
+        self._destination_resource,
+        destination_storage_class=storage_class,
+    )
     def final_headers_callback():
       if (
           self._source_path
@@ -202,20 +215,12 @@ class FilePartUploadTask(file_part_task.FilePartTask):
       return None
 
     provider = destination_url.scheme
-    if properties.VALUES.storage.enable_zonal_buckets_bidi_streaming.GetBool():
-      api = api_factory.get_api(
-          provider, bucket_name=destination_url.bucket_name
-      )
-    else:
-      api = api_factory.get_api(provider)
-    request_config = request_config_factory.get_request_config(
-        destination_url,
-        content_type=upload_util.get_content_type(
-            self._source_resource.storage_url.resource_name,
-            self._source_resource.storage_url.is_stream),
-        md5_hash=self._source_resource.md5_hash,
-        size=self._length,
-        user_request_args=self._user_request_args)
+    use_bidi_streaming = bucket_detection_util.is_bidi_upload_eligible(
+        provider=provider,
+        bucket_name=destination_url.bucket_name,
+        destination_storage_class=storage_class,
+    )
+    api = api_factory.get_api(provider, use_bidi_streaming=use_bidi_streaming)
 
     if self._component_number is None:
       source_resource_for_metadata = self._source_resource

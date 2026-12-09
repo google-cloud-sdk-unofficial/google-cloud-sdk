@@ -40,11 +40,12 @@ def AddArgsForRemoveLabels(parser):
       '--all',
       action='store_true',
       default=False,
-      help='Remove all labels from the resource.')
+      help=(
+          'If set, removes all existing key-value labels from the specified'
+          ' resource.'
+      ))
   args_group.add_argument(
       '--labels',
       type=arg_parsers.ArgList(min_length=1),
-      help="""
-          A comma-separated list of label keys to remove from the resource.
-          """,
+      help='Comma-separated list of label keys to remove from the resource.',
       metavar='KEY')

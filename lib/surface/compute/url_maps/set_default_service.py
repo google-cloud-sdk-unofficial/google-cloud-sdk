@@ -195,7 +195,12 @@ class SetDefaultService(base.UpdateCommand):
     cls.BACKEND_SERVICE_ARG = (
         backend_service_flags.BackendServiceArgumentForUrlMap(required=False)
     )
-    cls.URL_MAP_ARG = flags.UrlMapArgument()
+    cls.URL_MAP_ARG = flags.UrlMapArgument(
+        detailed_help=(
+            'Name of the existing URL map resource on which to update the'
+            ' default service or default backend bucket.'
+        )
+    )
     cls.URL_MAP_ARG.AddArgument(parser)
 
     _Args(parser)

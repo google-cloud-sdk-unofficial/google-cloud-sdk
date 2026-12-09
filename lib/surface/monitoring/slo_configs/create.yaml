@@ -1,0 +1,85 @@
+- release_tracks: [ALPHA]
+  hints:
+    read_only: false
+
+  help_text:
+    brief: Create a Cloud Monitoring SLO configuration.
+    description: |
+      Create a Cloud Monitoring SLO configuration. Specify the configuration as
+      a JSON or YAML string using the `--config` flag, or as a file using the
+      `--config-from-file` flag.
+    examples: |
+      To create an SLO configuration from a file, run:
+
+        $ {command} --config-from-file=slo-config.yaml
+
+      To create an SLO configuration with an explicit ID, run:
+
+        $ {command} --slo-config-id=my-slo --config-from-file=slo-config.yaml
+
+      To create an SLO configuration with an inline YAML config, run:
+
+        $ {command} --config='''
+          displayName: Checkout Availability
+          serviceScope:
+            customServiceScope:
+              serviceLabelKeys:
+              - service_name
+              includedInstances:
+              - labels:
+                  service_name: checkout
+          indicator:
+            evaluationType: OCCURRENCE_BASED
+            ratioSli:
+              totalMetric:
+                metricName: run_googleapis_com:request_count
+              goodMetric:
+                metricName: run_googleapis_com:request_count
+                labelMatchers:
+                - key: response_code_class
+                  value: 2xx
+          objectives:
+          - id: global-99-9
+            goal: 0.999
+            rollingPeriod: 2419200s
+            partitionLevel: GLOBAL
+          '''
+
+  arguments:
+    resource:
+      help_text: Location in which to create the SLO configuration.
+      is_parent_resource: true
+      is_positional: false
+      spec: !REF googlecloudsdk.command_lib.monitoring.resources:location
+      removed_flags: [location]
+    params:
+    - group:
+        mutex: true
+        required: true
+        params:
+        - arg_name: config
+          api_field: sloConfig
+          processor: googlecloudsdk.core.yaml:load
+          help_text: |
+            SLO configuration, in either JSON or YAML format, as a string.
+        - arg_name: config-from-file
+          api_field: sloConfig
+          type: "googlecloudsdk.calliope.arg_parsers:FileContents:"
+          processor: googlecloudsdk.core.yaml:load
+          help_text: |
+            Path to a JSON or YAML file containing the SLO configuration.
+    - arg_name: slo-config-id
+      api_field: sloConfigId
+      help_text: |
+        Identifier for the SLO configuration. Must be 1-63 characters long,
+        start with a lowercase letter, end with a lowercase letter or digit,
+        and contain only lowercase letters, digits, or hyphens. If omitted, the
+        server generates a unique identifier.
+
+  request:
+    collection: monitoring.projects.locations.sloConfigs
+    api_version: v3
+    regional_endpoint_compatibility: NOT_SUPPORTED
+
+  response:
+    id_field: name

@@ -114,7 +114,8 @@ class GoogleIamV3alphaAccessPolicyDetails(_messages.Message):
   r"""Unified Access Policy details.
 
   Fields:
-    rules: Required. A list of Unified Access Policy rules.
+    rules: Required. A list of Unified Access Policy rules. A Unified Access
+      Policy can contain a maximum of 100 rules.
   """
 
   rules = _messages.MessageField('GoogleIamV3alphaAccessPolicyRule', 1, repeated=True)
@@ -167,7 +168,8 @@ class GoogleIamV3alphaAccessPolicyRule(_messages.Message):
     excludedPrincipals: Optional. The principals to exclude from the rule,
       even if they are listed in the `principals`. For example, you could add
       a Google group to the `principals`, then exclude specific users who
-      belong to that group.
+      belong to that group. Excluded principals count toward the policy's
+      principal limits. For details, see `principals`.
     operation: Required. Attributes that are used to determine whether this
       rule applies to a request.
     principals: Required. The principals to include in the rule. This field
@@ -236,7 +238,13 @@ class GoogleIamV3alphaAccessPolicyRule(_messages.Message):
       cipal://iam.googleapis.com/locations/global/workforcePools/my-pool-
       id/subject/my-subject-attribute-value`. If the workforce identity is
       undeleted, this identifier reverts to the standard identifier for a
-      workforce identity.
+      workforce identity. A Unified Access Policy can contain a maximum of 500
+      unique principals, including a maximum of 100 unique principal sets.
+      Principal sets are identifiers that begin with `principalSet://`, such
+      as Google groups, Google Workspace or Cloud Identity customers, and
+      workforce or workload identity pool sets. These limits apply to the
+      combined `principals` and `excluded_principals` of all rules in the
+      policy.
   """
 
   class EffectValueValuesEnum(_messages.Enum):

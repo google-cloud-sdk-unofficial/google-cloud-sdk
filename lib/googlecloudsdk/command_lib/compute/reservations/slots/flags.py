@@ -76,11 +76,21 @@ def AddGetVersionFlags(parser):
   parser.add_argument(
       '--current',
       action='store_true',
-      help='Whether to get the current version.')
+      help=(
+          'Return the applied component versions'
+          ' (`currentComponentVersions`) for the reservation slot. Specify'
+          ' either `--current` or `--target`; if you set both flags, then'
+          ' the command returns only `currentComponentVersions`.'
+      ))
   parser.add_argument(
       '--target',
       action='store_true',
-      help='Whether to get the target version.')
+      help=(
+          'Return the target component versions'
+          ' (`targetComponentVersions`) for the reservation slot. Specify'
+          ' either `--current` or `--target`; if you set both flags, then'
+          ' the command returns only `currentComponentVersions`.'
+      ))
 
 
 def AddGetHealthFlags(parser):

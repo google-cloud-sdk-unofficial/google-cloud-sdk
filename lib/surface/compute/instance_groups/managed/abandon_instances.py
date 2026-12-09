@@ -24,6 +24,7 @@ from googlecloudsdk.command_lib.compute import scope as compute_scope
 from googlecloudsdk.command_lib.compute.instance_groups import flags as instance_groups_flags
 
 
+@base.UniverseCompatible
 class AbandonInstances(base.Command):
   """Abandon instances owned by a managed instance group."""
 
@@ -34,11 +35,24 @@ class AbandonInstances(base.Command):
               zone(),
               instanceName:label=INSTANCE,
               status)""")
-    parser.add_argument('--instances',
-                        type=arg_parsers.ArgList(min_length=1),
-                        metavar='INSTANCE',
-                        required=True,
-                        help='Names of instances to abandon.')
+    parser.add_argument(
+        '--instances',
+        type=arg_parsers.ArgList(min_length=1),
+        metavar='INSTANCE',
+        required=True,
+        help="""\
+            Comma-separated list of instance names or URIs to abandon from the
+            managed instance group. Abandoning an instance permanently removes it
+            from the group's management--halting automatic repair, recreation, or
+            autoscaling for that instance--but does not delete the underlying
+            virtual machine. The specified instances must currently be members of
+            the target managed instance group.
+
+            Example:
+
+              $ {command} web-group --zone=us-central1-a --instances=web-instance-1,web-instance-2
+            """,
+    )
     instance_groups_flags.MULTISCOPE_INSTANCE_GROUP_MANAGER_ARG.AddArgument(
         parser)
 

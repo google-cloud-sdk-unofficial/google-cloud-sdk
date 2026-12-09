@@ -1,0 +1,50 @@
+- release_tracks: [BETA]
+  hints:
+    read_only: true
+  help_text:
+    brief: List Filestore volume pools.
+    description: |
+      List Filestore volume pools in a project for a specified location, or
+      for all locations if no location is specified.
+
+      To limit the number of volume pools to list, use the `--limit` flag.
+    examples: |
+      To list all volume pools in `us-central1`, run:
+
+        $ {command} --location=us-central1
+
+      To list volume pools in all locations, run:
+
+        $ {command}
+
+  arguments:
+    params:
+    - help_text: |
+        The location of the volume pools to list. If omitted, volume pools in
+        all locations are listed.
+      resource_spec: !REF googlecloudsdk.command_lib.filestore.resources:volume_pool_list_location
+      is_positional: false
+      required: false
+      # The modify_request_hooks entry sets the parent, because it is '-' when
+      # --location is omitted.
+      parse_resource_into_request: false
+
+  request:
+    api_version: v1beta1
+    collection: file.projects.locations.volumePools
+    regional_endpoint_compatibility: SUPPORTED
+    modify_request_hooks:
+    - googlecloudsdk.command_lib.filestore.volume_pools.util:SetListVolumePoolsParent
+
+  response:
+    id_field: name
+
+  output:
+    format: |
+      table(
+        name.basename():label=NAME:sort=1,
+        name.segment(3):label=LOCATION,
+        network.basename():label=NETWORK,
+        defaultVolumeQuotaMib:label=DEFAULT_VOLUME_QUOTA_MIB,
+        state
+      )

@@ -86,8 +86,10 @@ def SubnetworkArgumentForRouter(required=False, operation_type='added'):
       plural=False,
       required=required,
       regional_collection='compute.subnetworks',
-      short_help='The subnetwork of the interface being {0}.'.format(
-          operation_type),
+      short_help=(
+          'Name or URI of the subnetwork for the interface being {0}.'
+          ' Must belong to the same VPC network and region as the router.'
+      ).format(operation_type),
       region_explanation=(
           'If not specified it will be set to the region of the router.'))
 
@@ -117,13 +119,14 @@ def SubnetworkArgumentForNetworkAttachment(required=True):
       short_help='The subnetworks provided by the consumer for the producers')
 
 
-def IpCollectionArgument(required=False):
+def IpCollectionArgument(required=False, region_help_text=None):
   return compute_flags.ResourceArgument(
       resource_name='ipCollection',
       name='--ip-collection',
       required=required,
       regional_collection='compute.publicDelegatedPrefixes',
       region_hidden=True,
+      region_help_text=region_help_text,
       short_help='Resource reference to a public delegated prefix.',
       detailed_help="""
           Resource reference to a public delegated prefix. The
@@ -252,10 +255,13 @@ def AddUpdateArgs(
       '--allow-cidr-routes-overlap',
       action=arg_parsers.StoreTrueFalseAction,
       help=(
-          "Allow/disallow this subnetwork's IP address ranges to conflict "
-          'with existing custom routes.'
+          "Allow or disallow this subnetwork's IP address ranges to overlap"
+          ' with existing custom routes in the VPC network. When enabled, the'
+          ' subnet can be updated even if its CIDR range conflicts with custom'
+          ' route destination ranges. When disabled, overlapping ranges are'
+          ' disallowed.'
       ),
-    )
+  )
 
   AddLoggingAggregationInterval(parser, messages)
   parser.add_argument(

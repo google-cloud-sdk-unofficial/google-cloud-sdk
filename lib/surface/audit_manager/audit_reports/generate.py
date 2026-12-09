@@ -34,6 +34,10 @@ _DETAILED_HELP = {
 
           $ {command} --project=123 --location=us-central1 --compliance-framework=organizations/456/locations/global/frameworks/builtin-nist-800-53-revision5 --report-format=odf --gcs-uri=gs://testbucketauditmanager
 
+        To generate the same Audit Report and also export it in `pdf` format, run:
+
+          $ {command} --project=123 --location=us-central1 --compliance-framework=organizations/456/locations/global/frameworks/builtin-nist-800-53-revision5 --report-format=odf --report-export-formats=pdf --gcs-uri=gs://testbucketauditmanager
+
         If the compliance framework is parameterized, to generate the same Audit Report while overriding cloud control parameters defined in the file `overrides.json`, run:
 
           $ {command} --project=123 --location=us-central1 --compliance-framework=organizations/456/locations/global/frameworks/builtin-nist-800-53-revision5 --report-format=odf --gcs-uri=gs://testbucketauditmanager --parameter-overrides=overrides.json
@@ -58,6 +62,7 @@ class Generate(base.CreateCommand):
     flags.AddLocationFlag(parser, 'the report should be generated')
     flags.AddComplianceFrameworkFlag(parser)
     flags.AddReportFormatFlag(parser)
+    flags.AddReportExportFormatsFlag(parser)
     flags.AddDestinationFlags(parser)
     flags.AddParameterOverridesFlag(parser)
     parser.display_info.AddFormat(properties.VALUES.core.default_format.Get())
@@ -89,6 +94,7 @@ class Generate(base.CreateCommand):
           is_parent_folder=is_parent_folder,
           is_parent_organization=is_parent_organization,
           parameter_overrides=args.parameter_overrides,
+          report_export_formats=args.report_export_formats,
       )
 
     except apitools_exceptions.HttpError as error:

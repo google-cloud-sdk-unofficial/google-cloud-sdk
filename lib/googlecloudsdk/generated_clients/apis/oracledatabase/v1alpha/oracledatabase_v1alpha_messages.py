@@ -8114,13 +8114,13 @@ class OracledatabaseProjectsLocationsAutonomousDatabasesPatchRequest(_messages.M
       valid UUID with the exception that zero UUID is not supported
       (00000000-0000-0000-0000-000000000000).
     updateMask: Optional. Field mask is used to specify the fields to be
-      overwritten in the Exadata resource by the update. The fields specified
-      in the `update_mask` are relative to the resource, not the full request.
-      A field will be overwritten if it is in the mask. If the user does not
-      provide a mask then the service treats this as an implied field mask
-      equivalent to all fields that are populated (have a non-empty value). To
-      clear or unset a field, the field must be explicitly specified in the
-      `update_mask`.
+      overwritten in the Autonomous Database resource by the update. The
+      fields specified in the `update_mask` are relative to the resource, not
+      the full request. A field will be overwritten if it is in the mask. If
+      the user does not provide a mask then the service treats this as an
+      implied field mask equivalent to all fields that are populated (have a
+      non-empty value). To clear or unset a field, the field must be
+      explicitly specified in the `update_mask`.
   """
 
   autonomousDatabase = _messages.MessageField('AutonomousDatabase', 1)
@@ -10984,6 +10984,10 @@ class RefreshAutonomousDatabaseRequest(_messages.Message):
     refreshCutoffTime: Required. The timestamp to which the Autonomous
       Database refreshable clone will be refreshed. Changes made in the
       primary database after this timestamp are not part of the data refresh.
+      The timestamp must be at least 1 minute in the past, at most 7 days in
+      the past, and later than the previous refresh point. If more than 7 days
+      pass without a refresh, the clone automatically disconnects from its
+      source database and you must re-clone the database.
   """
 
   refreshCutoffTime = _messages.StringField(1)

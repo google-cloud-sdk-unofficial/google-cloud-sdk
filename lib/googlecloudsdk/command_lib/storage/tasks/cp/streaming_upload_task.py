@@ -18,12 +18,12 @@
 from googlecloudsdk.api_lib.storage import api_factory
 from googlecloudsdk.api_lib.storage import cloud_api
 from googlecloudsdk.api_lib.storage import request_config_factory
+from googlecloudsdk.command_lib.storage import bucket_detection_util
 from googlecloudsdk.command_lib.storage import errors
 from googlecloudsdk.command_lib.storage import hash_util
 from googlecloudsdk.command_lib.storage import user_request_args_factory
 from googlecloudsdk.command_lib.storage.tasks.cp import copy_util
 from googlecloudsdk.command_lib.storage.tasks.cp import upload_util
-from googlecloudsdk.core import properties
 
 
 class StreamingUploadTask(copy_util.ObjectCopyTask):
@@ -82,9 +82,12 @@ class StreamingUploadTask(copy_util.ObjectCopyTask):
             ' uploads. Remove the compression flag or save the streamed output'
             ' to a file before uploading.')
 
+    storage_class = getattr(request_config.resource_args, 'storage_class', None)
     digesters = upload_util.get_digesters(
         self._source_resource,
-        self._destination_resource)
+        self._destination_resource,
+        destination_storage_class=storage_class,
+    )
     stream = upload_util.get_stream(
         self._source_resource,
         digesters=digesters,
@@ -101,13 +104,12 @@ class StreamingUploadTask(copy_util.ObjectCopyTask):
 
     with stream:
       provider = self._destination_resource.storage_url.scheme
-      if properties.VALUES.storage.enable_zonal_buckets_bidi_streaming.GetBool():
-        api = api_factory.get_api(
-            provider,
-            bucket_name=self._destination_resource.storage_url.bucket_name,
-        )
-      else:
-        api = api_factory.get_api(provider)
+      use_bidi_streaming = bucket_detection_util.is_bidi_upload_eligible(
+          provider=provider,
+          bucket_name=self._destination_resource.storage_url.bucket_name,
+          destination_storage_class=storage_class,
+      )
+      api = api_factory.get_api(provider, use_bidi_streaming=use_bidi_streaming)
       uploaded_object_resource = api.upload_object(
           source_stream=stream,
           destination_resource=self._destination_resource,

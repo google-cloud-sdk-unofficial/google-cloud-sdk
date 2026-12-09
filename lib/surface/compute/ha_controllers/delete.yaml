@@ -3,7 +3,7 @@
     read_only: false
   help_text:
     brief: Permanently delete a specified HA Controller.
-    description: Delete an High Availability (HA) Controller to permanently remove the high availability and failover capabilities from the associated virtual machine (VM) instance.
+    description: Delete a High Availability (HA) Controller to permanently remove the high availability and failover capabilities from the associated virtual machine (VM) instance.
     examples: |
       To delete an HA Controller named `my-ha-controller` in the `us-central1` region, run the following command:
 
@@ -30,3 +30,13 @@
       help_text: The HA Controller that you want to delete.
       spec: !REF googlecloudsdk.command_lib.compute.ha_controllers.resources:ha_controller
       is_positional: true
+
+    params:
+    - arg_name: force
+      api_field: force
+      action: store_true
+      default: null
+      help_text: |
+        Force-deletes the HA Controller without waiting for the VM to return to a
+        running state with its disks attached. Use this flag only if a standard
+        deletion is stuck or has failed.

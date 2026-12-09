@@ -38,8 +38,6 @@ DETAILED_HELP = {
 }
 
 
-# TODO(b/555788747): Add E2E tests for gcloud vmware capacity-allocations
-# list command.
 @base.Hidden
 @base.UniverseCompatible
 @base.ReleaseTracks(base.ReleaseTrack.GA)

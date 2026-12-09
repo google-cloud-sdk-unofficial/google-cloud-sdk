@@ -73,7 +73,8 @@
         resources.
 
         Format:
-        For Google-provided extensions, specify the service endpoint, for example
+
+        * For Google-provided extensions, specify the service endpoint, for example
         `modelarmor.us-central1.rep.googleapis.com`.
     - group:
         api_field: extensionBinding.target
@@ -186,7 +187,7 @@
 
                     Examples:
 
-                    * `abc` only matches the value `abc`.
+                    * `abc` matches only the value `abc`.
                 - api_field: prefix
                   one_of_index: 0
                   help_text: |-
@@ -222,11 +223,11 @@
           - api_field: resources
             help_text: |-
               A list of non-empty strings whose value is matched against the
-              resource to which a request is sent (e.g., an Agent in
-              AiApplication). If not specified, any resource is allowed.
+              resource to which a request is sent (for example, an `Agent` in
+              `AiApplication`). If not specified, any resource is allowed.
               If specified, a match occurs if any of the resources
               matches the resource value in the request. Limited to 5 resources.
-              When matching against resources in the AgentRegistry, use the URNs
+              When matching against resources in the Agent Registry, use the URNs
               of the registry resources.
             spec:
             - api_field: exact
@@ -236,7 +237,7 @@
 
                 Examples:
 
-                * `abc` only matches the value `abc`.
+                * `abc` matches only the value `abc`.
             - api_field: prefix
               one_of_index: 0
               help_text: |-
@@ -271,7 +272,7 @@
                 `data` when set to true.
           - api_field: hosts
             help_text: |-
-              A list of HTTP Hosts to match against. Limited to 10 hosts. If not
+              A list of HTTP hosts to match against. Limited to 10 hosts. If not
               specified, any host is allowed.
               If specified, a match occurs if any of the hosts matches the host
               value in the request.
@@ -283,7 +284,7 @@
 
                 Examples:
 
-                * `abc` only matches the value `abc`.
+                * `abc` matches only the value `abc`.
             - api_field: prefix
               one_of_index: 0
               help_text: |-
@@ -322,8 +323,8 @@
               paths. If not specified, any path is allowed.
 
               Note that this path match includes the query parameters. For gRPC
-              services, this should be a fully-qualified name of the form
-              /package.service/method.
+              services, this should be a fully qualified name of the form
+              `/package.service/method`.
             spec:
             - api_field: exact
               one_of_index: 0
@@ -332,7 +333,7 @@
 
                 Examples:
 
-                * `abc` only matches the value `abc`.
+                * `abc` matches only the value `abc`.
             - api_field: prefix
               one_of_index: 0
               help_text: |-
@@ -367,10 +368,10 @@
                 `data` when set to true.
         - api_field: notDestination
           help_text: |-
-            Describes the negated properties of the request destination. Extension
-            will not be invoked on requests that match the criteria specified in
-            this field. At least one of destination or not_destination must be
-            specified.
+            Describes the negated properties of the request destination. The
+            extension will not be invoked on requests that match the criteria
+            specified in this field. At least one of `destination` or
+            `not_destination` must be specified.
           spec:
           - api_field: headerSet
             help_text: |-
@@ -398,7 +399,7 @@
 
                     Examples:
 
-                    * `abc` only matches the value `abc`.
+                    * `abc` matches only the value `abc`.
                 - api_field: prefix
                   one_of_index: 0
                   help_text: |-
@@ -434,11 +435,11 @@
           - api_field: resources
             help_text: |-
               A list of non-empty strings whose value is matched against the
-              resource to which a request is sent (e.g., an Agent in
-              AiApplication). If not specified, any resource is allowed.
+              resource to which a request is sent (for example, an `Agent` in
+              `AiApplication`). If not specified, any resource is allowed.
               If specified, a match occurs if any of the resources
               matches the resource value in the request. Limited to 5 resources.
-              When matching against resources in the AgentRegistry, use the URNs
+              When matching against resources in the Agent Registry, use the URNs
               of the registry resources.
             spec:
             - api_field: exact
@@ -448,7 +449,7 @@
 
                 Examples:
 
-                * `abc` only matches the value `abc`.
+                * `abc` matches only the value `abc`.
             - api_field: prefix
               one_of_index: 0
               help_text: |-
@@ -483,7 +484,7 @@
                 `data` when set to true.
           - api_field: hosts
             help_text: |-
-              A list of HTTP Hosts to match against. Limited to 10 hosts. If not
+              A list of HTTP hosts to match against. Limited to 10 hosts. If not
               specified, any host is allowed.
               If specified, a match occurs if any of the hosts matches the host
               value in the request.
@@ -495,7 +496,7 @@
 
                 Examples:
 
-                * `abc` only matches the value `abc`.
+                * `abc` matches only the value `abc`.
             - api_field: prefix
               one_of_index: 0
               help_text: |-
@@ -534,8 +535,8 @@
               paths. If not specified, any path is allowed.
 
               Note that this path match includes the query parameters. For gRPC
-              services, this should be a fully-qualified name of the form
-              /package.service/method.
+              services, this should be a fully qualified name of the form
+              `/package.service/method`.
             spec:
             - api_field: exact
               one_of_index: 0
@@ -544,7 +545,7 @@
 
                 Examples:
 
-                * `abc` only matches the value `abc`.
+                * `abc` matches only the value `abc`.
             - api_field: prefix
               one_of_index: 0
               help_text: |-
@@ -584,9 +585,9 @@
       type: bool
       help_text: |-
         Determines the behavior of the extension binding when the call to the
-        extension fails or times out. Default value is `FALSE`.
+        extension fails or times out. Default value is `false`.
 
-        When set to `TRUE`, failures of the extension are silently ignored.
+        When set to `true`, failures of the extension are silently ignored.
       default: null
     - arg_name: producer-metadata
       api_field: extensionBinding.producerMetadata

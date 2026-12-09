@@ -2290,6 +2290,13 @@ class GoogleDevtoolsRemotebuildexecutionAdminV1alphaInstance(_messages.Message):
       supported.
     loggingEnabled: Output only. Whether stack driver logging is enabled for
       the instance.
+    minNatPortsPerVm: Optional. The minimum number of source ephemeral ports
+      reserved per worker VM on the instance's Cloud NAT gateways. Must be a
+      power of 2 in [64, 8192]. If unset or 0, defaults to 64. Increasing this
+      value reduces the number of VMs sharing each Cloud NAT external IP (up
+      to 1,008 VMs/IP at the default of 64), which increases regional external
+      IP quota consumption and lowers the maximum VMs supported per Cloud NAT
+      gateway. Most users do not benefit from changing this.
     name: Output only. Instance resource name formatted as:
       `projects/[PROJECT_ID]/instances/[INSTANCE_ID]`. Name should not be
       populated when creating an instance since it is provided in the
@@ -2349,11 +2356,12 @@ class GoogleDevtoolsRemotebuildexecutionAdminV1alphaInstance(_messages.Message):
   groupProperties = _messages.MessageField('GoogleDevtoolsRemotebuildexecutionAdminV1alphaGroupProperties', 9)
   location = _messages.StringField(10)
   loggingEnabled = _messages.BooleanField(11)
-  name = _messages.StringField(12)
-  schedulerNotificationConfig = _messages.MessageField('GoogleDevtoolsRemotebuildexecutionAdminV1alphaSchedulerNotificationConfig', 13)
-  state = _messages.EnumField('StateValueValuesEnum', 14)
-  storageSettings = _messages.MessageField('GoogleDevtoolsRemotebuildexecutionAdminV1alphaStorageSettings', 15)
-  zoneDrains = _messages.MessageField('GoogleDevtoolsRemotebuildexecutionAdminV1alphaZoneDrain', 16, repeated=True)
+  minNatPortsPerVm = _messages.IntegerField(12)
+  name = _messages.StringField(13)
+  schedulerNotificationConfig = _messages.MessageField('GoogleDevtoolsRemotebuildexecutionAdminV1alphaSchedulerNotificationConfig', 14)
+  state = _messages.EnumField('StateValueValuesEnum', 15)
+  storageSettings = _messages.MessageField('GoogleDevtoolsRemotebuildexecutionAdminV1alphaStorageSettings', 16)
+  zoneDrains = _messages.MessageField('GoogleDevtoolsRemotebuildexecutionAdminV1alphaZoneDrain', 17, repeated=True)
 
 
 class GoogleDevtoolsRemotebuildexecutionAdminV1alphaInstancePermissions(_messages.Message):
@@ -2574,6 +2582,9 @@ class GoogleDevtoolsRemotebuildexecutionAdminV1alphaWorkerConfig(_messages.Messa
     diskType: Required. Disk Type to use for the worker. See [Storage
       options](https://cloud.google.com/compute/docs/disks/#introduction).
       Currently only `pd-standard` and `pd-ssd` are supported.
+    gceReservationName: Optional. Name of a specific Compute Engine
+      reservation for the pool VMs to consume. Currently only supported for
+      TPU pools.
     labels: Labels associated with the workers. Label keys and values can be
       no longer than 63 characters, can only contain lowercase letters,
       numeric characters, underscores and dashes. International letters are
@@ -2649,17 +2660,18 @@ class GoogleDevtoolsRemotebuildexecutionAdminV1alphaWorkerConfig(_messages.Messa
   backupVmInstanceSpecs = _messages.MessageField('GoogleDevtoolsRemotebuildexecutionAdminV1alphaVmInstanceSpec', 3, repeated=True)
   diskSizeGb = _messages.IntegerField(4)
   diskType = _messages.StringField(5)
-  labels = _messages.MessageField('LabelsValue', 6)
-  machineType = _messages.StringField(7)
-  maxConcurrentActions = _messages.IntegerField(8)
-  minCpuPlatform = _messages.StringField(9)
-  networkAccess = _messages.StringField(10)
-  networkAllowlist = _messages.StringField(11)
-  reserved = _messages.BooleanField(12)
-  soleTenantNodeType = _messages.StringField(13)
-  userServiceAccounts = _messages.StringField(14, repeated=True)
-  vmImage = _messages.StringField(15)
-  zones = _messages.StringField(16, repeated=True)
+  gceReservationName = _messages.StringField(6)
+  labels = _messages.MessageField('LabelsValue', 7)
+  machineType = _messages.StringField(8)
+  maxConcurrentActions = _messages.IntegerField(9)
+  minCpuPlatform = _messages.StringField(10)
+  networkAccess = _messages.StringField(11)
+  networkAllowlist = _messages.StringField(12)
+  reserved = _messages.BooleanField(13)
+  soleTenantNodeType = _messages.StringField(14)
+  userServiceAccounts = _messages.StringField(15, repeated=True)
+  vmImage = _messages.StringField(16)
+  zones = _messages.StringField(17, repeated=True)
 
 
 class GoogleDevtoolsRemotebuildexecutionAdminV1alphaWorkerPool(_messages.Message):

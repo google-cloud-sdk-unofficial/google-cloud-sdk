@@ -28,6 +28,12 @@
       location `us-central1`, run:
 
       $ {command} my-collection --location=us-central1 --project=my-project
+
+      To delete a collection `my-collection` and its sub-resources
+      (indexes and data objects) in project `my-project` and location
+      `us-central1`, run:
+
+      $ {command} my-collection --location=us-central1 --project=my-project --force
   arguments:
     params:
     - help_text: |-
@@ -54,6 +60,16 @@
 
         The request ID must be a valid UUID with the exception that zero UUID is
         not supported (00000000-0000-0000-0000-000000000000).
+    - arg_name: force
+      api_field: force
+      action: store_true
+      required: false
+      type: bool
+      help_text: |-
+        If set to true, any Indexes and DataObjects from this Collection will also
+        be deleted. (Otherwise, the request will only work if the Collection has no
+        Indexes and DataObjects.)
+      default: null
   request:
     api_version: v1beta
     collection:

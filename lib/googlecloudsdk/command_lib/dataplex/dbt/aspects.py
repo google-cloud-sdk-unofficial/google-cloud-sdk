@@ -285,11 +285,7 @@ _METADATA_TYPES = {
     'GEOGRAPHY': 'GEOSPATIAL',
     'STRUCT': 'STRUCT',
     'RECORD': 'STRUCT',
-    # TODO: b/545043720 - Change the "RANGE" mapping back to "RANGE" once it is
-    # available in the production schema aspect, which currently lacks RANGE
-    # support. Temporarily mapping it to OTHER and suppressing rangeElementType
-    # to bypass this blocker.
-    'RANGE': 'OTHER',
+    'RANGE': 'RANGE',
 }
 
 # The 1P schema aspect requires a dataType on every field, but dbt often has no

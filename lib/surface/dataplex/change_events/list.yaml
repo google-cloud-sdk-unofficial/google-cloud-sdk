@@ -1,0 +1,49 @@
+- release_tracks: [ALPHA]
+  hidden: true
+  hints:
+    read_only: true
+  help_text:
+    brief: List Dataplex change events.
+    description: |
+      List Dataplex change events in a project and location.
+
+      By default, change events across all entry groups are listed. Use
+      `--entry-group` to only list change events in a specific entry group.
+      The `oldState` and `newState` fields are not returned by this command;
+      use `{parent_command} describe` to retrieve them for a specific change
+      event.
+    examples: |-
+      To list the change events across all entry groups in location `us-central1`, run:
+
+        $ {command} --location=us-central1 --project=test-project
+
+      To list the change events in entry group `entry-group1` in location `us-central1`, run:
+
+        $ {command} --entry-group=entry-group1 --location=us-central1 --project=test-project
+
+  request:
+    collection: dataplex.projects.locations.entryGroups.changeEvents
+    regional_endpoint_compatibility: SUPPORTED
+
+  arguments:
+    resource:
+      help_text: |
+        Entry group to list change events from. If not specified, change events
+        across all entry groups are listed.
+      spec: !REF googlecloudsdk.command_lib.dataplex.resources:entry_group_default_all
+      is_positional: false
+
+  response:
+    id_field: name
+
+  output:
+    format: |
+      table(
+        name.basename():label=CHANGE_EVENT_ID,
+        name.segment(-3):label=ENTRY_GROUP,
+        eventTime:label=EVENT_TIME,
+        actionType:label=ACTION_TYPE,
+        resourceType:label=RESOURCE_TYPE,
+        resource:label=RESOURCE,
+        author:label=AUTHOR
+      )

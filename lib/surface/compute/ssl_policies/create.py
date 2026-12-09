@@ -41,6 +41,19 @@ class Create(base.CreateCommand):
 
   SSL_POLICY_ARG = flags.GetSslPolicyMultiScopeArgument()
 
+  detailed_help = {
+      'EXAMPLES': (
+          'To create an SSL policy named `my-ssl-policy` with a `CUSTOM`'
+          ' profile, a minimum TLS version of `1.2`, and specific custom'
+          ' cipher suites, run:\n\n'
+          '  $ {command} my-ssl-policy \\\n'
+          '      --profile=CUSTOM \\\n'
+          '      --min-tls-version=1.2 \\\n'
+          '      --custom-features=TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,'
+          'TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384\n'
+      ),
+  }
+
   @classmethod
   def Args(cls, parser):
     """Set up arguments for this command."""

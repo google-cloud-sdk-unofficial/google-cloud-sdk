@@ -424,9 +424,9 @@ class Automation(_messages.Message):
       start with a lowercase letter or international character. * Each
       resource is limited to a maximum of 64 labels. Both keys and values are
       additionally constrained to be <= 63 characters.
-    name: Output only. Name of the `Automation`. Format is `projects/{project}
-      /locations/{location}/deliveryPipelines/{delivery_pipeline}/automations/
-      {automation}`.
+    name: Identifier. Name of the `Automation`. Format is `projects/{project}/
+      locations/{location}/deliveryPipelines/{delivery_pipeline}/automations/{
+      automation}`.
     rules: Required. List of Automation rules associated with the Automation
       resource. Must have at least one rule and limited to 250 rules per
       Delivery Pipeline. Note: the order of the rules here is not the same as
@@ -1781,9 +1781,9 @@ class ClouddeployProjectsLocationsDeliveryPipelinesAutomationsPatchRequest(_mess
     allowMissing: Optional. If set to true, updating a `Automation` that does
       not exist will result in the creation of a new `Automation`.
     automation: A Automation resource to be passed as the request body.
-    name: Output only. Name of the `Automation`. Format is `projects/{project}
-      /locations/{location}/deliveryPipelines/{delivery_pipeline}/automations/
-      {automation}`.
+    name: Identifier. Name of the `Automation`. Format is `projects/{project}/
+      locations/{location}/deliveryPipelines/{delivery_pipeline}/automations/{
+      automation}`.
     requestId: Optional. A request ID to identify requests. Specify a unique
       request ID so that if you must retry your request, the server knows to
       ignore the request if it has already been completed. The server

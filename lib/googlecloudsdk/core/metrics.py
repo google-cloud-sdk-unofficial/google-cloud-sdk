@@ -413,6 +413,18 @@ class _MetricsCollector(object):
         _MetricsCollector._disabled_cache = True
       elif not properties.IsDefaultUniverse():
         _MetricsCollector._disabled_cache = True
+      # TODO(b/592583180): Remove GOCLOUD_DISABLE_TELEMETRY override once
+      # gocloud is publicly available.
+      elif (
+          encoding.GetEncodedValue(os.environ, 'GOCLOUD_DISABLE_TELEMETRY')
+          == '1'
+      ):
+        _MetricsCollector._disabled_cache = True
+      elif (
+          encoding.GetEncodedValue(os.environ, 'GOCLOUD_DISABLE_TELEMETRY')
+          == '0'
+      ):
+        _MetricsCollector._disabled_cache = False
       else:
         # Don't collect metrics if the user has opted out.
         disabled = properties.VALUES.core.disable_usage_reporting.GetBool()

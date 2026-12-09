@@ -476,7 +476,8 @@ class GoogleCloudRecaptchaenterpriseV1Bot(_messages.Message):
       applications can handle identifier values not explicitly listed here.
       Deprecated values might take some time to stop showing up in responses.
       New values can be pushed so this list should be taken as non exhaustive.
-    verificationInfo: Optional. Verification information for the bot.
+    verificationInfo: Optional. Verification details and confidence tier for
+      the bot's claimed or detected identity.
   """
 
   class BotTypeValueValuesEnum(_messages.Enum):
@@ -502,33 +503,39 @@ class GoogleCloudRecaptchaenterpriseV1Bot(_messages.Message):
 
 
 class GoogleCloudRecaptchaenterpriseV1BotVerificationInfo(_messages.Message):
-  r"""Verification information and metadata for a bot.
+  r"""Verification metadata and trust assessment for a detected bot.
 
   Enums:
-    VerificationLevelValueValuesEnum: Optional. Enumerated field representing
-      the verification level of the bot.
+    VerificationLevelValueValuesEnum: Optional. The verification level
+      indicating reCAPTCHA's confidence in the bot's identity.
 
   Fields:
-    verificationLevel: Optional. Enumerated field representing the
-      verification level of the bot.
+    verificationLevel: Optional. The verification level indicating reCAPTCHA's
+      confidence in the bot's identity.
   """
 
   class VerificationLevelValueValuesEnum(_messages.Enum):
-    r"""Optional. Enumerated field representing the verification level of the
-    bot.
+    r"""Optional. The verification level indicating reCAPTCHA's confidence in
+    the bot's identity.
 
     Values:
-      VERIFICATION_LEVEL_UNSPECIFIED: Default unspecified verification level.
-      SUSPECTED: Bot identity is suspected based on reCAPTCHA signals, but not
-        verified.
+      VERIFICATION_LEVEL_UNSPECIFIED: Default value. The verification level is
+        unspecified or unknown.
+      SUSPECTED: Bot identity is suspected based on heuristic signals, but not
+        verified by reCAPTCHA. Suspected detections might evolve as bot
+        signatures change.
+      UNDECLARED: Bot has not declared its identity, but reCAPTCHA identified
+        it with high confidence based on technical signatures. Undeclared
+        detections might evolve as bot signatures change.
       SELF_IDENTIFIED: Bot has self-identified, but its identity has not been
         verified by reCAPTCHA.
       VERIFIED: Bot identity has been verified by reCAPTCHA.
     """
     VERIFICATION_LEVEL_UNSPECIFIED = 0
     SUSPECTED = 1
-    SELF_IDENTIFIED = 2
-    VERIFIED = 3
+    UNDECLARED = 2
+    SELF_IDENTIFIED = 3
+    VERIFIED = 4
 
   verificationLevel = _messages.EnumField('VerificationLevelValueValuesEnum', 1)
 
@@ -561,7 +568,7 @@ class GoogleCloudRecaptchaenterpriseV1ChallengeRule(_messages.Message):
   presenting a challenge.
 
   Fields:
-    challenge: Present a challenge to the user.
+    challenge: Indicates that a challenge should be presented to the user.
     condition: Optional. A CEL condition that must be met for this rule to
       apply. If unspecified, the rule applies unconditionally. The following
       fields can be referenced in the condition: * `score` * `user_ip_address`
@@ -569,7 +576,7 @@ class GoogleCloudRecaptchaenterpriseV1ChallengeRule(_messages.Message):
       `verified_bots.bot_type` Examples: * `score < 0.5` * `user_ip_address ==
       "123.45.67.89"` * `user_agent.contains("Chrome")` * `score < 0.5 &&
       user_ip_address == "123.45.67.89"`
-    noChallenge: Do not present a challenge to the user.
+    noChallenge: Indicates that no challenge should be presented to the user.
   """
 
   challenge = _messages.MessageField('GoogleCloudRecaptchaenterpriseV1ChallengeRuleChallengeOutcome', 1)
@@ -578,14 +585,17 @@ class GoogleCloudRecaptchaenterpriseV1ChallengeRule(_messages.Message):
 
 
 class GoogleCloudRecaptchaenterpriseV1ChallengeRuleChallengeOutcome(_messages.Message):
-  r"""An outcome that indicates that a challenge of a specified difficulty
-  should be presented to the user.
+  r"""Indicates that a challenge should be presented to the user.
 
   Enums:
     DifficultyValueValuesEnum: Optional. The difficulty of the challenge to
       present to the user. If unspecified, `BALANCE` is used.
 
   Fields:
+    challengeOptions: Optional. The ordered list of challenge options for the
+      user. - The first option is the primary challenge presented to the user.
+      - Subsequent options are alternative challenges the user can select. -
+      If empty, defaults to standard options (Visual, Audio, QR).
     difficulty: Optional. The difficulty of the challenge to present to the
       user. If unspecified, `BALANCE` is used.
   """
@@ -593,6 +603,89 @@ class GoogleCloudRecaptchaenterpriseV1ChallengeRuleChallengeOutcome(_messages.Me
   class DifficultyValueValuesEnum(_messages.Enum):
     r"""Optional. The difficulty of the challenge to present to the user. If
     unspecified, `BALANCE` is used.
+
+    Values:
+      CHALLENGE_SECURITY_PREFERENCE_UNSPECIFIED: Default type that indicates
+        this enum hasn't been specified.
+      USABILITY: Key tends to show fewer and easier challenges.
+      BALANCE: Key tends to show balanced (in amount and difficulty)
+        challenges.
+      SECURITY: Key tends to show more and harder challenges.
+    """
+    CHALLENGE_SECURITY_PREFERENCE_UNSPECIFIED = 0
+    USABILITY = 1
+    BALANCE = 2
+    SECURITY = 3
+
+  challengeOptions = _messages.MessageField('GoogleCloudRecaptchaenterpriseV1ChallengeRuleChallengeOutcomeChallengeOption', 1, repeated=True)
+  difficulty = _messages.EnumField('DifficultyValueValuesEnum', 2)
+
+
+class GoogleCloudRecaptchaenterpriseV1ChallengeRuleChallengeOutcomeAudioChallenge(_messages.Message):
+  r"""Settings for an audio challenge.
+
+  Enums:
+    DifficultyValueValuesEnum: Optional. The difficulty of the audio challenge
+      to present to the user. If unspecified, `BALANCE` is used.
+
+  Fields:
+    difficulty: Optional. The difficulty of the audio challenge to present to
+      the user. If unspecified, `BALANCE` is used.
+  """
+
+  class DifficultyValueValuesEnum(_messages.Enum):
+    r"""Optional. The difficulty of the audio challenge to present to the
+    user. If unspecified, `BALANCE` is used.
+
+    Values:
+      CHALLENGE_SECURITY_PREFERENCE_UNSPECIFIED: Default type that indicates
+        this enum hasn't been specified.
+      USABILITY: Key tends to show fewer and easier challenges.
+      BALANCE: Key tends to show balanced (in amount and difficulty)
+        challenges.
+      SECURITY: Key tends to show more and harder challenges.
+    """
+    CHALLENGE_SECURITY_PREFERENCE_UNSPECIFIED = 0
+    USABILITY = 1
+    BALANCE = 2
+    SECURITY = 3
+
+  difficulty = _messages.EnumField('DifficultyValueValuesEnum', 1)
+
+
+class GoogleCloudRecaptchaenterpriseV1ChallengeRuleChallengeOutcomeChallengeOption(_messages.Message):
+  r"""A challenge option and its configuration.
+
+  Fields:
+    audio: An audio challenge.
+    qrCode: A QR code challenge.
+    visual: A visual challenge.
+  """
+
+  audio = _messages.MessageField('GoogleCloudRecaptchaenterpriseV1ChallengeRuleChallengeOutcomeAudioChallenge', 1)
+  qrCode = _messages.MessageField('GoogleCloudRecaptchaenterpriseV1ChallengeRuleChallengeOutcomeQrCodeChallenge', 2)
+  visual = _messages.MessageField('GoogleCloudRecaptchaenterpriseV1ChallengeRuleChallengeOutcomeVisualChallenge', 3)
+
+
+class GoogleCloudRecaptchaenterpriseV1ChallengeRuleChallengeOutcomeQrCodeChallenge(_messages.Message):
+  r"""Settings for a QR code challenge."""
+
+
+class GoogleCloudRecaptchaenterpriseV1ChallengeRuleChallengeOutcomeVisualChallenge(_messages.Message):
+  r"""Settings for a visual challenge.
+
+  Enums:
+    DifficultyValueValuesEnum: Optional. The difficulty of the visual
+      challenge to present to the user. If unspecified, `BALANCE` is used.
+
+  Fields:
+    difficulty: Optional. The difficulty of the visual challenge to present to
+      the user. If unspecified, `BALANCE` is used.
+  """
+
+  class DifficultyValueValuesEnum(_messages.Enum):
+    r"""Optional. The difficulty of the visual challenge to present to the
+    user. If unspecified, `BALANCE` is used.
 
     Values:
       CHALLENGE_SECURITY_PREFERENCE_UNSPECIFIED: Default type that indicates
@@ -633,10 +726,7 @@ class GoogleCloudRecaptchaenterpriseV1ChallengeRuleGroup(_messages.Message):
 
 
 class GoogleCloudRecaptchaenterpriseV1ChallengeRuleNoChallengeOutcome(_messages.Message):
-  r"""An outcome that indicates that no challenge should be presented to the
-  user.
-  """
-
+  r"""Indicates that no challenge should be presented to the user."""
 
 
 class GoogleCloudRecaptchaenterpriseV1ClientSettings(_messages.Message):
@@ -1553,8 +1643,11 @@ class GoogleCloudRecaptchaenterpriseV1RiskAnalysis(_messages.Message):
   Fields:
     challenge: Output only. Challenge information for Universal,
       `POLICY_BASED_CHALLENGE` and `INVISIBLE` keys.
-    detectedBots: Output only. Bots (both verified and suspected) detected in
-      the event.
+    detectedBots: Output only. Bots detected in the event, ordered from
+      highest to lowest trust and confidence in the bot's identity
+      (`VERIFIED`, `SELF_IDENTIFIED`, `UNDECLARED`, `SUSPECTED`). Empty when
+      no bots are detected, and typically contains at most one entry unless
+      multiple bot signatures match the event.
     extendedVerdictReasons: Output only. Additional reasons contributing to
       the risk analysis verdict. These reasons are available to Enterprise
       tier projects only. Contact sales for more information. The set of

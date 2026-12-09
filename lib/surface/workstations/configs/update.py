@@ -50,6 +50,9 @@ class Update(base.UpdateCommand):
     workstations_flags.AddAcceleratorFields(parser)
     workstations_flags.AddAllowedPortsFlag(parser)
     workstations_flags.AddAsyncFlag(parser)
+    workstations_flags.AddBoostConfigs(
+        parser, cls.ReleaseTrack(), is_update=True
+    )
     workstations_flags.AddBootDiskSize(parser, use_default=False)
     workstations_flags.AddConfigResourceArg(parser)
     workstations_flags.AddContainerArgsField(parser)
@@ -70,7 +73,7 @@ class Update(base.UpdateCommand):
     workstations_flags.AddIdleTimeoutFlag(parser, use_default=False)
     workstations_flags.AddInstanceMetadata(parser)
     workstations_flags.AddLabelsField(parser)
-    workstations_flags.AddMachineTypeFlag(parser, use_default=False)
+    workstations_flags.AddMachineTypeFlag(parser)
     workstations_flags.AddMaxUsableWorkstationsCount(parser)
     workstations_flags.AddNetworkTags(parser)
     workstations_flags.AddPersistentDirectoriesOrHyperdisks(
@@ -89,7 +92,6 @@ class Update(base.UpdateCommand):
       workstations_flags.AddDisallowUnauthenticatedCorsPreflightRequestsToggleFlag(
           parser
       )
-      workstations_flags.AddBoostConfigs(parser)
       workstations_flags.AddDisableLocalhostReplacementToggleFlag(parser)
       workstations_flags.AddIdleActionFlag(parser)
       workstations_flags.AddReservationAffinity(parser)

@@ -20,6 +20,7 @@ from typing import Any
 
 from googlecloudsdk.api_lib.storage import api_factory
 from googlecloudsdk.api_lib.storage import cloud_api
+from googlecloudsdk.command_lib.storage import bucket_detection_util
 from googlecloudsdk.command_lib.storage import errors
 from googlecloudsdk.command_lib.storage import fast_crc32c_util
 from googlecloudsdk.command_lib.storage import gzip_util
@@ -218,16 +219,19 @@ return_and_report_if_nothing_to_download = (
 def get_crc32c_hash_for_resource(resource):
   """Returns the crc32c hash for the given resource."""
 
-  enable_zonal_buckets_bidi_streaming = (
-      properties.VALUES.storage.enable_zonal_buckets_bidi_streaming.GetBool()
+  enable_grpc_bidi_streaming = (
+      properties.VALUES.storage.enable_grpc_bidi_streaming.GetBool()
   )
-  if not enable_zonal_buckets_bidi_streaming:
+  if not enable_grpc_bidi_streaming:
     return resource.crc32c_hash
 
   try:
     provider = resource.storage_url.scheme
     bucket_name = resource.storage_url.bucket_name
-    api = api_factory.get_api(provider, bucket_name=bucket_name)
+    use_bidi_streaming = bucket_detection_util.is_bidi_download_eligible(
+        provider=provider, bucket_name=bucket_name
+    )
+    api = api_factory.get_api(provider, use_bidi_streaming=use_bidi_streaming)
     if isinstance(api, _GrpcBidiClient):
       metadata = api.get_grpc_bidi_object_metadata(
           bucket_name=resource.storage_url.bucket_name,

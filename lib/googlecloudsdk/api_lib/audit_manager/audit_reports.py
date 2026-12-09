@@ -36,6 +36,13 @@ class AuditReportsClient(object):
     )
     self.report_format_map = {'odf': report_format_enum.AUDIT_REPORT_FORMAT_ODF}
 
+    report_export_format_enum = (
+        self.messages.GenerateAuditReportRequest.ReportExportFormatsValueListEntryValuesEnum
+    )
+    self.report_export_format_map = {
+        'pdf': report_export_format_enum.REPORT_EXPORT_FORMAT_PDF
+    }
+
   def Generate(
       self,
       scope: str,
@@ -45,6 +52,7 @@ class AuditReportsClient(object):
       is_parent_folder: bool,
       is_parent_organization: bool,
       parameter_overrides=None,
+      report_export_formats: list[str] | None = None,
   ):
     """Generate an Audit Report.
 
@@ -61,6 +69,8 @@ class AuditReportsClient(object):
       parameter_overrides: Optional dict mapping cloud control resource names
         to `{"parameters": [...]}`, in the shape of the API's
         `parameterOverrides` map.
+      report_export_formats: Optional list of additional export formats for the
+        audit report (for example, `['pdf']`).
 
     Returns:
       Described audit operation resource.
@@ -79,6 +89,11 @@ class AuditReportsClient(object):
           parameter_overrides,
           self.messages.GenerateAuditReportRequest.ParameterOverridesValue,
       )
+    if report_export_formats:
+      inner_req.reportExportFormats = [
+          self.report_export_format_map[fmt.lower()]
+          for fmt in report_export_formats
+      ]
 
     if is_parent_folder:
       service = self.client.folders_locations_auditReports

@@ -32,6 +32,7 @@ def GenerateEntryGroupForCreateRequest(args):
   request = module.GoogleCloudDataplexV1EntryGroup(
       description=args.description,
       displayName=args.display_name,
+      type=getattr(args, 'type', None),
       labels=dataplex_api.CreateLabels(module.GoogleCloudDataplexV1EntryGroup,
                                        args))
   return request
@@ -136,11 +137,8 @@ def BatchChangeMetadata(
         dataplex_v1_messages.GoogleCloudDataplexV1BatchChangeMetadataRequestChange
     ],
     description: str | None = None,
-) -> dataplex_v1_messages.GoogleLongrunningOperation.ResponseValue | None:
-  """Applies a batch of metadata changes to an entry group.
-
-  Sends a BatchChangeMetadata request and waits for the resulting long-running
-  operation to finish.
+) -> dataplex_v1_messages.GoogleLongrunningOperation:
+  """Starts applying a batch of metadata changes to an entry group.
 
   Args:
     entry_group_ref: The entry group to apply the changes to.
@@ -148,13 +146,11 @@ def BatchChangeMetadata(
     description: Text description of the batch change.
 
   Returns:
-    The response of the finished operation. Pass this response to
-    GetFailedRequests to get the changes that failed.
+    The long-running operation that applies the changes. Pass it to
+    WaitForBatchChangeMetadata to wait for the operation to finish.
 
   Raises:
     apitools.base.py.exceptions.HttpError: If the service rejects the request.
-    waiter.OperationError: If the operation fails, for example because none of
-      the changes could be applied.
   """
   messages = dataplex_api.GetMessageModule()
   request = messages.GoogleCloudDataplexV1BatchChangeMetadataRequest(
@@ -167,7 +163,26 @@ def BatchChangeMetadata(
         )
     )
   client = dataplex_api.GetClientInstance()
-  operation = client.projects_locations_entryGroups.BatchChangeMetadata(request)
+  return client.projects_locations_entryGroups.BatchChangeMetadata(request)
+
+
+def WaitForBatchChangeMetadata(
+    operation: dataplex_v1_messages.GoogleLongrunningOperation,
+) -> dataplex_v1_messages.GoogleLongrunningOperation.ResponseValue | None:
+  """Waits for a BatchChangeMetadata operation to finish.
+
+  Args:
+    operation: The operation returned by BatchChangeMetadata.
+
+  Returns:
+    The response of the finished operation. Pass this response to
+    GetFailedRequests to get the changes that failed.
+
+  Raises:
+    waiter.OperationError: If the operation fails, for example because none of
+      the changes could be applied.
+  """
+  client = dataplex_api.GetClientInstance()
   operation_ref = resources.REGISTRY.Parse(
       operation.name, collection='dataplex.projects.locations.operations'
   )

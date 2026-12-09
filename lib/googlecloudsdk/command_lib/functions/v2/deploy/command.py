@@ -225,6 +225,7 @@ def _GetSourceLocal(
     function_ref: resources.Resource,
     source: str,
     kms_key: Optional[str] = None,
+    release_track: Optional[calliope_base.ReleaseTrack] = None,
 ) -> api_types.Source:
   """Constructs a `Source` message from a local file system path.
 
@@ -234,6 +235,7 @@ def _GetSourceLocal(
     function_ref: The GCFv2 functions resource reference.
     source: The source path.
     kms_key: resource name of the customer managed KMS key | None
+    release_track: The release track the command is being run under.
 
   Returns:
     The resulting cloudfunctions_v2_messages.Source.
@@ -268,7 +270,14 @@ def _GetSourceLocal(
         cmek_util.ProcessException(e, kms_key)
         raise e
 
-      source_util.UploadToGeneratedUrl(zip_file_path, dest.uploadUrl)
+      generation = source_util.UploadToGeneratedUrl(
+          zip_file_path, dest.uploadUrl
+      )
+      if generation is not None and release_track in (
+          calliope_base.ReleaseTrack.ALPHA,
+          calliope_base.ReleaseTrack.BETA,
+      ):
+        dest.storageSource.generation = generation
 
       return messages.Source(storageSource=dest.storageSource)
 
@@ -278,6 +287,7 @@ def _GetSource(
     client: base_api.BaseApiClient,
     function_ref: resources.Resource,
     existing_function: Optional[api_types.Function],
+    release_track: Optional[calliope_base.ReleaseTrack] = None,
 ) -> Tuple[Optional[api_types.Source], FrozenSet[str]]:
   """Parses the source bucket and object from the --source flag.
 
@@ -287,6 +297,7 @@ def _GetSource(
     function_ref: The GCFv2 functions resource reference.
     existing_function: `cloudfunctions_v2_messages.Function | None`,
       pre-existing function.
+    release_track: The release track the command is being run under.
 
   Returns:
     A tuple `(function_source, update_field_set)` where
@@ -319,6 +330,7 @@ def _GetSource(
         function_ref,
         source,
         kms_key=_GetActiveKmsKey(args, existing_function),
+        release_track=release_track,
     ), frozenset(['build_config.source'])
 
 
@@ -773,6 +785,7 @@ def _GetBuildConfig(
     client: client_v2.FunctionsClient,
     function_ref: resources.Resource,
     existing_function: Optional[api_types.Function],
+    release_track: Optional[calliope_base.ReleaseTrack] = None,
 ) -> Tuple[api_types.BuildConfig, FrozenSet[str]]:
   """Constructs a BuildConfig message from the command-line arguments.
 
@@ -781,6 +794,7 @@ def _GetBuildConfig(
     client: The GCFv2 API client.
     function_ref: The GCFv2 functions resource reference.
     existing_function: The pre-existing function.
+    release_track: The release track the command is being run under.
 
   Returns:
     The resulting build config and the set of update mask fields.
@@ -790,6 +804,7 @@ def _GetBuildConfig(
       client,
       function_ref,
       existing_function,
+      release_track=release_track,
   )
 
   old_build_env_vars = {}
@@ -1367,6 +1382,7 @@ def Run(
       client.client,
       function_ref,
       existing_function,
+      release_track=release_track,
   )
 
   service_config, service_updated_fields = _GetServiceConfig(

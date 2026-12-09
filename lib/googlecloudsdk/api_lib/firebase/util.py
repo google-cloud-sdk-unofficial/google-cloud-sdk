@@ -14,12 +14,17 @@
 # limitations under the License.
 """Common utility functions for the firebase command group."""
 
+from __future__ import annotations
+
+import contextlib
 import json
+from typing import NoReturn
 
 from apitools.base.py import exceptions as apitools_exceptions
 from googlecloudsdk.api_lib.firebase import exceptions
 from googlecloudsdk.api_lib.util import apis
 from googlecloudsdk.calliope import base
+from googlecloudsdk.core import properties
 from googlecloudsdk.core import resources
 
 
@@ -57,10 +62,53 @@ def _ResolveApiVersion(api_version=None, release_track=None):
   return api_version
 
 
-def GetClientInstance(api_version=None, release_track=None, no_http=False):
+@contextlib.contextmanager
+def WithProjectQuota(project_id=None):
+  """Scopes `X-Goog-User-Project` to `project_id` unless overridden by user.
+
+  Firebase APIs reject gcloud's shared legacy quota project for user
+  credentials and require `X-Goog-User-Project: <project_id>`, even inside
+  command groups (such as `gcloud alpha express`) whose `Filter` called
+  `base.DisableUserProjectQuota()`. Explicit user overrides
+  (`--billing-project`, `CLOUDSDK_BILLING_QUOTA_PROJECT`, or
+  `billing/quota_project`) are preserved.
+
+  Args:
+    project_id: str | None, Target Google Cloud project ID for quota billing, or
+      `None` to leave invocation properties unchanged.
+
+  Yields:
+    None.
+  """
+  if not project_id:
+    yield
+    return
+  properties.VALUES.PushInvocationValues()
+  try:
+    properties.VALUES.SetInvocationValue(
+        properties.VALUES.core.project, project_id, None
+    )
+    if not properties.VALUES.billing.quota_project.IsExplicitlySet():
+      properties.VALUES.SetInvocationValue(
+          properties.VALUES.billing.quota_project,
+          properties.constants.billing.CURRENT_PROJECT,
+          None,
+      )
+    yield
+  finally:
+    properties.VALUES.PopInvocationValues()
+
+
+def GetClientInstance(
+    api_version=None,
+    release_track=None,
+    no_http=False,
+    quota_project=None,
+):
   """Returns a client instance for the Firebase Management API."""
   version = _ResolveApiVersion(api_version, release_track)
-  return apis.GetClientInstance(API_NAME, version, no_http=no_http)
+  with WithProjectQuota(quota_project):
+    return apis.GetClientInstance(API_NAME, version, no_http=no_http)
 
 
 def GetMessagesModule(api_version=None, release_track=None):
@@ -177,7 +225,7 @@ def GetFormattedErrorMessage(error):
   return str(error)
 
 
-def HandleHttpError(error):
+def HandleHttpError(error) -> NoReturn:
   """Translates an Apitools HttpError to a user-facing Firebase HttpException."""
   if isinstance(error, exceptions.FirebaseError):
     raise error

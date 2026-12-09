@@ -190,7 +190,15 @@ def GetClearLocalSsdFlag():
 def GetClearAcceleratorFlag():
   """Gets the --clear-accelerator flag."""
   help_text = """\
-  Remove all accelerators from the future reservation.
+  Remove all hardware accelerators (such as GPUs) from the future reservation.
+  This flag takes no values and permanently clears any previously configured
+  accelerator specifications, ensuring that the reservation provisions only
+  standard compute resources. It conflicts with and cannot be specified
+  concurrently with the `--accelerator` flag.
+
+  Example:
+  $ gcloud compute future-reservations update training-reservation
+  --zone=us-central1-a --clear-accelerator
   """
   return base.Argument(
       '--clear-accelerator', action='store_true', help=help_text

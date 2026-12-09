@@ -19,6 +19,7 @@ import os
 
 from apitools.base.py import encoding as apitools_encoding
 from googlecloudsdk.calliope import exceptions as c_exceptions
+from googlecloudsdk.core import resources
 from googlecloudsdk.core import yaml
 from googlecloudsdk.core.resource import resource_property
 from googlecloudsdk.core.util import files
@@ -148,19 +149,22 @@ def _ReadYamlMapping(path):
 
 
 def ExtractPipelineId(path):
-  """Reads the pipeline ID or resource name declared by a pipeline config file.
+  """Reads the pipeline ID declared by a pipeline config file.
 
   This resolves the pipeline resource argument when the user gives no ID on the
   command line. It deliberately reports any problem with the file as a missing
   ID rather than raising, leaving LoadPipelineConfigFromPath as the single
   place that diagnoses malformed definitions, since it produces a far more
-  precise message than resource argument resolution could.
+  precise message than resource argument resolution could. When `name` in the
+  file is a full resource name (`projects/*/locations/*/pipelines/<id>`), only
+  the trailing pipeline ID is returned so explicit `--region` and `--project`
+  flags are not silently overridden.
 
   Args:
     path: str, path to the JSON or YAML data to be decoded.
 
   Returns:
-    str, the ID or resource name in `name`, or None if the file declares none.
+    str or None, the pipeline ID in `name`, or None if the file declares none.
   """
   try:
     data = _ReadYamlMapping(path)
@@ -168,10 +172,21 @@ def ExtractPipelineId(path):
     return None
 
   name = data.get('name')
-  if not isinstance(name, str) or not name:
+  if not isinstance(name, str):
+    return None
+  name = name.strip()
+  if not name:
     return None
 
-  return name
+  registry = resources.REGISTRY.Clone()
+  registry.RegisterApiByName('cloudbuild', 'v1')
+  try:
+    return registry.ParseRelativeName(
+        name,
+        collection='cloudbuild.projects.locations.pipelines',
+    ).Name()
+  except resources.Error:
+    return name
 
 
 def LoadPipelineConfigFromPath(path, messages):
@@ -222,3 +237,45 @@ def LoadPipelineConfigFromPath(path, messages):
     )
 
   return PipelineConfig(pipeline=pipeline, triggers=triggers)
+
+
+def LoadInlinePipelineFromPath(path, messages):
+  """Loads a pipeline config file into an InlinePipeline message.
+
+  Uses LoadPipelineConfigFromPath so that `pipelines run --file` and `pipelines
+  apply --file` share the exact same YAML parser and validation rules. Metadata
+  fields that only apply to persisted Pipeline resources (such as `name`,
+  `displayName`, `description`, `labels`, `annotations`, and `triggers`) are
+  ignored.
+
+  Args:
+    path: str, path to the JSON or YAML data to be decoded.
+    messages: module, the messages module that has an InlinePipeline type.
+
+  Raises:
+    c_exceptions.BadFileException: If the file is missing, cannot be parsed,
+      does not describe a pipeline, or omits required inline fields (`config`,
+      `serviceAccount`).
+
+  Returns:
+    messages.InlinePipeline, the decoded inline pipeline definition.
+  """
+  config = LoadPipelineConfigFromPath(path, messages)
+  if (
+      config.pipeline.config is None
+      or config.pipeline.config == messages.PipelineConfig()
+  ):
+    raise c_exceptions.BadFileException(
+        'Inline pipeline file [{}] must specify a non-empty `config`.'.format(
+            path
+        )
+    )
+  if not (config.pipeline.serviceAccount or '').strip():
+    raise c_exceptions.BadFileException(
+        'Inline pipeline file [{}] must specify a non-empty `serviceAccount`.'
+        .format(path)
+    )
+  return messages.InlinePipeline(
+      config=config.pipeline.config,
+      serviceAccount=config.pipeline.serviceAccount,
+  )

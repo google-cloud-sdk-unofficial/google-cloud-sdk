@@ -83,7 +83,13 @@ def _AddBaseArgs(parser):
       default=False,
       action='store_true',
       hidden=True,
-      help='Disables checking certificates on the WebSocket connection.')
+      help=(
+          'If set, disables TLS/SSL certificate validation on the underlying'
+          ' WebSocket connection for the Identity-Aware Proxy (IAP) tunnel. Use'
+          ' only for troubleshooting or in isolated environments where custom'
+          ' or self-signed certificates are not in the system trust store.'
+      ),
+  )
 
 
 def AddSshTunnelArgs(parser, tunnel_through_iap_scope):
@@ -855,6 +861,7 @@ class IapTunnelProxyServerHelper():
     self._server_sockets = []
     self._connections = []
     self._total_connections = 0
+    self._user_agent = transport.MakeUserAgentString()
 
   def __del__(self):
     self._CloseServerSockets()
@@ -890,16 +897,15 @@ class IapTunnelProxyServerHelper():
   def _TestConnection(self):
     """Test if a connection can be made to the requested endpoint."""
     log.status.Print('Testing if tunnel connection works.')
-    user_agent = transport.MakeUserAgentString()
     # pylint: disable=protected-access
     conn = self._tunneler._InitiateConnection(
         None,
         functools.partial(
             _GetAccessTokenCallback,
             self._tunneler._credential,
-            threading.Lock(),
+            self._tunneler._credential_lock,
         ),
-        user_agent,
+        self._user_agent,
     )
     # pylint: enable=protected-access
     conn.Close()
@@ -974,9 +980,8 @@ class IapTunnelProxyServerHelper():
 
   def _HandleNewConnection(self, conn, socket_address, conn_id):
     try:
-      user_agent = transport.MakeUserAgentString()
       self._tunneler.RunReceiveLocalData(conn, repr(socket_address),
-                                         user_agent, conn_id=conn_id)
+                                         self._user_agent, conn_id=conn_id)
     except EnvironmentError as e:
       log.info('Socket error [%s] while receiving from client.',
                six.text_type(e))

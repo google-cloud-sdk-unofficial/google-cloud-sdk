@@ -245,8 +245,10 @@ def _RunUpdate(cmd, args):
         )
       if args.management == 'not-installed':
         management = (
-            cmd.messages_v2.ServiceMeshSpec.ManagementValueValuesEnum(
-                'MANAGEMENT_NOT_INSTALLED'))
+            cmd.messages.ServiceMeshMembershipSpec.ManagementValueValuesEnum(
+                'MANAGEMENT_NOT_INSTALLED'
+            )
+        )
       patch.mesh.management = management
 
     if args.control_plane is not None:

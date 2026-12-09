@@ -59,13 +59,19 @@ def _AddArgs(
     include_ipv6_secondary_ranges,
     include_ipv6_network_tier=False,
     include_arp_broadcasting=False,
+    include_managed_vpc_endpoint=False,
 ):
   """Add subnetwork create arguments to parser."""
   parser.display_info.AddFormat(flags.DEFAULT_LIST_FORMAT_WITH_IPV6_FIELD)
 
   flags.SubnetworkArgument().AddArgument(parser, operation_type='create')
   network_flags.NetworkArgumentForOtherResource(
-      'The network to which the subnetwork belongs.').AddArgument(parser)
+      'Virtual Private Cloud (VPC) network to which the subnetwork belongs.'
+      ' This must be the name or URI of an existing VPC network where the'
+      ' subnet is created. The specified network determines the routing domain,'
+      ' firewall scope, and isolation boundaries applied to the resources'
+      ' deployed in this subnet.'
+  ).AddArgument(parser)
 
   messages = apis.GetMessagesModule('compute',
                                     compute_api.COMPUTE_GA_API_VERSION)
@@ -190,6 +196,11 @@ def _AddArgs(
   if include_peer_migration_purpose:
     purpose_choices['PEER_MIGRATION'] = (
         'Reserved for subnet migration between peered VPCs.'
+    )
+
+  if include_managed_vpc_endpoint:
+    purpose_choices['MANAGED_VPC_ENDPOINT'] = (
+        'Reserved for Managed VPC Endpoints.'
     )
 
   # Subnetwork purpose is introduced with L7ILB feature. Aggregate purpose
@@ -347,8 +358,13 @@ def _AddArgs(
       '--allow-cidr-routes-overlap',
       action=arg_parsers.StoreTrueFalseAction,
       help=(
-          "Allow/disallow this subnetwork's IP address ranges to conflict "
-          'with existing custom routes.'
+          "Allow or disallow this subnetwork's IP address ranges to conflict"
+          ' with existing custom routes (manually configured static routes or'
+          ' dynamically learned Cloud Router routes) in the VPC network. When'
+          ' enabled, the subnetwork is created even if its primary or'
+          ' secondary IP ranges overlap with existing custom routes. When'
+          ' disabled, creation is blocked if any overlapping custom routes are'
+          ' detected.'
       ),
   )
 
@@ -400,7 +416,13 @@ def _AddArgs(
       ),
   )
 
-  flags.IpCollectionArgument().AddArgument(parser)
+  flags.IpCollectionArgument(
+      region_help_text=(
+          'Region of the associated IP collection used for allocating the'
+          " subnet's IP address range. This must be a valid Google Cloud"
+          ' region name where the referenced IP collection resides.'
+      )
+  ).AddArgument(parser)
 
   if include_ipv6_secondary_ranges:
     parser.add_argument(
@@ -685,7 +707,7 @@ def _Run(
 
 
 @base.UniverseCompatible
-@base.ReleaseTracks(base.ReleaseTrack.GA, base.ReleaseTrack.PREVIEW)
+@base.ReleaseTracks(base.ReleaseTrack.GA)
 class Create(base.CreateCommand):
   """Create a GA subnet."""
 
@@ -699,6 +721,7 @@ class Create(base.CreateCommand):
   _include_ipv6_secondary_ranges = False
   _include_ipv6_network_tier = False
   _include_arp_broadcasting = True
+  _include_managed_vpc_endpoint = False
 
   detailed_help = _DetailedHelp()
 
@@ -716,6 +739,7 @@ class Create(base.CreateCommand):
         cls._include_ipv6_secondary_ranges,
         cls._include_ipv6_network_tier,
         cls._include_arp_broadcasting,
+        cls._include_managed_vpc_endpoint,
     )
 
   def Run(self, args):
@@ -735,6 +759,16 @@ class Create(base.CreateCommand):
     )
 
 
+@base.UniverseCompatible
+@base.ReleaseTracks(base.ReleaseTrack.PREVIEW)
+class CreatePreview(Create):
+  """Create a subnet in the Preview release track."""
+
+  _api_version = 'preview'
+  _include_managed_vpc_endpoint = True
+
+
+@base.UniverseCompatible
 @base.ReleaseTracks(base.ReleaseTrack.BETA)
 class CreateBeta(Create):
   """Create a subnet in the Beta release track."""
@@ -742,8 +776,10 @@ class CreateBeta(Create):
   _api_version = compute_api.COMPUTE_BETA_API_VERSION
   _include_ipv6_secondary_ranges = True
   _include_ipv6_network_tier = True
+  _include_custom_hardware_link = True
 
 
+@base.UniverseCompatible
 @base.ReleaseTracks(base.ReleaseTrack.ALPHA)
 class CreateAlpha(CreateBeta):
   """Create a subnet in the Alpha release track."""
@@ -752,7 +788,6 @@ class CreateAlpha(CreateBeta):
   _include_aggregate_purpose = True
   _include_l2 = True
   _api_version = compute_api.COMPUTE_ALPHA_API_VERSION
-  _include_custom_hardware_link = True
   _include_cloud_extension = True
   _include_peer_migration_purpose = True
   _include_ipv6_secondary_ranges = True

@@ -130,6 +130,7 @@ def _Run(args, holder, url_map_arg):
   return client.MakeRequests([set_request])
 
 
+@base.UniverseCompatible
 @base.ReleaseTracks(
     base.ReleaseTrack.ALPHA,
     base.ReleaseTrack.BETA,
@@ -144,7 +145,12 @@ class RemovePathMatcher(base.UpdateCommand):
 
   @classmethod
   def Args(cls, parser):
-    cls.URL_MAP_ARG = flags.UrlMapArgument()
+    cls.URL_MAP_ARG = flags.UrlMapArgument(
+        detailed_help=(
+            'Name of the existing URL map resource from which to remove the'
+            ' path matcher.'
+        )
+    )
     cls.URL_MAP_ARG.AddArgument(parser)
 
     parser.add_argument(

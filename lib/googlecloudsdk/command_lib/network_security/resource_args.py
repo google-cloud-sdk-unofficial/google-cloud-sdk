@@ -95,7 +95,7 @@ def _GetServerTlsPolicyResourcePresentationSpec(
 
 def GetServerTlsPolicyResourceArg(
     verb,
-    noun='The server TLS policy',
+    noun='Server TLS policy',
     name='server-tls-policy',
     required=False,
     plural=False,
@@ -106,7 +106,7 @@ def GetServerTlsPolicyResourceArg(
 
   Args:
     verb: str, the verb to describe the resource, such as 'to update'.
-    noun: str, the resource; default: 'The server TLS policy'.
+    noun: str, the resource; default: 'Server TLS policy'.
     name: str, the name of the flag.
     required: bool, if True the flag is required.
     plural: bool, if True the flag is a list.
@@ -138,6 +138,8 @@ def GetClearServerTLSPolicyForHttpsProxy(name='clear-server-tls-policy'):
       default=False,
       required=False,
       help="""\
-      Removes any attached Server TLS policy.
+      If set, removes any currently attached Server TLS policy from the target
+      HTTPS proxy and reverts the proxy to its default TLS behavior without
+      deleting the underlying Server TLS policy resource.
       """,
   )

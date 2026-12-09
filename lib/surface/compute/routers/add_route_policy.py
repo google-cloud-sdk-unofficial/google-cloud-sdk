@@ -43,10 +43,10 @@ class AddRoutePolicy(base.UpdateCommand):
         '--policy-type',
         type=arg_utils.ChoiceToEnumName,
         choices={
-            'IMPORT': 'The route policy is an import policy.',
-            'EXPORT': 'The route policy is an export policy.',
+            'IMPORT': 'Route policy for incoming routes.',
+            'EXPORT': 'Route policy for outgoing routes.',
         },
-        help="""Type of the route policy to add.""",
+        help='Type of the route policy to add.',
         required=True,
     )
 

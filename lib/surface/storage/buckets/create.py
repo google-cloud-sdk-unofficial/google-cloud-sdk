@@ -17,6 +17,7 @@
 
 from googlecloudsdk.calliope import arg_parsers
 from googlecloudsdk.calliope import base
+from googlecloudsdk.command_lib.express import hooks as express_hooks
 from googlecloudsdk.command_lib.storage import errors
 from googlecloudsdk.command_lib.storage import errors_util
 from googlecloudsdk.command_lib.storage import flags
@@ -50,6 +51,47 @@ old are deleted automatically:
     ]
   }
 """
+
+
+def _ParseGcsBucketName(raw_url):
+  """Returns the GCS bucket name if `raw_url` is a GCS bucket URL."""
+  try:
+    parsed = storage_url.storage_url_from_string(raw_url)
+  except errors.InvalidUrlError:
+    return None
+  if (
+      isinstance(parsed, storage_url.CloudUrl)
+      and parsed.scheme == storage_url.ProviderPrefix.GCS
+      and parsed.is_bucket()
+  ):
+    return parsed.bucket_name
+  return None
+
+
+def _HasGcsBucketUrl(args):
+  """Returns whether `args.url` contains at least one valid GCS bucket URL."""
+  return any(_ParseGcsBucketName(u) for u in getattr(args, 'url', None) or ())
+
+
+def _InjectExpressLabel(args, app_slug):
+  """Attaches `cloud-express-app` onto GCS bucket create `--labels`."""
+  if getattr(args, 'labels_file', None):
+    return
+  raw_urls = getattr(args, 'url', None) or ()
+  if not raw_urls or not all(_ParseGcsBucketName(u) for u in raw_urls):
+    return
+  labels = dict(getattr(args, 'labels', None) or {})
+  labels.setdefault(express_hooks.RESOURCE_LABEL_KEY, app_slug)
+  args.labels = labels
+
+
+def _ExtractExpressBucketNames(args, unused_result, project_id):
+  """Extracts canonical GCS bucket names from `storage buckets create` args."""
+  return [
+      f'projects/{project_id}/buckets/{bucket}'
+      for raw_url in getattr(args, 'url', None) or ()
+      if (bucket := _ParseGcsBucketName(raw_url))
+  ]
 
 
 @base.UniverseCompatible
@@ -188,6 +230,12 @@ class Create(base.Command):
     flags.add_ip_filter_file_flag(parser)
     flags.add_encryption_enforcement_file_flag(parser)
 
+  @express_hooks.TrackCommand(
+      'storage.buckets.create',
+      should_track=_HasGcsBucketUrl,
+      inject_label=_InjectExpressLabel,
+      extract_resources=_ExtractExpressBucketNames,
+  )
   def Run(self, args):
     for url_string in args.url:
       url = storage_url.storage_url_from_string(url_string)

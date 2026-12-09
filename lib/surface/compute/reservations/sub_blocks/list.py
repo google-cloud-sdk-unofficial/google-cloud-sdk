@@ -58,7 +58,12 @@ class List(base.ListCommand):
 
   @classmethod
   def Args(cls, parser):
-    List.ReservationArg = resource_args.GetReservationResourceArg()
+    List.ReservationArg = resource_args.GetReservationResourceArg(
+        help_text=(
+            'The name or URI of the existing Compute Engine reservation that'
+            ' contains the sub-blocks that you want to list.'
+        )
+    )
     List.ReservationArg.AddArgument(parser, operation_type='list')
     flags.AddListFlags(parser)
 

@@ -424,10 +424,12 @@ character. When using Windows PowerShell, use `'` instead of
   def Run(self, args):
 
     encryption_util.initialize_key_store(args)
+    raw_destination_url = storage_url.storage_url_from_string(args.destination)
+    cp_command_util.validate_storage_class(args, raw_destination_url)
     cp_command_util.validate_include_managed_folders(
         args,
         [args.source],
-        storage_url.storage_url_from_string(args.destination),
+        raw_destination_url,
     )
     source_container = rsync_command_util.get_existing_container_resource(
         os.path.expanduser(args.source), args.ignore_symlinks

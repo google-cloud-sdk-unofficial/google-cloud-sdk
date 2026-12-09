@@ -359,7 +359,7 @@ def AddRunningTimeoutFlag(parser, use_default=True):
   )
 
 
-def AddMachineTypeFlag(parser, use_default=True):
+def AddMachineTypeFlag(parser):
   """Adds a --machine-type flag to the given parser."""
   help_text = """\
   Machine type determines the specifications of the Compute Engine machines
@@ -367,7 +367,6 @@ def AddMachineTypeFlag(parser, use_default=True):
   parser.add_argument(
       '--machine-type',
       type=str,
-      default='e2-standard-4' if use_default else None,
       help=help_text,
   )
 
@@ -607,7 +606,6 @@ def AddPdDiskType(parser):
           'pd-balanced',
           'pd-ssd',
       ],
-      default='pd-standard',
       help=help_text,
   )
 
@@ -656,7 +654,6 @@ def AddPdDiskSizeOrSnapshot(parser):
   Name of the snapshot to use as the source for the home disk."""
   group.add_argument(
       '--pd-source-snapshot',
-      default='',
       help=help_text,
   )
 
@@ -693,7 +690,6 @@ def AddPdSourceSnapshotArg():
   Name of the snapshot to use as the source for the persistent directory."""
   return base.Argument(
       '--pd-source-snapshot',
-      default='',
       help=help_text,
   )
 
@@ -788,7 +784,6 @@ def AddDiskSnapshotFlag(parser):
   Name of the snapshot to use as the source for the home disk."""
   parser.add_argument(
       '--disk-source-snapshot',
-      default='',
       help=help_text,
   )
 
@@ -1007,6 +1002,32 @@ def AddStartWorkstationFlag(parser):
   )
 
 
+def AddPushOAuthCredentialsFlag(parser, block_until_interrupted=False):
+  """Adds a --push-oauth-credentials flag to the given parser."""
+  if block_until_interrupted:
+    help_text = """\
+  If set, pushes local OAuth credentials to the workstation so Google Cloud
+  command-line tools and client libraries in the workstation container can
+  authenticate using Application Default Credentials without manual sign-in.
+  Requires `enable_pushing_credentials` on the workstation configuration. Any
+  pushed credentials are available to all users with access to the workstation.
+  Keeps the command running to refresh credentials periodically until
+  interrupted. Cannot be used with `--async`."""
+  else:
+    help_text = """\
+  If set, pushes local OAuth credentials to the workstation and refreshes them
+  periodically for the duration of the session so Google Cloud command-line
+  tools and client libraries in the workstation container can authenticate
+  using Application Default Credentials without manual sign-in. Requires
+  `enable_pushing_credentials` on the workstation configuration. Any pushed
+  credentials are available to all users with access to the workstation."""
+  parser.add_argument(
+      '--push-oauth-credentials',
+      action='store_true',
+      help=help_text,
+  )
+
+
 def AddCommandField(parser):
   """Adds a --command flag to the given parser."""
   help_text = """\
@@ -1089,41 +1110,48 @@ def AddAcceleratorFields(parser):
   )
 
 
-def AddBoostConfigs(parser):
+def AddBoostConfigs(parser, release_track=None, is_update=False):
   """Adds a --boost-config flag to the given parser."""
   help_text = """\
   Boost Configuration(s) that workstations running with this configuration can
   boost up to. This includes id (required), machine-type, accelerator-type,
   accelerator-count, pool-size, boot-disk-size, enable-nested-virtualization,
-  and enable-automatic-failover.
+  and enable-automatic-failover."""
+  if is_update:
+    help_text += """
+
+  Specifying this flag replaces all existing boost configurations. To clear all
+  boost configurations, pass an empty list (`--boost-config="[]"`)."""
+  help_text += """
 
   Example:
 
     $ {command} --boost-config=id=boost1,machine-type=n1-standard-4,accelerator-type=nvidia-tesla-t4,accelerator-count=1"""
+  spec = {
+      'id': str,
+      'machine-type': str,
+      'accelerator-type': str,
+      'accelerator-count': int,
+      'pool-size': int,
+      'boot-disk-size': int,
+      'enable-nested-virtualization': bool,
+      'enable-automatic-failover': bool,
+  }
+  if release_track != base.ReleaseTrack.GA:
+    spec['reservation-affinity'] = arg_parsers.ArgObject(
+        spec={
+            'key': str,
+            'values': arg_parsers.ArgList(),
+            'consume-reservation-type': ValidateConsumeReservationType,
+        }
+    )
   parser.add_argument(
       '--boost-config',
       metavar='BOOST_CONFIG',
       type=arg_parsers.ArgObject(
-          spec={
-              'id': str,
-              'machine-type': str,
-              'accelerator-type': str,
-              'accelerator-count': int,
-              'pool-size': int,
-              'boot-disk-size': int,
-              'enable-nested-virtualization': bool,
-              'enable-automatic-failover': bool,
-              'reservation-affinity': arg_parsers.ArgObject(
-                  spec={
-                      'key': str,
-                      'values': arg_parsers.ArgList(),
-                      'consume-reservation-type': (
-                          ValidateConsumeReservationType
-                      ),
-                  }
-              ),
-          },
+          spec=spec,
           required_keys=['id'],
+          repeated=True,
       ),
       action=arg_parsers.FlattenAction(),
       help=help_text,

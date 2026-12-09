@@ -91,7 +91,13 @@ class Create(base.CreateCommand):
 
     cls.NETWORK_PROFILE_ARG = (
         network_profile_flags.NetworkProfileArgumentForOtherResource(
-            'The network profile to apply to this network.'
+            'Resource name or fully qualified URI of the network profile to'
+            ' apply to this VPC network. This profile encapsulates a predefined'
+            ' set of specialized networking configurations and performance'
+            ' capabilities. Provided as a single string, it accepts either a'
+            ' short resource name resolved within the current project'
+            ' (for example, `high-performance-profile`) or a complete resource'
+            ' URI.'
         )
     )
     cls.NETWORK_PROFILE_ARG.AddArgument(parser)
@@ -191,7 +197,13 @@ class CreateAlpha(CreateBeta):
     cls.NETWORK_ARG.AddArgument(parser, operation_type='create')
     cls.NETWORK_PROFILE_ARG = (
         network_profile_flags.NetworkProfileArgumentForOtherResource(
-            'The network profile to apply to this network.'
+            'Resource name or fully qualified URI of the network profile to'
+            ' apply to this VPC network. This profile encapsulates a predefined'
+            ' set of specialized networking configurations and performance'
+            ' capabilities. Provided as a single string, it accepts either a'
+            ' short resource name resolved within the current project'
+            ' (for example, `high-performance-profile`) or a complete resource'
+            ' URI.'
         )
     )
     cls.NETWORK_PROFILE_ARG.AddArgument(parser)

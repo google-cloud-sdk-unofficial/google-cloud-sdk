@@ -74,7 +74,7 @@ def ValidateSimpleSharedSecret(possible_secret):
       'non-printable charcters.')
 
 
-@base.ReleaseTracks(base.ReleaseTrack.GA, base.ReleaseTrack.PREVIEW)
+@base.ReleaseTracks(base.ReleaseTrack.GA)
 @base.UniverseCompatible
 class CreateGA(base.CreateCommand):
   """Create a VPN tunnel.
@@ -134,34 +134,78 @@ class CreateGA(base.CreateCommand):
 
   @classmethod
   def _AddCipherSuiteFlags(cls, parser):
-    parser.add_argument('--phase1-encryption',
-                        metavar='ALGORITHMS',
-                        type=arg_parsers.ArgList(min_length=1),
-                        help='Phase 1 encryption algorithms.')
-    parser.add_argument('--phase1-integrity',
-                        metavar='ALGORITHMS',
-                        type=arg_parsers.ArgList(min_length=1),
-                        help='Phase 1 integrity algorithms.')
-    parser.add_argument('--phase1-prf',
-                        metavar='PSEUDORANDOM FUNCTIONS',
-                        type=arg_parsers.ArgList(min_length=1),
-                        help='Phase 1 pseudorandom functions.')
-    parser.add_argument('--phase1-dh',
-                        metavar='GROUPS',
-                        type=arg_parsers.ArgList(min_length=1),
-                        help='Phase 1 Diffie-Hellman groups.')
-    parser.add_argument('--phase2-encryption',
-                        metavar='ALGORITHMS',
-                        type=arg_parsers.ArgList(min_length=1),
-                        help='Phase 2 encryption algorithms.')
-    parser.add_argument('--phase2-integrity',
-                        metavar='ALGORITHMS',
-                        type=arg_parsers.ArgList(min_length=1),
-                        help='Phase 2 integrity algorithms.')
-    parser.add_argument('--phase2-pfs',
-                        metavar='ALGORITHMS',
-                        type=arg_parsers.ArgList(min_length=1),
-                        help='Phase 2 perfect forward secrecy algorithms.')
+    parser.add_argument(
+        '--phase1-encryption',
+        metavar='ALGORITHMS',
+        type=arg_parsers.ArgList(min_length=1),
+        help=(
+            'Comma-separated list of Phase 1 encryption algorithms for the'
+            ' Internet Key Exchange (IKE) negotiation of the VPN tunnel (for'
+            ' example, `AES-GCM-16-128,AES-CBC-128`).'
+        ),
+    )
+    parser.add_argument(
+        '--phase1-integrity',
+        metavar='ALGORITHMS',
+        type=arg_parsers.ArgList(min_length=1),
+        help=(
+            'Comma-separated list of Internet Key Exchange (IKE) Phase 1'
+            ' integrity algorithms used to authenticate messages for the VPN'
+            ' tunnel (for example, `HMAC-SHA2-256-128,HMAC-SHA2-384-192`).'
+        ),
+    )
+    parser.add_argument(
+        '--phase1-prf',
+        metavar='PSEUDORANDOM FUNCTIONS',
+        type=arg_parsers.ArgList(min_length=1),
+        help=(
+            'Comma-separated list of Phase 1 pseudorandom function (PRF)'
+            ' algorithms used during Internet Key Exchange (IKE) negotiation to'
+            ' generate keying material (for example,'
+            ' `PRF-HMAC-SHA2-256,PRF-HMAC-SHA2-384`).'
+        ),
+    )
+    parser.add_argument(
+        '--phase1-dh',
+        metavar='GROUPS',
+        type=arg_parsers.ArgList(min_length=1),
+        help=(
+            'Comma-separated list of Diffie-Hellman (DH) group identifiers to'
+            ' use during Internet Key Exchange (IKE) Phase 1 key exchange for'
+            ' the VPN tunnel (for example, `Group-14,Group-19`).'
+        ),
+    )
+    parser.add_argument(
+        '--phase2-encryption',
+        metavar='ALGORITHMS',
+        type=arg_parsers.ArgList(min_length=1),
+        help=(
+            'Comma-separated list of Phase 2 (IPsec) encryption algorithms used'
+            ' to secure the data plane of the VPN tunnel (for example,'
+            ' `AES-GCM-16-256,AES-CBC-256`).'
+        ),
+    )
+    parser.add_argument(
+        '--phase2-integrity',
+        metavar='ALGORITHMS',
+        type=arg_parsers.ArgList(min_length=1),
+        help=(
+            'Comma-separated list of Phase 2 (IPsec) integrity algorithms used'
+            ' during IPsec Security Association (SA) negotiation for the VPN'
+            ' tunnel (for example, `HMAC-SHA2-256-128,HMAC-SHA1-96`).'
+        ),
+    )
+    parser.add_argument(
+        '--phase2-pfs',
+        metavar='ALGORITHMS',
+        type=arg_parsers.ArgList(min_length=1),
+        help=(
+            'Comma-separated list of Phase 2 Perfect Forward Secrecy (PFS)'
+            ' Diffie-Hellman group identifiers used during Internet Key'
+            ' Exchange (IKE) negotiation for the VPN tunnel (for example,'
+            ' `Group-14,Group-5`).'
+        ),
+    )
 
   @classmethod
   def _AddPqcFlags(cls, parser):
@@ -611,6 +655,21 @@ class CreateGA(base.CreateCommand):
             additionalProperties=additional_properties
         )
     )
+
+
+@base.ReleaseTracks(base.ReleaseTrack.PREVIEW)
+@base.UniverseCompatible
+class CreatePreview(CreateGA):
+  """Create a VPN tunnel.
+
+    *{command}* is used to create a Classic VPN tunnel between a target VPN
+  gateway in Google Cloud Platform and a peer address; or create Highly
+  Available VPN tunnel between HA VPN gateway and another HA VPN gateway, or
+  Highly Available VPN tunnel between HA VPN gateway and an external VPN
+  gateway.
+  """
+
+  _support_pqc = True
 
 
 @base.ReleaseTracks(base.ReleaseTrack.BETA)

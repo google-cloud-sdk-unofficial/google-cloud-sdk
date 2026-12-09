@@ -31,6 +31,7 @@ from googlecloudsdk.command_lib.compute.target_ssl_proxies import flags
 from googlecloudsdk.command_lib.compute.target_ssl_proxies import target_ssl_proxies_utils
 
 
+@base.UniverseCompatible
 class Update(base.SilentCommand):
   """Update a target SSL proxy.
 
@@ -88,7 +89,10 @@ class Update(base.SilentCommand):
           'SSL').AddToParser(group)
       resource_args.AddCertificateMapResourceArg(
           group,
-          'to attach',
+          'to attach to the target SSL proxy. Accepts either the certificate'
+          ' map ID (for example, `frontend-cert-map`) or the full resource URI'
+          ' (for example,'
+          ' `projects/my-project/locations/global/certificateMaps/frontend-cert-map`)',
           name='certificate-map',
           positional=False,
           required=False,

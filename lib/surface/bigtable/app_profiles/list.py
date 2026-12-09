@@ -97,6 +97,9 @@ class ListAppProfilesGA(base.ListCommand):
 
     parser.display_info.AddTransforms({
         'routingInfo': _TransformAppProfileToRoutingInfo,
+        'standardIsolationMemoryLayer': (
+            _TransformAppProfileToStandardIsolationMemoryLayer
+        ),
     })
 
     # ROUTING is a oneof SingleClusterRouting, MultiClusterRoutingUseAny.
@@ -106,7 +109,8 @@ class ListAppProfilesGA(base.ListCommand):
             name.basename():sort=1,
             description:wrap,
             routingInfo():wrap:label=ROUTING,
-            singleClusterRouting.allowTransactionalWrites.yesno("Yes"):label=TRANSACTIONAL_WRITES
+            singleClusterRouting.allowTransactionalWrites.yesno("Yes"):label=TRANSACTIONAL_WRITES,
+            standardIsolationMemoryLayer():label=USE_MEMORY_LAYER
           )
         """)
 
@@ -124,42 +128,8 @@ class ListAppProfilesGA(base.ListCommand):
     return app_profiles.List(instance_ref)
 
 
-@base.ReleaseTracks(base.ReleaseTrack.BETA)
+@base.ReleaseTracks(base.ReleaseTrack.BETA, base.ReleaseTrack.ALPHA)
 class ListAppProfilesBeta(ListAppProfilesGA):
-  """List Bigtable app profiles."""
-
-  @staticmethod
-  def Args(parser):
-    arguments.AddInstanceResourceArg(parser, 'to list app profiles for')
-
-    parser.display_info.AddTransforms({
-        'routingInfo': _TransformAppProfileToRoutingInfo,
-        'isolationMode': _TransformAppProfileToIsolationMode,
-        'standardIsolationPriority': (
-            _TransformAppProfileToStandardIsolationPriority
-        ),
-        'dataBoostComputeBillingOwner': (
-            _TransformAppProfileToDataBoostComputeBillingOwner
-        ),
-    })
-
-    # ROUTING is a oneof SingleClusterRouting, MultiClusterRoutingUseAny.
-    # Combine into a single ROUTING column in the table.
-    parser.display_info.AddFormat("""
-          table(
-            name.basename():sort=1,
-            description:wrap,
-            routingInfo():wrap:label=ROUTING,
-            singleClusterRouting.allowTransactionalWrites.yesno("Yes"):label=TRANSACTIONAL_WRITES,
-            isolationMode():label=ISOLATION_MODE,
-            standardIsolationPriority():label=STANDARD_ISOLATION_PRIORITY,
-            dataBoostComputeBillingOwner():label=DATA_BOOST_COMPUTE_BILLING_OWNER
-          )
-        """)
-
-
-@base.ReleaseTracks(base.ReleaseTrack.ALPHA)
-class ListAppProfilesAlpha(ListAppProfilesBeta):
   """List Bigtable app profiles."""
 
   @staticmethod
@@ -190,7 +160,7 @@ class ListAppProfilesAlpha(ListAppProfilesBeta):
             singleClusterRouting.allowTransactionalWrites.yesno("Yes"):label=TRANSACTIONAL_WRITES,
             isolationMode():label=ISOLATION_MODE,
             standardIsolationPriority():label=STANDARD_ISOLATION_PRIORITY,
-            standardIsolationMemoryLayer():label=STANDARD_ISOLATION_MEMORY_LAYER,
+            standardIsolationMemoryLayer():label=USE_MEMORY_LAYER,
             dataBoostComputeBillingOwner():label=DATA_BOOST_COMPUTE_BILLING_OWNER
           )
         """)

@@ -88,6 +88,19 @@ class Describe(base.DescribeCommand):
       if tags:
         summary['tags'] = sorted(tags)
 
+    if device.lifecycle:
+      lifecycle_dict = collections.OrderedDict()
+      if device.lifecycle.state is not None:
+        lifecycle_dict['state'] = str(device.lifecycle.state)
+      if device.lifecycle.removalDate:
+        d = device.lifecycle.removalDate
+        if d.year and d.month and d.day:
+          lifecycle_dict['removalDate'] = (
+              f'{d.year:04d}-{d.month:02d}-{d.day:02d}'
+          )
+      if lifecycle_dict:
+        summary['lifecycle'] = lifecycle_dict
+
     if device.availability:
       capacity = devices.StripCapacityPrefix(device.availability.capacity)
       if capacity is not None:

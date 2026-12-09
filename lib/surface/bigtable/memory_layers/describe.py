@@ -22,7 +22,9 @@ from googlecloudsdk.command_lib.bigtable import arguments
 
 
 @base.UniverseCompatible
-@base.ReleaseTracks(base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA)
+@base.ReleaseTracks(
+    base.ReleaseTrack.GA, base.ReleaseTrack.BETA, base.ReleaseTrack.ALPHA
+)
 class DescribeMemoryLayer(base.DescribeCommand):
   """Describe a Bigtable memory layer."""
 

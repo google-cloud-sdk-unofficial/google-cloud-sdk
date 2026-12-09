@@ -23,6 +23,7 @@ from googlecloudsdk.command_lib.util.concepts import presentation_specs
 
 
 _AUDIT_REPORT_FORMATS = ['odf']
+_AUDIT_REPORT_EXPORT_FORMATS = ['pdf']
 _AUDIT_SCOPE_REPORT_FORMATS = ['odf']
 
 
@@ -118,6 +119,28 @@ def AddReportFormatFlag(parser, required=True):
       choices=_AUDIT_REPORT_FORMATS,
       type=str.lower,
       help='The format in which the audit report should be created.',
+  )
+
+
+def AddReportExportFormatsFlag(parser, required=False):
+  """Adds the report export formats flag to the given parser.
+
+  Args:
+    parser: An argparse.ArgumentParser-like object. It is mocked out in tests.
+    required: bool, whether the flag is required. Default is False.
+  """
+  parser.add_argument(
+      '--report-export-formats',
+      required=required,
+      metavar='REPORT_EXPORT_FORMAT',
+      type=arg_parsers.ArgList(
+          choices=_AUDIT_REPORT_EXPORT_FORMATS,
+          element_type=str.lower,
+      ),
+      help=(
+          'Additional formats in which to export the audit report, in addition'
+          ' to the ODF report.'
+      ),
   )
 
 

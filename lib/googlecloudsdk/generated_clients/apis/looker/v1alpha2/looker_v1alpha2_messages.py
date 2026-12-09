@@ -42,7 +42,8 @@ class AutoUpgrade(_messages.Message):
     enabled: Optional. Whether automatic upgrades are on.
     thresholdPercent: Optional. The monthly billable events, as a percentage
       of `monthly_event_quota`, above which the instance upgrades. Must be
-      greater than 100. If unset, the default of 200 applies.
+      from 101 to 1000. If unset, the default for `active_edition` applies.
+      `auto_upgrade_threshold_events` shows the resulting threshold.
   """
 
   enabled = _messages.BooleanField(1)

@@ -333,6 +333,8 @@ class Login(base.Command):
                      args.update_adc, args.add_quota_project_to_adc)
 
     # 3. Try the 1P web flow.
+    if account:
+      flow_params['query_params'] = {'login_hint': account}
     auth_proxy_redirect_uri = 'https://sdk.cloud.google.com/authcode.html'
     if (
         not properties.IsDefaultUniverse()

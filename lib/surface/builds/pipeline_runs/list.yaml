@@ -16,34 +16,61 @@
 
         $ {command} --region=us-central1
 
-      To list pipeline runs across all regions:
-
-        $ {command} --region=-
-
       To list failed pipeline runs for pipeline `main-pipeline` in region `us-central1`:
 
-        $ {command} --region=us-central1 --filter="pipeline:main-pipeline AND state=FAILED"
+        $ {command} --pipeline=main-pipeline --state=FAILED --region=us-central1
+
+      To list inline pipeline runs in region `us-central1`:
+
+        $ {command} --region=us-central1 --inline
 
   request:
     collection: cloudbuild.projects.locations.pipelineRuns
     api_version: v1
     regional_endpoint_compatibility: SUPPORTED
+    modify_request_hooks:
+    - googlecloudsdk.command_lib.cloudbuild.pipeline_flags:ModifyListPipelineRunsRequest
 
-  # Enables --uri. The generator builds each URI from the `name` returned by
-  # the server, so an aggregated listing still yields per-region URIs.
+  # Enables --uri.
   response:
     id_field: name
 
   arguments:
     resource:
       help_text: The location to list pipeline runs in.
-      spec: !REF googlecloudsdk.command_lib.cloudbuild.resources:pipeline_location
+      spec: !REF googlecloudsdk.command_lib.cloudbuild.resources:pipeline_run_location
+    params:
+    - group:
+        mutex: true
+        params:
+        - arg_name: inline
+          action: store_true
+          help_text: |-
+            If set, list only inline pipeline runs. An inline pipeline run is
+            created from a local pipeline definition file with
+            `{grandparent_command} pipelines run --file`, and has no parent
+            pipeline.
+        - arg_name: pipeline
+          help_text: |
+            Filter pipeline runs by parent pipeline ID or full resource name.
+    - arg_name: state
+      type: googlecloudsdk.command_lib.util.apis.arg_utils:EnumNameToChoice
+      choices:
+      - arg_value: cancelled
+      - arg_value: cancelling
+      - arg_value: failed
+      - arg_value: pending
+      - arg_value: running
+      - arg_value: succeeded
+      - arg_value: timed-out
+      help_text: |
+        Filter pipeline runs by execution state.
 
   output:
     format: |
       table(
         name.segment(-1):label=RUN_ID,
-        pipeline.segment(-1):label=PIPELINE,
+        pipeline.segment(-1).yesno(no="-"):label=PIPELINE,
         state:label=STATE,
         startTime.date(undefined="-"):label=START_TIME,
         duration(start=startTime,end=finishTime,precision=0,calendar=false,undefined="  -").slice(2:).join(""):label=DURATION

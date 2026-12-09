@@ -81,10 +81,11 @@
     - arg_name: policy-type
       api_field: healthAggregationPolicy.policyType
       help_text: |
-        Specifies the type of the healthAggregationPolicy. The only allowed
-        value for regional resources is BACKEND_SERVICE_POLICY. Must
-        be specified when the healthAggregationPolicy is created, and cannot be
-        mutated.
+        Classification type of the health aggregation policy, provided as
+        a string enum. Accepted values are `backend-service-policy` and
+        `dns-public-ip-policy`. For regional resources, the only allowed value
+        is `backend-service-policy`. It must be specified during policy
+        creation and cannot be mutated afterward.
       choices:
       - arg_value: backend-service-policy
         enum_value: BACKEND_SERVICE_POLICY

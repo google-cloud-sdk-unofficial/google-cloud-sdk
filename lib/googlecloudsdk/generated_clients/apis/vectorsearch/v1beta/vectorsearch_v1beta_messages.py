@@ -721,8 +721,8 @@ class GoogleCloudVectorsearchV1betaDataStore(_messages.Message):
     Values:
       DOCUMENT_TYPE_UNSPECIFIED: Default value, the document type is not
         specified.
-      UNSTRUCTURED: Text documents: PDF, plain text, Word, PowerPoint and
-        Excel files, optionally with metadata.
+      UNSTRUCTURED: Text documents: PDF, HTML, plain text, Markdown, JSON,
+        XML, Word, PowerPoint and Excel files, optionally with metadata.
       VIDEO: Video documents, optionally with metadata.
     """
     DOCUMENT_TYPE_UNSPECIFIED = 0
@@ -905,8 +905,7 @@ class GoogleCloudVectorsearchV1betaDenseVectorField(_messages.Message):
   Fields:
     dimensions: Dimensionality of the vector field.
     vertexEmbeddingConfig: Optional. Configuration for generating embeddings
-      for the vector field. If not specified, the embedding field must be
-      populated in the DataObject.
+      for the vector field.
   """
 
   dimensions = _messages.IntegerField(1, variant=_messages.Variant.INT32)
@@ -1213,12 +1212,13 @@ class GoogleCloudVectorsearchV1betaGcsSource(_messages.Message):
         import, or a pattern that matches files to import (see
         `ImportDocumentsRequest.gcs_source`). Each file is imported as a
         separate Document. An `UNSTRUCTURED` DataStore accepts PDF (`.pdf`),
-        plain text (`.txt`), Word (`.docx`), PowerPoint (`.pptx`) and Excel
-        (`.xlsx`, `.xlsm`) files of up to 200 MB (200,000,000 bytes). A
-        `VIDEO` DataStore accepts video files of up to 600 GB that the service
-        can decode and that are at most 15 hours long. A file that doesn't
-        meet these requirements is reported in the error report rather than
-        failing the import.
+        HTML (`.html`), plain text (`.txt`), Markdown (`.md`), JSON (`.json`),
+        XML (`.xml`), Word (`.docx`), PowerPoint (`.pptx`) and Excel (`.xlsx`,
+        `.xlsm`) files of up to 200 MB (200,000,000 bytes). A `VIDEO`
+        DataStore accepts video files of up to 600 GB that the service can
+        decode and that are at most 15 hours long. A file that doesn't meet
+        these requirements is reported in the error report rather than failing
+        the import.
       SOURCE_FORMAT_DOCUMENT_JSON: Each input URI names a JSON Lines file: one
         Document per line, in the JSON format of the Document resource. Each
         line must set `name`, which gives the Document ID, and
@@ -1273,8 +1273,10 @@ class GoogleCloudVectorsearchV1betaImportDocumentsRequest(_messages.Message):
     gcsSource: Cloud Storage location for the input content. With the default
       `source_format`, a URI can be a pattern such as `gs://my-
       bucket/folder/*`, which matches the objects directly in `folder` but not
-      those in its subfolders. One import can include at most 100,000 files
-      for an `UNSTRUCTURED` DataStore, or 100 for a `VIDEO` DataStore.
+      those in its subfolders, or `gs://my-bucket/folder/**`, which also
+      matches the objects in its subfolders at any depth. Folder placeholder
+      objects are skipped. One import can include at most 100,000 files for an
+      `UNSTRUCTURED` DataStore, or 100 for a `VIDEO` DataStore.
     importOutputConfig: Optional. Configuration of destination for import
       documents output: where to write the import's error report.
   """
@@ -1790,6 +1792,10 @@ class GoogleCloudVectorsearchV1betaSearchDocumentsRequest(_messages.Message):
       `$exists`. Combine them with `$and`, `$or`, and `$not`, nested at most
       two levels deep. For example: {"$and": [{"metadata.year": {"$gte":
       2025}}, {"unstructured_details.page_range.start_page": {"$lte": 20}}]}
+      Each operand must have the type its field is declared with, e.g.
+      `{"metadata.year": {"$eq": 2024}}` for an `integer` property, not
+      `"2024"`. A mistyped operand, or a property that can't be filtered,
+      fails with `INVALID_ARGUMENT` naming the field and the problem.
 
   Fields:
     documentIds: Optional. Restrict the search to these Document IDs. Max 100.
@@ -1806,6 +1812,10 @@ class GoogleCloudVectorsearchV1betaSearchDocumentsRequest(_messages.Message):
       `$exists`. Combine them with `$and`, `$or`, and `$not`, nested at most
       two levels deep. For example: {"$and": [{"metadata.year": {"$gte":
       2025}}, {"unstructured_details.page_range.start_page": {"$lte": 20}}]}
+      Each operand must have the type its field is declared with, e.g.
+      `{"metadata.year": {"$eq": 2024}}` for an `integer` property, not
+      `"2024"`. A mistyped operand, or a property that can't be filtered,
+      fails with `INVALID_ARGUMENT` naming the field and the problem.
     outputFields: Optional. Fields to return on each result.
     rankingSpec: Optional. Controls how results are ranked.
     textQuery: A text query.
@@ -1826,7 +1836,11 @@ class GoogleCloudVectorsearchV1betaSearchDocumentsRequest(_messages.Message):
     `$nin`, `$all`, and `$exists`. Combine them with `$and`, `$or`, and
     `$not`, nested at most two levels deep. For example: {"$and":
     [{"metadata.year": {"$gte": 2025}},
-    {"unstructured_details.page_range.start_page": {"$lte": 20}}]}
+    {"unstructured_details.page_range.start_page": {"$lte": 20}}]} Each
+    operand must have the type its field is declared with, e.g.
+    `{"metadata.year": {"$eq": 2024}}` for an `integer` property, not
+    `"2024"`. A mistyped operand, or a property that can't be filtered, fails
+    with `INVALID_ARGUMENT` naming the field and the problem.
 
     Messages:
       AdditionalProperty: An additional property for a FilterValue object.
@@ -2503,10 +2517,11 @@ class GoogleCloudVectorsearchV1betaUnstructuredProcessingConfig(_messages.Messag
     embeddingConfig: Optional. Controls how the per-segment embedding is
       generated.
     parsingConfig: Optional. The parsing config, applied to all file types for
-      unstructured document parsing. Plain-text (`.txt`) files are always
-      parsed digitally. If unset, defaults to digital (native text extraction)
-      parsing, or to layout-aware parsing when `embedding_config.mode` is
-      `MULTIMODAL`. If set, exactly one of `digital_parsing_config` or
+      unstructured document parsing. Plain-text (`.txt`), JSON (`.json`) and
+      XML (`.xml`) files are always parsed digitally. Markdown (`.md`) files
+      support only digital parsing: with `layout_parsing_config`, they fail to
+      import. If unset, defaults to digital (native text extraction) parsing.
+      If set, exactly one of `digital_parsing_config` or
       `layout_parsing_config` must be set; an empty config is rejected.
     segmentationConfig: Optional. Controls how unstructured documents are
       split into segments prior to embedding. If unset, defaults to chunk
@@ -2573,8 +2588,7 @@ class GoogleCloudVectorsearchV1betaUnstructuredProcessingConfigUnstructuredParsi
 class GoogleCloudVectorsearchV1betaUnstructuredProcessingConfigUnstructuredParsingConfigLayoutParsingConfig(_messages.Message):
   r"""The layout parsing configurations for unstructured documents. Detects
   the document's structure, such as headings and tables, and runs OCR on PDF
-  files. Required for `include_ancestor_headings` to have an effect, and for
-  `MULTIMODAL` embedding.
+  files. Required for `include_ancestor_headings` to have an effect.
   """
 
 
@@ -2603,8 +2617,8 @@ class GoogleCloudVectorsearchV1betaUnstructuredProcessingConfigUnstructuredSegme
       headings of the sections it belongs to, so that a chunk taken from the
       middle of a section keeps its context. Headings are only detected by
       layout parsing (`layout_parsing_config`). With digital parsing, and for
-      plain-text files, this setting has no effect. If unset, defaults to
-      false.
+      plain-text, JSON and XML files, this setting has no effect. If unset,
+      defaults to false.
   """
 
   chunkSize = _messages.IntegerField(1, variant=_messages.Variant.INT32)
@@ -2614,8 +2628,8 @@ class GoogleCloudVectorsearchV1betaUnstructuredProcessingConfigUnstructuredSegme
 class GoogleCloudVectorsearchV1betaUnstructuredProcessingConfigUnstructuredSegmentationConfigPageSegmentationConfig(_messages.Message):
   r"""The page segmentation configurations for unstructured documents.
   Segments are produced at the page level. Use with digital parsing. With
-  `layout_parsing_config`, PDF files fail to import, and Word, PowerPoint and
-  Excel files are split into chunks instead.
+  `layout_parsing_config`, files fail to import; use
+  `chunk_segmentation_config` instead.
   """
 
 
@@ -2627,9 +2641,10 @@ class GoogleCloudVectorsearchV1betaUnstructuredSegmentDetails(_messages.Message)
     contentSnippet: Output only. Text content of the segment.
     pageRange: Output only. Where the segment sits in the source document. Set
       for PDF, PowerPoint and Excel files, where a page is a PDF page, a slide
-      or a sheet. For plain-text and Word files, set only when the file is
-      split into pages (`page_segmentation_config` with digital parsing); the
-      pages are then consecutive sections of the text, numbered in order.
+      or a sheet. For HTML, plain-text, Markdown, JSON, XML and Word files,
+      set only when the file is split into pages (`page_segmentation_config`
+      with digital parsing); the pages are then consecutive sections of the
+      text, numbered in order.
   """
 
   contentSnippet = _messages.StringField(1)

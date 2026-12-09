@@ -30,6 +30,10 @@ from googlecloudsdk.core.util import files
 
 AUTH_PROXY_BINARY = 'alloydb-auth-proxy'
 PSQL_BINARY = 'psql'
+# gcloud-disable-gdu-domain
+AUTH_PROXY_DOWNLOAD_URL = (
+    'https://storage.googleapis.com/alloydb-auth-proxy/latest'
+)
 
 
 class PsqlNotFound(exceptions.Error):
@@ -80,8 +84,7 @@ class AuthProxyNotFound(exceptions.Error):
       action = (
           install_action
           + (
-              # gcloud-disable-gdu-domain
-              '\n\nURL="https://storage.googleapis.com/alloydb-auth-proxy/v1.17.2"\nwget'
+              f'\n\nURL="{AUTH_PROXY_DOWNLOAD_URL}"\nwget'
               ' "$URL/alloydb-auth-proxy.linux.amd64" -O'
               ' alloydb-auth-proxy\nchmod +x alloydb-auth-proxy\n'
           )
@@ -92,8 +95,7 @@ class AuthProxyNotFound(exceptions.Error):
       action = (
           install_action
           + (
-              # gcloud-disable-gdu-domain
-              '\n\nURL="https://storage.googleapis.com/alloydb-auth-proxy/v1.17.2"\nwget'
+              f'\n\nURL="{AUTH_PROXY_DOWNLOAD_URL}"\nwget'
               ' "$URL/alloydb-auth-proxy.linux.amd64" -O'
               ' alloydb-auth-proxy\nchmod +x alloydb-auth-proxy\n'
           )
@@ -104,8 +106,7 @@ class AuthProxyNotFound(exceptions.Error):
       action = (
           install_action
           + (
-              # gcloud-disable-gdu-domain
-              '\n\nURL="https://storage.googleapis.com/alloydb-auth-proxy/v1.17.2"\nwget'
+              f'\n\nURL="{AUTH_PROXY_DOWNLOAD_URL}"\nwget'
               ' "$URL/alloydb-auth-proxy.linux.arm64" -O'
               ' alloydb-auth-proxy\nchmod +x alloydb-auth-proxy\n'
           )
@@ -116,8 +117,7 @@ class AuthProxyNotFound(exceptions.Error):
       action = (
           install_action
           + (
-              # gcloud-disable-gdu-domain
-              '\n\nURL="https://storage.googleapis.com/alloydb-auth-proxy/v1.17.2"\nwget'
+              f'\n\nURL="{AUTH_PROXY_DOWNLOAD_URL}"\nwget'
               ' "$URL/alloydb-auth-proxy.linux.386" -O'
               ' alloydb-auth-proxy\nchmod +x alloydb-auth-proxy\n'
           )
@@ -128,8 +128,7 @@ class AuthProxyNotFound(exceptions.Error):
       action = (
           install_action
           + (
-              # gcloud-disable-gdu-domain
-              '\n\nURL="https://storage.googleapis.com/alloydb-auth-proxy/v1.17.2"\nwget'
+              f'\n\nURL="{AUTH_PROXY_DOWNLOAD_URL}"\nwget'
               ' "$URL/alloydb-auth-proxy.darwin.arm64" -O'
               ' alloydb-auth-proxy\nchmod +x alloydb-auth-proxy\n'
           )
@@ -140,8 +139,7 @@ class AuthProxyNotFound(exceptions.Error):
       action = (
           install_action
           + (
-              # gcloud-disable-gdu-domain
-              '\n\nURL="https://storage.googleapis.com/alloydb-auth-proxy/v1.17.2"\nwget'
+              f'\n\nURL="{AUTH_PROXY_DOWNLOAD_URL}"\nwget'
               ' "$URL/alloydb-auth-proxy.darwin.amd64" -O'
               ' alloydb-auth-proxy\nchmod +x alloydb-auth-proxy\n'
           )
@@ -152,9 +150,8 @@ class AuthProxyNotFound(exceptions.Error):
       action = (
           install_action
           + (
-              # gcloud-disable-gdu-domain
               '\n\nInvoke-WebRequest -Uri'
-              ' "https://storage.googleapis.com/alloydb-auth-proxy/v1.17.2/alloydb-auth-proxy-x64.exe"'
+              f' "{AUTH_PROXY_DOWNLOAD_URL}/alloydb-auth-proxy-x64.exe"'
               ' -OutFile "alloydb-auth-proxy.exe"\n'
           )
           + windows_post_install_action
@@ -163,9 +160,8 @@ class AuthProxyNotFound(exceptions.Error):
       action = (
           install_action
           + (
-              # gcloud-disable-gdu-domain
               '\n\nInvoke-WebRequest -Uri'
-              ' "https://storage.googleapis.com/alloydb-auth-proxy/v1.17.2/alloydb-auth-proxy-x86.exe"'
+              f' "{AUTH_PROXY_DOWNLOAD_URL}/alloydb-auth-proxy-x86.exe"'
               ' -OutFile "alloydb-auth-proxy.exe"\n'
           )
           + windows_post_install_action

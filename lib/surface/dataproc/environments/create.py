@@ -27,12 +27,13 @@ class Create(base.CreateCommand):
   """Create a Managed Service for Apache Spark environment."""
 
   detailed_help = {
-      'EXAMPLES': """\
+      'EXAMPLES': (
+          """\
           To create an environment named `my-env` in `us-central1` with base
-          version `1.0` and Python packages, run:
+          version `3.0` and Python packages, run:
 
             $ {command} my-env --location=us-central1 \\
-                --base-version=1.0 \\
+                --base-version=3.0 \\
                 --python-package="pandas>=2.0,<3" \\
                 --python-package=scipy
 
@@ -40,10 +41,20 @@ class Create(base.CreateCommand):
           instead of the public PyPI index, run:
 
             $ {command} my-env --location=us-central1 \\
-                --base-version=1.0 \\
+                --base-version=3.0 \\
                 --python-package=scipy \\
                 --python-packages-repository=https://pypi.example.com/simple/
-          """,
+
+          To build an environment in a custom VPC subnetwork with a custom
+          service account and network tags, run:
+
+            $ {command} my-env --location=us-central1 \\
+                --base-version=3.0 \\
+                --service-account=my-sa@my-project.iam.gserviceaccount.com \\
+                --subnetwork=my-subnetwork \\
+                --network-tags=tag-1,tag-2
+          """
+      ),
   }
 
   @classmethod

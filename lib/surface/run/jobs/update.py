@@ -268,6 +268,7 @@ class AlphaUpdate(BetaUpdate):
     flags.IdentityCertificateFlag().AddToParser(parser)
     flags.IdentityTypeFlag(release_track=cls.ReleaseTrack()).AddToParser(parser)
     flags.FunctionalTypeFlag(resource='job').AddToParser(parser)
+    flags.AddSshFlag(parser, hidden=True)
     container_args = ContainerArgGroup(release_track=base.ReleaseTrack.ALPHA)
     container_parser.AddContainerFlags(
         parser, container_args, cls.ReleaseTrack()

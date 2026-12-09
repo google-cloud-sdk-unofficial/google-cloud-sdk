@@ -212,6 +212,7 @@ def AddAlphaArgs(parser):
   flags.AddBackendType(parser, hidden=True)
   flags.AddSemiManagedSqlServer(parser, hidden=True)
   flags.AddEnforceCmekLogEncryptionAtSource(parser, hidden=True)
+  flags.AddAutoReencryptResources(parser, hidden=True)
 
 
 def _BuildRoutingParams(region=None, edition=None):

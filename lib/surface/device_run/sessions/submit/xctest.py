@@ -22,36 +22,10 @@ from googlecloudsdk.calliope import base
 from googlecloudsdk.calliope import exceptions as calliope_exceptions
 from googlecloudsdk.command_lib.device_run import resource_args
 from googlecloudsdk.command_lib.device_run import session_submit_ops
+from googlecloudsdk.core import config
 from googlecloudsdk.core import exceptions
 from googlecloudsdk.core import log
 from googlecloudsdk.core import properties
-
-
-def _ValidateTestPath(path):
-  """Validates that the path ends with .zip extension."""
-  if not path.lower().endswith('.zip'):
-    raise arg_parsers.ArgumentTypeError(
-        f'Test file [{path}] must have .zip extension.'
-    )
-  return path
-
-
-def _ValidateAppPath(path):
-  """Validates that the path ends with .ipa extension."""
-  if not path.lower().endswith('.ipa'):
-    raise arg_parsers.ArgumentTypeError(
-        f'App file [{path}] must have .ipa extension.'
-    )
-  return path
-
-
-def _ValidateXctestrunPath(path):
-  """Validates that the path ends with .xctestrun extension."""
-  if not path.lower().endswith('.xctestrun'):
-    raise arg_parsers.ArgumentTypeError(
-        f'Xctestrun file [{path}] must have .xctestrun extension.'
-    )
-  return path
 
 
 class SessionNameNotFoundError(exceptions.Error):
@@ -86,7 +60,7 @@ class XcTest(base.Command):
     parser.add_argument(
         '--test',
         required=True,
-        type=_ValidateTestPath,
+        type=session_submit_ops.LocalOrGcsFile(('.zip',)),
         metavar='TEST_PATH',
         help=(
             'The path to the .zip file containing the iOS app and XCTest'
@@ -98,7 +72,7 @@ class XcTest(base.Command):
     parser.add_argument(
         '--additional-apps',
         metavar='APP_PATH',
-        type=arg_parsers.ArgList(element_type=_ValidateAppPath),
+        type=session_submit_ops.LocalOrGcsFileList(('.ipa',)),
         default=[],
         help=(
             'A list of additional application binary files (.ipa) to install'
@@ -111,7 +85,7 @@ class XcTest(base.Command):
     )
     parser.add_argument(
         '--xctestrun-file',
-        type=_ValidateXctestrunPath,
+        type=session_submit_ops.LocalOrGcsFile(('.xctestrun',)),
         metavar='XCTESTRUN_FILE',
         help=(
             'The path to the custom .xctestrun file. Supports both Google'
@@ -145,7 +119,9 @@ class XcTest(base.Command):
     parser.add_argument(
         '--other-files-to-push',
         metavar='SOURCE=BUNDLE_ID:DEST',
-        type=arg_parsers.ArgDict(operators={'=': None, ' ': None}),
+        type=session_submit_ops.LocalOrGcsFileDict(
+            operators={'=': None, ' ': None}
+        ),
         action=arg_parsers.UpdateAction,
         default={},
         help=(
@@ -240,7 +216,7 @@ class XcTest(base.Command):
 
   def Run(self, args):
     if args.other_files_to_push:
-      for src, dest in args.other_files_to_push.items():
+      for dest in args.other_files_to_push.values():
         if ':' not in dest:
           raise calliope_exceptions.InvalidArgumentException(
               '--other-files-to-push',
@@ -256,6 +232,7 @@ class XcTest(base.Command):
               f'Path [{path}] must follow the format BUNDLE_ID:DEVICE_PATH.',
           )
 
+    session_submit_ops.ValidateFileArgs(args)
     session_submit_ops.ValidateShardingArgs(args)
 
     location_ref = args.CONCEPTS.location.Parse()
@@ -447,6 +424,10 @@ class XcTest(base.Command):
         displayName='xctest-session',
         jobConfigs=job_configs,
         outputDirectoryConfig=output_directory_config,
+        clientInfo=messages.ClientInfo(
+            client='gcloud',
+            version=config.CLOUD_SDK_VERSION,
+        ),
     )
 
     session = messages.Session(sessionConfig=session_config)

@@ -22,16 +22,25 @@ from googlecloudsdk.command_lib.compute import iap_tunnel
 from googlecloudsdk.core import exceptions
 from googlecloudsdk.core import http_proxy
 from googlecloudsdk.core import log
+from googlecloudsdk.core import properties
+from googlecloudsdk.core.credentials import creds
 
 # This has no effect for Cloud Run targets, but is a required parameter for
 # IAP-TCP.
 DEFAULT_PORT = 22
+
+_DEFAULT_UNIVERSE_ERROR = (
+    'Cloud Run start-iap-tunnel is only supported in the default'
+    ' universe domain.'
+)
 
 
 class CloudRunIAPWebsocketTunnelHelper(iap_tunnel.IAPWebsocketTunnelHelper):
   """Helper for starting a Cloud Run IAP WebSocket tunnel."""
 
   def __init__(self, args):
+    if not properties.IsDefaultUniverse():
+      raise exceptions.Error(_DEFAULT_UNIVERSE_ERROR)
     args.iap_tunnel_insecure_disable_websocket_cert_check = None
     self._cloud_run_args = iap_tunnel_websocket_utils.CloudRunArgs(
         project_number=args.project_number,
@@ -53,6 +62,11 @@ class CloudRunIAPWebsocketTunnelHelper(iap_tunnel.IAPWebsocketTunnelHelper):
         host=None,
         dest_group=None,
     )
+    if (
+        not properties.IsDefaultUniverse()
+        or not creds.HasDefaultUniverseDomain(self._credential)
+    ):
+      raise exceptions.Error(_DEFAULT_UNIVERSE_ERROR)
 
   def _GetTunnelTargetInfo(self):
     """Overrides the parent method to build a target for Cloud Run."""

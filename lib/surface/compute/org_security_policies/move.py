@@ -45,7 +45,16 @@ class Move(base.UpdateCommand):
   @classmethod
   def Args(cls, parser):
     cls.ORG_SECURITY_POLICY_ARG = flags.OrgSecurityPolicyArgument(
-        required=True, operation='move')
+        required=True,
+        operation='move',
+        short_help=(
+            'Short name or numeric ID of the organization security policy to'
+            ' move. This positional argument can be specified as either a'
+            ' user-defined short name (for example, `my-org-policy`, which'
+            ' requires `--organization`) or a system-generated numeric ID (for'
+            ' example, `1234567890`).'
+        ),
+    )
     cls.ORG_SECURITY_POLICY_ARG.AddArgument(parser, operation_type='move')
     flags.AddArgsMove(parser)
 

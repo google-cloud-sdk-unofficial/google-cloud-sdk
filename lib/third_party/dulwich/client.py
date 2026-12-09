@@ -42,22 +42,25 @@ Known capabilities that are not supported:
 __all__ = [
     "COMMON_CAPABILITIES",
     "DEFAULT_GIT_CREDENTIALS_PATHS",
+    "DEFAULT_POST_BUFFER_SIZE",
     "DEFAULT_REF_PREFIX",
     "MAX_IN_VAIN",
     "RECEIVE_CAPABILITIES",
     "UPLOAD_CAPABILITIES",
     "AbstractHttpGitClient",
+    "AuthCallbackPoolManager",
     "BundleClient",
-    "BundleList",
     "BundleURIError",
     "FetchPackResult",
     "GitClient",
     "HTTPProxyUnauthorized",
     "HTTPUnauthorized",
+    "HttpGitClient",
     "InvalidWants",
     "LocalGitClient",
     "LsRemoteResult",
     "PLinkSSHVendor",
+    "PackDataProgressWrapper",
     "ReportStatusParser",
     "SSHGitClient",
     "SSHVendor",
@@ -68,20 +71,25 @@ __all__ = [
     "SubprocessWrapper",
     "TCPGitClient",
     "TraditionalGitClient",
+    "TransportNotAllowed",
     "Urllib3HttpGitClient",
     "apply_bundle_uri",
+    "build_fetch_request_v2",
+    "build_ls_refs_request_v2",
     "check_for_proxy_bypass",
+    "check_transport_allowed",
     "check_wants",
+    "default_local_git_client_cls",
     "default_urllib3_manager",
     "default_user_agent_string",
-    "fetch_bundle_uri",
+    "extract_object_format_from_capabilities",
     "find_capability",
     "find_git_command",
     "get_credentials_from_store",
+    "get_ssh_vendor",
     "get_transport_and_path",
     "get_transport_and_path_from_url",
     "negotiate_protocol_version",
-    "parse_bundle_list",
     "parse_rsync_url",
     "read_pkt_refs_v1",
     "read_pkt_refs_v2",
@@ -164,14 +172,9 @@ if TYPE_CHECKING:
             ...
 
 
+from . import _deprecated_aliases
 from .bundle import Bundle
-from .bundle_uri import (
-    BundleList,
-    BundleURIError,
-    apply_bundle_uri,
-    fetch_bundle_uri,
-    parse_bundle_list,
-)
+from .bundle_uri import BundleURIError, apply_bundle_uri
 from .config import (
     Config,
     apply_instead_of,
@@ -265,6 +268,16 @@ MAX_IN_VAIN = 256
 
 
 logger = logging.getLogger(__name__)
+
+
+__getattr__ = _deprecated_aliases(
+    __name__,
+    {
+        "BundleList": "dulwich.bundle_uri.BundleList",
+        "fetch_bundle_uri": "dulwich.bundle_uri.fetch_bundle_uri",
+        "parse_bundle_list": "dulwich.bundle_uri.parse_bundle_list",
+    },
+)
 
 
 class InvalidWants(Exception):
@@ -791,6 +804,23 @@ def _read_shallow_updates(
     return (new_shallow, new_unshallow)
 
 
+def _read_shallow_updates_v2(
+    proto: Protocol,
+) -> tuple[set[ObjectID], set[ObjectID]]:
+    """Consume a protocol-v2 shallow-info section if the server sent one.
+
+    The section is not only sent in response to a deepen request: servers
+    also send one when the client announced shallow commits or when the
+    serving repository is itself shallow, so peek for the section header and
+    leave the stream untouched if it is absent.
+    """
+    pkt = proto.read_pkt_line()
+    if pkt is None or pkt.rstrip(b"\n") != b"shallow-info":
+        proto.unread_pkt_line(pkt)
+        return (set(), set())
+    return _read_shallow_updates(proto.read_pkt_seq())
+
+
 class _v1ReceivePackHeader:
     def __init__(
         self,
@@ -874,17 +904,43 @@ class _v1ReceivePackHeader:
             yield None
 
 
+# Bytes passed through unchanged when sanitising sideband progress/error
+# messages: TAB, LF, CR, BS (used by progress to redraw a line) and the
+# printable-ASCII range. Everything else (notably ESC = 0x1b, which starts
+# ANSI control sequences) is replaced with ``?`` so a hostile remote cannot
+# clear the terminal, change its title or inject colour via sideband text.
+_SIDEBAND_SAFE_BYTES = frozenset((0x08, 0x09, 0x0A, 0x0D, *range(0x20, 0x7F)))
+
+
+def _sanitize_sideband_message(data: bytes) -> bytes:
+    """Replace terminal control bytes in sideband data with ``?``.
+
+    Mirrors git's ``sideband.c`` ``maybe_colorize_sideband``/``SIDEBAND_HIDE``
+    handling (CVE-2024-52005): the remote controls the bytes written to the
+    user's terminal, so escape sequences must not pass through.
+    """
+    if all(b in _SIDEBAND_SAFE_BYTES for b in data):
+        return data
+    return bytes(b if b in _SIDEBAND_SAFE_BYTES else 0x3F for b in data)
+
+
 def _read_side_band64k_data(pkt_seq: Iterable[bytes]) -> Iterator[tuple[int, bytes]]:
     """Read per-channel data.
 
-    This requires the side-band-64k capability.
+    This requires the side-band-64k capability. Data on the progress and
+    fatal-error channels is passed through :func:`_sanitize_sideband_message`
+    so a hostile remote cannot inject terminal control sequences into
+    whatever a caller writes the bytes to.
 
     Args:
       pkt_seq: Sequence of packets to read
     """
     for pkt in pkt_seq:
         channel = ord(pkt[:1])
-        yield channel, pkt[1:]
+        data = pkt[1:]
+        if channel in (SIDE_BAND_CHANNEL_PROGRESS, SIDE_BAND_CHANNEL_FATAL):
+            data = _sanitize_sideband_message(data)
+        yield channel, data
 
 
 def find_capability(
@@ -1005,7 +1061,17 @@ def _handle_upload_pack_head(
     if protocol_version == 2:
         proto.write_pkt_line(None)
 
-    if depth not in (0, None) or shallow_since is not None or shallow_exclude:
+    if protocol_version == 2:
+        # The response may carry a shallow-info section even when no depth
+        # change was requested, e.g. for a fetch from an already-shallow
+        # repository, so it has to be consumed from the response rather than
+        # predicted from the request.
+        if can_read is not None:
+            (new_shallow, new_unshallow) = _read_shallow_updates_v2(proto)
+        else:
+            new_shallow = None
+            new_unshallow = None
+    elif depth not in (0, None) or shallow_since is not None or shallow_exclude:
         if can_read is not None:
             (new_shallow, new_unshallow) = _read_shallow_updates(proto.read_pkt_seq())
         else:
@@ -1090,6 +1156,7 @@ class PackDataProgressWrapper:
         report_interval: float = 0.5,
         report_byte_threshold: int = 1024 * 1024,
     ) -> None:
+        """Initialize PackDataProgressWrapper."""
         self.file_write = file_write
         self.progress = progress
         self.report_interval = report_interval
@@ -1450,6 +1517,7 @@ class GitClient:
         filter_spec: bytes | None = None,
         protocol_version: int | None = None,
         bundle_uri: str | None = None,
+        origin_url: str | bytes | None = None,
     ) -> Repo:
         """Clone a repository.
 
@@ -1470,6 +1538,8 @@ class GitClient:
             This can be a URL to a bundle file or a bundle list.
             Using a bundle URI can speed up the clone by downloading
             pre-computed pack data.
+          origin_url: Optional original URL or location for the remote
+            configuration (defaults to synthesized URL from path).
 
         Returns:
           The newly created Repo object
@@ -1493,7 +1563,13 @@ class GitClient:
                 target = Repo.init_bare(target_path)
 
             # TODO(user): abstract method for get_location?
-            if isinstance(self, LocalGitClient | SubprocessGitClient):
+            if origin_url is not None:
+                encoded_path = (
+                    origin_url.encode("utf-8")
+                    if isinstance(origin_url, str)
+                    else origin_url
+                )
+            elif isinstance(self, LocalGitClient | SubprocessGitClient):
                 encoded_path = path.encode("utf-8")
             else:
                 encoded_path = self.get_url(path).encode("utf-8")
@@ -2244,7 +2320,10 @@ class TraditionalGitClient(GitClient):
         ):
             raise ValueError(f"unknown Git protocol version {protocol_version}")
         proto, can_read, stderr = self._connect(b"upload-pack", path, protocol_version)
-        server_protocol_version = negotiate_protocol_version(proto)
+        try:
+            server_protocol_version = negotiate_protocol_version(proto)
+        except HangupException as exc:
+            raise _remote_error_from_stderr(stderr) from exc
         if server_protocol_version not in GIT_PROTOCOL_VERSIONS:
             raise ValueError(
                 f"unknown Git protocol version {server_protocol_version} used by server"
@@ -2392,7 +2471,10 @@ class TraditionalGitClient(GitClient):
         ):
             raise ValueError(f"unknown Git protocol version {protocol_version}")
         proto, _, stderr = self._connect(b"upload-pack", path, protocol_version)
-        server_protocol_version = negotiate_protocol_version(proto)
+        try:
+            server_protocol_version = negotiate_protocol_version(proto)
+        except HangupException as exc:
+            raise _remote_error_from_stderr(stderr) from exc
         if server_protocol_version not in GIT_PROTOCOL_VERSIONS:
             raise ValueError(
                 f"unknown Git protocol version {server_protocol_version} used by server"
@@ -2403,7 +2485,10 @@ class TraditionalGitClient(GitClient):
             )
         self.protocol_version = server_protocol_version
         if self.protocol_version == 2:
-            server_capabilities = read_server_capabilities(proto.read_pkt_seq())
+            try:
+                server_capabilities = read_server_capabilities(proto.read_pkt_seq())
+            except HangupException as exc:
+                raise _remote_error_from_stderr(stderr) from exc
             object_format = extract_object_format_from_capabilities(server_capabilities)
 
             # Send ls-refs command with protocol v2 structure
@@ -2518,6 +2603,7 @@ class TCPGitClient(TraditionalGitClient):
         quiet: bool = False,
         include_tags: bool = False,
         proxy_command: str | None = None,
+        timeout: float | None = None,
     ) -> None:
         """Initialize a TCPGitClient.
 
@@ -2531,12 +2617,16 @@ class TCPGitClient(TraditionalGitClient):
           proxy_command: Optional proxy command (core.gitProxy).
             The command is run with host and port as arguments and
             communicates over stdin/stdout.
+          timeout: Optional timeout in seconds for connecting and for
+            each socket read or write (None waits forever). Not used
+            with proxy_command.
         """
         if port is None:
             port = TCP_GIT_PORT
         self._host = host
         self._port = port
         self._proxy_command = proxy_command
+        self._timeout = timeout
         super().__init__(
             thin_packs=thin_packs,
             report_activity=report_activity,
@@ -2556,6 +2646,7 @@ class TCPGitClient(TraditionalGitClient):
         username: str | None = None,
         password: str | None = None,
         config: Config | None = None,
+        timeout: float | None = None,
     ) -> "TCPGitClient":
         """Create an instance of TCPGitClient from a parsed URL.
 
@@ -2569,6 +2660,7 @@ class TCPGitClient(TraditionalGitClient):
           username: Username for authentication (not used for TCPGitClient)
           password: Password for authentication (not used for TCPGitClient)
           config: Configuration object
+          timeout: Optional timeout in seconds for socket operations
 
         Returns:
           A TCPGitClient instance
@@ -2585,6 +2677,7 @@ class TCPGitClient(TraditionalGitClient):
             quiet=quiet,
             include_tags=include_tags,
             proxy_command=proxy_command,
+            timeout=timeout,
         )
 
     def get_url(self, path: str) -> str:
@@ -2628,6 +2721,7 @@ class TCPGitClient(TraditionalGitClient):
         for family, socktype, protof, canonname, sockaddr in sockaddrs:
             s = socket.socket(family, socktype, protof)
             s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            s.settimeout(self._timeout)
             try:
                 s.connect(sockaddr)
                 break
@@ -2655,7 +2749,7 @@ class TCPGitClient(TraditionalGitClient):
 
         proto = Protocol(
             rfile.read,
-            wfile.write,
+            s.sendall,
             close,
             report_activity=self._report_activity,
             shutdown_write=shutdown_write,
@@ -3246,6 +3340,7 @@ class LocalGitClient(GitClient):
         filter_spec: bytes | None = None,
         protocol_version: int | None = None,
         bundle_uri: str | None = None,
+        origin_url: str | bytes | None = None,
     ) -> Repo:
         """Clone a local repository.
 
@@ -3275,7 +3370,14 @@ class LocalGitClient(GitClient):
                     raise ValueError("checkout and bare are incompatible")
                 target = Repo.init_bare(target_path, object_format=object_format_name)
 
-            encoded_path = path.encode("utf-8")
+            if origin_url is not None:
+                encoded_path = (
+                    origin_url.encode("utf-8")
+                    if isinstance(origin_url, str)
+                    else origin_url
+                )
+            else:
+                encoded_path = path.encode("utf-8")
 
             assert target is not None
             if origin is not None:
@@ -3784,7 +3886,7 @@ class SubprocessSSHVendor(SSHVendor):
             host = f"{username}@{host}"
         if host.startswith("-"):
             raise StrangeHostname(hostname=host)
-        args.append(host)
+        args.extend(["--", host])
 
         proc = subprocess.Popen(
             [*args, command],
@@ -4160,13 +4262,21 @@ class AuthCallbackPoolManager:
         proxy_auth_callback: Callable[[str, str, int], dict[str, str] | None]
         | None = None,
     ) -> None:
+        """Initialize AuthCallbackPoolManager.
+
+        Args:
+          pool_manager: Pool manager to wrap
+          auth_callback: Called with (url, www_authenticate, attempt) on a
+            401 response; returns credentials or None
+          proxy_auth_callback: Like auth_callback, for 407 responses
+        """
         self._pool_manager = pool_manager
         self._auth_callback = auth_callback
         self._proxy_auth_callback = proxy_auth_callback
         self._auth_attempts: dict[str, int] = {}
 
     def __getattr__(self, name: str):  # type: ignore[no-untyped-def]
-        # Delegate all other attributes to the wrapped pool manager
+        """Delegate all other attributes to the wrapped pool manager."""
         return getattr(self._pool_manager, name)
 
     def request(self, method: str, url: str, *args, **kwargs):  # type: ignore[no-untyped-def]
@@ -5102,7 +5212,9 @@ class AbstractHttpGitClient(GitClient):
         resp, read = self._smart_request("git-upload-pack", url, data)
         try:
             resp_proto = Protocol(read, None)  # type: ignore
-            if new_shallow is None and new_unshallow is None:
+            if self.protocol_version == 2:
+                (new_shallow, new_unshallow) = _read_shallow_updates_v2(resp_proto)
+            elif new_shallow is None and new_unshallow is None:
                 (new_shallow, new_unshallow) = _read_shallow_updates(
                     resp_proto.read_pkt_seq()
                 )
@@ -5485,6 +5597,7 @@ def get_transport_and_path_from_url(
     key_filename: str | None = None,
     ssh_command: str | None = None,
     pool_manager: "urllib3.PoolManager | None" = None,
+    timeout: float | None = None,
 ) -> tuple[GitClient, str]:
     """Obtain a git client from a URL.
 
@@ -5501,6 +5614,7 @@ def get_transport_and_path_from_url(
       key_filename: Optional SSH key file
       ssh_command: Optional custom SSH command
       pool_manager: Optional urllib3 PoolManager for HTTP(S) connections
+      timeout: Optional timeout in seconds for git:// connections
 
     Returns:
       Tuple with client instance and relative path.
@@ -5522,6 +5636,7 @@ def get_transport_and_path_from_url(
         key_filename=key_filename,
         ssh_command=ssh_command,
         pool_manager=pool_manager,
+        timeout=timeout,
     )
 
 
@@ -5538,36 +5653,25 @@ def _get_transport_and_path_from_url(
     key_filename: str | None = None,
     ssh_command: str | None = None,
     pool_manager: "urllib3.PoolManager | None" = None,
+    timeout: float | None = None,
 ) -> tuple[GitClient, str]:
     parsed = urlparse(url)
-    if parsed.scheme == "git":
-        return (
-            TCPGitClient.from_parsedurl(
-                parsed,
-                thin_packs=thin_packs,
-                report_activity=report_activity,
-                quiet=quiet,
-                include_tags=include_tags,
-                config=config,
-            ),
-            parsed.path,
-        )
-    elif parsed.scheme in ("git+ssh", "ssh"):
-        return SSHGitClient.from_parsedurl(
-            parsed,
-            config=config,
-            username=username,
-            password=password,
-            thin_packs=thin_packs,
-            report_activity=report_activity,
-            quiet=quiet,
-            include_tags=include_tags,
-            key_filename=key_filename,
-            ssh_command=ssh_command,
-        ), parsed.path
-    elif parsed.scheme in ("http", "https"):
-        return (
-            HttpGitClient.from_parsedurl(
+    match parsed.scheme:
+        case "git":
+            return (
+                TCPGitClient.from_parsedurl(
+                    parsed,
+                    thin_packs=thin_packs,
+                    report_activity=report_activity,
+                    quiet=quiet,
+                    include_tags=include_tags,
+                    config=config,
+                    timeout=timeout,
+                ),
+                parsed.path,
+            )
+        case "git+ssh" | "ssh":
+            return SSHGitClient.from_parsedurl(
                 parsed,
                 config=config,
                 username=username,
@@ -5576,28 +5680,42 @@ def _get_transport_and_path_from_url(
                 report_activity=report_activity,
                 quiet=quiet,
                 include_tags=include_tags,
-                pool_manager=pool_manager,
-            ),
-            parsed.path,
-        )
-    elif parsed.scheme == "file":
-        if sys.platform == "win32" or os.name == "nt":
-            return default_local_git_client_cls(
-                thin_packs=thin_packs,
-                report_activity=report_activity,
-                quiet=quiet,
-                include_tags=include_tags,
-            ), _win32_url_to_path(parsed)
-        return (
-            default_local_git_client_cls.from_parsedurl(
-                parsed,
-                thin_packs=thin_packs,
-                report_activity=report_activity,
-                quiet=quiet,
-                include_tags=include_tags,
-            ),
-            parsed.path,
-        )
+                key_filename=key_filename,
+                ssh_command=ssh_command,
+            ), parsed.path
+        case "http" | "https":
+            return (
+                HttpGitClient.from_parsedurl(
+                    parsed,
+                    config=config,
+                    username=username,
+                    password=password,
+                    thin_packs=thin_packs,
+                    report_activity=report_activity,
+                    quiet=quiet,
+                    include_tags=include_tags,
+                    pool_manager=pool_manager,
+                ),
+                parsed.path,
+            )
+        case "file":
+            if sys.platform == "win32" or os.name == "nt":
+                return default_local_git_client_cls(
+                    thin_packs=thin_packs,
+                    report_activity=report_activity,
+                    quiet=quiet,
+                    include_tags=include_tags,
+                ), _win32_url_to_path(parsed)
+            return (
+                default_local_git_client_cls.from_parsedurl(
+                    parsed,
+                    thin_packs=thin_packs,
+                    report_activity=report_activity,
+                    quiet=quiet,
+                    include_tags=include_tags,
+                ),
+                parsed.path,
+            )
 
     raise ValueError(f"unknown scheme '{parsed.scheme}'")
 
@@ -5634,6 +5752,7 @@ def get_transport_and_path(
     key_filename: str | None = None,
     ssh_command: str | None = None,
     pool_manager: "urllib3.PoolManager | None" = None,
+    timeout: float | None = None,
 ) -> tuple[GitClient, str]:
     """Obtain a git client from a URL.
 
@@ -5650,6 +5769,7 @@ def get_transport_and_path(
       key_filename: Optional SSH key file
       ssh_command: Optional custom SSH command
       pool_manager: Optional urllib3 PoolManager for HTTP(S) connections
+      timeout: Optional timeout in seconds for git:// connections
 
     Returns:
       Tuple with client instance and relative path.
@@ -5673,6 +5793,7 @@ def get_transport_and_path(
             key_filename=key_filename,
             ssh_command=ssh_command,
             pool_manager=pool_manager,
+            timeout=timeout,
         )
     except ValueError:
         pass
@@ -5724,6 +5845,76 @@ def get_transport_and_path(
             quiet=quiet,
             include_tags=include_tags,
         ), path
+
+
+class TransportNotAllowed(Exception):
+    """Raised when the transport for a location is forbidden by policy."""
+
+    def __init__(self, protocol: str) -> None:
+        """Initialize TransportNotAllowed.
+
+        Args:
+          protocol: Name of the forbidden transport protocol
+        """
+        self.protocol = protocol
+        super().__init__(f"transport '{protocol}' not allowed")
+
+
+def _transport_protocol(client: GitClient) -> str:
+    """Return the name used in ``protocol.<name>.allow`` for a client."""
+    if isinstance(client, TCPGitClient):
+        return "git"
+    if isinstance(client, SSHGitClient):
+        return "ssh"
+    if isinstance(client, AbstractHttpGitClient):
+        return urlparse(client._base_url).scheme
+    return "file"
+
+
+def check_transport_allowed(
+    client: GitClient,
+    config: Config | None = None,
+    from_user: bool = True,
+) -> None:
+    """Check that the transport protocol used by a client is allowed.
+
+    ``protocol.<name>.allow`` takes precedence over ``protocol.allow``.
+    ``always`` permits the transport, ``never`` refuses it and ``user``
+    permits it only when the transport was initiated by the user. The
+    default is ``always`` for http, https, git and ssh, and ``user`` for
+    everything else, notably the file transport.
+
+    Args:
+      client: Client as returned by get_transport_and_path
+      config: Optional config to read protocol.*.allow settings from
+      from_user: Whether this transport was directly initiated by the
+        user (e.g. a URL they passed to clone) rather than by dulwich
+        itself (e.g. a submodule URL read from .gitmodules)
+
+    Raises:
+      TransportNotAllowed: If policy forbids using this transport
+    """
+    protocol = _transport_protocol(client)
+    policy = None
+    if config is not None:
+        for section in ((b"protocol", protocol.encode("ascii")), (b"protocol",)):
+            try:
+                policy = config.get(section, b"allow")
+                break
+            except KeyError:
+                pass
+    if policy is None:
+        policy = b"always" if protocol in ("http", "https", "git", "ssh") else b"user"
+    policy = policy.lower()
+    if policy == b"always":
+        return
+    if policy == b"never":
+        raise TransportNotAllowed(protocol)
+    if policy == b"user":
+        if not from_user:
+            raise TransportNotAllowed(protocol)
+        return
+    raise ValueError(f"unknown value for config protocol.allow: {policy.decode()!r}")
 
 
 DEFAULT_GIT_CREDENTIALS_PATHS = [

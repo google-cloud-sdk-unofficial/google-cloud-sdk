@@ -45,6 +45,7 @@ __all__ = [
     "BaseRepo",
     "DefaultIdentityNotFound",
     "InvalidUserIdentity",
+    "InvalidWorktreeConfiguration",
     "MemoryRepo",
     "ParentsProvider",
     "Repo",
@@ -59,6 +60,7 @@ __all__ = [
     "serialize_graftpoints",
 ]
 
+import errno
 import logging
 import os
 import stat
@@ -84,7 +86,7 @@ if TYPE_CHECKING:
     # There are no circular imports here, but we try to defer imports as long
     # as possible to reduce start-up time for anything that doesn't need
     # these imports.
-    from .attrs import GitAttributes
+    from .attrs import AttributeValue, GitAttributes, Pattern
     from .config import ConditionMatcher, Config, ConfigFile, StackedConfig
     from .diff_tree import RenameDetector
     from .filters import FilterBlobNormalizer, FilterContext
@@ -97,7 +99,7 @@ if TYPE_CHECKING:
     from .walk import Walker
     from .worktree import WorkTree
 
-from . import reflog
+from . import _deprecated_aliases, reflog
 from .errors import (
     NoIndexPresent,
     NotBlobError,
@@ -113,6 +115,7 @@ from .file import (
     GitFile,
     SharedPerm,
     adjust_shared_perm,
+    open_nofollow_read,
 )
 from .hooks import (
     CommitMsgShellHook,
@@ -146,8 +149,6 @@ from .objects import (
 from .pack import generate_unpacked_objects
 from .refs import (
     HEADREF,
-    LOCAL_TAG_PREFIX,  # noqa: F401
-    SYMREF,  # noqa: F401
     DictRefsContainer,
     DiskRefsContainer,
     Ref,
@@ -156,16 +157,26 @@ from .refs import (
     _set_default_branch,
     _set_head,
     _set_origin_head,
-    check_ref_format,  # noqa: F401
     extract_branch_name,
     is_per_worktree_ref,
     local_branch_name,
-    read_packed_refs,  # noqa: F401
-    read_packed_refs_with_peeled,  # noqa: F401
-    write_packed_refs,  # noqa: F401
 )
 
 logger = logging.getLogger(__name__)
+
+
+__getattr__ = _deprecated_aliases(
+    __name__,
+    {
+        "LOCAL_TAG_PREFIX": "dulwich.refs.LOCAL_TAG_PREFIX",
+        "SYMREF": "dulwich.refs.SYMREF",
+        "check_ref_format": "dulwich.refs.check_ref_format",
+        "read_packed_refs": "dulwich.refs.read_packed_refs",
+        "read_packed_refs_with_peeled": "dulwich.refs.read_packed_refs_with_peeled",
+        "write_packed_refs": "dulwich.refs.write_packed_refs",
+    },
+)
+
 
 CONTROLDIR = ".git"
 OBJECTDIR = "objects"
@@ -1121,13 +1132,15 @@ class BaseRepo:
         raise NotImplementedError(self.get_rebase_state_manager)
 
     def get_blob_normalizer(
-        self, config: "Config | None" = None
+        self, config: "Config | None" = None, tree: bytes | None = None
     ) -> "FilterBlobNormalizer":
         """Return a BlobNormalizer object for checkin/checkout operations.
 
         Args:
           config: Configuration to consult for filter setup. If None,
             implementations may fall back to ``self.get_config_stack()``.
+          tree: Tree to read .gitattributes from, e.g. the tree being
+            checked out. See ``get_gitattributes``.
 
         Returns: BlobNormalizer instance
         """
@@ -1240,6 +1253,7 @@ class BaseRepo:
         since: int | None = None,
         until: int | None = None,
         queue_cls: type | None = None,
+        simplify_history: bool = False,
     ) -> "Walker":
         """Obtain a walker for this repository.
 
@@ -1263,6 +1277,11 @@ class BaseRepo:
           until: Timestamp to list commits before.
           queue_cls: A class to use for a queue of commits, supporting the
             iterator protocol. The constructor takes a single argument, the Walker.
+          simplify_history: If True and paths is set, perform git-style
+            history simplification: at a merge commit that is TREESAME to
+            at least one parent for the requested paths, follow only that
+            parent (matches ``git log <path>``). The default of False
+            matches ``git log --full-history <path>``.
 
         Returns: A `Walker` object
         """
@@ -1286,6 +1305,7 @@ class BaseRepo:
             until=until,
             get_parents=lambda commit: self.get_parents(commit.id, commit),
             queue_cls=queue_cls if queue_cls is not None else _CommitTimeQueue,
+            simplify_history=simplify_history,
         )
 
     def __getitem__(self, name: ObjectID | Ref | bytes) -> "ShaFile":
@@ -1457,6 +1477,91 @@ class UnsupportedExtension(Exception):
 
 class InvalidWorktreeConfiguration(Exception):
     """core.worktree is set on a bare repository."""
+
+
+class _GitAttributesLoader:
+    """Read the .gitattributes of a directory for GitAttributes.
+
+    The working tree file is used if there is one, otherwise the one in
+    the tree, as git does for checkin.
+    """
+
+    def __init__(
+        self,
+        object_store: "BaseObjectStore",
+        worktree_path: str | None,
+        tree: ObjectID | None,
+    ) -> None:
+        self._object_store = object_store
+        self._worktree_path = worktree_path
+        # Tree id of each directory looked up so far; None if absent.
+        self._trees: dict[bytes, ObjectID | None] = {b"": tree}
+
+    def __call__(
+        self, dirpath: bytes
+    ) -> "list[tuple[Pattern, Mapping[bytes, AttributeValue]]]":
+        from .attrs import compile_gitattributes_patterns, parse_git_attributes
+
+        if self._worktree_path is not None:
+            path = os.path.join(
+                self._worktree_path, *os.fsdecode(dirpath).split("/"), ".gitattributes"
+            )
+            try:
+                f = open_nofollow_read(path)
+            except (FileNotFoundError, NotADirectoryError):
+                pass
+            except OSError as e:
+                if e.errno not in (errno.ELOOP, errno.EMLINK):
+                    raise
+                logger.warning("Ignoring %s: it is a symbolic link", path)
+            else:
+                with f:
+                    return compile_gitattributes_patterns(
+                        parse_git_attributes(f), path, dirpath
+                    )
+
+        tree_id = self._lookup_tree(dirpath)
+        if tree_id is None:
+            return []
+        tree = self._object_store[tree_id]
+        if not isinstance(tree, Tree):
+            raise NotTreeError(tree_id)
+        try:
+            mode, sha = tree[b".gitattributes"]
+        except KeyError:
+            return []
+        if not stat.S_ISREG(mode):
+            return []
+        blob = self._object_store[sha]
+        if not isinstance(blob, Blob):
+            return []
+        source = dirpath + b"/.gitattributes" if dirpath else b".gitattributes"
+        return compile_gitattributes_patterns(
+            parse_git_attributes(BytesIO(blob.data)), source, dirpath
+        )
+
+    def _lookup_tree(self, dirpath: bytes) -> ObjectID | None:
+        try:
+            return self._trees[dirpath]
+        except KeyError:
+            pass
+        parent, _, name = dirpath.rpartition(b"/")
+        parent_id = self._lookup_tree(parent)
+        tree_id = None
+        if parent_id is not None:
+            parent_tree = self._object_store[parent_id]
+            if not isinstance(parent_tree, Tree):
+                raise NotTreeError(parent_id)
+            try:
+                mode, sha = parent_tree[name]
+            except KeyError:
+                pass
+            else:
+                # Like git, don't look inside submodules or non-directories.
+                if stat.S_ISDIR(mode):
+                    tree_id = sha
+        self._trees[dirpath] = tree_id
+        return tree_id
 
 
 class Repo(BaseRepo):
@@ -2067,6 +2172,7 @@ class Repo(BaseRepo):
             version=index_version,
             shared_perm=shared_perm,
             path_normalizer=make_path_normalizer(config),
+            object_format=self.object_format,
         )
 
     def has_index(self) -> bool:
@@ -2591,56 +2697,69 @@ class Repo(BaseRepo):
     def _read_gitattributes(self) -> dict[bytes, dict[bytes, bytes]]:
         """Read .gitattributes file from working tree.
 
+        A ``.gitattributes`` that is a symlink is skipped with a warning
+        rather than followed, as git does.
+
         Returns:
             Dictionary mapping file patterns to attributes
         """
-        gitattributes = {}
+        gitattributes: dict[bytes, dict[bytes, bytes]] = {}
         gitattributes_path = os.path.join(self.path, ".gitattributes")
 
-        if os.path.exists(gitattributes_path):
-            with open(gitattributes_path, "rb") as f:
-                for line in f:
-                    line = line.strip()
-                    if not line or line.startswith(b"#"):
-                        continue
+        try:
+            f = open_nofollow_read(gitattributes_path)
+        except FileNotFoundError:
+            return gitattributes
+        except OSError as e:
+            if e.errno not in (errno.ELOOP, errno.EMLINK):
+                raise
+            logger.warning("Ignoring %s: it is a symbolic link", gitattributes_path)
+            return gitattributes
+        with f:
+            for line in f:
+                line = line.strip()
+                if not line or line.startswith(b"#"):
+                    continue
 
-                    parts = line.split()
-                    if len(parts) < 2:
-                        continue
+                parts = line.split()
+                if len(parts) < 2:
+                    continue
 
-                    pattern = parts[0]
-                    attrs = {}
+                pattern = parts[0]
+                attrs = {}
 
-                    for attr in parts[1:]:
-                        if attr.startswith(b"-"):
-                            # Unset attribute
-                            attrs[attr[1:]] = b"false"
-                        elif b"=" in attr:
-                            # Set to value
-                            key, value = attr.split(b"=", 1)
-                            attrs[key] = value
-                        else:
-                            # Set attribute
-                            attrs[attr] = b"true"
+                for attr in parts[1:]:
+                    if attr.startswith(b"-"):
+                        # Unset attribute
+                        attrs[attr[1:]] = b"false"
+                    elif b"=" in attr:
+                        # Set to value
+                        key, value = attr.split(b"=", 1)
+                        attrs[key] = value
+                    else:
+                        # Set attribute
+                        attrs[attr] = b"true"
 
-                    gitattributes[pattern] = attrs
+                gitattributes[pattern] = attrs
 
         return gitattributes
 
     def get_blob_normalizer(
-        self, config: "Config | None" = None
+        self, config: "Config | None" = None, tree: bytes | None = None
     ) -> "FilterBlobNormalizer":
         """Return a BlobNormalizer object.
 
         Args:
           config: Configuration to consult for filter setup. If None,
             falls back to ``self.get_config_stack()``.
+          tree: Tree to read .gitattributes from, e.g. the tree being
+            checked out. See ``get_gitattributes``.
         """
         from .filters import FilterBlobNormalizer, FilterContext, FilterRegistry
 
         if config is None:
             config = self.get_config_stack()
-        git_attributes = self.get_gitattributes()
+        git_attributes = self.get_gitattributes(tree)
 
         # Lazily create FilterContext if needed
         if self.filter_context is None:
@@ -2651,33 +2770,33 @@ class Repo(BaseRepo):
             self.filter_context.refresh_config(config)
 
         return FilterBlobNormalizer(
-            config, git_attributes, filter_context=self.filter_context
+            config, git_attributes, repo=self, filter_context=self.filter_context
         )
 
     def get_gitattributes(self, tree: bytes | None = None) -> "GitAttributes":
         """Read gitattributes for the repository.
 
+        As in git, the ``.gitattributes`` of every directory applies to the
+        paths below it, with deeper files taking precedence and
+        ``$GIT_DIR/info/attributes`` taking precedence over all of them.
+        Subdirectory files are read when a path below them is first matched.
+
         Args:
-            tree: Tree SHA to read .gitattributes from (defaults to HEAD)
+            tree: Tree SHA to read .gitattributes from. If not given, each
+              ``.gitattributes`` is read from the working tree, falling back
+              to the HEAD tree when the working tree has none.
 
         Returns:
             GitAttributes object that can be used to match paths
         """
-        from .attrs import (
-            GitAttributes,
-            compile_gitattributes_patterns,
-            parse_git_attributes,
-        )
-
-        patterns = []
+        from .attrs import GitAttributes, parse_gitattributes_file
 
         # Read system gitattributes (TODO: implement this)
         # Read global gitattributes (TODO: implement this)
 
-        # Read repository .gitattributes from index/tree
+        read_worktree = tree is None and not self.bare
         if tree is None:
             try:
-                # Try to get from HEAD
                 head = self[b"HEAD"]
                 # Peel tags to get to the underlying commit
                 while isinstance(head, Tag):
@@ -2694,44 +2813,20 @@ class Repo(BaseRepo):
                 # No HEAD, no attributes from tree
                 pass
 
-        if tree is not None:
-            try:
-                tree_obj = self[tree]
-                assert isinstance(tree_obj, Tree)
-                if b".gitattributes" in tree_obj:
-                    _, attrs_sha = tree_obj[b".gitattributes"]
-                    attrs_blob = self[attrs_sha]
-                    if isinstance(attrs_blob, Blob):
-                        attrs_data = BytesIO(attrs_blob.data)
-                        patterns.extend(
-                            compile_gitattributes_patterns(
-                                parse_git_attributes(attrs_data), b".gitattributes"
-                            )
-                        )
-            except (KeyError, NotTreeError):
-                pass
-
-        # Read .git/info/attributes
         info_attrs_path = os.path.join(self.controldir(), "info", "attributes")
-        if os.path.exists(info_attrs_path):
-            with open(info_attrs_path, "rb") as f:
-                patterns.extend(
-                    compile_gitattributes_patterns(
-                        parse_git_attributes(f), info_attrs_path
-                    )
-                )
+        try:
+            info_patterns = parse_gitattributes_file(info_attrs_path)
+        except FileNotFoundError:
+            info_patterns = []
 
-        # Read .gitattributes from working directory (if it exists)
-        working_attrs_path = os.path.join(self.path, ".gitattributes")
-        if os.path.exists(working_attrs_path):
-            with open(working_attrs_path, "rb") as f:
-                patterns.extend(
-                    compile_gitattributes_patterns(
-                        parse_git_attributes(f), working_attrs_path
-                    )
-                )
-
-        return GitAttributes(patterns)
+        loader = _GitAttributesLoader(
+            self.object_store,
+            self.path if read_worktree else None,
+            None if tree is None else ObjectID(tree),
+        )
+        return GitAttributes(
+            loader(b""), directory_loader=loader, info_patterns=info_patterns
+        )
 
 
 class MemoryRepo(BaseRepo):
@@ -2872,19 +2967,20 @@ class MemoryRepo(BaseRepo):
         return MemoryRebaseStateManager(self)
 
     def get_blob_normalizer(
-        self, config: "Config | None" = None
+        self, config: "Config | None" = None, tree: bytes | None = None
     ) -> "FilterBlobNormalizer":
         """Return a BlobNormalizer object for checkin/checkout operations.
 
         Args:
           config: Configuration to consult for filter setup. If None,
             falls back to ``self.get_config_stack()``.
+          tree: Tree to read .gitattributes from
         """
         from .filters import FilterBlobNormalizer, FilterContext, FilterRegistry
 
         if config is None:
             config = self.get_config_stack()
-        git_attributes = self.get_gitattributes()
+        git_attributes = self.get_gitattributes(tree)
 
         if self.filter_context is None:
             filter_registry = FilterRegistry(config, self)
@@ -2893,7 +2989,7 @@ class MemoryRepo(BaseRepo):
             self.filter_context.refresh_config(config)
 
         return FilterBlobNormalizer(
-            config, git_attributes, filter_context=self.filter_context
+            config, git_attributes, repo=self, filter_context=self.filter_context
         )
 
     def get_gitattributes(self, tree: bytes | None = None) -> "GitAttributes":

@@ -952,46 +952,48 @@ class GoogleCloudIdentitytoolkitAdminV2RecaptchaConfig(_messages.Message):
     EmailPasswordEnforcementStateValueValuesEnum: The reCAPTCHA config for
       email/password provider, containing the enforcement status. The
       email/password provider contains all email related user flows protected
-      by reCAPTCHA.
+      by reCAPTCHA. Supports `OFF`, `AUDIT`, and `ENFORCE`.
     PhoneEnforcementStateValueValuesEnum: The reCAPTCHA config for phone
       provider, containing the enforcement status. The phone provider contains
-      all SMS related user flows protected by reCAPTCHA.
+      all SMS related user flows protected by reCAPTCHA. Supports `OFF` and
+      `ENFORCE`.
 
   Fields:
     emailPasswordEnforcementState: The reCAPTCHA config for email/password
       provider, containing the enforcement status. The email/password provider
-      contains all email related user flows protected by reCAPTCHA.
+      contains all email related user flows protected by reCAPTCHA. Supports
+      `OFF`, `AUDIT`, and `ENFORCE`.
     managedRules: The managed rules for authentication action based on
       reCAPTCHA scores. The rules are shared across providers for a given
       tenant project.
     phoneEnforcementState: The reCAPTCHA config for phone provider, containing
       the enforcement status. The phone provider contains all SMS related user
-      flows protected by reCAPTCHA.
+      flows protected by reCAPTCHA. Supports `OFF` and `ENFORCE`.
     recaptchaKeys: The reCAPTCHA keys.
     tollFraudManagedRules: The managed rules for the authentication action
       based on reCAPTCHA toll fraud risk scores. Toll fraud managed rules will
-      only take effect when the phone_enforcement_state is AUDIT or ENFORCE
-      and use_sms_toll_fraud_protection is true.
+      only take effect when the phone_enforcement_state is ENFORCE and
+      use_sms_toll_fraud_protection is true.
     useAccountDefender: Whether to use the account defender for reCAPTCHA
       assessment. Defaults to `false`.
     useSmsBotScore: Whether to use the rCE bot score for reCAPTCHA phone
-      provider. Can only be true when the phone_enforcement_state is AUDIT or
-      ENFORCE.
+      provider. Can only be true when the phone_enforcement_state is ENFORCE.
     useSmsTollFraudProtection: Whether to use the rCE sms toll fraud
       protection risk score for reCAPTCHA phone provider. Can only be true
-      when the phone_enforcement_state is AUDIT or ENFORCE.
+      when the phone_enforcement_state is ENFORCE.
   """
 
   class EmailPasswordEnforcementStateValueValuesEnum(_messages.Enum):
     r"""The reCAPTCHA config for email/password provider, containing the
     enforcement status. The email/password provider contains all email related
-    user flows protected by reCAPTCHA.
+    user flows protected by reCAPTCHA. Supports `OFF`, `AUDIT`, and `ENFORCE`.
 
     Values:
       RECAPTCHA_PROVIDER_ENFORCEMENT_STATE_UNSPECIFIED: Enforcement state has
         not been set.
       OFF: Unenforced.
       AUDIT: reCAPTCHA assessment is created, result is not used to enforce.
+        Supported for email/password provider only.
       ENFORCE: reCAPTCHA assessment is created, result is used to enforce.
     """
     RECAPTCHA_PROVIDER_ENFORCEMENT_STATE_UNSPECIFIED = 0
@@ -1002,13 +1004,14 @@ class GoogleCloudIdentitytoolkitAdminV2RecaptchaConfig(_messages.Message):
   class PhoneEnforcementStateValueValuesEnum(_messages.Enum):
     r"""The reCAPTCHA config for phone provider, containing the enforcement
     status. The phone provider contains all SMS related user flows protected
-    by reCAPTCHA.
+    by reCAPTCHA. Supports `OFF` and `ENFORCE`.
 
     Values:
       RECAPTCHA_PROVIDER_ENFORCEMENT_STATE_UNSPECIFIED: Enforcement state has
         not been set.
       OFF: Unenforced.
       AUDIT: reCAPTCHA assessment is created, result is not used to enforce.
+        Supported for email/password provider only.
       ENFORCE: reCAPTCHA assessment is created, result is used to enforce.
     """
     RECAPTCHA_PROVIDER_ENFORCEMENT_STATE_UNSPECIFIED = 0

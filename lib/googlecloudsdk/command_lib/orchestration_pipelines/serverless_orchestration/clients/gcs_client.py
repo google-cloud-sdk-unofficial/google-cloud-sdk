@@ -27,9 +27,11 @@ from apitools.base.py import exceptions as api_exceptions
 from apitools.base.py import transfer
 from googlecloudsdk.api_lib.storage import storage_api
 from googlecloudsdk.api_lib.storage import storage_util
+from googlecloudsdk.api_lib.util import exceptions as api_lib_exceptions
 from googlecloudsdk.command_lib.orchestration_pipelines.serverless_orchestration import errors
 from googlecloudsdk.command_lib.orchestration_pipelines.serverless_orchestration.packagers import models
 from googlecloudsdk.command_lib.util import crc32c
+from googlecloudsdk.core import ecp_proxy_manager
 from googlecloudsdk.core import log
 
 _READ_CHUNK_SIZE = 64 * 1024
@@ -42,6 +44,10 @@ _SOURCE_DIRECTORY = "source"
 # Matches `googlecloudsdk.command_lib.storage.storage_parallel` default thread
 # count to overlap HTTP round-trip latency when uploading many small files.
 DEFAULT_MAX_UPLOAD_WORKERS = 16
+_REQUIRED_ARTIFACT_BUCKET_PERMISSIONS = (
+    "storage.objects.create",
+    "storage.objects.get",
+)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -220,6 +226,76 @@ class GcsClient:
     # Entries only return None after another entry failed, which raises above.
     return tuple(artifact for artifact in uploaded if artifact is not None)
 
+  def VerifyBucketExists(
+      self,
+      bucket: str,
+      *,
+      expected_project_number: str | None = None,
+  ) -> None:
+    """Verifies `bucket` exists, is owned as expected, and allows uploads.
+
+    Checks bucket-level `storage.objects.create` and `storage.objects.get` via
+    `TestIamPermissions`. When `expected_project_number` is set, also calls
+    `storage.buckets.get` to verify `Bucket.projectNumber` (callers with
+    object-only roles can set an explicit `artifact_storage.bucket` in
+    `deployment.yaml` to skip `storage.buckets.get`).
+
+    Args:
+      bucket: Bucket name, with or without the `gs://` prefix.
+      expected_project_number: Numeric project number that must own `bucket`
+        when verifying a default `dcs-artifacts-<projectNumber>-<location>`
+        bucket, or None for an explicit `artifact_storage.bucket`.
+
+    Raises:
+      errors.ValidationError: If `bucket` is invalid, does not exist, belongs
+        to a different project, lacks upload permissions, or cannot be
+        accessed.
+    """
+    stripped_bucket = bucket.strip()
+    try:
+      storage_util.ValidateBucketUrl(stripped_bucket)
+    except storage_util.InvalidNameError as e:
+      raise errors.ValidationError(
+          f"Invalid Cloud Storage bucket '{bucket}': {e}"
+      ) from e
+    bucket_name = stripped_bucket.removeprefix("gs://").removesuffix("/")
+    if "/" in bucket_name:
+      raise errors.ValidationError(
+          f"Invalid Cloud Storage bucket '{bucket}': bucket name cannot"
+          " contain '/'."
+      )
+    try:
+      storage = self._GetStorageClient()
+      if expected_project_number is not None:
+        _VerifyDefaultBucketOwnership(
+            storage, bucket_name, expected_project_number
+        )
+      _VerifyBucketUploadPermissions(storage, bucket_name)
+    except (
+        storage_api.BucketNotFoundError,
+        api_exceptions.HttpNotFoundError,
+    ) as e:
+      raise errors.ValidationError(
+          f"Cloud Storage bucket 'gs://{bucket_name}' does not exist."
+      ) from e
+    except api_exceptions.HttpForbiddenError as e:
+      raise errors.ValidationError(
+          f"Permission denied for Cloud Storage bucket 'gs://{bucket_name}':"
+          f" {e}"
+      ) from e
+    except (
+        api_exceptions.HttpError,
+        api_exceptions.CommunicationError,
+        api_lib_exceptions.HttpException,
+        OSError,
+        ecp_proxy_manager.ECPProxyError,
+    ) as e:
+      raise errors.ValidationError(
+          f"Failed to access Cloud Storage bucket 'gs://{bucket_name}': {e}"
+      ) from e
+    finally:
+      self._CloseCreatedClients()
+
   def _UploadEntry(
       self,
       entry: models.StagedFile,
@@ -315,6 +391,55 @@ def _BuildPipelineObjectPrefix(
       directory,
   )
   return "/".join(segment for segment in prefix_segments if segment)
+
+
+def _VerifyDefaultBucketOwnership(
+    storage: storage_api.StorageClient,
+    bucket_name: str,
+    expected_project_number: str,
+) -> None:
+  """Verifies default `bucket_name` is owned by `expected_project_number`."""
+  try:
+    bucket_metadata = storage.GetBucket(bucket_name)
+  except api_exceptions.HttpForbiddenError as e:
+    raise errors.ValidationError(
+        "Permission denied reading default Cloud Storage bucket"
+        f" 'gs://{bucket_name}' (requires `storage.buckets.get` to verify"
+        " project ownership, or configure an explicit"
+        f" `artifact_storage.bucket` in `deployment.yaml`): {e}"
+    ) from e
+  if (
+      bucket_metadata.projectNumber is None
+      or str(bucket_metadata.projectNumber) != str(expected_project_number)
+  ):
+    raise errors.ValidationError(
+        f"Default Cloud Storage bucket 'gs://{bucket_name}' belongs to a"
+        " different project; configure an explicit `artifact_storage.bucket`"
+        " in `deployment.yaml`."
+    )
+
+
+def _VerifyBucketUploadPermissions(
+    storage: storage_api.StorageClient, bucket_name: str
+) -> None:
+  """Verifies caller holds artifact upload permissions on `bucket_name`."""
+  # `StorageBucketsTestIamPermissionsRequest.permissions` is a singular
+  # `StringField` in gcloud's generated `storage_v1` apitools messages, so test
+  # each required permission individually.
+  missing_permissions: list[str] = []
+  for permission in _REQUIRED_ARTIFACT_BUCKET_PERMISSIONS:
+    request = storage.messages.StorageBucketsTestIamPermissionsRequest(
+        bucket=bucket_name,
+        permissions=permission,
+    )
+    response = storage.client.buckets.TestIamPermissions(request)
+    if permission not in (response.permissions or ()):
+      missing_permissions.append(permission)
+  if missing_permissions:
+    raise errors.ValidationError(
+        f"Permission denied for Cloud Storage bucket 'gs://{bucket_name}':"
+        f" missing {', '.join(missing_permissions)}."
+    )
 
 
 def _ParseGcsUri(gcs_uri: str) -> storage_util.ObjectReference:

@@ -156,6 +156,7 @@ def _Run(
   return client.MakeRequests([set_request])
 
 
+@base.UniverseCompatible
 @base.ReleaseTracks(
     base.ReleaseTrack.ALPHA,
     base.ReleaseTrack.BETA,
@@ -170,7 +171,12 @@ class AddHostRule(base.UpdateCommand):
 
   @classmethod
   def Args(cls, parser):
-    cls.URL_MAP_ARG = flags.UrlMapArgument()
+    cls.URL_MAP_ARG = flags.UrlMapArgument(
+        detailed_help=(
+            'Name of the existing URL map resource to which to add the host'
+            ' rule.'
+        )
+    )
     cls.URL_MAP_ARG.AddArgument(parser)
     _Args(parser)
 

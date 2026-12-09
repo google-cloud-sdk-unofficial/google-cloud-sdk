@@ -11,10 +11,11 @@
       modify this behavior.
 
       If the project doesn't have a Chat app yet, the command succeeds and prints
-      an empty configuration (`{}`). An existing configuration always includes
-      `name`, in the form `projects/PROJECT_NUMBER/chatAppConfig`. To initialize
-      the Chat app, run $ {parent_command} update with at least `--display-name`
-      and `--description`.
+      only the configuration's `name`, in the form
+      `projects/PROJECT_NUMBER/chatAppConfig`, with no other settings. A
+      configured Chat app always has a display name. To initialize the Chat app,
+      run `{parent_command} update` with at least `--display-name` and
+      `--description`.
     examples: |
       To describe the Chat app configuration of the current project, run:
 
@@ -28,9 +29,11 @@
 
         $ {command} --view=basic
 
-      To check whether the project has a configured Chat app, run:
+      To check whether the project has a configured Chat app, run the following
+      command. It prints the app's display name, or an empty line if the project
+      doesn't have a Chat app yet:
 
-        $ {command} --format="value(name)"
+        $ {command} --format="value(displayName)"
   request:
     collection: gsuiteaddons.projects.chatAppConfig
     api_version: v1

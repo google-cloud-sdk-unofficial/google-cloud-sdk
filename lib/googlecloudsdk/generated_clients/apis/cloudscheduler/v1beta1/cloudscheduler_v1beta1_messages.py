@@ -38,20 +38,20 @@ class AppEngineHttpTarget(_messages.Message):
       `X-CloudScheduler-JobName`: This header will contain the job name. *
       `X-CloudScheduler-ScheduleTime`: For Cloud Scheduler jobs specified in
       the unix-cron format, this header will contain the job schedule as an
-      offset of UTC parsed according to RFC3339. Remains constant across
-      retries and can be used for [job request deduplication](https://docs.clo
-      ud.google.com/scheduler/docs/overview#job-deduplication). If the job has
-      a body and the following headers are not set by the user, Cloud
-      Scheduler sets default values: * `Content-Type`: This will be set to
-      `"application/octet-stream"`. You can override this default by
-      explicitly setting `Content-Type` to a particular media type when
-      creating the job. For example, you can set `Content-Type` to
+      offset of UTC parsed according to RFC3339. This value remains constant
+      across retries and can be used for [job request deduplication](https://d
+      ocs.cloud.google.com/scheduler/docs/configuring/deduplicate-job-
+      requests). If the job has a body and the following headers are not set
+      by the user, Cloud Scheduler sets default values: * `Content-Type`: This
+      will be set to `"application/octet-stream"`. You can override this
+      default by explicitly setting `Content-Type` to a particular media type
+      when creating the job. For example, you can set `Content-Type` to
       `"application/json"`. The headers below are output only. They cannot be
       set or overridden: * `Content-Length`: This is computed by Cloud
       Scheduler. * `X-Google-*`: For Google internal use only. *
       `X-AppEngine-*`: For Google internal use only. In addition, some App
-      Engine headers, which contain job-specific information, are also be sent
-      to the job handler.
+      Engine headers, which contain job-specific information, are also sent to
+      the job handler.
 
   Fields:
     appEngineRouting: App Engine Routing setting for the job.
@@ -68,20 +68,20 @@ class AppEngineHttpTarget(_messages.Message):
       true. * `X-CloudScheduler-JobName`: This header will contain the job
       name. * `X-CloudScheduler-ScheduleTime`: For Cloud Scheduler jobs
       specified in the unix-cron format, this header will contain the job
-      schedule as an offset of UTC parsed according to RFC3339. Remains
-      constant across retries and can be used for [job request deduplication](
-      https://docs.cloud.google.com/scheduler/docs/overview#job-
-      deduplication). If the job has a body and the following headers are not
-      set by the user, Cloud Scheduler sets default values: * `Content-Type`:
-      This will be set to `"application/octet-stream"`. You can override this
-      default by explicitly setting `Content-Type` to a particular media type
-      when creating the job. For example, you can set `Content-Type` to
-      `"application/json"`. The headers below are output only. They cannot be
-      set or overridden: * `Content-Length`: This is computed by Cloud
-      Scheduler. * `X-Google-*`: For Google internal use only. *
-      `X-AppEngine-*`: For Google internal use only. In addition, some App
-      Engine headers, which contain job-specific information, are also be sent
-      to the job handler.
+      schedule as an offset of UTC parsed according to RFC3339. This value
+      remains constant across retries and can be used for [job request dedupli
+      cation](https://docs.cloud.google.com/scheduler/docs/configuring/dedupli
+      cate-job-requests). If the job has a body and the following headers are
+      not set by the user, Cloud Scheduler sets default values: * `Content-
+      Type`: This will be set to `"application/octet-stream"`. You can
+      override this default by explicitly setting `Content-Type` to a
+      particular media type when creating the job. For example, you can set
+      `Content-Type` to `"application/json"`. The headers below are output
+      only. They cannot be set or overridden: * `Content-Length`: This is
+      computed by Cloud Scheduler. * `X-Google-*`: For Google internal use
+      only. * `X-AppEngine-*`: For Google internal use only. In addition, some
+      App Engine headers, which contain job-specific information, are also
+      sent to the job handler.
     httpMethod: The HTTP method to use for the request. PATCH and OPTIONS are
       not permitted.
     relativeUri: The relative URI. The relative URL must begin with "/" and
@@ -126,20 +126,19 @@ class AppEngineHttpTarget(_messages.Message):
     JobName`: This header will contain the job name. * `X-CloudScheduler-
     ScheduleTime`: For Cloud Scheduler jobs specified in the unix-cron format,
     this header will contain the job schedule as an offset of UTC parsed
-    according to RFC3339. Remains constant across retries and can be used for
-    [job request
-    deduplication](https://docs.cloud.google.com/scheduler/docs/overview#job-
-    deduplication). If the job has a body and the following headers are not
-    set by the user, Cloud Scheduler sets default values: * `Content-Type`:
-    This will be set to `"application/octet-stream"`. You can override this
-    default by explicitly setting `Content-Type` to a particular media type
-    when creating the job. For example, you can set `Content-Type` to
-    `"application/json"`. The headers below are output only. They cannot be
-    set or overridden: * `Content-Length`: This is computed by Cloud
-    Scheduler. * `X-Google-*`: For Google internal use only. *
-    `X-AppEngine-*`: For Google internal use only. In addition, some App
-    Engine headers, which contain job-specific information, are also be sent
-    to the job handler.
+    according to RFC3339. This value remains constant across retries and can
+    be used for [job request deduplication](https://docs.cloud.google.com/sche
+    duler/docs/configuring/deduplicate-job-requests). If the job has a body
+    and the following headers are not set by the user, Cloud Scheduler sets
+    default values: * `Content-Type`: This will be set to `"application/octet-
+    stream"`. You can override this default by explicitly setting `Content-
+    Type` to a particular media type when creating the job. For example, you
+    can set `Content-Type` to `"application/json"`. The headers below are
+    output only. They cannot be set or overridden: * `Content-Length`: This is
+    computed by Cloud Scheduler. * `X-Google-*`: For Google internal use only.
+    * `X-AppEngine-*`: For Google internal use only. In addition, some App
+    Engine headers, which contain job-specific information, are also sent to
+    the job handler.
 
     Messages:
       AdditionalProperty: An additional property for a HeadersValue object.
@@ -504,14 +503,14 @@ class HttpTarget(_messages.Message):
       `X-CloudScheduler-JobName`: This header will contain the job name. *
       `X-CloudScheduler-ScheduleTime`: For Cloud Scheduler jobs specified in
       the unix-cron format, this header will contain the job schedule as an
-      offset of UTC parsed according to RFC3339. Remains constant across
-      retries and can be used for [job request deduplication](https://docs.clo
-      ud.google.com/scheduler/docs/overview#job-deduplication). If the job has
-      a body and the following headers are not set by the user, Cloud
-      Scheduler sets default values: * `Content-Type`: This will be set to
-      `"application/octet-stream"`. You can override this default by
-      explicitly setting `Content-Type` to a particular media type when
-      creating the job. For example, you can set `Content-Type` to
+      offset of UTC parsed according to RFC3339. This value remains constant
+      across retries and can be used for [job request deduplication](https://d
+      ocs.cloud.google.com/scheduler/docs/configuring/deduplicate-job-
+      requests). If the job has a body and the following headers are not set
+      by the user, Cloud Scheduler sets default values: * `Content-Type`: This
+      will be set to `"application/octet-stream"`. You can override this
+      default by explicitly setting `Content-Type` to a particular media type
+      when creating the job. For example, you can set `Content-Type` to
       `"application/json"`. The total size of headers must be less than 80KB.
 
   Fields:
@@ -535,14 +534,14 @@ class HttpTarget(_messages.Message):
       `X-CloudScheduler-JobName`: This header will contain the job name. *
       `X-CloudScheduler-ScheduleTime`: For Cloud Scheduler jobs specified in
       the unix-cron format, this header will contain the job schedule as an
-      offset of UTC parsed according to RFC3339. Remains constant across
-      retries and can be used for [job request deduplication](https://docs.clo
-      ud.google.com/scheduler/docs/overview#job-deduplication). If the job has
-      a body and the following headers are not set by the user, Cloud
-      Scheduler sets default values: * `Content-Type`: This will be set to
-      `"application/octet-stream"`. You can override this default by
-      explicitly setting `Content-Type` to a particular media type when
-      creating the job. For example, you can set `Content-Type` to
+      offset of UTC parsed according to RFC3339. This value remains constant
+      across retries and can be used for [job request deduplication](https://d
+      ocs.cloud.google.com/scheduler/docs/configuring/deduplicate-job-
+      requests). If the job has a body and the following headers are not set
+      by the user, Cloud Scheduler sets default values: * `Content-Type`: This
+      will be set to `"application/octet-stream"`. You can override this
+      default by explicitly setting `Content-Type` to a particular media type
+      when creating the job. For example, you can set `Content-Type` to
       `"application/json"`. The total size of headers must be less than 80KB.
     httpMethod: Which HTTP method to use for the request.
     oauthToken: If specified, an [OAuth
@@ -604,10 +603,10 @@ class HttpTarget(_messages.Message):
     set to true. * `X-CloudScheduler-JobName`: This header will contain the
     job name. * `X-CloudScheduler-ScheduleTime`: For Cloud Scheduler jobs
     specified in the unix-cron format, this header will contain the job
-    schedule as an offset of UTC parsed according to RFC3339. Remains constant
-    across retries and can be used for [job request
-    deduplication](https://docs.cloud.google.com/scheduler/docs/overview#job-
-    deduplication). If the job has a body and the following headers are not
+    schedule as an offset of UTC parsed according to RFC3339. This value
+    remains constant across retries and can be used for [job request deduplica
+    tion](https://docs.cloud.google.com/scheduler/docs/configuring/deduplicate
+    -job-requests). If the job has a body and the following headers are not
     set by the user, Cloud Scheduler sets default values: * `Content-Type`:
     This will be set to `"application/octet-stream"`. You can override this
     default by explicitly setting `Content-Type` to a particular media type

@@ -419,6 +419,35 @@ def DeleteSemanticTagBinding(
   )
 
 
+def GetSemanticTagBinding(
+    name: str,
+    api_version: str = API_VERSION,
+) -> cloudresourcemanager_v3_messages.SemanticTagBinding:
+  """Gets a SemanticTagBinding by its full resource name.
+
+  Args:
+    name: The full resource name of the SemanticTagBinding (e.g.
+      'organizations/123/locations/global/semanticTagBindings/stb-1' or
+      'projects/my-proj/locations/global/semanticTagBindings/stb-1').
+    api_version: The CRM API version to use.
+
+  Returns:
+    The SemanticTagBinding message.
+  """
+  messages = SemanticTagsMessages(api_version)
+  if name.startswith('organizations/'):
+    return OrganizationsSemanticTagBindingsService(api_version).Get(
+        messages.CloudresourcemanagerOrganizationsLocationsSemanticTagBindingsGetRequest(
+            name=name,
+        )
+    )
+  return ProjectsSemanticTagBindingsService(api_version).Get(
+      messages.CloudresourcemanagerProjectsLocationsSemanticTagBindingsGetRequest(
+          name=name,
+      )
+  )
+
+
 def ListSemanticTagBindings(
     parent: str,
     target_resource: str,

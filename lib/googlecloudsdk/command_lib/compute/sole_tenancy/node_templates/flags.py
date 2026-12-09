@@ -92,10 +92,11 @@ def AddCreateArgsToParser(parser):
           key_type=labels_util.KEY_FORMAT_VALIDATOR,
           value_type=labels_util.VALUE_FORMAT_VALIDATOR),
       action=arg_parsers.UpdateAction,
-      help='Labels to use for node affinity, which will be used in instance '
-           'scheduling. This corresponds to the `--node-affinity` flag on '
-           '`compute instances create` and `compute instance-templates '
-           'create`.')
+      help='Labels to use for node affinity, specified as a comma-separated '
+           'list of key-value pairs (for example, `env=prod,tier=web`), '
+           'used for instance scheduling. This flag corresponds to the '
+           '`--node-affinity` flag on `gcloud compute instances create` and '
+           '`gcloud compute instance-templates create`.')
   node_type_group = parser.add_group(mutex=True, required=True)
   node_type_group.add_argument(
       '--node-type',

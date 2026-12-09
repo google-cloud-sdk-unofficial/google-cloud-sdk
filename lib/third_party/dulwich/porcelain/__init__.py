@@ -88,13 +88,16 @@ Functions should generally accept both unicode strings and bytestrings
 """
 
 __all__ = [
+    "DEFAULT_ENCODING",
     "INFINITE_DEPTH",
     "CheckoutError",
     "CountObjectsResult",
     "DivergedBranches",
     "Error",
+    "GitStatus",
     "NoneStream",
     "RemoteExists",
+    "RepoPath",
     "TimezoneFormatError",
     "TransportKwargs",
     "active_branch",
@@ -105,6 +108,7 @@ __all__ = [
     "am_quit",
     "am_skip",
     "annotate",
+    "apply_patch",
     "archive",
     "bisect_bad",
     "bisect_good",
@@ -113,6 +117,7 @@ __all__ = [
     "bisect_reset",
     "bisect_skip",
     "bisect_start",
+    "blame",
     "branch_create",
     "branch_delete",
     "branch_list",
@@ -140,6 +145,8 @@ __all__ = [
     "cone_mode_set",
     "count_objects",
     "daemon",
+    "default_bytes_err_stream",
+    "default_bytes_out_stream",
     "describe",
     "diff",
     "diff_tree",
@@ -191,6 +198,7 @@ __all__ = [
     "merge_tree",
     "merged_branches",
     "mktag",
+    "move",
     "mv",
     "no_merged_branches",
     "notes_add",
@@ -238,6 +246,7 @@ __all__ = [
     "rev_list",
     "rev_parse",
     "revert",
+    "rm",
     "set_branch_tracking",
     "shortlog",
     "show",
@@ -270,6 +279,7 @@ __all__ = [
     "tag_create",
     "tag_delete",
     "tag_list",
+    "tree_path_to_fs_path",
     "unpack_objects",
     "update_head",
     "update_ref",
@@ -301,7 +311,6 @@ import re
 import stat
 import sys
 import time
-import warnings
 from collections import namedtuple
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from collections.abc import Set as AbstractSet
@@ -329,6 +338,7 @@ if sys.version_info >= (3, 12):
 else:
     from typing_extensions import override
 
+from .. import _deprecated_aliases
 from .._typing import Buffer
 
 if TYPE_CHECKING:
@@ -338,6 +348,7 @@ if TYPE_CHECKING:
     from ..filter_branch import CommitData
     from ..gc import GCStats
     from ..maintenance import MaintenanceResult
+    from ..merge import MergeConflictInfo
     from ..objects import RawObjectID
 from ..archive import tar_stream
 from ..bisect import BisectState
@@ -358,22 +369,28 @@ from ..diff_tree import (
     TreeChange,
     tree_changes,
 )
-from ..errors import SendPackError
-from ..file import open_nofollow
+from ..errors import NoIndexPresent, SendPackError
+from ..file import FileLocked, open_nofollow
 from ..graph import can_fast_forward
 from ..ignore import IgnoreFilterManager
 from ..index import (
     ConflictedIndexEntry,
     Index,
-    IndexEntry,
+    InvalidPathError,
     _fs_to_tree_path,
+    apply_stat_refresh,
     blob_from_path_and_stat,
     build_file_from_blob,
+    cleanup_mode,
     get_path_element_validator,
+    get_symlink_fn,
     get_unstaged_changes,
-    symlink,
+    index_entry_from_tree_entry,
+    unchanged_entry_flags,
     update_working_tree,
+    validate_path,
 )
+from ..index import commit_tree as commit_index_tree
 from ..object_store import BaseObjectStore, tree_lookup_path
 from ..objects import (
     Blob,
@@ -510,6 +527,7 @@ class TransportKwargs(TypedDict, total=False):
     key_filename: str | None
     ssh_command: str | None
     pool_manager: "urllib3.PoolManager | None"
+    timeout: float | None
 
 
 @dataclass
@@ -1816,6 +1834,7 @@ def _filter_transport_kwargs(**kwargs: object) -> TransportKwargs:
         "key_filename",
         "ssh_command",
         "pool_manager",
+        "timeout",
     }
     return cast(TransportKwargs, {k: v for k, v in kwargs.items() if k in valid_params})
 
@@ -1904,6 +1923,7 @@ def clone(
 
     mkdir = not os.path.exists(target)
 
+    origin_url: str | bytes | None = None
     if isinstance(source, Repo):
         # For direct repo cloning, use LocalGitClient
         from ..client import GitClient, LocalGitClient
@@ -1911,6 +1931,7 @@ def clone(
         client: GitClient = LocalGitClient(config=config)
         path = source.path
     else:
+        origin_url = source
         source_str = source.decode() if isinstance(source, bytes) else source
         transport_kwargs = _filter_transport_kwargs(**kwargs)
         if ssh_command is None:
@@ -1937,6 +1958,7 @@ def clone(
         depth=depth,
         filter_spec=filter_spec_bytes,
         protocol_version=protocol_version,
+        origin_url=origin_url,
     )
 
     # Initialize and update submodules if requested
@@ -2000,11 +2022,8 @@ def add(
         trust_ctime = config.get_boolean(b"core", b"trustctime", True)
         precompose_unicode = config.get_boolean(b"core", b"precomposeunicode", False)
 
-        all_unstaged_paths = list(
-            get_unstaged_changes(
-                index, r.path, filter_callback, preload_index, trust_ctime
-            )
-        )
+        # Only needed when adding directories, so computed on first use
+        all_unstaged_paths: list[bytes] | None = None
 
         if paths is None:
             # When no paths specified, add all untracked and modified files from repo root
@@ -2044,7 +2063,7 @@ def add(
             if resolved_path.is_dir():
                 # Check if the directory itself is ignored
                 dir_relpath = posixpath.join(relpath, "") if relpath != "." else ""
-                if dir_relpath and ignore_manager.is_ignored(dir_relpath):
+                if dir_relpath and ignore_manager.may_prune_directory(dir_relpath):
                     ignored.add(dir_relpath)
                     continue
 
@@ -2069,6 +2088,12 @@ def add(
                         ignored.add(untracked_path)
 
                 # Also add unstaged (modified) files within this directory
+                if all_unstaged_paths is None:
+                    all_unstaged_paths = list(
+                        get_unstaged_changes(
+                            index, r.path, filter_callback, preload_index, trust_ctime
+                        )
+                    )
                 for unstaged_path in all_unstaged_paths:
                     if isinstance(unstaged_path, bytes):
                         unstaged_path_str = unstaged_path.decode("utf-8")
@@ -2564,14 +2589,21 @@ def show_object(
     handler(repo, obj, decode, outstream)
 
 
-def print_name_status(changes: Iterator[TreeChange]) -> Iterator[str]:
+def print_name_status(
+    changes: Iterable[TreeChange | list[TreeChange | None] | None],
+) -> Iterator[str]:
     """Print a simple status summary, listing changed files."""
     for change in changes:
         if not change:
             continue
         change_item: TreeChange
         if isinstance(change, list):
-            change_item = cast(TreeChange, change[0])
+            # Merge commits yield one entry per parent; entries are None for
+            # parents the path was unchanged against.
+            non_none = [c for c in change if c is not None]
+            if not non_none:
+                continue
+            change_item = non_none[0]
         else:
             change_item = change
         if change_item.type == CHANGE_ADD:
@@ -2620,7 +2652,9 @@ def print_name_status(changes: Iterator[TreeChange]) -> Iterator[str]:
         yield f"{kind:<8}{path1_str:<20}{path2_str:<20}"
 
 
-def print_name_only(changes: Iterator[TreeChange]) -> Iterator[str]:
+def print_name_only(
+    changes: Iterable[TreeChange | list[TreeChange | None] | None],
+) -> Iterator[str]:
     """Print only the names of changed files.
 
     Args:
@@ -2633,7 +2667,12 @@ def print_name_only(changes: Iterator[TreeChange]) -> Iterator[str]:
             continue
         change_item: TreeChange
         if isinstance(change, list):
-            change_item = cast(TreeChange, change[0])
+            # Merge commits yield one entry per parent; entries are None for
+            # parents the path was unchanged against.
+            non_none = [c for c in change if c is not None]
+            if not non_none:
+                continue
+            change_item = non_none[0]
         else:
             change_item = change
         if change_item.type == CHANGE_DELETE:
@@ -2720,6 +2759,7 @@ def log(
     stat: bool = False,
     patch: bool = False,
     follow: bool = False,
+    full_history: bool = False,
 ) -> None:
     """Write commit logs.
 
@@ -2743,6 +2783,10 @@ def log(
       stat: Show diffstat for each commit
       patch: Show patch (diff) for each commit
       follow: Follow file renames
+      full_history: When paths is set, show every commit that touched the
+        path, matching ``git log --full-history <path>``. The default
+        applies git's history simplification, so at a merge that is
+        TREESAME to some parent for the path, only that parent is followed.
     """
     import re
 
@@ -2785,6 +2829,7 @@ def log(
             since=since_ts,
             until=until_ts,
             follow=follow,
+            simplify_history=bool(paths_bytes) and not full_history,
         )
 
         count = 0
@@ -2828,21 +2873,11 @@ def log(
                 )
             if name_status:
                 outstream.writelines(
-                    [
-                        line + "\n"
-                        for line in print_name_status(
-                            cast(Iterator[TreeChange], entry.changes())
-                        )
-                    ]
+                    [line + "\n" for line in print_name_status(entry.changes())]
                 )
             if name_only:
                 outstream.writelines(
-                    [
-                        line + "\n"
-                        for line in print_name_only(
-                            cast(Iterator[TreeChange], entry.changes())
-                        )
-                    ]
+                    [line + "\n" for line in print_name_only(entry.changes())]
                 )
             if stat:
                 print_stat(r.object_store, commit, outstream)
@@ -3210,7 +3245,93 @@ def reset(
         else:
             target_commit = parse_commit(r, treeish)
 
-        # Update HEAD to point to the target commit
+        match mode:
+            case "soft":
+                # Soft reset: only update HEAD, leave index and working tree unchanged
+                if _in_merge(r):
+                    raise Error("Cannot do a soft reset in the middle of a merge.")
+
+            case "mixed":
+                # Mixed reset: update HEAD and index, but leave working tree unchanged
+                from ..object_store import iter_tree_contents
+
+                # Open the index
+                config = r.get_config_stack()
+                index = r.open_index(config=config)
+                validate_path_element = get_path_element_validator(config)
+
+                old_entries = dict(index.items())
+                index.clear()
+
+                # Populate index from the target tree
+                for entry in iter_tree_contents(r.object_store, tree.id):
+                    assert (
+                        entry.mode is not None
+                        and entry.sha is not None
+                        and entry.path is not None
+                    )
+                    # Like git, refuse paths that a later checkout would write
+                    # outside the work tree.
+                    if not validate_path(entry.path, validate_path_element):
+                        raise InvalidPathError(entry.path)
+                    flags, extended_flags = unchanged_entry_flags(
+                        old_entries, entry.path, entry.sha, entry.mode
+                    )
+                    # Use set_verbatim so case-differing tree entries aren't
+                    # folded together under core.ignorecase.
+                    index.set_verbatim(
+                        entry.path,
+                        index_entry_from_tree_entry(
+                            entry.mode,
+                            entry.sha,
+                            flags=flags,
+                            extended_flags=extended_flags,
+                        ),
+                    )
+
+                # Write the updated index
+                index.write()
+
+            case "hard":
+                # Hard reset: update HEAD, index, and working tree
+                # For reset --hard, use current index tree as old tree to get proper deletions
+                index = r.open_index(config=r.get_config_stack())
+                if len(index) > 0:
+                    index_tree_id = _index_tree_resolving_conflicts(
+                        index, r.object_store
+                    )
+                else:
+                    # Empty index
+                    index_tree_id = None
+
+                # Get configuration for working tree updates
+                honor_filemode, validate_path_element, symlink_fn = (
+                    _get_worktree_update_config(r)
+                )
+
+                blob_normalizer = r.get_blob_normalizer(
+                    config=r.get_config_stack(), tree=tree.id
+                )
+                changes = tree_changes(
+                    r.object_store, index_tree_id, tree.id, want_unchanged=True
+                )
+                update_working_tree(
+                    r,
+                    index_tree_id,
+                    tree.id,
+                    change_iterator=changes,
+                    honor_filemode=honor_filemode,
+                    validate_path_element=validate_path_element,
+                    symlink_fn=symlink_fn,
+                    blob_normalizer=blob_normalizer,
+                    allow_overwrite_modified=True,  # Allow overwriting modified files,
+                    config=r.get_config_stack(),
+                )
+            case _:
+                raise Error(f"Invalid reset mode: {mode}")
+
+        # Only move HEAD once the index and working tree were updated, so
+        # that a rejected tree leaves the repository as it was.
         if target_commit is not None:
             # Get the current HEAD value for set_if_equals
             try:
@@ -3241,79 +3362,53 @@ def reset(
                 message=reflog_message,
             )
 
-        if mode == "soft":
-            # Soft reset: only update HEAD, leave index and working tree unchanged
-            return
+        if mode != "soft":
+            _remove_branch_state(r)
 
-        elif mode == "mixed":
-            # Mixed reset: update HEAD and index, but leave working tree unchanged
-            from ..object_store import iter_tree_contents
 
-            # Open the index
-            index = r.open_index(config=r.get_config_stack())
+def _in_merge(r: Repo) -> bool:
+    """Check whether a merge is in progress, like git's is_merge()."""
+    if os.path.exists(os.path.join(r.controldir(), "MERGE_HEAD")):
+        return True
+    try:
+        index = r.open_index()
+    except NoIndexPresent:
+        return False
+    return index.has_conflicts()
 
-            # Clear the current index
-            index.clear()
 
-            # Populate index from the target tree
-            for entry in iter_tree_contents(r.object_store, tree.id):
-                # Create an IndexEntry from the tree entry
-                # Use zeros for filesystem-specific fields since we're not touching the working tree
-                assert (
-                    entry.mode is not None
-                    and entry.sha is not None
-                    and entry.path is not None
-                )
-                index_entry = IndexEntry(
-                    ctime=(0, 0),
-                    mtime=(0, 0),
-                    dev=0,
-                    ino=0,
-                    mode=entry.mode,
-                    uid=0,
-                    gid=0,
-                    size=0,  # Size will be 0 since we're not reading from disk
-                    sha=entry.sha,
-                    flags=0,
-                )
-                index[entry.path] = index_entry
+def _index_tree_resolving_conflicts(
+    index: Index, object_store: BaseObjectStore
+) -> ObjectID:
+    """Write a tree for the index, using the lowest stage for unmerged paths.
 
-            # Write the updated index
-            index.write()
+    This mirrors git's read_index_unmerged(), so that a hard reset treats
+    unmerged paths as tracked and overwrites or removes them.
+    """
+    blobs = []
+    for path, entry in index.items():
+        if isinstance(entry, ConflictedIndexEntry):
+            stage = entry.ancestor or entry.this or entry.other
+            assert stage is not None
+            entry = stage
+        blobs.append((path, entry.sha, cleanup_mode(entry.mode)))
+    return commit_index_tree(object_store, blobs, object_format=index.object_format)
 
-        elif mode == "hard":
-            # Hard reset: update HEAD, index, and working tree
-            # For reset --hard, use current index tree as old tree to get proper deletions
-            index = r.open_index(config=r.get_config_stack())
-            if len(index) > 0:
-                index_tree_id = index.commit(r.object_store)
-            else:
-                # Empty index
-                index_tree_id = None
 
-            # Get configuration for working tree updates
-            honor_filemode, validate_path_element, symlink_fn = (
-                _get_worktree_update_config(r)
-            )
-
-            blob_normalizer = r.get_blob_normalizer(config=r.get_config_stack())
-            changes = tree_changes(
-                r.object_store, index_tree_id, tree.id, want_unchanged=True
-            )
-            update_working_tree(
-                r,
-                index_tree_id,
-                tree.id,
-                change_iterator=changes,
-                honor_filemode=honor_filemode,
-                validate_path_element=validate_path_element,
-                symlink_fn=symlink_fn,
-                blob_normalizer=blob_normalizer,
-                allow_overwrite_modified=True,  # Allow overwriting modified files,
-                config=r.get_config_stack(),
-            )
-        else:
-            raise Error(f"Invalid reset mode: {mode}")
+def _remove_branch_state(r: Repo) -> None:
+    """Remove merge, cherry-pick and revert state, like git's remove_branch_state()."""
+    # TODO: Clean up .git/sequencer and save MERGE_AUTOSTASH like git does.
+    for name in (
+        "CHERRY_PICK_HEAD",
+        "REVERT_HEAD",
+        "AUTO_MERGE",
+        "SQUASH_MSG",
+        "MERGE_HEAD",
+        "MERGE_RR",
+        "MERGE_MSG",
+        "MERGE_MODE",
+    ):
+        r._del_named_file(name)
 
 
 def get_remote_repo(
@@ -3755,28 +3850,28 @@ def pull(
         selected_refs = []
 
         if refspecs is None:
-            refspecs_normalized: bytes | list[bytes] = [b"HEAD"]
-        elif isinstance(refspecs, str):
-            refspecs_normalized = refspecs.encode()
-        elif isinstance(refspecs, bytes):
-            refspecs_normalized = refspecs
-        else:
-            refspecs_normalized = []
-            for spec in refspecs:
-                if isinstance(spec, str):
-                    refspecs_normalized.append(spec.encode())
-                else:
-                    refspecs_normalized.append(spec)
+            refspecs = [b"HEAD"]
+        elif isinstance(refspecs, (str, bytes)):
+            refspecs = [refspecs]
+        refspecs_normalized = [
+            spec.encode() if isinstance(spec, str) else spec for spec in refspecs
+        ]
 
         def determine_wants(
             remote_refs: dict[Ref, ObjectID], depth: int | None = None
         ) -> list[ObjectID]:
             remote_refs_container = DictRefsContainer(remote_refs)  # type: ignore[arg-type]
-            selected_refs.extend(
+            for spec, (lh, rh, force_ref) in zip(
+                refspecs_normalized,
                 parse_reftuples(
                     remote_refs_container, r.refs, refspecs_normalized, force=force
-                )
-            )
+                ),
+            ):
+                # Like git, a refspec without a destination only fetches; it
+                # does not update a local ref of the same name.
+                if b":" not in spec:
+                    rh = None
+                selected_refs.append((lh, rh, force_ref))
             return [
                 remote_refs[lh]
                 for (lh, rh, force_ref) in selected_refs
@@ -3809,6 +3904,8 @@ def pull(
             filter_spec=filter_spec_bytes,
             protocol_version=protocol_version,
         )
+        if remote_name is not None:
+            _import_remote_refs(r.refs, remote_name, fetch_result.refs)
 
         # Store the old HEAD tree before making changes
         try:
@@ -3819,52 +3916,60 @@ def pull(
         except KeyError:
             old_tree_id = None
 
-        merged = False
+        # Store fetched refs in their destinations, rejecting non-fast-forward
+        # updates unless forced. As in git, the other refs are still updated
+        # before the first rejection is raised.
+        rejected: DivergedBranches | None = None
         for lh, rh, force_ref in selected_refs:
-            if not force_ref and rh is not None and rh in r.refs:
+            if rh is None or lh is None:
+                continue
+            lh_value = fetch_result.refs[lh]
+            if lh_value is None:
+                continue
+            old_value = r.refs.follow(rh)[1]
+            if not force_ref and old_value is not None:
                 try:
-                    assert lh is not None
-                    followed_ref = r.refs.follow(rh)[1]
-                    assert followed_ref is not None
-                    lh_ref = fetch_result.refs[lh]
-                    assert lh_ref is not None
-                    check_diverged(r, followed_ref, lh_ref)
+                    check_diverged(r, old_value, lh_value)
+                except DivergedBranches as exc:
+                    rejected = rejected or exc
+                    continue
+            r.refs[Ref(rh)] = lh_value
+        if rejected is not None:
+            raise rejected
+
+        # Bring the current branch up to date with the first fetched ref
+        merged = False
+        fetched = None
+        new_head = None
+        if selected_refs and selected_refs[0][0] is not None:
+            fetched = fetch_result.refs[selected_refs[0][0]]
+        if fetched is not None:
+            head = r.refs.follow(HEADREF)[1]
+            if head is None:
+                new_head = fetched
+            elif head != fetched and not can_fast_forward(r, fetched, head):
+                try:
+                    check_diverged(r, head, fetched)
                 except DivergedBranches as exc:
                     if ff_only or fast_forward:
                         raise
-                    else:
-                        # Perform merge
-                        assert lh is not None
-                        merge_ref = fetch_result.refs[lh]
-                        assert merge_ref is not None
-                        _merge_result, conflicts = _do_merge(r, merge_ref)
-                        if conflicts:
-                            raise Error(
-                                f"Merge conflicts occurred: {conflicts}"
-                            ) from exc
-                        merged = True
-                        # Skip updating ref since merge already updated HEAD
-                        continue
-            if rh is not None and lh is not None:
-                lh_value = fetch_result.refs[lh]
-                if lh_value is not None:
-                    r.refs[Ref(rh)] = lh_value
+                    _merge_result, conflicts = _do_merge(r, fetched)
+                    if conflicts:
+                        raise Error(f"Merge conflicts occurred: {conflicts}") from exc
+                    merged = True
+                else:
+                    new_head = fetched
 
-        # Only update HEAD if we didn't perform a merge
-        if selected_refs and not merged:
-            lh, rh, _ = selected_refs[0]
-            if lh is not None:
-                ref_value = fetch_result.refs[lh]
-                if ref_value is not None:
-                    r[b"HEAD"] = ref_value
-
-        # Update working tree to match the new HEAD
+        # Update the working tree before moving HEAD, so that HEAD stays put
+        # if the update refuses to overwrite local changes.
         # Skip if merge was performed as merge already updates the working tree
         if not merged and old_tree_id is not None:
-            head_commit = r[b"HEAD"]
+            head_commit = r[new_head if new_head is not None else HEADREF]
             assert isinstance(head_commit, Commit)
             new_tree_id = head_commit.tree
-            blob_normalizer = r.get_blob_normalizer(config=r.get_config_stack())
+            blob_normalizer = r.get_blob_normalizer(
+                config=r.get_config_stack(), tree=new_tree_id
+            )
             changes = tree_changes(r.object_store, old_tree_id, new_tree_id)
             update_working_tree(
                 r,
@@ -3875,8 +3980,8 @@ def pull(
                 allow_overwrite_modified=force,
                 config=r.get_config_stack(),
             )
-        if remote_name is not None:
-            _import_remote_refs(r.refs, remote_name, fetch_result.refs)
+        if new_head is not None:
+            r[b"HEAD"] = new_head
 
     # Trigger auto GC if needed
     from ..gc import maybe_auto_gc
@@ -3889,6 +3994,7 @@ def status(
     repo: str | os.PathLike[str] | Repo | None = None,
     ignored: bool = False,
     untracked_files: str = "normal",
+    optional_locks: bool = True,
 ) -> GitStatus:
     """Returns staged, unstaged, and untracked changes relative to the HEAD.
 
@@ -3903,6 +4009,9 @@ def status(
           contains many untracked files/directories.
         Using untracked_files="normal" provides a good balance, only showing
           directories that are entirely untracked without listing all their contents.
+      optional_locks: If False, do not perform operations that require taking
+        optional locks (such as refreshing the stat cache in the index).
+        Mirrors git's GIT_OPTIONAL_LOCKS=0 behavior.
 
     Returns: GitStatus tuple,
         staged -  dict with lists of staged paths (filesystem paths as bytes)
@@ -3933,6 +4042,14 @@ def status(
             max_stat = None
         precompose_unicode = config.get_boolean(b"core", b"precomposeunicode", False)
 
+        # Collect drifted-stat/unchanged-content entries during the walk
+        # so we can update the index stat cache without a second pass.
+        # When optional_locks=False the caller wants no index writes, so
+        # skip the extra bookkeeping entirely (matching git's
+        # GIT_OPTIONAL_LOCKS=0 behaviour).
+        refresh_stat: list[tuple[bytes, os.stat_result]] | None = (
+            [] if optional_locks else None
+        )
         unstaged_changes_tree = list(
             get_unstaged_changes(
                 index,
@@ -3941,6 +4058,7 @@ def status(
                 preload_index,
                 trust_ctime,
                 max_stat,
+                refresh_stat,
             )
         )
 
@@ -3953,6 +4071,13 @@ def status(
             precompose_unicode=precompose_unicode,
             repo=r,
         )
+
+        if refresh_stat:
+            try:
+                if apply_stat_refresh(index, refresh_stat):
+                    index.write()
+            except (OSError, FileLocked) as exc:
+                logger.debug("index stat-cache refresh skipped: %s", exc)
 
         # Convert all paths to filesystem encoding
         # Convert staged changes (dict with lists of tree paths)
@@ -4050,6 +4175,13 @@ def _walk_working_dir_paths(
     # versus its expanded form.
     basepath_resolved = _resolve_path(basepath)
 
+    # dirpath is precomposed in full, so compare it against a precomposed root.
+    walk_root = (
+        _precompose_unicode_path(frompath)
+        if precompose_unicode and isinstance(frompath, str)
+        else frompath
+    )
+
     for dirpath, dirnames, filenames in os.walk(frompath):  # type: ignore[type-var]
         # Skip .git and below, unless this is the repo we are reporting
         # against, whose own files are still of interest.
@@ -4072,7 +4204,7 @@ def _walk_working_dir_paths(
                 _precompose_unicode_path(f) for f in filenames if isinstance(f, str)
             ]
 
-        if dirpath != frompath:
+        if dirpath != walk_root:
             yield dirpath, True  # type: ignore[misc]
 
         for filename in filenames:
@@ -4126,6 +4258,32 @@ def get_untracked_paths(
     with open_repo_closing(repo if repo is not None else basepath_str) as r:
         ignore_manager = IgnoreFilterManager.from_repo(r, config=r.get_config_stack())
 
+    # Walked paths are precomposed in full, including the roots, so make
+    # them relative to precomposed roots.
+    if precompose_unicode:
+        from_root = _precompose_unicode_path(frompath_str)
+        base_root = _precompose_unicode_path(basepath_str)
+    else:
+        from_root = frompath_str
+        base_root = basepath_str
+
+    # Walked paths are spelled from frompath, so only the two roots need
+    # resolving rather than every walked path, which is slow on Windows.
+    frompath_resolved = os.path.realpath(frompath_str)
+    basepath_resolved = os.path.realpath(basepath_str)
+    if precompose_unicode:
+        frompath_resolved = _precompose_unicode_path(frompath_resolved)
+        basepath_resolved = _precompose_unicode_path(basepath_resolved)
+
+    def to_tree_path(path: str) -> bytes:
+        rel = os.path.relpath(
+            os.path.join(frompath_resolved, os.path.relpath(path, from_root)),
+            basepath_resolved,
+        )
+        if rel == os.pardir or rel.startswith(os.pardir + os.sep):
+            raise ValueError(f"{path!r} is not in the subpath of {basepath_str!r}")
+        return _fs_to_tree_path(rel)
+
     ignored_dirs = []
     # List to store untracked directories found during traversal
     untracked_dir_list = []
@@ -4151,13 +4309,14 @@ def get_untracked_paths(
     def prune_dirnames(dirpath: str, dirnames: list[str]) -> list[str]:
         for i in range(len(dirnames) - 1, -1, -1):
             path = os.path.join(dirpath, dirnames[i])
-            ip = os.path.join(os.path.relpath(path, basepath_str), "")
+            ip = os.path.join(os.path.relpath(path, base_root), "")
 
-            # Check if directory is ignored
-            if ignore_manager.is_ignored(ip) is True:
+            # A directory excluded only by a pattern covering its contents
+            # still has to be entered, so that a negation below it is seen.
+            if ignore_manager.may_prune_directory(ip):
                 if not exclude_ignored:
                     ignored_dirs.append(
-                        os.path.join(os.path.relpath(path, frompath_str), "")
+                        os.path.join(os.path.relpath(path, from_root), "")
                     )
                 del dirnames[i]
                 continue
@@ -4165,7 +4324,7 @@ def get_untracked_paths(
             # For "normal" mode, check if the directory is entirely untracked
             if untracked_files == "normal":
                 # Convert directory path to tree path for index lookup
-                dir_tree_path = path_to_tree_path(basepath_str, path)
+                dir_tree_path = to_tree_path(path)
 
                 # Check if any file in this directory is tracked
                 dir_prefix = dir_tree_path + b"/" if dir_tree_path else b""
@@ -4173,10 +4332,8 @@ def get_untracked_paths(
 
                 if not has_tracked_files:
                     # This directory is entirely untracked
-                    rel_path_base = os.path.relpath(path, basepath_str)
-                    rel_path_from = os.path.join(
-                        os.path.relpath(path, frompath_str), ""
-                    )
+                    rel_path_base = os.path.relpath(path, base_root)
+                    rel_path_from = os.path.join(os.path.relpath(path, from_root), "")
 
                     # If excluding ignored, check if directory contains any non-ignored files
                     if exclude_ignored:
@@ -4204,12 +4361,12 @@ def get_untracked_paths(
             # frompath_str and basepath_str are both str, so ap must be str
             assert isinstance(ap, str)
             if not is_dir:
-                ip = path_to_tree_path(basepath_str, ap)
+                ip = to_tree_path(ap)
                 if ip not in index:
                     if not exclude_ignored or not ignore_manager.is_ignored(
-                        os.path.relpath(ap, basepath_str)
+                        os.path.relpath(ap, base_root)
                     ):
-                        yield os.path.relpath(ap, frompath_str)
+                        yield os.path.relpath(ap, from_root)
     else:  # "normal" mode
         # Walk directories, handling both files and directories
         for ap, is_dir in _walk_working_dir_paths(
@@ -4223,22 +4380,22 @@ def get_untracked_paths(
             # This part won't be reached for pruned directories
             if is_dir:
                 # Check if this directory is entirely untracked
-                dir_tree_path = path_to_tree_path(basepath_str, ap)
+                dir_tree_path = to_tree_path(ap)
                 dir_prefix = dir_tree_path + b"/" if dir_tree_path else b""
                 has_tracked_files = any(name.startswith(dir_prefix) for name in index)
                 if not has_tracked_files:
                     if not exclude_ignored or not ignore_manager.is_ignored(
-                        os.path.relpath(ap, basepath_str)
+                        os.path.relpath(ap, base_root)
                     ):
-                        yield os.path.join(os.path.relpath(ap, frompath_str), "")
+                        yield os.path.join(os.path.relpath(ap, from_root), "")
             else:
                 # Check individual files in directories that contain tracked files
-                ip = path_to_tree_path(basepath_str, ap)
+                ip = to_tree_path(ap)
                 if ip not in index:
                     if not exclude_ignored or not ignore_manager.is_ignored(
-                        os.path.relpath(ap, basepath_str)
+                        os.path.relpath(ap, base_root)
                     ):
-                        yield os.path.relpath(ap, frompath_str)
+                        yield os.path.relpath(ap, from_root)
 
         # Yield any untracked directories found during pruning
         yield from untracked_dir_list
@@ -4444,10 +4601,11 @@ def web_daemon(
       address: Optional address to listen on (defaults to ::)
       port: Optional port to listen on (defaults to 80)
     """
+    from wsgiref.simple_server import make_server
+
     from ..web import (
         WSGIRequestHandlerLogger,
         WSGIServerLogger,
-        make_server,
         make_wsgi_chain,
     )
 
@@ -5375,42 +5533,28 @@ def show_branch(
         # Build commit history for visualization
         # Collect all commits reachable from any branch
         all_commits: dict[
-            bytes, tuple[int, list[ObjectID], str]
+            ObjectID, tuple[int, list[ObjectID], str]
         ] = {}  # sha -> (timestamp, parents, message)
 
-        def collect_commits(sha: bytes, branch_idx: int, visited: set[bytes]) -> None:
-            """Recursively collect commits."""
-            if sha in visited:
-                return
-            visited.add(sha)
-
-            try:
-                commit = r[sha]
-            except KeyError:
-                # Commit not found, stop traversal
-                pass
-            else:
-                if not isinstance(commit, Commit):
-                    return
-
-                timestamp = commit.commit_time
-                parents = commit.parents if isinstance(commit, Commit) else []
-                message = (
-                    commit.message.decode("utf-8", errors="replace").split("\n")[0]
-                    if isinstance(commit, Commit)
-                    else ""
-                )
-
-                if sha not in all_commits:
-                    all_commits[sha] = (timestamp, parents, message)
-
-                # Recurse to parents
-                for parent in parents:
-                    collect_commits(parent, branch_idx, visited)
-
         # Collect commits from all branches
-        for i, (_, sha) in enumerate(sorted_branches):
-            collect_commits(sha, i, set())
+        for _, root in sorted_branches:
+            stack = [root]
+            while stack:
+                sha = stack.pop()
+                if sha in all_commits:
+                    continue
+                try:
+                    commit = r[sha]
+                except KeyError:
+                    continue
+                if not isinstance(commit, Commit):
+                    continue
+                timestamp = commit.commit_time
+                message = commit.message.decode("utf-8", errors="replace").split("\n")[
+                    0
+                ]
+                all_commits[sha] = (timestamp, commit.parents, message)
+                stack.extend(commit.parents)
 
         # Find common ancestor
         common_ancestor_sha = None
@@ -5448,20 +5592,19 @@ def show_branch(
                     sorted_commits = sorted_commits[: ancestor_idx + 1 + more]
 
         # Determine which branches contain which commits
-        branch_contains: list[set[bytes]] = []
+        branch_contains: list[set[ObjectID]] = []
         for ref_name, sha in sorted_branches:
-            reachable = set()
-
-            def mark_reachable(commit_sha: bytes) -> None:
+            reachable: set[ObjectID] = set()
+            stack = [sha]
+            while stack:
+                commit_sha = stack.pop()
                 if commit_sha in reachable:
-                    return
+                    continue
                 reachable.add(commit_sha)
                 if commit_sha in all_commits:
                     _, parents, _ = all_commits[commit_sha]
-                    for parent in parents:
-                        mark_reachable(parent)
+                    stack.extend(parents)
 
-            mark_reachable(sha)
             branch_contains.append(reachable)
 
         # Output branch headers
@@ -5899,26 +6042,7 @@ def _get_worktree_update_config(
     # apply together, so defer to the shared selector rather than picking one.
     validate_path_element = get_path_element_validator(config)
 
-    if config.get_boolean(b"core", b"symlinks", True):
-
-        def symlink_wrapper(
-            source: str | bytes | os.PathLike[str],
-            target: str | bytes | os.PathLike[str],
-        ) -> None:
-            symlink(source, target)  # type: ignore[arg-type,unused-ignore]
-
-        symlink_fn = symlink_wrapper
-    else:
-
-        def symlink_fallback(
-            source: str | bytes | os.PathLike[str],
-            target: str | bytes | os.PathLike[str],
-        ) -> None:
-            mode = "w" + ("b" if isinstance(source, bytes) else "")
-            with open(target, mode) as f:
-                f.write(source)
-
-        symlink_fn = symlink_fallback
+    symlink_fn = get_symlink_fn(config)
 
     return honor_filemode, validate_path_element, symlink_fn
 
@@ -5943,7 +6067,7 @@ def _perform_tree_switch(
 
     config = repo.get_config_stack()
     # Get blob normalizer for line ending conversion
-    blob_normalizer = repo.get_blob_normalizer(config=config)
+    blob_normalizer = repo.get_blob_normalizer(config=config, tree=target_tree_id)
 
     # Update working tree
     tree_change_iterator: Iterator[TreeChange] = tree_changes(
@@ -6301,7 +6425,12 @@ def restore(
                     from ..index import index_entry_from_stat
 
                     st = os.lstat(full_path)
-                    new_entry = index_entry_from_stat(st, sha, mode)
+                    flags, extended_flags = unchanged_entry_flags(
+                        index, tree_path, sha, mode
+                    )
+                    new_entry = index_entry_from_stat(
+                        st, sha, mode, flags=flags, extended_flags=extended_flags
+                    )
 
                 index[tree_path] = new_entry
                 index.write()
@@ -6460,7 +6589,9 @@ def sparse_checkout(
     ``core.sparseCheckoutCone`` config setting.
 
     Steps:
-      1) If ``patterns`` is provided, write them to ``.git/info/sparse-checkout``.
+      1) If ``patterns`` is provided, write them to ``.git/info/sparse-checkout``
+         and enable ``core.sparseCheckout``, so that later checkouts, merges
+         and resets keep excluded paths out of the working tree.
       2) Determine which paths in the index are included vs. excluded.
          - If ``cone=True``, use "cone-compatible" directory-based logic.
          - If ``cone=False``, use standard .gitignore-style matching.
@@ -6490,10 +6621,20 @@ def sparse_checkout(
         else:
             lines = patterns
             repo_obj.get_worktree().set_sparse_checkout_patterns(patterns)
+            repo_config = repo_obj.get_config()
+            repo_config.set((b"core",), b"sparseCheckout", True)
+            repo_config.set((b"core",), b"sparseCheckoutCone", cone)
+            repo_config.write_to_path()
 
         # --- 2) Determine the set of included paths ---
-        index = repo_obj.open_index(config=repo_obj.get_config_stack())
-        included_paths = determine_included_paths(index, lines, cone)
+        config = repo_obj.get_config_stack()
+        index = repo_obj.open_index(config=config)
+        included_paths = determine_included_paths(
+            index,
+            lines,
+            cone,
+            ignorecase=config.get_boolean((b"core",), b"ignorecase", False),
+        )
 
         # --- 3) Apply those results to the index & working tree ---
         try:
@@ -6501,7 +6642,7 @@ def sparse_checkout(
                 repo_obj,
                 included_paths,
                 force=force,
-                config=repo_obj.get_config_stack(),
+                config=config,
             )
         except SparseCheckoutConflictError as exc:
             raise CheckoutError(*exc.args) from exc
@@ -6944,8 +7085,8 @@ def fsck(repo: RepoPath | None = None) -> Iterator[tuple[bytes, Exception]]:
         # TODO(user): check graph (excluding commits beyond shallow boundary)
         # TODO(user): check refs
         for sha in r.object_store:
-            o = r.object_store[sha]
             try:
+                o = r.object_store[sha]
                 o.check()
             except Exception as e:
                 yield (sha, e)
@@ -7167,6 +7308,55 @@ def write_tree(repo: RepoPath | None = None) -> bytes:
         return r.open_index(config=r.get_config_stack()).commit(r.object_store)
 
 
+def _record_merge_conflicts(
+    r: Repo,
+    conflict_info: "Mapping[bytes, MergeConflictInfo]",
+    merge_commit_id: ObjectID,
+    message: bytes | str | None,
+) -> None:
+    """Rewrite the index and merge state files for a conflicted merge.
+
+    For each conflicted path, replace the index entry with stage 1/2/3
+    entries describing the ancestor, ours, and theirs blobs. Also write
+    MERGE_HEAD and MERGE_MSG so ``git commit`` can pick up where dulwich
+    left off.
+    """
+    from ..index import ConflictedIndexEntry, IndexEntry
+
+    def entry(mode: int | None, sha: ObjectID | None) -> IndexEntry | None:
+        if mode is None or sha is None:
+            return None
+        return IndexEntry(
+            ctime=(0, 0),
+            mtime=(0, 0),
+            dev=0,
+            ino=0,
+            mode=mode,
+            uid=0,
+            gid=0,
+            size=0,
+            sha=sha,
+        )
+
+    index = r.open_index()
+    for path, info in conflict_info.items():
+        index[path] = ConflictedIndexEntry(
+            ancestor=entry(*info.ancestor),
+            this=entry(*info.ours),
+            other=entry(*info.theirs),
+        )
+    index.write()
+
+    with open(os.path.join(r.controldir(), "MERGE_HEAD"), "wb") as f:
+        f.write(merge_commit_id + b"\n")
+    if message is None:
+        msg_bytes = f"Merge commit '{merge_commit_id.decode()[:7]}'\n".encode()
+    else:
+        msg_bytes = message.encode() if isinstance(message, str) else message
+    with open(os.path.join(r.controldir(), "MERGE_MSG"), "wb") as f:
+        f.write(msg_bytes)
+
+
 def _do_merge(
     r: Repo,
     merge_commit_id: ObjectID,
@@ -7194,7 +7384,7 @@ def _do_merge(
       if no_commit=True or there were conflicts
     """
     from ..graph import find_merge_base
-    from ..merge import recursive_merge
+    from ..merge import Merger, recursive_merge
 
     # Get HEAD commit
     try:
@@ -7226,13 +7416,18 @@ def _do_merge(
         # Fast-forward merge
         r.refs[HEADREF] = merge_commit_id
         # Update the working directory
+        config_stack = r.get_config_stack()
+        blob_normalizer = r.get_blob_normalizer(
+            config=config_stack, tree=merge_commit.tree
+        )
         changes = tree_changes(r.object_store, head_commit.tree, merge_commit.tree)
         update_working_tree(
             r,
             head_commit.tree,
             merge_commit.tree,
             change_iterator=changes,
-            config=r.get_config_stack(),
+            blob_normalizer=blob_normalizer,
+            config=config_stack,
         )
         return (merge_commit_id, [])
 
@@ -7243,25 +7438,40 @@ def _do_merge(
     # Perform recursive merge (handles multiple merge bases automatically)
     gitattributes = r.get_gitattributes()
     config = r.get_config()
+    merger = Merger(r.object_store, gitattributes, config)
     merged_tree, conflicts = recursive_merge(
-        r.object_store, merge_bases, head_commit, merge_commit, gitattributes, config
+        r.object_store,
+        merge_bases,
+        head_commit,
+        merge_commit,
+        gitattributes,
+        config,
+        merger=merger,
     )
 
     # Add merged tree to object store
     r.object_store.add_object(merged_tree)
 
     # Update index and working directory
+    config_stack = r.get_config_stack()
+    blob_normalizer = r.get_blob_normalizer(config=config_stack, tree=merged_tree.id)
     changes = tree_changes(r.object_store, head_commit.tree, merged_tree.id)
     update_working_tree(
         r,
         head_commit.tree,
         merged_tree.id,
         change_iterator=changes,
-        config=r.get_config_stack(),
+        blob_normalizer=blob_normalizer,
+        config=config_stack,
     )
 
-    if conflicts or no_commit:
-        # Don't create a commit if there are conflicts or no_commit is True
+    if conflicts:
+        # Rewrite the index so conflicted paths carry stage 1/2/3 entries and
+        # record MERGE_HEAD/MERGE_MSG so `git commit` can finish the merge.
+        _record_merge_conflicts(r, merger.conflict_info, merge_commit_id, message)
+        return (None, conflicts)
+
+    if no_commit:
         return (None, conflicts)
 
     # Create merge commit
@@ -8473,14 +8683,15 @@ def rebase(
                     if is_complete:
                         return [c.id for c in rebaser._done]
                     else:
-                        if pause_reason == "conflict":
-                            raise Error("Conflicts detected. Resolve and continue.")
-                        elif pause_reason == "edit":
-                            print("Stopped for editing. Make changes and continue.")
-                        elif pause_reason == "break":
-                            print("Rebase paused at break. Continue when ready.")
-                        else:
-                            print(f"Rebase paused: {pause_reason}")
+                        match pause_reason:
+                            case "conflict":
+                                raise Error("Conflicts detected. Resolve and continue.")
+                            case "edit":
+                                print("Stopped for editing. Make changes and continue.")
+                            case "break":
+                                print("Rebase paused at break. Continue when ready.")
+                            case _:
+                                print(f"Rebase paused: {pause_reason}")
                         return []
                 else:
                     # Continue regular rebase
@@ -8517,14 +8728,15 @@ def rebase(
                 if is_complete:
                     return [c.id for c in rebaser._done]
                 else:
-                    if pause_reason == "conflict":
-                        raise Error("Conflicts detected. Resolve and continue.")
-                    elif pause_reason == "edit":
-                        print("Stopped for editing. Make changes and continue.")
-                    elif pause_reason == "break":
-                        print("Rebase paused at break. Continue when ready.")
-                    else:
-                        print(f"Rebase paused: {pause_reason}")
+                    match pause_reason:
+                        case "conflict":
+                            raise Error("Conflicts detected. Resolve and continue.")
+                        case "edit":
+                            print("Stopped for editing. Make changes and continue.")
+                        case "break":
+                            print("Rebase paused at break. Continue when ready.")
+                        case _:
+                            print(f"Rebase paused: {pause_reason}")
                     return []
             else:
                 # Regular rebase
@@ -10138,15 +10350,6 @@ def am_quit(repo: RepoPath | None = None) -> None:
         am_quit_impl(r)
 
 
-def __getattr__(name: str) -> object:
-    if name == "get_user_identity":
-        warnings.warn(
-            "dulwich.porcelain.get_user_identity is deprecated; "
-            "use dulwich.repo.get_user_identity instead.",
-            DeprecationWarning,
-            stacklevel=2,
-        )
-        from ..repo import get_user_identity
-
-        return get_user_identity
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+__getattr__ = _deprecated_aliases(
+    __name__, {"get_user_identity": "dulwich.repo.get_user_identity"}
+)

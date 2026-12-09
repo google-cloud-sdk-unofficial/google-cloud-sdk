@@ -15,9 +15,15 @@
 """Flags and helpers for the compute network-attachments commands."""
 
 
+import types
+
+from apitools.base.protorpclite import messages as protorpc_messages
 from googlecloudsdk.calliope import arg_parsers
+from googlecloudsdk.calliope import parser_arguments
+from googlecloudsdk.calliope import parser_extensions
 from googlecloudsdk.command_lib.compute import completers as compute_completers
 from googlecloudsdk.command_lib.compute import flags as compute_flags
+from googlecloudsdk.command_lib.util.apis import arg_utils
 
 DEFAULT_LIST_FORMAT = """\
     table(
@@ -60,6 +66,42 @@ def AddConnectionPreference(parser):
       requires an explicit addition of the producer project id
       or project number to the producer accept list.
       """)
+
+
+def AddConnectionPreferenceForUpdate(
+    parser: parser_arguments.ArgumentInterceptor,
+) -> None:
+  """Adds the --connection-preference flag for update."""
+  parser.add_argument(
+      '--connection-preference',
+      choices=('ACCEPT_AUTOMATIC', 'ACCEPT_MANUAL'),
+      type=arg_utils.ChoiceToEnumName,
+      default=None,
+      help="""\
+      Connection preference of the network attachment. Changing connection
+      preference from ACCEPT_MANUAL to ACCEPT_AUTOMATIC is not supported. An
+      ACCEPT_AUTOMATIC network attachment is one that always accepts the
+      connection from producer NIC. An ACCEPT_MANUAL network attachment is one
+      that requires an explicit addition of the producer project id or project
+      number to the producer accept list.
+      """,
+  )
+
+
+def GetConnectionPreference(
+    args: parser_extensions.Namespace, messages: types.ModuleType
+) -> protorpc_messages.Enum:
+  """Returns the enum value for --connection-preference.
+
+  Args:
+    args: The parsed command-line arguments.
+    messages: The Compute API messages module.
+
+  Returns:
+    The ConnectionPreferenceValueValuesEnum value for --connection-preference.
+  """
+  enum_cls = messages.NetworkAttachment.ConnectionPreferenceValueValuesEnum
+  return enum_cls.lookup_by_name(args.connection_preference)
 
 
 def AddProducerRejectList(parser, help_text=None):

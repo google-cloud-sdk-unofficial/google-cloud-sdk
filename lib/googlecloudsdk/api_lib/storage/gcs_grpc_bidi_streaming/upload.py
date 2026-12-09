@@ -28,6 +28,7 @@ from googlecloudsdk.api_lib.storage.gcs_grpc import grpc_util
 from googlecloudsdk.api_lib.storage.gcs_grpc import metadata_util
 from googlecloudsdk.api_lib.storage.gcs_grpc import retry_util
 from googlecloudsdk.api_lib.storage.gcs_grpc_bidi_streaming import retry_util as bidi_retry_util
+from googlecloudsdk.command_lib.storage import bucket_detection_util
 from googlecloudsdk.command_lib.storage import encryption_util
 from googlecloudsdk.command_lib.storage import errors as command_errors
 from googlecloudsdk.command_lib.storage import fast_crc32c_util
@@ -159,9 +160,7 @@ class _Upload(six.with_metaclass(abc.ABCMeta, object)):
     )
     self._buffer = collections.deque(maxlen=self._get_max_buffer_size())
     self._initial_request = None
-    self._should_finalize_writes = (
-        properties.VALUES.storage.bidi_streaming_finalize_writes.GetBool()
-    )
+    self._should_finalize_writes = self._should_finalize_appendable_writes()
     self._finalized_resource = None
     self._redirection_handler = bidi_retry_util.BidiRedirectedTokenErrorHandler(
         self._client,
@@ -174,6 +173,19 @@ class _Upload(six.with_metaclass(abc.ABCMeta, object)):
         self._client, encryption_key
     )
     self._is_streaming_upload = is_streaming_upload
+
+  def _should_finalize_appendable_writes(self) -> bool:
+    """Returns whether the appendable object write should be finalized."""
+    if (
+        properties.VALUES.storage.finalize_appendable_writes.Get()
+        == properties.VALUES.storage.FinalizeAppendableWrites.RAPID_CACHE_ULTRA_ONLY.value
+    ):
+      destination_url = self._destination_resource.storage_url
+      return bucket_detection_util.is_rcu_enabled_regional_bucket(
+          provider=destination_url.scheme,
+          bucket_name=destination_url.bucket_name,
+      )
+    return False
 
   def _get_max_buffer_size(self):
     """Returns the maximum buffer size."""
@@ -223,18 +235,19 @@ class _Upload(six.with_metaclass(abc.ABCMeta, object)):
         self._initial_request.append_object_spec.write_handle = (
             response.write_handle
         )
-      if (
-          response.persisted_size is not None
-          and response.persisted_size == self._uploaded_so_far
-      ):
-        self._start_offset = response.persisted_size
-        break
-      elif response.resource:
+      if response.resource:
         self._finalized_resource = (
             metadata_util.get_object_resource_from_grpc_object(
                 response.resource
             )
         )
+        self._start_offset = response.resource.size
+        break
+      if (
+          response.persisted_size is not None
+          and response.persisted_size == self._uploaded_so_far
+      ):
+        self._start_offset = response.persisted_size
         break
 
     self._buffer.clear()

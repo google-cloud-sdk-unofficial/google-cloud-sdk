@@ -76,6 +76,8 @@ CONCURRENCY_UTILIZATION_ANNOTATION = (
 AMBIENT_NETWORKING_ANNOTATION = 'run.googleapis.com/ambient-networking'
 # gcloud-disable-gdu-domain
 AMBIENT_SCOPE_ANNOTATION = 'run.googleapis.com/ambient-scope'
+# gcloud-disable-gdu-domain
+CHANGE_MESSAGE_ANNOTATION = 'run.googleapis.com/change-message'
 
 
 def _ClearUnrecognizedFields(msg):

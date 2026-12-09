@@ -630,6 +630,63 @@ class AppEngine(_messages.Message):
   moduleId = _messages.StringField(1)
 
 
+class AppHubApplicationScope(_messages.Message):
+  r"""Scope definition for AppHub Applications.
+
+  Fields:
+    names: Required. Full resource names of the AppHub Applications. Maximum
+      of 25 applications. Format:
+      projects/{project}/locations/{location}/applications/{application} When
+      multiple applications are specified, at most one URI component
+      ({project}, {location}, or {application}) may vary across entries.
+  """
+
+  names = _messages.StringField(1, repeated=True)
+
+
+class AppHubScope(_messages.Message):
+  r"""Defines a service scope based on AppHub's application/service/workload
+  hierarchy.
+
+  Fields:
+    applications: Optional. Scope to one or more AppHub Applications.
+    services: Optional. Scope to one or more AppHub Services.
+    workloads: Optional. Scope to one or more AppHub Workloads.
+  """
+
+  applications = _messages.MessageField('AppHubApplicationScope', 1)
+  services = _messages.MessageField('AppHubServiceScope', 2)
+  workloads = _messages.MessageField('AppHubWorkloadScope', 3)
+
+
+class AppHubServiceScope(_messages.Message):
+  r"""Scope definition for AppHub Services.
+
+  Fields:
+    names: Required. Full resource names of the AppHub Services. Maximum of 25
+      services. Format: projects/{project}/locations/{location}/applications/{
+      application}/services/{service} When multiple services are specified, at
+      most one URI component ({project}, {location}, {application}, or
+      {service}) may vary across entries.
+  """
+
+  names = _messages.StringField(1, repeated=True)
+
+
+class AppHubWorkloadScope(_messages.Message):
+  r"""Scope definition for AppHub Workloads.
+
+  Fields:
+    names: Required. Full resource names of the AppHub Workloads. Maximum of
+      25 workloads. Format: projects/{project}/locations/{location}/applicatio
+      ns/{application}/workloads/{workload} When multiple workloads are
+      specified, at most one URI component ({project}, {location},
+      {application}, or {workload}) may vary across entries.
+  """
+
+  names = _messages.StringField(1, repeated=True)
+
+
 class AvailabilityCriteria(_messages.Message):
   r"""Future parameters for the availability SLI."""
 
@@ -991,6 +1048,9 @@ class Condition(_messages.Message):
       Query Language to define alerts.
     conditionPrometheusQueryLanguage: A condition that uses the Prometheus
       query language to define alerts.
+    conditionSloBurnRate: Optional. A condition that evaluates error budget
+      burn rates against an Objective of an SloConfig. If set, no other
+      conditions can be present.
     conditionSql: A condition that periodically evaluates a SQL query result.
     conditionThreshold: A condition that compares a time series against a
       threshold.
@@ -1018,10 +1078,11 @@ class Condition(_messages.Message):
   conditionMatchedLog = _messages.MessageField('LogMatch', 2)
   conditionMonitoringQueryLanguage = _messages.MessageField('MonitoringQueryLanguageCondition', 3)
   conditionPrometheusQueryLanguage = _messages.MessageField('PrometheusQueryLanguageCondition', 4)
-  conditionSql = _messages.MessageField('SqlCondition', 5)
-  conditionThreshold = _messages.MessageField('MetricThreshold', 6)
-  displayName = _messages.StringField(7)
-  name = _messages.StringField(8)
+  conditionSloBurnRate = _messages.MessageField('SloBurnRateCondition', 5)
+  conditionSql = _messages.MessageField('SqlCondition', 6)
+  conditionThreshold = _messages.MessageField('MetricThreshold', 7)
+  displayName = _messages.StringField(8)
+  name = _messages.StringField(9)
 
 
 class ContentMatcher(_messages.Message):
@@ -1195,6 +1256,40 @@ class Custom(_messages.Message):
 
 
 
+class CustomLabelOptions(_messages.Message):
+  r"""Options for PartitionLevel.CUSTOM_LABEL.
+
+  Fields:
+    partitionLabelKey: Required. Explicit metric or monitored resource label
+      key in flat PromQL format (without metric.labels. or resource.labels.
+      prefixes) used to partition the objective (for example, cluster_name,
+      cloud_region, or backend_scope for global frontends like https_lb_rule
+      where region is hardcoded to "global").
+  """
+
+  partitionLabelKey = _messages.StringField(1)
+
+
+class CustomServiceScope(_messages.Message):
+  r"""Scope definition for custom services identified by label sets.
+
+  Fields:
+    includedInstances: Required. A list of specific service instances to be
+      included in the scope (maximum of 25 instances). Every Instance in
+      included_instances must specify a value for every key in
+      service_label_keys. When multiple instances are specified, at most one
+      key in service_label_keys may vary across instances; all other keys must
+      have identical values.
+    serviceLabelKeys: Required. The set of label keys in flat PromQL format
+      (without metric.labels. or resource.labels. prefixes) that together
+      define a unique service instance. These keys will be used in a group_by
+      for the SLI calculation. Maximum of 5 label keys.
+  """
+
+  includedInstances = _messages.MessageField('Instance', 1, repeated=True)
+  serviceLabelKeys = _messages.StringField(2, repeated=True)
+
+
 class Daily(_messages.Message):
   r"""Used to schedule the query to run every so many days.
 
@@ -1278,6 +1373,29 @@ class DistributionCut(_messages.Message):
 
   distributionFilter = _messages.StringField(1)
   range = _messages.MessageField('GoogleMonitoringV3Range', 2)
+
+
+class DistributionSli(_messages.Message):
+  r"""SLI specifying a distribution metric (e.g., latency) and a boundary
+  range. Supports Cloud Monitoring distribution metrics, Managed Service for
+  Prometheus histograms, and DISTRIBUTION Cloud Logging logs-based metrics
+  (logging.googleapis.com/user/*, queried in PromQL via their _bucket
+  histogram series).
+
+  Fields:
+    distributionMetric: Required. Metric selector for the distribution. If the
+      _bucket suffix is omitted on a Prometheus histogram metric name, it is
+      appended automatically during query compilation. Example: {
+      "metric_name": "run_googleapis_com:request_latencies" }
+    goodRange: Required. Values within this range are considered "good" or
+      compliant. Example: { max: 500 } for latency below 500ms. In
+      OCCURRENCE_BASED mode, measures the fraction of all events in range. In
+      TIMESLICE_BASED mode, pairs with good_slice_threshold to express per-
+      slice percentile targets (e.g., max: 200 with 0.95 for P95 <= 200ms).
+  """
+
+  distributionMetric = _messages.MessageField('GoogleMonitoringV3IndicatorMetricSelector', 1)
+  goodRange = _messages.MessageField('GoogleMonitoringV3IndicatorDistributionSliRange', 2)
 
 
 class Documentation(_messages.Message):
@@ -1699,6 +1817,49 @@ class GkeWorkload(_messages.Message):
   topLevelControllerType = _messages.StringField(6)
 
 
+class GoogleMonitoringV3IndicatorDistributionSliRange(_messages.Message):
+  r"""Defines a numerical boundary interval min, max. - At least one of min or
+  max must be specified. - If only max is set: Represents (-inf, max] (e.g.,
+  latency <= 500ms). - If only min is set: Represents [min, +inf) (e.g.,
+  throughput >= 100 rps). - If both are set: Represents min, max (e.g., 0.1 <=
+  CPU utilization <= 0.8).
+
+  Fields:
+    max: Optional. Optional inclusive upper bound. Defaults to +infinity if
+      omitted.
+    min: Optional. Optional inclusive lower bound. Defaults to -infinity if
+      omitted.
+  """
+
+  max = _messages.FloatField(1)
+  min = _messages.FloatField(2)
+
+
+class GoogleMonitoringV3IndicatorMetricSelector(_messages.Message):
+  r"""Defines structured selection criteria for a metric.
+
+  Fields:
+    labelMatchers: Optional. A list of matchers to filter the metric's
+      dimensions. Matchers are combined using a logical AND.Supports metric
+      labels as well as non-scoping monitored resource labels (for example,
+      filtering container_name on a k8s_container resource). Labels already
+      managed by ServiceScope or Objective partitioning should be omitted.
+    metricName: Required. The metric name in either Prometheus format (for
+      example, "run_googleapis_com:request_count" or "http_requests_total") or
+      Cloud Monitoring MetricDescriptor format (for example,
+      "run.googleapis.com/request_count" or
+      "logging.googleapis.com/user/errors").
+    monitoredResourceType: Optional. The monitored resource type (for example,
+      k8s_container or gce_instance) associated with the metric. Conditionally
+      required if the metric descriptor applies to multiple monitored resource
+      types.
+  """
+
+  labelMatchers = _messages.MessageField('LabelMatcher', 1, repeated=True)
+  metricName = _messages.StringField(2)
+  monitoredResourceType = _messages.StringField(3)
+
+
 class GoogleMonitoringV3Range(_messages.Message):
   r"""Range of numerical values within min and max.
 
@@ -1941,6 +2102,82 @@ class HttpCheck(_messages.Message):
   validateSsl = _messages.BooleanField(14)
 
 
+class Indicator(_messages.Message):
+  r"""Defines the metric and calculation methodology used to evaluate service
+  performance.
+
+  Enums:
+    EvaluationTypeValueValuesEnum: Required. The type of evaluation to
+      perform.
+
+  Fields:
+    distributionSli: Optional. Structured distribution SLI.
+    evaluationType: Required. The type of evaluation to perform.
+    ratioSli: Optional. Structured ratio SLI.
+    timesliceParams: Optional. Conditionally required when evaluation_type is
+      TIMESLICE_BASED.
+  """
+
+  class EvaluationTypeValueValuesEnum(_messages.Enum):
+    r"""Required. The type of evaluation to perform.
+
+    Values:
+      EVALUATION_TYPE_UNSPECIFIED: Default value. Do not use.
+      OCCURRENCE_BASED: Evaluates performance over the entire period as a
+        single ratio of good events to total events.
+      TIMESLICE_BASED: Evaluates performance by counting "good" and "bad" time
+        slices within the compliance period.
+    """
+    EVALUATION_TYPE_UNSPECIFIED = 0
+    OCCURRENCE_BASED = 1
+    TIMESLICE_BASED = 2
+
+  distributionSli = _messages.MessageField('DistributionSli', 1)
+  evaluationType = _messages.EnumField('EvaluationTypeValueValuesEnum', 2)
+  ratioSli = _messages.MessageField('RatioSli', 3)
+  timesliceParams = _messages.MessageField('TimesliceParams', 4)
+
+
+class Instance(_messages.Message):
+  r"""Specifies a single service instance to be included in the scope.
+
+  Messages:
+    LabelsValue: Required. The label values for this specific instance. Keys
+      must match the fields listed in service_label_keys.
+
+  Fields:
+    labels: Required. The label values for this specific instance. Keys must
+      match the fields listed in service_label_keys.
+  """
+
+  @encoding.MapUnrecognizedFields('additionalProperties')
+  class LabelsValue(_messages.Message):
+    r"""Required. The label values for this specific instance. Keys must match
+    the fields listed in service_label_keys.
+
+    Messages:
+      AdditionalProperty: An additional property for a LabelsValue object.
+
+    Fields:
+      additionalProperties: Additional properties of type LabelsValue
+    """
+
+    class AdditionalProperty(_messages.Message):
+      r"""An additional property for a LabelsValue object.
+
+      Fields:
+        key: Name of the additional property.
+        value: A string attribute.
+      """
+
+      key = _messages.StringField(1)
+      value = _messages.StringField(2)
+
+    additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
+
+  labels = _messages.MessageField('LabelsValue', 1)
+
+
 class InternalChecker(_messages.Message):
   r"""An internal checker allows Uptime checks to run on private/internal GCP
   resources.
@@ -2090,6 +2327,42 @@ class LabelDescriptor(_messages.Message):
   description = _messages.StringField(1)
   key = _messages.StringField(2)
   valueType = _messages.EnumField('ValueTypeValueValuesEnum', 3)
+
+
+class LabelMatcher(_messages.Message):
+  r"""Defines a matcher for a metric or monitored resource label.
+
+  Enums:
+    OpValueValuesEnum: Optional. The comparison operator to apply. Defaults to
+      EQUAL.
+
+  Fields:
+    key: Required. The label key in flat PromQL format (for example,
+      "response_code_class" or "container_name", without metric.labels. or
+      resource.labels. prefixes).
+    op: Optional. The comparison operator to apply. Defaults to EQUAL.
+    value: Required. The metric label value (e.g., "2xx").
+  """
+
+  class OpValueValuesEnum(_messages.Enum):
+    r"""Optional. The comparison operator to apply. Defaults to EQUAL.
+
+    Values:
+      OPERATOR_UNSPECIFIED: Not specified. Defaults to EQUAL.
+      EQUAL: Exact string match (=).
+      NOT_EQUAL: Exact string inequality (!=).
+      REGEX_MATCH: Regular expression match (=~).
+      REGEX_NO_MATCH: Regular expression non-match (!~).
+    """
+    OPERATOR_UNSPECIFIED = 0
+    EQUAL = 1
+    NOT_EQUAL = 2
+    REGEX_MATCH = 3
+    REGEX_NO_MATCH = 4
+
+  key = _messages.StringField(1)
+  op = _messages.EnumField('OpValueValuesEnum', 2)
+  value = _messages.StringField(3)
 
 
 class LabelValue(_messages.Message):
@@ -2311,6 +2584,19 @@ class ListServicesResponse(_messages.Message):
 
   nextPageToken = _messages.StringField(1)
   services = _messages.MessageField('Service', 2, repeated=True)
+
+
+class ListSloConfigsResponse(_messages.Message):
+  r"""Response message for ListSloConfigs.
+
+  Fields:
+    nextPageToken: Token to retrieve the next page of results, or empty if
+      there are no more results.
+    sloConfigs: The list of matching SloConfig resources.
+  """
+
+  nextPageToken = _messages.StringField(1)
+  sloConfigs = _messages.MessageField('SloConfig', 2, repeated=True)
 
 
 class ListSnoozesResponse(_messages.Message):
@@ -4922,6 +5208,82 @@ class MonitoringProjectsGroupsUpdateRequest(_messages.Message):
   validateOnly = _messages.BooleanField(3)
 
 
+class MonitoringProjectsLocationsSloConfigsCreateRequest(_messages.Message):
+  r"""A MonitoringProjectsLocationsSloConfigsCreateRequest object.
+
+  Fields:
+    parent: Required. The parent project and location where this SloConfig
+      will be created. Format: projects/{project}/locations/{location}
+    sloConfig: A SloConfig resource to be passed as the request body.
+    sloConfigId: Optional. The identifier to use for the SloConfig, which
+      becomes the final component of the resource name. Must be 1-63
+      characters long and match ^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$. If omitted,
+      a unique identifier is generated by the server.
+  """
+
+  parent = _messages.StringField(1, required=True)
+  sloConfig = _messages.MessageField('SloConfig', 2)
+  sloConfigId = _messages.StringField(3)
+
+
+class MonitoringProjectsLocationsSloConfigsDeleteRequest(_messages.Message):
+  r"""A MonitoringProjectsLocationsSloConfigsDeleteRequest object.
+
+  Fields:
+    name: Required. The resource name of the SloConfig to delete. Format:
+      projects/{project}/locations/{location}/sloConfigs/{slo_config}
+  """
+
+  name = _messages.StringField(1, required=True)
+
+
+class MonitoringProjectsLocationsSloConfigsGetRequest(_messages.Message):
+  r"""A MonitoringProjectsLocationsSloConfigsGetRequest object.
+
+  Fields:
+    name: Required. The resource name of the SloConfig to retrieve. Format:
+      projects/{project}/locations/{location}/sloConfigs/{slo_config}
+  """
+
+  name = _messages.StringField(1, required=True)
+
+
+class MonitoringProjectsLocationsSloConfigsListRequest(_messages.Message):
+  r"""A MonitoringProjectsLocationsSloConfigsListRequest object.
+
+  Fields:
+    filter: Optional. An AIP-160 filter string to filter the listed SloConfig
+      resources.
+    pageSize: Optional. Maximum number of results to return. Default is 50,
+      maximum is 1000.
+    pageToken: Optional. A token identifying the page of results to retrieve.
+    parent: Required. The parent project and location to list SloConfig
+      resources from. Format: projects/{project}/locations/{location}
+  """
+
+  filter = _messages.StringField(1)
+  pageSize = _messages.IntegerField(2, variant=_messages.Variant.INT32)
+  pageToken = _messages.StringField(3)
+  parent = _messages.StringField(4, required=True)
+
+
+class MonitoringProjectsLocationsSloConfigsPatchRequest(_messages.Message):
+  r"""A MonitoringProjectsLocationsSloConfigsPatchRequest object.
+
+  Fields:
+    name: Identifier. The resource name of this SloConfig. Format:
+      projects/{project}/locations/{location}/sloConfigs/{slo_config}
+    sloConfig: A SloConfig resource to be passed as the request body.
+    updateMask: Optional. The list of fields to update. If omitted, it is
+      treated as an implied mask equivalent to all fields that are populated
+      (have a non-empty value).
+  """
+
+  name = _messages.StringField(1, required=True)
+  sloConfig = _messages.MessageField('SloConfig', 2)
+  updateMask = _messages.StringField(3)
+
+
 class MonitoringProjectsMetricDescriptorsDeleteRequest(_messages.Message):
   r"""A MonitoringProjectsMetricDescriptorsDeleteRequest object.
 
@@ -6394,6 +6756,29 @@ class MonitoringUptimeCheckIpsListRequest(_messages.Message):
   pageToken = _messages.StringField(2)
 
 
+class MultiWindow(_messages.Message):
+  r"""Multi-window configuration for burn rate calculation. The burn rate must
+  exceed the burn rate factor over both lookback windows for the alert to
+  fire.
+
+  Fields:
+    longLookbackWindow: Required. The long lookback window. Must be strictly
+      greater than short_lookback_window. Cannot exceed 25 hours for
+      indicators backed by logs-based metrics (logging.googleapis.com/user/*)
+      or custom.googleapis.com/* metrics (long_lookback_window +
+      timeslice_duration <= 25h for TIMESLICE_BASED).
+    shortLookbackWindow: Required. The short lookback window. Must be at least
+      60 seconds (60s <= short_lookback_window < long_lookback_window), and at
+      least TimesliceParams.timeslice_duration for TIMESLICE_BASED indicators.
+      Cannot exceed 25 hours for indicators backed by logs-based metrics
+      (logging.googleapis.com/user/*) or custom.googleapis.com/* metrics
+      (short_lookback_window + timeslice_duration <= 25h for TIMESLICE_BASED).
+  """
+
+  longLookbackWindow = _messages.StringField(1)
+  shortLookbackWindow = _messages.StringField(2)
+
+
 class MutationRecord(_messages.Message):
   r"""Describes a change made to a configuration.
 
@@ -6725,6 +7110,106 @@ class NotificationRateLimit(_messages.Message):
   """
 
   period = _messages.StringField(1)
+
+
+class Objective(_messages.Message):
+  r"""Defines a specific compliance goal, evaluation window, and partition
+  granularity for an SloConfig.
+
+  Enums:
+    CalendarPeriodValueValuesEnum: Optional. A calendar period (e.g., MONTH,
+      QUARTER). Resets at calendar boundaries (00:00:00 in America/Los_Angeles
+      Pacific Time; WEEK runs Monday to Sunday).
+    PartitionLevelValueValuesEnum: Optional. Specifies how the objective is
+      partitioned for evaluation and alerting.
+
+  Fields:
+    calendarPeriod: Optional. A calendar period (e.g., MONTH, QUARTER). Resets
+      at calendar boundaries (00:00:00 in America/Los_Angeles Pacific Time;
+      WEEK runs Monday to Sunday).
+    customLabelOptions: Optional. Conditionally required when partition_level
+      is CUSTOM_LABEL.
+    goal: Required. The indicator target value required for the service to be
+      considered within compliance. Represents the desired fraction of good
+      occurrences or timeslices. Strictly in the range (0.0, 1.0) (e.g.,
+      0.999).
+    id: Optional. Unique identifier for this Objective within the parent
+      SloConfig (1-63 characters matching [a-z]([a-z0-9-]{0,61}[a-z0-9])?,
+      such as "global-99-9" or "regional-99-0").If omitted on CreateSloConfig
+      or UpdateSloConfig, a unique identifier is generated by the server. On
+      UpdateSloConfig, including an existing objective id updates that
+      objective in place, and existing objectives omitted from objectives are
+      removed.
+    includedPartitions: Optional. Optional list of partition values (for
+      example, ["us-central1", "europe-west1"] or ["gke-prod-us-central1-01"])
+      to include when partition_level is REGIONAL or CUSTOM_LABEL, compiled
+      into a single regex matcher (for example, location=~"us-central1|europe-
+      west1"). If empty, all partitions are included. Maximum of 50 partition
+      values per Objective. Must be empty when partition_level is GLOBAL.
+    partitionLevel: Optional. Specifies how the objective is partitioned for
+      evaluation and alerting.
+    rollingPeriod: Optional. A rolling window duration (e.g., 28 days).
+      Evaluated over the preceding duration.
+  """
+
+  class CalendarPeriodValueValuesEnum(_messages.Enum):
+    r"""Optional. A calendar period (e.g., MONTH, QUARTER). Resets at calendar
+    boundaries (00:00:00 in America/Los_Angeles Pacific Time; WEEK runs Monday
+    to Sunday).
+
+    Values:
+      CALENDAR_PERIOD_UNSPECIFIED: Undefined period, raises an error.
+      DAY: A day.
+      WEEK: A week. Weeks begin on Monday, following ISO 8601
+        (https://en.wikipedia.org/wiki/ISO_week_date).
+      FORTNIGHT: A fortnight. The first calendar fortnight of the year begins
+        at the start of week 1 according to ISO 8601
+        (https://en.wikipedia.org/wiki/ISO_week_date).
+      MONTH: A month.
+      QUARTER: A quarter. Quarters start on dates 1-Jan, 1-Apr, 1-Jul, and
+        1-Oct of each year.
+      HALF: A half-year. Half-years start on dates 1-Jan and 1-Jul.
+      YEAR: A year.
+    """
+    CALENDAR_PERIOD_UNSPECIFIED = 0
+    DAY = 1
+    WEEK = 2
+    FORTNIGHT = 3
+    MONTH = 4
+    QUARTER = 5
+    HALF = 6
+    YEAR = 7
+
+  class PartitionLevelValueValuesEnum(_messages.Enum):
+    r"""Optional. Specifies how the objective is partitioned for evaluation
+    and alerting.
+
+    Values:
+      PARTITION_LEVEL_UNSPECIFIED: Not specified. Defaults to REGIONAL.
+      REGIONAL: Objective is evaluated per physical region, location, or zone
+        by grouping on the resource's physical location label (location,
+        region, zone, or metadata_system_region). Rejected on global resources
+        that lack a location label (e.g., pubsub_topic, pubsub_subscription,
+        bigquery_dataset, global); use CUSTOM_LABEL to partition global
+        resources by a metric label such as region.
+      GLOBAL: Objective is evaluated globally across all regions by omitting
+        the physical location label from the aggregation grouping while
+        retaining the ServiceScope identity labels.
+      CUSTOM_LABEL: Objective is partitioned by an explicit metric or
+        monitored resource label key specified in custom_label_options.
+    """
+    PARTITION_LEVEL_UNSPECIFIED = 0
+    REGIONAL = 1
+    GLOBAL = 2
+    CUSTOM_LABEL = 3
+
+  calendarPeriod = _messages.EnumField('CalendarPeriodValueValuesEnum', 1)
+  customLabelOptions = _messages.MessageField('CustomLabelOptions', 2)
+  goal = _messages.FloatField(3)
+  id = _messages.StringField(4)
+  includedPartitions = _messages.StringField(5, repeated=True)
+  partitionLevel = _messages.EnumField('PartitionLevelValueValuesEnum', 6)
+  rollingPeriod = _messages.StringField(7)
 
 
 class OperationMetadata(_messages.Message):
@@ -7125,6 +7610,26 @@ class Range(_messages.Message):
   min = _messages.FloatField(2)
 
 
+class RatioSli(_messages.Message):
+  r"""SLI specifying good, bad, and total events using structured metric
+  selectors. Requires total_metric and either good_metric or bad_metric.
+
+  Fields:
+    badMetric: Optional. Metric selector for bad events (errors/failures).
+      Example: { "metric_name": "run_googleapis_com:request_count",
+      "label_matchers": {"key": "response_code_class", "value": "5xx"} }
+    goodMetric: Optional. Metric selector for good events. Example: {
+      "metric_name": "run_googleapis_com:request_count", "label_matchers":
+      {"key": "response_code_class", "value": "2xx"} }
+    totalMetric: Required. The denominator metric selector for total events.
+      Example: { "metric_name": "run_googleapis_com:request_count" }
+  """
+
+  badMetric = _messages.MessageField('GoogleMonitoringV3IndicatorMetricSelector', 1)
+  goodMetric = _messages.MessageField('GoogleMonitoringV3IndicatorMetricSelector', 2)
+  totalMetric = _messages.MessageField('GoogleMonitoringV3IndicatorMetricSelector', 3)
+
+
 class RequestBasedSli(_messages.Message):
   r"""Service Level Indicators for which atomic units of service are counted
   directly.
@@ -7514,6 +8019,163 @@ class ServiceLevelObjective(_messages.Message):
   rollingPeriod = _messages.StringField(5)
   serviceLevelIndicator = _messages.MessageField('ServiceLevelIndicator', 6)
   userLabels = _messages.MessageField('UserLabelsValue', 7)
+
+
+class ServiceScope(_messages.Message):
+  r"""Defines the resource or service an SLO applies to.
+
+  Fields:
+    apphubScope: Optional. Scope to services and workloads defined within
+      AppHub.
+    customServiceScope: Optional. Scope to a custom set of services defined by
+      labels.
+  """
+
+  apphubScope = _messages.MessageField('AppHubScope', 1)
+  customServiceScope = _messages.MessageField('CustomServiceScope', 2)
+
+
+class SingleWindow(_messages.Message):
+  r"""Single-window configuration for burn rate calculation. Alert fires when
+  the observed burn rate exceeds the burn rate factor over the lookback
+  window.
+
+  Fields:
+    lookbackWindow: Required. The lookback window. Must be at least 60
+      seconds, and at least TimesliceParams.timeslice_duration for
+      TIMESLICE_BASED indicators. Cannot exceed 25 hours for indicators backed
+      by logs-based metrics (logging.googleapis.com/user/*) or
+      custom.googleapis.com/* metrics (lookback_window + timeslice_duration <=
+      25h for TIMESLICE_BASED).
+  """
+
+  lookbackWindow = _messages.StringField(1)
+
+
+class SloBurnRateCondition(_messages.Message):
+  r"""Evaluates error budget burn rate against an Objective of an
+  SloConfig.Each SloBurnRateCondition evaluates a single burn-rate threshold
+  over either a MultiWindow or a SingleWindow. An AlertPolicy with an
+  SloBurnRateCondition cannot contain any other conditions. To monitor
+  multiple burn-rate thresholds on the same objective, create a separate
+  AlertPolicy for each threshold referencing the same slo_config and
+  objective_id, each with its own lookback window(s), severity, and
+  notification_channels:Example 1: Fast-burn AlertPolicy (multi_window: 5m
+  short / 1h long, 14.4x burn -> paging channel) json { "displayName":
+  "Checkout Availability - Fast Burn (Page)", "conditions": [{ "displayName":
+  "5m/1h Fast Burn (14.4x)", "conditionSloBurnRate": { "sloConfig":
+  "projects/my-project/locations/global/sloConfigs/checkout-availability",
+  "objectiveId": "global-99-9", "burnRateFactor": 14.4, "multiWindow": {
+  "shortLookbackWindow": "300s", "longLookbackWindow": "3600s" } } }],
+  "notificationChannels": ["projects/my-
+  project/notificationChannels/pagerduty-oncall"] } Example 2: Slow-burn
+  AlertPolicy (single_window: 3d lookback, 1.0x burn -> ticketing channel)
+  json { "displayName": "Checkout Availability - Slow Burn (Ticket)",
+  "conditions": [{ "displayName": "3d Slow Burn (1.0x)",
+  "conditionSloBurnRate": { "sloConfig": "projects/my-
+  project/locations/global/sloConfigs/checkout-availability", "objectiveId":
+  "global-99-9", "burnRateFactor": 1.0, "singleWindow": { "lookbackWindow":
+  "259200s" } } }], "notificationChannels": ["projects/my-
+  project/notificationChannels/ticket-queue"] } When no total events are
+  recorded over a lookback window, the burn rate is undefined and
+  SloBurnRateCondition does not fire; complete traffic absence is monitored
+  using a separate metric-absence or minimum-traffic AlertPolicy.
+
+  Fields:
+    burnRateFactor: Required. A factor that scales the base allowed error rate
+      (1 - Objective.goal) to determine when this alert triggers.The alert
+      fires when the observed error rate exceeds (1 - Objective.goal) *
+      burn_rate_factor: - 1.0: Consumes 100% of the error budget over the
+      compliance period (typical for slow-burn ticketing alerts). - 14.4:
+      Consumes the error budget 14.4x faster than nominal, spending 2% of a
+      30-day budget in 1 hour (typical for fast-burn paging alerts).Must be
+      greater than 0, with (1 - Objective.goal) * burn_rate_factor <= 1.0.
+    multiWindow: Optional. Multi-window lookback configuration.
+    objectiveId: Required. The Objective.id within the SloConfig to monitor
+      (for example, "global-99-9").
+    renderedPromql: Output only. The compiled PromQL burn-rate query
+      synthesized on read for transparency, debugging, and charting. Combines
+      the SLI query, error budget calculation, burn_rate_factor, and
+      short/long lookback window evaluations into a single query. The exact
+      query syntax is not part of the specification and may evolve as compiler
+      optimizations are made.
+    singleWindow: Optional. Single-window lookback configuration.
+    sloConfig: Required. The resource name of the SloConfig to monitor.
+      Format:
+      projects/{project}/locations/{location}/sloConfigs/{slo_config}Must
+      belong to the same project as the enclosing AlertPolicy.
+  """
+
+  burnRateFactor = _messages.FloatField(1)
+  multiWindow = _messages.MessageField('MultiWindow', 2)
+  objectiveId = _messages.StringField(3)
+  renderedPromql = _messages.StringField(4)
+  singleWindow = _messages.MessageField('SingleWindow', 5)
+  sloConfig = _messages.StringField(6)
+
+
+class SloConfig(_messages.Message):
+  r"""An SloConfig defines a Service Level Indicator (SLI), the service scope
+  it applies to, and one or more compliance targets.
+
+  Messages:
+    UserLabelsValue: Optional. User-defined metadata labels for organizing,
+      filtering, and routing SLOs (for example, owner, team, cost_center,
+      tier).
+
+  Fields:
+    createTime: Output only. Creation timestamp.
+    description: Optional. Optional description and operational context for
+      this SLO.
+    displayName: Optional. A user-friendly name for the SloConfig.
+    indicator: Required. Defines the metric and calculation methodology used
+      to evaluate service performance.
+    name: Identifier. The resource name of this SloConfig. Format:
+      projects/{project}/locations/{location}/sloConfigs/{slo_config}
+    objectives: Required. One or more compliance objectives evaluated against
+      the indicator. Maximum of 4 objectives per SloConfig.
+    serviceScope: Required. Defines the service or workload boundary that this
+      SLO measures.
+    updateTime: Output only. Last update timestamp.
+    userLabels: Optional. User-defined metadata labels for organizing,
+      filtering, and routing SLOs (for example, owner, team, cost_center,
+      tier).
+  """
+
+  @encoding.MapUnrecognizedFields('additionalProperties')
+  class UserLabelsValue(_messages.Message):
+    r"""Optional. User-defined metadata labels for organizing, filtering, and
+    routing SLOs (for example, owner, team, cost_center, tier).
+
+    Messages:
+      AdditionalProperty: An additional property for a UserLabelsValue object.
+
+    Fields:
+      additionalProperties: Additional properties of type UserLabelsValue
+    """
+
+    class AdditionalProperty(_messages.Message):
+      r"""An additional property for a UserLabelsValue object.
+
+      Fields:
+        key: Name of the additional property.
+        value: A string attribute.
+      """
+
+      key = _messages.StringField(1)
+      value = _messages.StringField(2)
+
+    additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
+
+  createTime = _messages.StringField(1)
+  description = _messages.StringField(2)
+  displayName = _messages.StringField(3)
+  indicator = _messages.MessageField('Indicator', 4)
+  name = _messages.StringField(5)
+  objectives = _messages.MessageField('Objective', 6, repeated=True)
+  serviceScope = _messages.MessageField('ServiceScope', 7)
+  updateTime = _messages.StringField(8)
+  userLabels = _messages.MessageField('UserLabelsValue', 9)
 
 
 class Snooze(_messages.Message):
@@ -7998,6 +8660,24 @@ class TimeSeriesRatio(_messages.Message):
   badServiceFilter = _messages.StringField(1)
   goodServiceFilter = _messages.StringField(2)
   totalServiceFilter = _messages.StringField(3)
+
+
+class TimesliceParams(_messages.Message):
+  r"""Parameters required only if evaluation_type is TIMESLICE_BASED. Time
+  slices with zero total events are omitted from compliance averaging
+  (evaluated in PromQL via (({SLI_EXPRESSION}) >= 0) >= bool
+  {GOOD_SLICE_THRESHOLD}).
+
+  Fields:
+    goodSliceThreshold: Required. The threshold in (0.0, 1.0] required to
+      classify a single time slice as "good". Example: 0.95 (if at least 95%
+      of events in a slice are good, the slice is good).
+    timesliceDuration: Required. The duration of each time slice (e.g., 1
+      minute or 5 minutes).
+  """
+
+  goodSliceThreshold = _messages.FloatField(1)
+  timesliceDuration = _messages.StringField(2)
 
 
 class Trigger(_messages.Message):

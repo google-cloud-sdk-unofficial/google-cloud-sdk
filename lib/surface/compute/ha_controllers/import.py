@@ -33,7 +33,7 @@ def _DetailedHelp():
           'Import an HA Controller.',
       'DESCRIPTION':
           """\
-          Imports an High Availability (HA) Controller's configuration from a
+          Imports a High Availability (HA) Controller's configuration from a
           file.
           """,
       'EXAMPLES':
@@ -88,10 +88,12 @@ def _ReadResourceFromYaml(yaml_data, release_track):
 class Import(base.ImportCommand):
   """Import an HA Controller.
 
-  Import an High Availability (HA) Controller, which helps
+  Import a High Availability (HA) Controller, which helps
   ensure that a virtual machine (VM) instance remains operational by
   automatically managing failover across two zones.
   """
+
+  detailed_help = _DetailedHelp()
 
   @classmethod
   def Args(cls, parser):

@@ -280,6 +280,8 @@ class Login(base.Command):
             '{} scope is required but not requested. Please include it in the'
             ' --scopes flag.'.format(auth_util.CLOUD_PLATFORM_SCOPE),
         )
+      if account:
+        flow_params['query_params'] = {'login_hint': account}
       auth_proxy_redirect_uri = (
           'https://sdk.cloud.google.com/applicationdefaultauthcode.html'
       )

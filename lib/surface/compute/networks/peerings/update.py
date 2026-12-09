@@ -63,8 +63,27 @@ class Update(base.Command):
             'with the peer network.'
         ),
     )
-    flags.AddImportCustomRoutesFlag(parser)
-    flags.AddExportCustomRoutesFlag(parser)
+    flags.AddImportCustomRoutesFlag(
+        parser,
+        help_text=(
+            'Import custom routes (consisting of static routes and dynamic BGP'
+            ' routes) into the local network from the peered VPC network.'
+            ' Specify this flag to enable custom route import, or use'
+            ' `--no-import-custom-routes` to disable it and prevent these'
+            ' routes from being imported.'
+        ),
+    )
+    flags.AddExportCustomRoutesFlag(
+        parser,
+        help_text=(
+            'Export custom routes (including static routes and dynamic routes'
+            ' learned via Cloud Router) from the local VPC network to the'
+            ' peered network. When provided, the local network shares its'
+            ' custom routes with the peer network. Use'
+            ' `--no-export-custom-routes` to explicitly disable this behavior'
+            ' and stop exporting custom routes.'
+        ),
+    )
 
     flags.AddImportSubnetRoutesWithPublicIpFlag(parser)
     flags.AddExportSubnetRoutesWithPublicIpFlag(parser)

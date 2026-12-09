@@ -44,23 +44,44 @@ def AddSCPArgs(parser):
   parser.add_argument(
       'sources',
       completer=FilesCompleter,
-      help='Specifies the files to copy.',
+      help=(
+          'Local or remote file and directory paths to copy. Multiple source'
+          ' paths can be specified as a space-separated list. Remote source'
+          ' paths must be formatted as `[USER@]INSTANCE:SRC`.'
+      ),
       metavar='[[USER@]INSTANCE:]SRC',
       nargs='+',
   )
 
   parser.add_argument(
       'destination',
-      help='Specifies a destination for the source files.',
+      help=(
+          'Target file or directory path where the copied source files are'
+          ' saved. Can be a local file system path or a remote path on a TPU'
+          ' node within the queued resource formatted as'
+          ' `[USER@]INSTANCE:DEST` (for example,'
+          ' `ubuntu@my-queued-resource:/workspace/data`).'
+      ),
       metavar='[[USER@]INSTANCE:]DEST',
   )
 
   parser.add_argument(
-      '--recurse', action='store_true', help='Upload directories recursively.'
+      '--recurse',
+      action='store_true',
+      help=(
+          'If set, transfers directories and all nested subdirectories'
+          ' recursively. Required when copying a directory.'
+      ),
   )
 
   parser.add_argument(
-      '--compress', action='store_true', help='Enable compression.'
+      '--compress',
+      action='store_true',
+      help=(
+          'If set, enables SSH/SCP data compression for the file transfer'
+          ' between the local machine and the TPU nodes of the queued'
+          ' resource.'
+      ),
   )
 
   parser.add_argument(
@@ -80,6 +101,7 @@ def AddSCPArgs(parser):
   )
 
 
+@base.DefaultUniverseOnly
 @base.ReleaseTracks(base.ReleaseTrack.ALPHA, base.ReleaseTrack.GA)
 class Scp(base.Command):
   """Copy files to and from a Cloud TPU Queued Resource via SCP."""

@@ -16,6 +16,8 @@
 
 
 from googlecloudsdk.calliope import base
+from googlecloudsdk.command_lib.express import hooks as express_hooks
+from googlecloudsdk.command_lib.storage import errors
 from googlecloudsdk.command_lib.storage import errors_util
 from googlecloudsdk.command_lib.storage import flags
 from googlecloudsdk.command_lib.storage import name_expansion
@@ -25,6 +27,35 @@ from googlecloudsdk.command_lib.storage.tasks import task_executor
 from googlecloudsdk.command_lib.storage.tasks import task_graph_executor
 from googlecloudsdk.command_lib.storage.tasks import task_status
 from googlecloudsdk.command_lib.storage.tasks.rm import delete_task_iterator_factory
+
+
+def _ParseGcsBucketName(raw_url):
+  """Returns the GCS bucket name if `raw_url` is a GCS bucket URL."""
+  try:
+    parsed = storage_url.storage_url_from_string(raw_url)
+  except errors.InvalidUrlError:
+    return None
+  if (
+      isinstance(parsed, storage_url.CloudUrl)
+      and parsed.scheme == storage_url.ProviderPrefix.GCS
+      and parsed.is_bucket()
+  ):
+    return parsed.bucket_name
+  return None
+
+
+def _HasGcsBucketUrl(args):
+  """Returns whether `args.urls` contains at least one valid GCS bucket URL."""
+  return any(_ParseGcsBucketName(u) for u in getattr(args, 'urls', None) or ())
+
+
+def _ExtractExpressBucketNames(args, unused_result, project_id):
+  """Extracts canonical GCS bucket names from `storage buckets delete` args."""
+  return [
+      f'projects/{project_id}/buckets/{bucket}'
+      for raw_url in getattr(args, 'urls', None) or ()
+      if (bucket := _ParseGcsBucketName(raw_url))
+  ]
 
 
 @base.UniverseCompatible
@@ -58,6 +89,11 @@ class Delete(base.Command):
     flags.add_additional_headers_flag(parser)
     flags.add_continue_on_error_flag(parser)
 
+  @express_hooks.TrackCommand(
+      'storage.buckets.delete',
+      should_track=_HasGcsBucketUrl,
+      extract_resources=_ExtractExpressBucketNames,
+  )
   def Run(self, args):
     for url_string in args.urls:
       url = storage_url.storage_url_from_string(url_string)

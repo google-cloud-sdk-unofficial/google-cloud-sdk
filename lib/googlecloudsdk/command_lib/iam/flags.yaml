@@ -724,7 +724,17 @@ workforce_pool_provider_scim_tenant:
       - <<: *scim_tenant_wlid_client_id
         required: true
 
-  update_wlid_group:
+  clear_wlid_config: &clear_scim_tenant_wlid_config
+    arg_name: clear-workload-identity-federation-config
+    api_field: workforcePoolProviderScimTenant.workloadIdentityFederationConfig
+    action: store_true
+    hidden: true
+    processor: googlecloudsdk.command_lib.iam.hooks:ClearFlag
+    help_text: |-
+      Clear the Workload Identity Federation configuration for the SCIM tenant, disabling
+      authentication with tokens that are issued by the identity provider.
+
+  update_wlid_group: &update_scim_tenant_wlid_group
     group:
       hidden: true
       help_text: |-
@@ -734,6 +744,16 @@ workforce_pool_provider_scim_tenant:
       params:
       - *scim_tenant_wlid_issuer_uri
       - *scim_tenant_wlid_client_id
+
+  clearable_wlid_group:
+    group:
+      hidden: true
+      mutex: true
+      help_text: |-
+        Update or clear the Workload Identity Federation configuration for the SCIM tenant.
+      params:
+      - *clear_scim_tenant_wlid_config
+      - *update_scim_tenant_wlid_group
 
   custom_user_attribute:
     arg_name: custom-user-attribute

@@ -17,6 +17,7 @@
 from googlecloudsdk.api_lib.composer import dags_util
 from googlecloudsdk.api_lib.composer import util
 from googlecloudsdk.calliope import base as calliope_base
+from googlecloudsdk.command_lib.orchestration_pipelines.serverless_orchestration import operations as serverless_operations
 from googlecloudsdk.command_lib.orchestration_pipelines.tools import composer_utils
 from googlecloudsdk.command_lib.orchestration_pipelines.tools import yaml_processor
 from googlecloudsdk.core import resources
@@ -58,6 +59,8 @@ class List(calliope_base.Command):
     yaml_processor.add_substitution_flags(parser)
 
   def Run(self, args):
+    if serverless_operations.IsServerlessCommand(args):
+      return serverless_operations.ListPipelineRuns(args)
     api_version = util.GetApiVersion(self.ReleaseTrack())
 
     # 1. List dag runs with filter on bundle, pipeline, and/or version.

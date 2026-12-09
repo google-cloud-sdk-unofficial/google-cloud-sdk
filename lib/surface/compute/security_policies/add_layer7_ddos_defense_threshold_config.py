@@ -133,8 +133,14 @@ class AddLayer7DdosDefenseThresholdConfigHelper(object):
           required=False,
           metavar='type=TYPE[,value=VALUE][,enableEachUniqueValue=ENABLE_EACH_UNIQUE_VALUE];...',
           help=(
-              'Specify up to 2 configs matching a specific type/value of'
-              ' traffic.'
+              'Up to 2 semicolon-separated configurations for Layer 7 DDoS'
+              ' defense thresholds. Each configuration must be specified as'
+              ' key-value pairs where the keys must be `type`'
+              ' (`HTTP_HEADER_HOST` or `HTTP_PATH`) and one of `value` or'
+              ' `enableEachUniqueValue` (mutually exclusive).\n\n'
+              'Example:\n'
+              '`type=HTTP_HEADER_HOST,value=www.example.com;'
+              'type=HTTP_PATH,enableEachUniqueValue=true`'
           ),
       )
 

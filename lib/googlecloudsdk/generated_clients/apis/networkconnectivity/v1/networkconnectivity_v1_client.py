@@ -2338,6 +2338,33 @@ class NetworkconnectivityV1(base_api.BaseApiClient):
         supports_download=False,
     )
 
+    def MoveConsumerPscConfig(self, request, global_params=None):
+      r"""Moves a single ConsumerPscConfig, and all of its associated PSC connections, from a source ServiceConnectionMap to a destination ServiceConnectionMap. The PSC connections are retargeted to the destination service attachments while preserving the consumer PSC endpoint IP addresses.
+
+      Args:
+        request: (NetworkconnectivityProjectsLocationsServiceConnectionMapsMoveConsumerPscConfigRequest) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (GoogleLongrunningOperation) The response message.
+      """
+      config = self.GetMethodConfig('MoveConsumerPscConfig')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    MoveConsumerPscConfig.method_config = lambda: base_api.ApiMethodInfo(
+        flat_path='v1/projects/{projectsId}/locations/{locationsId}/serviceConnectionMaps:moveConsumerPscConfig',
+        http_method='POST',
+        method_id='networkconnectivity.projects.locations.serviceConnectionMaps.moveConsumerPscConfig',
+        ordered_params=['parent'],
+        path_params=['parent'],
+        query_params=[],
+        relative_path='v1/{+parent}/serviceConnectionMaps:moveConsumerPscConfig',
+        request_field='moveConsumerPscConfigRequest',
+        request_type_name='NetworkconnectivityProjectsLocationsServiceConnectionMapsMoveConsumerPscConfigRequest',
+        response_type_name='GoogleLongrunningOperation',
+        supports_download=False,
+    )
+
     def Patch(self, request, global_params=None):
       r"""Updates the parameters of a single ServiceConnectionMap.
 

@@ -34,6 +34,7 @@ a pointer in to the corresponding packfile.
 """
 
 __all__ = [
+    "DEFAULT_DELTA_BASE_CACHE_LIMIT",
     "DEFAULT_PACK_DELTA_WINDOW_SIZE",
     "DEFAULT_PACK_INDEX_VERSION",
     "DELTA_TYPES",
@@ -41,9 +42,12 @@ __all__ = [
     "PACK_SPOOL_FILE_MAX_SIZE",
     "REF_DELTA",
     "DeltaChainIterator",
+    "DeltaCycle",
     "FilePackIndex",
+    "HashWriter",
     "MemoryPackIndex",
     "ObjectContainer",
+    "OldUnpackedObject",
     "Pack",
     "PackChunkGenerator",
     "PackData",
@@ -59,6 +63,8 @@ __all__ = [
     "PackStreamCopier",
     "PackStreamReader",
     "PackedObjectContainer",
+    "ProgressFn",
+    "ResolveExtRefFn",
     "SHA1Reader",
     "SHA1Writer",
     "UnpackedObject",
@@ -70,12 +76,14 @@ __all__ = [
     "chunks_length",
     "compute_buffer_sha",
     "compute_file_sha",
+    "create_delta",
     "deltas_from_sorted_objects",
     "deltify_pack_objects",
     "extend_pack",
     "find_reusable_deltas",
     "full_unpacked_object",
     "generate_unpacked_objects",
+    "has_mmap",
     "iter_sha1",
     "load_pack_index",
     "load_pack_index_file",
@@ -99,6 +107,9 @@ __all__ = [
     "write_pack_from_container",
     "write_pack_header",
     "write_pack_index",
+    "write_pack_index_v1",
+    "write_pack_index_v2",
+    "write_pack_index_v3",
     "write_pack_object",
     "write_pack_objects",
 ]
@@ -121,7 +132,7 @@ import threading
 import warnings
 import zlib
 from collections.abc import Callable, Iterable, Iterator, Sequence, Set
-from hashlib import sha1, sha256
+from hashlib import sha256
 from itertools import chain
 from os import SEEK_END
 from struct import unpack_from
@@ -135,6 +146,14 @@ from typing import (
     Protocol,
     TypeVar,
 )
+
+if TYPE_CHECKING:
+    from hashlib import sha1
+else:
+    try:
+        from sha1dc import sha1
+    except ImportError:
+        from hashlib import sha1
 
 if sys.version_info >= (3, 11):
     from typing import Self
@@ -276,6 +295,9 @@ class DeltaCycle(UnresolvedDeltas):
 
 class ObjectContainer(Protocol):
     """Protocol for objects that can contain git objects."""
+
+    #: Depth cap for tree traversals performed through this container.
+    max_tree_depth: int | None
 
     def add_object(self, obj: ShaFile) -> None:
         """Add a single object to this object store."""
@@ -949,6 +971,20 @@ class PackIndex:
         else:
             raise KeyError(index)
 
+    def object_sha_at_position(self, pos: int) -> RawObjectID:
+        """Return the name of the object at the given position in the index.
+
+        Positions count objects in the sorted order of the index, starting at
+        zero; this is how pack bitmaps refer to objects.
+
+        Args:
+          pos: Position of the object in the sorted index
+        Returns: Binary object name
+        Raises:
+          IndexError: If pos is out of range
+        """
+        raise NotImplementedError(self.object_sha_at_position)
+
     def _object_offset(self, sha: bytes) -> int:
         """See object_offset.
 
@@ -1038,6 +1074,12 @@ class MemoryPackIndex(PackIndex):
         """Return the SHA1 for the object at the given offset."""
         return self._by_offset[index]
 
+    def object_sha_at_position(self, pos: int) -> RawObjectID:
+        """Return the name of the object at the given position in the index."""
+        if not 0 <= pos < len(self._entries):
+            raise IndexError(pos)
+        return RawObjectID(self._entries[pos][0])
+
     def _itersha(self) -> Iterator[bytes]:
         """Iterate over all SHA1s in the index."""
         return iter(self._by_sha)
@@ -1078,7 +1120,7 @@ class FilePackIndex(PackIndex):
     """
 
     _fan_out_table: list[int]
-    _file: IO[bytes] | _GitFile
+    _file: IO[bytes] | _GitFile | None = None
 
     def __init__(
         self,
@@ -1124,11 +1166,12 @@ class FilePackIndex(PackIndex):
     def close(self) -> None:
         """Close the underlying file and any mmap."""
         _close_file_contents(self._contents)
-        self._file.close()
+        if self._file is not None:
+            self._file.close()
 
     def __del__(self) -> None:
         """Ensure the file and mmap are closed when GCed."""
-        if not getattr(self._file, "closed", True):
+        if self._file is not None and not getattr(self._file, "closed", True):
             import warnings
 
             warnings.warn(
@@ -1193,6 +1236,12 @@ class FilePackIndex(PackIndex):
         """
         for i in range(len(self)):
             yield self._unpack_entry(i)
+
+    def object_sha_at_position(self, pos: int) -> RawObjectID:
+        """Return the name of the object at the given position in the index."""
+        if not 0 <= pos < len(self):
+            raise IndexError(pos)
+        return RawObjectID(self._unpack_name(pos))
 
     def _read_fan_out_table(self, start_offset: int) -> list[int]:
         """Read the fan-out table from the index.
@@ -1337,6 +1386,16 @@ class PackIndex1(FilePackIndex):
         self._fan_out_table = self._read_fan_out_table(0)
         self.hash_size = self.object_format.oid_length
         self._entry_size = 4 + self.hash_size
+        # Avoid len(self) here: on 32-bit platforms a __len__ return above
+        # 2**31-1 raises OverflowError before we can reject the index.
+        num_objects = self._fan_out_table[-1]
+        file_size = len(self._contents)
+        minimum_size = 0x100 * 4 + num_objects * self._entry_size
+        if file_size < minimum_size:
+            raise AssertionError(
+                f"pack index claims {num_objects} objects but file is only "
+                f"{file_size} bytes (needs at least {minimum_size})"
+            )
 
     def _unpack_entry(self, i: int) -> tuple[RawObjectID, int, None]:
         base_offset = (0x100 * 4) + (i * self._entry_size)
@@ -1389,11 +1448,30 @@ class PackIndex2(FilePackIndex):
         self._fan_out_table = self._read_fan_out_table(8)
         self.hash_size = self.object_format.oid_length
         self._name_table_offset = 8 + 0x100 * 4
-        self._crc32_table_offset = self._name_table_offset + self.hash_size * len(self)
-        self._pack_offset_table_offset = self._crc32_table_offset + 4 * len(self)
-        self._pack_offset_largetable_offset = self._pack_offset_table_offset + 4 * len(
-            self
+        # Avoid len(self) here: on 32-bit platforms a __len__ return above
+        # 2**31-1 raises OverflowError before we can reject the index.
+        num_objects = self._fan_out_table[-1]
+        self._crc32_table_offset = (
+            self._name_table_offset + self.hash_size * num_objects
         )
+        self._pack_offset_table_offset = self._crc32_table_offset + 4 * num_objects
+        self._pack_offset_largetable_offset = (
+            self._pack_offset_table_offset + 4 * num_objects
+        )
+        # Reject claims the file is obviously too small to back. A corrupt
+        # (or hostile) ``.idx`` with fanout[-1] = 0xFFFFFFFF would otherwise
+        # make lookups hit struct errors deep in the call chain or silently
+        # return empty names from out-of-range slices. The trailer (pack +
+        # index checksums) is not required here: its hash function can
+        # differ from the object hash, so its size is not known from the
+        # header alone.
+        file_size = len(self._contents)
+        minimum_size = self._pack_offset_largetable_offset
+        if file_size < minimum_size:
+            raise AssertionError(
+                f"pack index claims {num_objects} objects but file is only "
+                f"{file_size} bytes (needs at least {minimum_size})"
+            )
 
     def _unpack_entry(self, i: int) -> tuple[RawObjectID, int, int]:
         return (
@@ -1507,11 +1585,23 @@ class PackIndex3(FilePackIndex):
             16
         )  # After header (4 + 4 + 4 + 4)
         self._name_table_offset = 16 + 0x100 * 4
-        self._crc32_table_offset = self._name_table_offset + self.hash_size * len(self)
-        self._pack_offset_table_offset = self._crc32_table_offset + 4 * len(self)
-        self._pack_offset_largetable_offset = self._pack_offset_table_offset + 4 * len(
-            self
+        # Avoid len(self) here: on 32-bit platforms a __len__ return above
+        # 2**31-1 raises OverflowError before we can reject the index.
+        num_objects = self._fan_out_table[-1]
+        self._crc32_table_offset = (
+            self._name_table_offset + self.hash_size * num_objects
         )
+        self._pack_offset_table_offset = self._crc32_table_offset + 4 * num_objects
+        self._pack_offset_largetable_offset = (
+            self._pack_offset_table_offset + 4 * num_objects
+        )
+        file_size = len(self._contents)
+        minimum_size = self._pack_offset_largetable_offset
+        if file_size < minimum_size:
+            raise AssertionError(
+                f"pack index claims {num_objects} objects but file is only "
+                f"{file_size} bytes (needs at least {minimum_size})"
+            )
 
     def _unpack_entry(self, i: int) -> tuple[RawObjectID, int, int]:
         return (
@@ -2447,23 +2537,24 @@ class PackData:
           hash_format: Hash algorithm identifier for v3 (1 = SHA-1, 2 = SHA-256)
         Returns: Checksum of index file
         """
-        if version == 1:
-            return self.create_index_v1(
-                filename, progress, resolve_ext_ref=resolve_ext_ref
-            )
-        elif version == 2:
-            return self.create_index_v2(
-                filename, progress, resolve_ext_ref=resolve_ext_ref
-            )
-        elif version == 3:
-            return self.create_index_v3(
-                filename,
-                progress,
-                resolve_ext_ref=resolve_ext_ref,
-                hash_format=hash_format,
-            )
-        else:
-            raise ValueError(f"unknown index format {version}")
+        match version:
+            case 1:
+                return self.create_index_v1(
+                    filename, progress, resolve_ext_ref=resolve_ext_ref
+                )
+            case 2:
+                return self.create_index_v2(
+                    filename, progress, resolve_ext_ref=resolve_ext_ref
+                )
+            case 3:
+                return self.create_index_v3(
+                    filename,
+                    progress,
+                    resolve_ext_ref=resolve_ext_ref,
+                    hash_format=hash_format,
+                )
+            case _:
+                raise ValueError(f"unknown index format {version}")
 
     def get_stored_checksum(self) -> bytes:
         """Return the expected checksum stored in this pack."""
@@ -2740,8 +2831,7 @@ class DeltaChainIterator(Generic[T]):
                 include_comp=self._include_comp,
             )
         else:
-            # add_thin_pack may still be writing to this file, so it cannot be
-            # mapped up front; read through the file position instead.
+            # No mapping was set, see set_pack_data. Read through the file position.
             assert self._file is not None
             self._file.seek(offset)
             unpacked, _ = unpack_object(
@@ -3417,15 +3507,16 @@ def pack_object_chunks(
         delta_base = None
 
     # Convert object to list of bytes chunks
-    if isinstance(object, bytes):
-        chunks = [object]
-    elif isinstance(object, list):
-        chunks = object
-    elif isinstance(object, ShaFile):
-        chunks = object.as_raw_chunks()
-    else:
-        # Shouldn't reach here with proper typing
-        raise TypeError(f"Unexpected object type: {object.__class__.__name__}")
+    match object:
+        case bytes():
+            chunks = [object]
+        case list():
+            chunks = object
+        case ShaFile():
+            chunks = object.as_raw_chunks()
+        case _:
+            # Shouldn't reach here with proper typing
+            raise TypeError(f"Unexpected object type: {object.__class__.__name__}")
 
     yield bytes(
         pack_object_header(
@@ -4136,7 +4227,7 @@ def _create_delta_py(
 create_delta = _create_delta_py
 
 
-def apply_delta(
+def _apply_delta_py(
     src_buf: bytes | list[bytes], delta: bytes | list[bytes]
 ) -> list[bytes]:
     """Based on the similar function in git's patch-delta.c.
@@ -4188,6 +4279,7 @@ def apply_delta(
         raise ApplyDeltaError(
             f"Unexpected source buffer size: {src_size} vs {len(src_buf)}"
         )
+    remaining = dest_size
     while index < delta_length:
         cmd = ord(delta[index : index + 1])
         index += 1
@@ -4208,15 +4300,19 @@ def apply_delta(
             if (
                 cp_off + cp_size < cp_size
                 or cp_off + cp_size > src_size
-                or cp_size > dest_size
+                or cp_size > remaining
             ):
                 break
             out.append(src_buf[cp_off : cp_off + cp_size])
+            remaining -= cp_size
         elif cmd != 0:
+            if cmd > remaining:
+                raise ApplyDeltaError("Not enough space to copy")
             if index + cmd > delta_length:
                 raise ApplyDeltaError("delta truncated in insert op")
             out.append(delta[index : index + cmd])
             index += cmd
+            remaining -= cmd
         else:
             raise ApplyDeltaError("Invalid opcode 0")
 
@@ -4227,6 +4323,9 @@ def apply_delta(
         raise ApplyDeltaError("dest size incorrect")
 
     return out
+
+
+apply_delta = _apply_delta_py
 
 
 def write_pack_index_v2(
@@ -4397,14 +4496,15 @@ def write_pack_index(
     if version is None:
         version = DEFAULT_PACK_INDEX_VERSION
 
-    if version == 1:
-        return write_pack_index_v1(f, entries, pack_checksum)
-    elif version == 2:
-        return write_pack_index_v2(f, entries, pack_checksum)
-    elif version == 3:
-        return write_pack_index_v3(f, entries, pack_checksum)
-    else:
-        raise ValueError(f"Unsupported pack index version: {version}")
+    match version:
+        case 1:
+            return write_pack_index_v1(f, entries, pack_checksum)
+        case 2:
+            return write_pack_index_v2(f, entries, pack_checksum)
+        case 3:
+            return write_pack_index_v3(f, entries, pack_checksum)
+        case _:
+            raise ValueError(f"Unsupported pack index version: {version}")
 
 
 class Pack:
@@ -4413,8 +4513,8 @@ class Pack:
     _data_load: Callable[[], PackData] | None
     _idx_load: Callable[[], PackIndex] | None
 
-    _data: PackData | None
-    _idx: PackIndex | None
+    _data: PackData | None = None
+    _idx: PackIndex | None = None
     _bitmap: "PackBitmap | None"
 
     def __init__(

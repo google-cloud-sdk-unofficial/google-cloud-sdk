@@ -91,9 +91,9 @@ class RestoreTemplateExecutionsClient(util.BackupDrClientBase):
     Returns:
       The long-running Operation message for the cleanup request.
     """
-    cleanup_req = self.messages.TriggerRestoreCleanupRequest()
+    cleanup_request = self.messages.TriggerRestoreCleanupRequest()
     request = self.messages.BackupdrProjectsLocationsRestoreTemplatesExecutionsTriggerRestoreCleanupRequest(
         name=execution_resource.RelativeName(),
-        triggerRestoreCleanupRequest=cleanup_req,
+        triggerRestoreCleanupRequest=cleanup_request,
     )
     return self.service.TriggerRestoreCleanup(request)

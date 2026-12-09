@@ -262,13 +262,16 @@ def _UploadFileToGeneratedUrlCheckResponse(
 
 def UploadToGeneratedUrl(
     source_zip: str, url: str, extra_headers: Dict[str, str] | None = None
-) -> None:
+) -> int | None:
   """Upload the given source ZIP file to provided generated URL.
 
   Args:
     source_zip: the source ZIP file to upload.
     url: the signed Cloud Storage URL to upload to.
     extra_headers: extra headers to attach to the request.
+
+  Returns:
+    The generation of the uploaded object if present in the response headers.
   """
   extra_headers = extra_headers or {}
   upload = transfer.Upload.FromFile(source_zip, mime_type='application/zip')
@@ -309,3 +312,7 @@ def UploadToGeneratedUrl(
             url=url, code=response.status_code, detail=response.content
         )
     )
+
+  if isinstance(response.info, dict) and 'x-goog-generation' in response.info:
+    return int(response.info['x-goog-generation'])
+  return None

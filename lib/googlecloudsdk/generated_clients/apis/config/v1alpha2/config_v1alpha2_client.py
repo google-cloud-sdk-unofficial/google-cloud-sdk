@@ -389,7 +389,7 @@ class ConfigV1alpha2(base_api.BaseApiClient):
           }
 
     def ExportState(self, request, global_params=None):
-      r"""Exports Terraform state file from a given revision.
+      r"""Exports state file from a given revision.
 
       Args:
         request: (ConfigProjectsLocationsDeploymentsRevisionsExportStateRequest) input message
@@ -534,7 +534,7 @@ class ConfigV1alpha2(base_api.BaseApiClient):
     )
 
     def DeleteState(self, request, global_params=None):
-      r"""Deletes Terraform state file in a given deployment.
+      r"""Deletes state file in a given deployment.
 
       Args:
         request: (ConfigProjectsLocationsDeploymentsDeleteStateRequest) input message
@@ -588,7 +588,7 @@ class ConfigV1alpha2(base_api.BaseApiClient):
     )
 
     def ExportState(self, request, global_params=None):
-      r"""Exports Terraform state file from a given deployment.
+      r"""Exports state file from a given deployment.
 
       Args:
         request: (ConfigProjectsLocationsDeploymentsExportStateRequest) input message
@@ -669,7 +669,7 @@ class ConfigV1alpha2(base_api.BaseApiClient):
     )
 
     def ImportState(self, request, global_params=None):
-      r"""Imports Terraform state file in a given deployment. The state file does not take effect until the Deployment has been unlocked.
+      r"""Imports state file in a given deployment. The state file does not take effect until the Deployment has been unlocked.
 
       Args:
         request: (ConfigProjectsLocationsDeploymentsImportStateRequest) input message

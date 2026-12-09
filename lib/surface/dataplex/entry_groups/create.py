@@ -24,7 +24,7 @@ from googlecloudsdk.command_lib.util.args import labels_util
 from googlecloudsdk.core import log
 
 
-@base.ReleaseTracks(base.ReleaseTrack.ALPHA, base.ReleaseTrack.GA)
+@base.ReleaseTracks(base.ReleaseTrack.GA)
 @base.DefaultUniverseOnly
 class Create(base.Command):
   """Create a Dataplex Entry Group.
@@ -101,3 +101,46 @@ class Create(base.Command):
         'Creating Entry Group [{0}] with operation [{1}].'.format(
             entry_group_ref, create_req_op.name))
     return create_req_op
+
+
+@base.ReleaseTracks(base.ReleaseTrack.ALPHA)
+@base.DefaultUniverseOnly
+class CreateAlpha(Create):
+  """Create a Dataplex Entry Group.
+
+     Entry Group acts as a logical container used to organize Entries.
+  """
+
+  detailed_help = {
+      'EXAMPLES': """\
+
+          To create Entry Group `test-entry-group` in project `test-dataplex` at
+          location `us-central1`, with description `test description` and
+          displayName `test display name`, run:
+
+            $ {command} test-entry-group --location=us-central1 \\
+                --project=test-project --description='test description' \\
+                --display-name='test display name'
+
+          To create Entry Group `test-context-set` of type `context-set` in
+          project `test-project` at location `us-central1`, run:
+
+            $ {command} test-context-set --location=us-central1 \\
+                --project=test-project --type=context-set
+
+          """,
+  }
+
+  @staticmethod
+  def Args(parser):
+    Create.Args(parser)
+    parser.add_argument(
+        '--type',
+        required=False,
+        help=(
+            "Type of the Entry Group. Can't be changed after the Entry Group"
+            ' is created. If not specified, a regular Entry Group is created.'
+            ' Recognized values include `context-set` for an Entry Group'
+            ' containing context set data assets.'
+        ),
+    )

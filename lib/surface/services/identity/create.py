@@ -25,8 +25,9 @@ from googlecloudsdk.core import properties
 class Create(base.CreateCommand):
   """Create a service identity for a consumer.
 
-  This command creates a service identity for a consumer. The supported
-  consumers are projects, folders, and organizations.
+  This command creates a service identity for a consumer. For a generally
+  available (GA) version of this command, see the
+  `gcloud workload-identity service-agents generate` command.
 
   ## EXAMPLES
 

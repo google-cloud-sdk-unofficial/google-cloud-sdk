@@ -155,8 +155,8 @@ class BiglakeHiveV1ProjectsCatalogsCreateRequest(_messages.Message):
       maximum length is 256 characters.
     parent: Required. The parent resource where this catalog will be created.
       Format: projects/{project_id_or_number}
-    primary_location: Required. The GCP region that specifies where the
-      catalog metadata is stored, e.g. us-central1, EU, etc.
+    primary_location: Required. The Google Cloud region that specifies where
+      the catalog metadata is stored, e.g. us-central1, EU, etc.
   """
 
   hiveCatalog = _messages.MessageField('HiveCatalog', 1)
@@ -1398,6 +1398,13 @@ class FederatedCatalogOptions(_messages.Message):
   Enums:
     IdentityModeValueValuesEnum: Optional. The identity mode for the federated
       catalog.
+    NetworkRoutingModeValueValuesEnum: Optional. The network routing mode for
+      storage traffic, which is traffic between BigQuery and external object
+      storage when reading data files. This field applies only to the storage
+      path. It does not apply to the metadata path (traffic between BigLake
+      Metastore and the remote catalog). To route metadata traffic over a
+      private network, set `metadata_service_directory_name`; otherwise,
+      metadata traffic uses the public internet.
 
   Fields:
     generic_iceberg_catalog_info: Optional. Information specific to a generic
@@ -1418,6 +1425,13 @@ class FederatedCatalogOptions(_messages.Message):
       Interconnect. Also used to fetch OAuth tokens when `oauth2_server_url`
       is unset. If this field is unset, requests are sent over the public
       internet.
+    network_routing_mode: Optional. The network routing mode for storage
+      traffic, which is traffic between BigQuery and external object storage
+      when reading data files. This field applies only to the storage path. It
+      does not apply to the metadata path (traffic between BigLake Metastore
+      and the remote catalog). To route metadata traffic over a private
+      network, set `metadata_service_directory_name`; otherwise, metadata
+      traffic uses the public internet.
     refresh_options: Optional. Refresh configuration.
     refresh_status: Output only. The status of the background metadata refresh
       operations.
@@ -1442,17 +1456,20 @@ class FederatedCatalogOptions(_messages.Message):
       Cloud Interconnect.
     snowflake_catalog_info: Optional. Information specific to Snowflake
       Horizon Catalog.
-    trust_config: Optional. A reference to the Certificate Manager TrustConfig
-      resource used to verify the TLS certificate of the remote catalog.
-      Format:
+    trust_config: Optional. Optional. A reference to the Certificate Manager
+      TrustConfig resource used to verify the TLS certificate of the remote
+      catalog. Format:
       `projects/{project}/locations/{location}/trustConfigs/{trust_config}`.
       Users with self-signed certificates or private CAs must add their public
       CA certificates to the trust config in PEM format and give the BigLake
-      service account permissions to access it. Currently only supported for
-      generic Iceberg REST catalogs (google.cloud.biglake.v1main.IcebergCatalo
-      g.FederatedCatalogOptions.generic_iceberg_catalog_info). For more
-      details, see https://cloud.google.com/certificate-manager/docs/trust-
-      configs.
+      service account permissions to access it. The project ID must match the
+      catalog's `project` and the `location` must match the catalog's
+      location. If the catalog's `location` is `eu` or `us`, the trust config
+      must be in `europe-west4` or `us-central1`, respectively. Currently only
+      supported for generic Iceberg REST catalogs (google.cloud.biglake.v1main
+      .IcebergCatalog.FederatedCatalogOptions.generic_iceberg_catalog_info).
+      For more details, see https://cloud.google.com/certificate-
+      manager/docs/trust-configs.
     unity_catalog_info: Optional. Information specific to Databricks Unity
       Catalog.
     user_identity_federation_oidc: Output only. The OIDC configuration for
@@ -1475,11 +1492,42 @@ class FederatedCatalogOptions(_messages.Message):
         google.cloud.biglake.v1main.IcebergCatalog.biglake_service_account.
       IDENTITY_MODE_USER_IDENTITY_FEDERATION: Queries execute using the end
         user's identity and are propagated to the remote catalog. Identity
-        federation must be configured in the remote catalog.
+        federation must be configured in the remote catalog. See
+        https://docs.cloud.google.com/lakehouse/docs/about-cross-cloud-data-
+        access#identity-mode for more details.
     """
     IDENTITY_MODE_UNSPECIFIED = 0
     IDENTITY_MODE_SERVICE_IDENTITY = 1
     IDENTITY_MODE_USER_IDENTITY_FEDERATION = 2
+
+  class NetworkRoutingModeValueValuesEnum(_messages.Enum):
+    r"""Optional. The network routing mode for storage traffic, which is
+    traffic between BigQuery and external object storage when reading data
+    files. This field applies only to the storage path. It does not apply to
+    the metadata path (traffic between BigLake Metastore and the remote
+    catalog). To route metadata traffic over a private network, set
+    `metadata_service_directory_name`; otherwise, metadata traffic uses the
+    public internet.
+
+    Values:
+      NETWORK_ROUTING_MODE_UNSPECIFIED: Default. Uses the server default,
+        which is currently `AUTOMATIC_NETWORK`.
+      GOOGLE_MANAGED_NETWORK: Strictly requires Google Managed CCI. Fails with
+        `FAILED_PRECONDITION` if no Google Managed CCI link exists between the
+        GCP region and AWS region. `service_directory_name` must not be set.
+      PUBLIC_NETWORK: Strictly routes traffic over the public internet (never
+        uses Managed CCI). `service_directory_name` must not be set.
+      AUTOMATIC_NETWORK: BigQuery selects the network path automatically. If
+        `service_directory_name` is set, traffic uses the customer's own
+        Cross-Cloud Interconnect identified by it. Otherwise,
+        opportunistically uses Google Managed CCI if a link is available
+        between the GCP region and AWS region, and falls back to
+        `PUBLIC_NETWORK` if not.
+    """
+    NETWORK_ROUTING_MODE_UNSPECIFIED = 0
+    GOOGLE_MANAGED_NETWORK = 1
+    PUBLIC_NETWORK = 2
+    AUTOMATIC_NETWORK = 3
 
   generic_iceberg_catalog_info = _messages.MessageField('GenericIcebergCatalogInfo', 1)
   glue_catalog_info = _messages.MessageField('GlueCatalogInfo', 2)
@@ -1487,16 +1535,17 @@ class FederatedCatalogOptions(_messages.Message):
   identity_federation_project_service_account = _messages.MessageField('IdentityFederationProjectServiceAccount', 4)
   identity_mode = _messages.EnumField('IdentityModeValueValuesEnum', 5)
   metadata_service_directory_name = _messages.StringField(6)
-  refresh_options = _messages.MessageField('RefreshOptions', 7)
-  refresh_status = _messages.MessageField('RefreshStatus', 8)
-  secret_name = _messages.StringField(9)
-  service_directory_name = _messages.StringField(10)
-  snowflake_catalog_info = _messages.MessageField('SnowflakeCatalogInfo', 11)
-  trust_config = _messages.StringField(12)
-  unity_catalog_info = _messages.MessageField('UnityCatalogInfo', 13)
-  user_identity_federation_oidc = _messages.MessageField('UserIdentityFederationOidc', 14)
-  user_identity_federation_oidc_claims = _messages.MessageField('UserIdentityFederationOidcClaims', 15)
-  workday_catalog_info = _messages.MessageField('WorkdayCatalogInfo', 16)
+  network_routing_mode = _messages.EnumField('NetworkRoutingModeValueValuesEnum', 7)
+  refresh_options = _messages.MessageField('RefreshOptions', 8)
+  refresh_status = _messages.MessageField('RefreshStatus', 9)
+  secret_name = _messages.StringField(10)
+  service_directory_name = _messages.StringField(11)
+  snowflake_catalog_info = _messages.MessageField('SnowflakeCatalogInfo', 12)
+  trust_config = _messages.StringField(13)
+  unity_catalog_info = _messages.MessageField('UnityCatalogInfo', 14)
+  user_identity_federation_oidc = _messages.MessageField('UserIdentityFederationOidc', 15)
+  user_identity_federation_oidc_claims = _messages.MessageField('UserIdentityFederationOidcClaims', 16)
+  workday_catalog_info = _messages.MessageField('WorkdayCatalogInfo', 17)
 
 
 class FieldSchema(_messages.Message):
@@ -1653,7 +1702,7 @@ class HiveCatalog(_messages.Message):
   Metastore. While creating resources under a catalog, ideally ensure that the
   storage bucket location, spark / hive engine location or any other compute
   location match. Catalog can be viewed as the destination for migrating an
-  on-prem Hive metastore to GCP.
+  on-prem Hive metastore to Google Cloud.
 
   Fields:
     createTime: Output only. The creation time of the catalog.
@@ -1941,10 +1990,10 @@ class IcebergCatalog(_messages.Message):
       `restricted_locations_config.restricted_locations` is not empty, only
       locations in `default_location` and
       `restricted_locations_config.restricted_locations` are allowed.
-    storage_regions: Output only. The GCP region(s) of the default location's
-      bucket, e.g. `us-central1`, `nam4` or `us`. This will contain one value
-      for all locations, except for the catalogs that are configured to use
-      custom dual region buckets, in which case it will contain the two
+    storage_regions: Output only. The Google Cloud region(s) of the default
+      location's bucket, e.g. `us-central1`, `nam4` or `us`. This will contain
+      one value for all locations, except for the catalogs that are configured
+      to use custom dual region buckets, in which case it will contain the two
       regions of the bucket. The region(s) of this field should be in the
       jurisdiction of or nearby the primary location of the catalog.
     update_time: Output only. When the catalog was last updated.
@@ -3165,6 +3214,8 @@ encoding.AddCustomJsonFieldMapping(
     FederatedCatalogOptions, 'identity_mode', 'identity-mode')
 encoding.AddCustomJsonFieldMapping(
     FederatedCatalogOptions, 'metadata_service_directory_name', 'metadata-service-directory-name')
+encoding.AddCustomJsonFieldMapping(
+    FederatedCatalogOptions, 'network_routing_mode', 'network-routing-mode')
 encoding.AddCustomJsonFieldMapping(
     FederatedCatalogOptions, 'refresh_options', 'refresh-options')
 encoding.AddCustomJsonFieldMapping(

@@ -1,0 +1,56 @@
+# -*- coding: utf-8 -*- #
+# Copyright 2026 Google LLC. All Rights Reserved.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#    http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+- release_tracks:
+  - ALPHA
+  hints:
+    read_only: false
+  # TODO(b/587013460): Remove hidden once v2alpha prod backend (b/580962147),
+  # design review / surface_specs, and E2E CUJ tests are ready.
+  hidden: true
+  help_text:
+    brief: Update a Binary Authorization authority.
+    description: Update properties of an existing authority.
+    examples: |-
+      To update the description of authority `my-authority` in the default
+      project and location, run:
+
+        $ {command} my-authority \
+            --description="Updated production signing authority"
+  arguments:
+    params:
+    - help_text: |-
+        Identifier. Unique resource name of the authority.
+        Example:
+        "projects/123456789/locations/us-central1/authorities/my-authority".
+      is_positional: true
+      is_primary_resource: true
+      resource_spec: !REF googlecloudsdk.command_lib.binauthz.policies_resources:projects_locations_authorities
+      required: true
+    - arg_name: description
+      api_field: authority.description
+      required: false
+      repeated: false
+      help_text: Updated human-readable description of the authority.
+  request:
+    api_version: v2alpha
+    collection:
+    - binaryauthorization.projects.locations.authorities
+    # TODO(b/589704183): Switch to SUPPORTED once binauthz v2 supports REP.
+    regional_endpoint_compatibility: NOT_SUPPORTED
+  async:
+    collection:
+    - binaryauthorization.projects.locations.operations
+  update:
+    read_modify_update: true

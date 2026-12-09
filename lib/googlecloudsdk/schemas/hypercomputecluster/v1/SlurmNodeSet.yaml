@@ -53,6 +53,9 @@ properties:
       you do not want the cluster to create nodes dynamically, and instead rely
       only on static nodes.
     type: integer
+  serviceAccount:
+    description: Service account to be used by instances in the nodeset.
+    $ref: ServiceAccount.yaml
   staticNodeCount:
     description: |-
       Number of nodes to be statically created for this nodeset. The cluster

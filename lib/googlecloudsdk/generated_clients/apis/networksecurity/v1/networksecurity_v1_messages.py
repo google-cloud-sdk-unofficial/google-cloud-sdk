@@ -2783,10 +2783,15 @@ class ListAuthorizationPoliciesResponse(_messages.Message):
       response, then `next_page_token` is included. To get the next set of
       results, call this method again using the value of `next_page_token` as
       `page_token`.
+    unreachable: Unordered list. Unreachable resources. Populated when the
+      request opts into `return_partial_success` and reading across
+      collections e.g. when attempting to list all resources across all
+      supported locations.
   """
 
   authorizationPolicies = _messages.MessageField('AuthorizationPolicy', 1, repeated=True)
   nextPageToken = _messages.StringField(2)
+  unreachable = _messages.StringField(3, repeated=True)
 
 
 class ListAuthzPoliciesResponse(_messages.Message):
@@ -5306,11 +5311,18 @@ class NetworksecurityProjectsLocationsAuthorizationPoliciesListRequest(_messages
     parent: Required. The project and location from which the
       AuthorizationPolicies should be listed, specified in the format
       `projects/{project}/locations/{location}`.
+    returnPartialSuccess: Optional. Setting this field to `true` will opt the
+      request into returning the resources that are reachable, and into
+      including the names of those that were unreachable in the
+      [ListAuthorizationPoliciesResponse.unreachable] field. This can only be
+      `true` when reading across collections e.g. when `parent` is set to
+      `"projects/example/locations/-"`.
   """
 
   pageSize = _messages.IntegerField(1, variant=_messages.Variant.INT32)
   pageToken = _messages.StringField(2)
   parent = _messages.StringField(3, required=True)
+  returnPartialSuccess = _messages.BooleanField(4)
 
 
 class NetworksecurityProjectsLocationsAuthorizationPoliciesPatchRequest(_messages.Message):
@@ -8036,8 +8048,8 @@ class NetworksecurityProjectsLocationsTlsInspectionPoliciesPatchRequest(_message
   Fields:
     name: Required. Name of the resource. Name is of the form projects/{projec
       t}/locations/{location}/tlsInspectionPolicies/{tls_inspection_policy}
-      tls_inspection_policy should match the
-      pattern:(^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$).
+      tls_inspection_policy should match the pattern:
+      `(^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$)`.
     tlsInspectionPolicy: A TlsInspectionPolicy resource to be passed as the
       request body.
     updateMask: Optional. Field mask is used to specify the fields to be
@@ -9434,8 +9446,8 @@ class TlsInspectionPolicy(_messages.Message):
       honor this field.
     name: Required. Name of the resource. Name is of the form projects/{projec
       t}/locations/{location}/tlsInspectionPolicies/{tls_inspection_policy}
-      tls_inspection_policy should match the
-      pattern:(^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$).
+      tls_inspection_policy should match the pattern:
+      `(^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$)`.
     tlsFeatureProfile: Optional. The selected Profile. If this is not set,
       then the default value is to allow the broadest set of clients and
       servers ("PROFILE_COMPATIBLE"). Setting this to more restrictive values

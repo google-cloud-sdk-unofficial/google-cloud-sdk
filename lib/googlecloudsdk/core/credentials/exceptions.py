@@ -106,7 +106,14 @@ class NoActiveAccountException(AuthenticationException):
 
 
 class TokenRefreshError(AuthenticationException):
-  """An exception raised when the auth tokens fail to refresh."""
+  """An exception raised when the auth tokens fail to refresh.
+
+  Attributes:
+    retryable: bool, False if retrying the refresh with the same credentials is
+      guaranteed to fail the same way (for example, the token endpoint rejected
+      an expired or revoked refresh token with `invalid_grant`). True if the
+      failure may be transient or its cause is unknown.
+  """
 
   def __init__(
       self,
@@ -115,7 +122,9 @@ class TokenRefreshError(AuthenticationException):
       should_relogin=True,
       account=None,
       is_service_account=False,
+      retryable=True,
   ):
+    self.retryable = retryable
     if account:
       message = (
           'There was a problem refreshing auth tokens for account {0}: {1}'

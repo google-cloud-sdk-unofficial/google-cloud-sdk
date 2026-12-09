@@ -25,6 +25,7 @@ import datetime
 import os
 import textwrap
 from typing import Any, Optional
+import weakref
 
 import dateutil
 from googlecloudsdk.api_lib.auth import external_account as auth_external_account
@@ -53,6 +54,13 @@ GOOGLE_OAUTH2_PROVIDER_REVOKE_URI = (
 _GRANT_TYPE = 'urn:ietf:params:oauth:grant-type:jwt-bearer'
 
 _CREDENTIALS_EXPIRY_WINDOW = '300s'
+
+# Credentials objects whose refresh failed with a non-retryable error, mapped to
+# the error message. See GetNonRetryableRefreshError(). Keys are held weakly so
+# an entry goes away with its credentials object. Only the message is kept:
+# the raised exception references the credentials through its traceback, which
+# would keep the key alive.
+_non_retryable_refresh_errors = weakref.WeakKeyDictionary()
 
 ACCOUNT_TABLE_FORMAT = """\
     table[title='Credentialed Accounts'](
@@ -780,7 +788,8 @@ def Load(
       requested.
     prevent_refresh: bool, If True, do not refresh the access token even if it
       is out of date. (For use with operations that do not require a current
-      access token, such as credential revocation.)
+      access token, such as credential revocation.) Ignored when service account
+      impersonation is active.
     allow_account_impersonation: bool, True to allow use of impersonated service
       account credentials (if that is configured). If False, the active user
       credentials will always be loaded.
@@ -831,7 +840,6 @@ def Load(
         cache_only_rapt=cache_only_rapt,
     )
 
-  c_creds.DisableRegionalAccessBoundaryIfNonDefaultUniverse(cred)
   return cred
 
 
@@ -1050,12 +1058,101 @@ def Refresh(credentials,
     AccountImpersonationError: if impersonation support is not available for
       gcloud, or if the provided credentials is not google auth impersonation
       credentials.
+    TokenRefreshError: if the credentials fail to refresh. If an earlier
+      refresh of the same credentials object failed with a non-retryable error,
+      that error is raised again without contacting the token endpoint.
   """
-  account = None
-  is_service_account = False
+  permanent_error = GetNonRetryableRefreshError(credentials, for_adc=for_adc)
+  if permanent_error is not None:
+    log.debug(
+        'Not refreshing credentials that previously failed to refresh with a '
+        'non-retryable error.'
+    )
+    raise permanent_error
+
+  try:
+    _RefreshWithoutNonRetryableCheck(
+        credentials,
+        is_impersonated_credential=is_impersonated_credential,
+        include_email=include_email,
+        gce_token_format=gce_token_format,
+        gce_include_license=gce_include_license,
+        for_adc=for_adc,
+    )
+  except creds_exceptions.TokenRefreshError as e:
+    if not e.retryable:
+      _RememberNonRetryableRefreshError(
+          credentials, six.text_type(e.__cause__ or e)
+      )
+    raise
+
+
+def GetNonRetryableRefreshError(credentials, for_adc=False):
+  """Returns an error for credentials that failed to refresh permanently.
+
+  Refreshing credentials can fail permanently, for example when the token
+  endpoint rejects an expired or revoked refresh token with `invalid_grant`.
+  Every later refresh of the same credentials is then guaranteed to fail the
+  same way, so Refresh() remembers the failure for the credentials object and
+  raises this error instead of calling the token endpoint again. This prevents
+  long-lived commands (such as IAP tunnels) from repeatedly sending dead
+  refresh tokens to the token endpoint.
+
+  Args:
+    credentials: google.auth.credentials.Credentials, the credentials.
+    for_adc: bool, Whether or not the credentials are for ADC.
+
+  Returns:
+    creds_exceptions.TokenRefreshError, A new error describing the remembered
+    failure, or None if the credentials have not failed permanently.
+  """
+  try:
+    message = _non_retryable_refresh_errors.get(credentials)
+  except TypeError:
+    # Objects that cannot be weakly referenced or hashed are never remembered.
+    return None
+  if message is None:
+    return None
+  account, is_service_account = _GetServiceAccountInfo(credentials)
+  return creds_exceptions.TokenRefreshError(
+      message,
+      for_adc=for_adc,
+      account=account,
+      is_service_account=is_service_account,
+      retryable=False,
+  )
+
+
+def _RememberNonRetryableRefreshError(credentials, message):
+  """Remembers that refreshing the credentials failed permanently.
+
+  Args:
+    credentials: google.auth.credentials.Credentials, the credentials.
+    message: str, The error returned by the token endpoint.
+  """
+  try:
+    _non_retryable_refresh_errors[credentials] = message
+  except TypeError:
+    # Credentials objects that cannot be weakly referenced or hashed keep the
+    # previous behavior of refreshing on every call.
+    pass
+
+
+def _GetServiceAccountInfo(credentials):
+  """Returns the account and whether credentials are for a service account."""
   if c_creds.IsServiceAccountCredentials(credentials):
-    account = credentials.service_account_email
-    is_service_account = True
+    return credentials.service_account_email, True
+  return None, False
+
+
+def _RefreshWithoutNonRetryableCheck(credentials,
+                                     is_impersonated_credential=False,
+                                     include_email=False,
+                                     gce_token_format='standard',
+                                     gce_include_license=False,
+                                     for_adc=False):
+  """Refreshes google-auth credentials. See Refresh() for the arguments."""
+  account, is_service_account = _GetServiceAccountInfo(credentials)
 
   # pylint: disable=g-import-not-at-top
   from googlecloudsdk.core import requests
@@ -1127,6 +1224,7 @@ def HandleGoogleAuthCredentialsRefreshError(
         for_adc=for_adc,
         account=account,
         is_service_account=is_service_account,
+        retryable=not c_google_auth.IsNonRetryableRefreshError(e),
     ) from e
 
 
@@ -1443,7 +1541,12 @@ def RevokeCredentials(credentials):
     try:
       credentials.revoke(requests.GoogleAuthRequest())
     except google_auth_exceptions.OAuthError as e:
-      raise c_google_auth.TokenRevokeError(six.text_type(e))
+      for response in c_google_auth._GetErrorResponses(e):  # pylint: disable=protected-access
+        if isinstance(response.get('error'), six.string_types):
+          raise c_google_auth.TokenRevokeError(
+              response.get('error'), response.get('error_description')
+          ) from e
+      raise c_google_auth.TokenRevokeError(six.text_type(e)) from e
   else:
     if (
         not properties.IsDefaultUniverse()

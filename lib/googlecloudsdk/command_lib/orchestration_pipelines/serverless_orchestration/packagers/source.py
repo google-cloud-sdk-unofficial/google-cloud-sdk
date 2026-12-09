@@ -12,7 +12,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""Stages pipeline YAML and data-model source files for `source_directory`."""
+"""Stages pipeline YAML, task and data-model files for `source_directory`."""
 
 from collections.abc import Iterable
 import concurrent.futures
@@ -31,7 +31,7 @@ _MAX_HASH_WORKERS = 16
 
 
 class SourcePackager:
-  """Stages pipeline configuration and data-model source files for upload."""
+  """Stages pipeline configuration, task and data-model files for upload."""
 
   def __init__(
       self,
@@ -39,6 +39,12 @@ class SourcePackager:
       max_files: int = MAX_SOURCE_FILES,
       max_total_bytes: int = MAX_TOTAL_SOURCE_BYTES,
   ):
+    """Initializes the instance.
+
+    Args:
+      max_files: Maximum number of source files allowed in a single stage.
+      max_total_bytes: Maximum combined size in bytes across all staged files.
+    """
     self._max_files = max_files
     self._max_total_bytes = max_total_bytes
 
@@ -48,8 +54,9 @@ class SourcePackager:
     """Collects and validates source files relative to `base_dir`.
 
     Args:
-      loaded_pipeline: The validated pipeline configuration whose config and
-        data-model source files are staged.
+      loaded_pipeline: The validated pipeline configuration whose config files,
+        task file (main file or query file) and data-model source files are
+        staged.
 
     Returns:
       The staged source files sorted by their POSIX path relative to
@@ -60,6 +67,44 @@ class SourcePackager:
         symbolic link, escapes `base_dir`, cannot be read, or if the staged
         files exceed `max_files` or `max_total_bytes`.
     """
+    sorted_items = self._CollectValidatedSourceFiles(loaded_pipeline)
+    try:
+      worker_count = min(_MAX_HASH_WORKERS, len(sorted_items))
+      with concurrent.futures.ThreadPoolExecutor(worker_count) as executor:
+        digests = list(
+            executor.map(
+                models.ComputeSha256, (path for _, path in sorted_items)
+            )
+        )
+    except OSError as e:
+      raise errors.PackagingError(f"Failed to read source file: {e}") from e
+    return tuple(
+        models.StagedFile(
+            local_path=local_path, relative_path=relative_path, sha256=sha256
+        )
+        for (relative_path, local_path), sha256 in zip(sorted_items, digests)
+    )
+
+  def Validate(
+      self, loaded_pipeline: pipeline_loader.LoadedPipeline
+  ) -> None:
+    """Validates source files and staging limits without hashing file contents.
+
+    Args:
+      loaded_pipeline: The validated pipeline configuration whose config files,
+        task file, and data-model source files are checked.
+
+    Raises:
+      errors.PackagingError: If `base_dir` or any source file is missing, is a
+        symbolic link, escapes `base_dir`, cannot be read, or if the staged
+        files exceed `max_files` or `max_total_bytes`.
+    """
+    self._CollectValidatedSourceFiles(loaded_pipeline)
+
+  def _CollectValidatedSourceFiles(
+      self, loaded_pipeline: pipeline_loader.LoadedPipeline
+  ) -> list[tuple[str, pathlib.Path]]:
+    """Returns sorted, validated `(relative_posix_path, local_path)` pairs."""
     base_dir = loaded_pipeline.base_dir
     if base_dir.is_symlink() or not base_dir.is_dir():
       raise errors.PackagingError(
@@ -82,35 +127,25 @@ class SourcePackager:
     total_bytes = 0
     try:
       for _, local_path in sorted_items:
-        total_bytes += local_path.stat().st_size
+        # Open each file so unreadable files fail validate too.
+        with local_path.open("rb") as file_obj:
+          total_bytes += os.fstat(file_obj.fileno()).st_size
         if total_bytes > self._max_total_bytes:
           raise errors.PackagingError(
               f"Source directory for pipeline '{loaded_pipeline.pipeline_id}'"
               " exceeds the maximum total size of"
               f" {self._max_total_bytes} bytes ({total_bytes} bytes)."
           )
-      worker_count = min(_MAX_HASH_WORKERS, len(sorted_items))
-      with concurrent.futures.ThreadPoolExecutor(worker_count) as executor:
-        digests = list(
-            executor.map(
-                models.ComputeSha256, (path for _, path in sorted_items)
-            )
-        )
     except OSError as e:
       raise errors.PackagingError(f"Failed to read source file: {e}") from e
-    return tuple(
-        models.StagedFile(
-            local_path=local_path, relative_path=relative_path, sha256=sha256
-        )
-        for (relative_path, local_path), sha256 in zip(sorted_items, digests)
-    )
+    return sorted_items
 
 
 def _IterSourceFiles(
     loaded_pipeline: pipeline_loader.LoadedPipeline,
     base_dir: pathlib.Path,
 ) -> Iterable[tuple[pathlib.Path, str]]:
-  """Yields `(file_path, label)` pairs for config and data-model source files."""
+  """Yields `(file_path, label)` pairs for config, task and data-model files."""
   pipeline_path = loaded_pipeline.pipeline_file_path or (
       base_dir / pipeline_loader.DEFAULT_PIPELINE_FILE_NAME
   )
@@ -122,27 +157,54 @@ def _IterSourceFiles(
   ).is_relative_to(os.path.abspath(base_dir)):
     yield deployment_path, f"Deployment file '{deployment_path}'"
 
-  for dbt_model in loaded_pipeline.dbt_models:
-    model_dir = dbt_model.project_directory
-    _ValidateRelativePath(
-        model_dir,
-        base_dir,
-        f"Data model '{dbt_model.id}': '{model_dir}'",
-    )
-    for file_path in dbt.CollectSourceFiles(dbt_model):
-      yield file_path, f"Data model '{dbt_model.id}': '{file_path}'"
+  task_file = _GetTaskSourceFile(loaded_pipeline.task, base_dir)
+  if task_file is not None:
+    yield task_file
 
-  for sdp_model in loaded_pipeline.sdp_models:
-    model_dir = sdp_model.project_directory
+  for data_model in loaded_pipeline.data_models:
+    model_dir = data_model.project_directory
     _ValidateRelativePath(
         model_dir,
         base_dir,
-        f"Data model '{sdp_model.id}': '{model_dir}'",
+        f"Data model '{data_model.id}': '{model_dir}'",
     )
-    for file_path in sdp.CollectSourceFiles(
-        sdp_model, loaded_pipeline.template_variables
-    ):
-      yield file_path, f"Data model '{sdp_model.id}': '{file_path}'"
+    if isinstance(data_model, pipeline_loader.DbtModelSpec):
+      file_paths = dbt.CollectSourceFiles(data_model)
+    else:
+      file_paths = sdp.CollectSourceFiles(
+          data_model, loaded_pipeline.template_variables
+      )
+    for file_path in file_paths:
+      yield file_path, f"Data model '{data_model.id}': '{file_path}'"
+
+
+def _GetTaskSourceFile(
+    task: pipeline_loader.PipelineTaskSpec | None,
+    base_dir: pathlib.Path,
+) -> tuple[pathlib.Path, str] | None:
+  """Returns `(file_path, label)` for the file that `task` reads, if any.
+
+  The file is the task's path in the API (`mainFilePath`, `query.path`) joined
+  to `base_dir`, rather than a resolved path such as `TaskSpec.main_file`, so
+  that it is staged at that path even when `base_dir` is under a symbolic link.
+
+  Args:
+    task: The task of a task pipeline, or None for a data pipeline.
+    base_dir: Directory of the pipeline YAML.
+
+  Returns:
+    The file and its label for error messages, or None for a data pipeline or
+    a `sql` task with an inline query, which read no file.
+  """
+  if task is None:
+    return None
+  if isinstance(task, pipeline_loader.SqlTaskSpec):
+    if task.query_file_path is None:
+      return None
+    query_file = base_dir / task.query_file_path
+    return query_file, f"Query file '{query_file}' of the {task.task_type} task"
+  main_file = base_dir / task.main_file_path
+  return main_file, f"Main file '{main_file}' of the {task.task_type} task"
 
 
 def _ValidateRelativeFile(

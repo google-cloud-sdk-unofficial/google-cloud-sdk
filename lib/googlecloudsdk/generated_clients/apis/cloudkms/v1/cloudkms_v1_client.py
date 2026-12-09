@@ -644,7 +644,7 @@ class CloudkmsV1(base_api.BaseApiClient):
     )
 
     def List(self, request, global_params=None):
-      r"""Lists KeyHandles.
+      r"""Lists KeyHandles. For resource types that share a single KeyHandle per project and location, the response can contain more than one `KeyHandle` for the same resource type. This happens when the CryptoKey of an earlier `KeyHandle` is unusable, and a new `KeyHandle` and `CryptoKey` have been provisioned to replace them. For example, a `CryptoKey` becomes unusable when its primary `CryptoKeyVersion` is `DISABLED` or `DESTROYED`.
 
       Args:
         request: (CloudkmsProjectsLocationsKeyHandlesListRequest) input message

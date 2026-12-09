@@ -88,6 +88,18 @@ class StsEndpoints(ByoidEndpoints):
     return '{}/{}'.format(self._base_url, api)
 
 
+class CloudOauthEndpoints(ByoidEndpoints):
+  """Simple class to build Cloud OAuth endpoints."""
+
+  def __init__(self, **kwargs):
+    super(CloudOauthEndpoints, self).__init__('cloudoauth', **kwargs)
+
+  @property
+  def revoke_url(self):
+    api = 'v1/common/revoke'
+    return '{}/{}'.format(self._base_url, api)
+
+
 class IamEndpoints(ByoidEndpoints):
   """Simple class to build IAM Credential endpoints."""
 

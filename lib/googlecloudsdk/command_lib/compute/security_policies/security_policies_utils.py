@@ -18,6 +18,7 @@ import base64
 import json
 
 from googlecloudsdk.calliope import exceptions
+from googlecloudsdk.command_lib.compute import resource_manager_tags_utils
 from googlecloudsdk.core import yaml
 from googlecloudsdk.core.resource import resource_printer
 import six
@@ -449,7 +450,31 @@ def SecurityPolicyFromFile(input_file, messages, file_format):
 
   security_policy.rules = rules
 
+  if 'params' in parsed_security_policy:
+    params = parsed_security_policy['params']
+    if params and params.get('resourceManagerTags') is not None:
+      security_policy.params = CreateSecurityPolicyParams(
+          messages, params['resourceManagerTags']
+      )
+
   return security_policy
+
+
+def CreateSecurityPolicyParams(messages, resource_manager_tags):
+  """Creates a SecurityPolicyParams message from Resource Manager tags."""
+  resource_manager_tags_map = (
+      resource_manager_tags_utils.GetResourceManagerTags(resource_manager_tags)
+  )
+  params = messages.SecurityPolicyParams
+  additional_properties = [
+      params.ResourceManagerTagsValue.AdditionalProperty(key=key, value=value)
+      for key, value in sorted(resource_manager_tags_map.items())
+  ]
+  return params(
+      resourceManagerTags=params.ResourceManagerTagsValue(
+          additionalProperties=additional_properties
+      )
+  )
 
 
 def ConvertToEnum(versioned_expr, messages):

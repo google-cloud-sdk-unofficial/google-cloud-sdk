@@ -15,6 +15,7 @@
 """Flags and helpers for the compute target-instances commands."""
 
 
+from googlecloudsdk.calliope import arg_parsers
 from googlecloudsdk.command_lib.compute import completers as compute_completers
 from googlecloudsdk.command_lib.compute import flags as compute_flags
 
@@ -61,3 +62,16 @@ NETWORK_ARG = compute_flags.ResourceArgument(
 
 def AddNetwork(parser):
   NETWORK_ARG.AddArgument(parser)
+
+
+def AddResourceManagerTags(parser):
+  """Adds the --resource-manager-tags flag to the parser."""
+  return parser.add_argument(
+      '--resource-manager-tags',
+      type=arg_parsers.ArgDict(),
+      metavar='KEY=VALUE',
+      help=(
+          'Comma-separated list of Resource Manager tags to apply to the '
+          'target instance.'
+      ),
+  )

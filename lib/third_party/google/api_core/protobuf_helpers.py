@@ -19,10 +19,7 @@ import collections.abc
 import copy
 import inspect
 
-from cloudsdk.google.protobuf import field_mask_pb2
-from cloudsdk.google.protobuf import message
-from cloudsdk.google.protobuf import wrappers_pb2
-
+from cloudsdk.google.protobuf import field_mask_pb2, message, wrappers_pb2
 
 _SENTINEL = object()
 _WRAPPER_TYPES = (

@@ -1,0 +1,105 @@
+# -*- coding: utf-8 -*- #
+# Copyright 2026 Google LLC. All Rights Reserved.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#    http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+- release_tracks:
+  - ALPHA
+  hints:
+    read_only: true
+  # TODO(b/587013460): Remove hidden once v2alpha prod backend (b/580962147),
+  # design review / surface_specs, and E2E CUJ tests are ready.
+  hidden: true
+  help_text:
+    brief: Verify policies against a target resource and software artifact.
+    description: |
+      Verify all matching Binary Authorization policy bindings in a given
+      project and location against a target deployment resource and software
+      artifact.
+    # gcloud-disable-gdu-domain
+    examples: |-
+      To verify policies for a GKE cluster and container image in the default project and location, run:
+
+        $ {command} \
+            --target-resource=//container.googleapis.com/projects/my-project/locations/us-central1/clusters/prod-cluster \
+            --subject-name=us-central1-docker.pkg.dev/my-project/my-repo/my-image \
+            --subject-digest=sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef \
+            --custom-gate=prod-release
+
+      To verify policies for an Artifact Registry Docker repository download gate in the default project and location, run:
+
+        $ {command} \
+            --target-resource=//artifactregistry.googleapis.com/projects/my-project/locations/us-central1/repositories/my-repo \
+            --subject-name=us-central1-docker.pkg.dev/my-project/my-repo/my-image \
+            --subject-digest=sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef \
+            --google-cloud-gate=artifact-registry-download
+  arguments:
+    params:
+    - help_text: |-
+        Parent location to evaluate policies in.
+        Example: "projects/123456789/locations/us-central1".
+      is_positional: false
+      is_primary_resource: true
+      resource_spec: !REF googlecloudsdk.command_lib.binauthz.policies_resources:projects_locations
+      required: true
+    - arg_name: target-resource
+      api_field: verifyPolicyRequest.targetResource
+      required: true
+      # gcloud-disable-gdu-domain
+      help_text: |-
+        Canonical Cloud Resource Name of the target deployment resource, such as
+        an Artifact Registry Docker repository, GKE cluster, or Cloud Run
+        service.
+        Example: "//container.googleapis.com/projects/my-project/locations/us-central1/clusters/prod-cluster".
+    - arg_name: subject-name
+      api_field: verifyPolicyRequest.subjectName
+      required: true
+      help_text: |-
+        Identifier of the software artifact being verified (for example, an
+        Artifact Registry image URI).
+        Example: "us-central1-docker.pkg.dev/my-project/my-repo/my-image".
+    - arg_name: subject-digest
+      api_field: verifyPolicyRequest.subjectDigest
+      required: true
+      help_text: |-
+        Cryptographic digest of the software artifact being verified, prefixed
+        by algorithm.
+        Example: "sha256:0123456789abcdef...".
+    - group:
+        mutex: true
+        required: false
+        help_text: |-
+          Optional gate selector to match bindings configured with that gate.
+        params:
+        - arg_name: custom-gate
+          api_field: verifyPolicyRequest.customGate
+          required: false
+          help_text: |-
+            Custom gate label (such as "staging" or "prod-release") to match
+            bindings configured with that custom gate.
+        - arg_name: google-cloud-gate
+          api_field: verifyPolicyRequest.googleCloudGate
+          required: false
+          help_text: |-
+            Google Cloud product that enforces the trust policy bindings.
+          choices:
+          - arg_value: artifact-registry-download
+            enum_value: GOOGLE_CLOUD_GATE_ARTIFACT_REGISTRY_DOWNLOAD
+            help_text: |-
+              Artifact Registry artifact downloads (for example, image pulls).
+  request:
+    api_version: v2alpha
+    collection:
+    - binaryauthorization.projects.locations
+    method: verifyPolicy
+    # TODO(b/589704183): Switch to SUPPORTED once binauthz v2 supports REP.
+    regional_endpoint_compatibility: NOT_SUPPORTED

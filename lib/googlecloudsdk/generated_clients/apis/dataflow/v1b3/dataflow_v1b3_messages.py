@@ -1275,8 +1275,8 @@ class DataflowProjectsJobsAggregatedRequest(_messages.Message):
 
   Enums:
     FilterValueValuesEnum: The kind of filter to use.
-    ViewValueValuesEnum: Deprecated. ListJobs always returns summaries now.
-      Use GetJob for other JobViews.
+    ViewValueValuesEnum: Deprecated. `ListJobs` always returns summaries now.
+      Use `GetJob` for other `JobView`s.
 
   Fields:
     createTimeRange_endTime: Optional. Exclusive end of the interval. If
@@ -1323,8 +1323,8 @@ class DataflowProjectsJobsAggregatedRequest(_messages.Message):
     terminationTimeRange_startTime: Optional. Inclusive start of the interval.
       If specified, a Timestamp matching this interval will have to be the
       same or after the start.
-    view: Deprecated. ListJobs always returns summaries now. Use GetJob for
-      other JobViews.
+    view: Deprecated. `ListJobs` always returns summaries now. Use `GetJob`
+      for other `JobView`s.
   """
 
   class FilterValueValuesEnum(_messages.Enum):
@@ -1347,8 +1347,8 @@ class DataflowProjectsJobsAggregatedRequest(_messages.Message):
     ACTIVE = 3
 
   class ViewValueValuesEnum(_messages.Enum):
-    r"""Deprecated. ListJobs always returns summaries now. Use GetJob for
-    other JobViews.
+    r"""Deprecated. `ListJobs` always returns summaries now. Use `GetJob` for
+    other `JobView`s.
 
     Values:
       JOB_VIEW_UNKNOWN: The job view to return isn't specified, or is unknown.
@@ -1532,8 +1532,8 @@ class DataflowProjectsJobsListRequest(_messages.Message):
 
   Enums:
     FilterValueValuesEnum: The kind of filter to use.
-    ViewValueValuesEnum: Deprecated. ListJobs always returns summaries now.
-      Use GetJob for other JobViews.
+    ViewValueValuesEnum: Deprecated. `ListJobs` always returns summaries now.
+      Use `GetJob` for other `JobView`s.
 
   Fields:
     createTimeRange_endTime: Optional. Exclusive end of the interval. If
@@ -1580,8 +1580,8 @@ class DataflowProjectsJobsListRequest(_messages.Message):
     terminationTimeRange_startTime: Optional. Inclusive start of the interval.
       If specified, a Timestamp matching this interval will have to be the
       same or after the start.
-    view: Deprecated. ListJobs always returns summaries now. Use GetJob for
-      other JobViews.
+    view: Deprecated. `ListJobs` always returns summaries now. Use `GetJob`
+      for other `JobView`s.
   """
 
   class FilterValueValuesEnum(_messages.Enum):
@@ -1604,8 +1604,8 @@ class DataflowProjectsJobsListRequest(_messages.Message):
     ACTIVE = 3
 
   class ViewValueValuesEnum(_messages.Enum):
-    r"""Deprecated. ListJobs always returns summaries now. Use GetJob for
-    other JobViews.
+    r"""Deprecated. `ListJobs` always returns summaries now. Use `GetJob` for
+    other `JobView`s.
 
     Values:
       JOB_VIEW_UNKNOWN: The job view to return isn't specified, or is unknown.
@@ -2225,8 +2225,8 @@ class DataflowProjectsLocationsJobsListRequest(_messages.Message):
 
   Enums:
     FilterValueValuesEnum: The kind of filter to use.
-    ViewValueValuesEnum: Deprecated. ListJobs always returns summaries now.
-      Use GetJob for other JobViews.
+    ViewValueValuesEnum: Deprecated. `ListJobs` always returns summaries now.
+      Use `GetJob` for other `JobView`s.
 
   Fields:
     createTimeRange_endTime: Optional. Exclusive end of the interval. If
@@ -2273,8 +2273,8 @@ class DataflowProjectsLocationsJobsListRequest(_messages.Message):
     terminationTimeRange_startTime: Optional. Inclusive start of the interval.
       If specified, a Timestamp matching this interval will have to be the
       same or after the start.
-    view: Deprecated. ListJobs always returns summaries now. Use GetJob for
-      other JobViews.
+    view: Deprecated. `ListJobs` always returns summaries now. Use `GetJob`
+      for other `JobView`s.
   """
 
   class FilterValueValuesEnum(_messages.Enum):
@@ -2297,8 +2297,8 @@ class DataflowProjectsLocationsJobsListRequest(_messages.Message):
     ACTIVE = 3
 
   class ViewValueValuesEnum(_messages.Enum):
-    r"""Deprecated. ListJobs always returns summaries now. Use GetJob for
-    other JobViews.
+    r"""Deprecated. `ListJobs` always returns summaries now. Use `GetJob` for
+    other `JobView`s.
 
     Values:
       JOB_VIEW_UNKNOWN: The job view to return isn't specified, or is unknown.
@@ -4194,6 +4194,11 @@ class Job(_messages.Message):
       job.
 
   Fields:
+    autoVmSelectionEnabled: Output only. Indicates whether [Auto VM
+      Selection](https://cloud.google.com/dataflow/docs/guides/auto-vm-
+      selection) is enabled for the job. Set to `true` on a best-effort basis
+      once any worker pool of the job was created with Auto VM Selection.
+      Populated for `ListJobs` and all `GetJob` views `SUMMARY` and higher.
     clientRequestId: The client's unique identifier of the job, re-used across
       retried attempts. If this field is set, the service will ensure its
       uniqueness. The request to create a job will fail if the service has
@@ -4218,7 +4223,7 @@ class Job(_messages.Message):
       when the job is created, and is immutable for the life of the job.
     jobMetadata: This field is populated by the Dataflow service to support
       filtering jobs by the metadata values provided here. Populated for
-      ListJobs and all GetJob views SUMMARY and higher.
+      `ListJobs` and all `GetJob` views `SUMMARY` and higher.
     labels: User-defined labels for this job. The labels map can contain no
       more than 64 entries. Entries of the labels map are UTF8 strings that
       comply with the following restrictions: * Keys must conform to regexp:
@@ -4238,7 +4243,7 @@ class Job(_messages.Message):
     pipelineDescription: Preliminary field: The format of this data may change
       at any time. A description of the user pipeline and stages through which
       it is executed. Created by Cloud Dataflow service. Only retrieved with
-      JOB_VIEW_DESCRIPTION or JOB_VIEW_ALL.
+      `JOB_VIEW_DESCRIPTION` or `JOB_VIEW_ALL`.
     projectId: The ID of the Google Cloud project that the job belongs to.
     replaceJobId: If this job is an update of an existing job, this field is
       the job ID of the job it replaced. When sending a `CreateJobRequest`,
@@ -4274,7 +4279,7 @@ class Job(_messages.Message):
       set by the Cloud Dataflow service.
     steps: Exactly one of step or steps_location should be specified. The top-
       level steps that constitute the entire job. Only retrieved with
-      JOB_VIEW_ALL.
+      `JOB_VIEW_ALL`.
     stepsLocation: The Cloud Storage location where the steps are stored.
     tempFiles: A set of files the system should be aware of that are used for
       temporary storage. These temporary files will be removed on job
@@ -4528,35 +4533,36 @@ class Job(_messages.Message):
 
     additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
 
-  clientRequestId = _messages.StringField(1)
-  createTime = _messages.StringField(2)
-  createdFromSnapshotId = _messages.StringField(3)
-  currentState = _messages.EnumField('CurrentStateValueValuesEnum', 4)
-  currentStateTime = _messages.StringField(5)
-  environment = _messages.MessageField('Environment', 6)
-  executionInfo = _messages.MessageField('JobExecutionInfo', 7)
-  id = _messages.StringField(8)
-  jobMetadata = _messages.MessageField('JobMetadata', 9)
-  labels = _messages.MessageField('LabelsValue', 10)
-  location = _messages.StringField(11)
-  name = _messages.StringField(12)
-  pausable = _messages.BooleanField(13)
-  pipelineDescription = _messages.MessageField('PipelineDescription', 14)
-  projectId = _messages.StringField(15)
-  replaceJobId = _messages.StringField(16)
-  replacedByJobId = _messages.StringField(17)
-  requestedState = _messages.EnumField('RequestedStateValueValuesEnum', 18)
-  runtimeUpdatableParams = _messages.MessageField('RuntimeUpdatableParams', 19)
-  satisfiesPzi = _messages.BooleanField(20)
-  satisfiesPzs = _messages.BooleanField(21)
-  serviceResources = _messages.MessageField('ServiceResources', 22)
-  stageStates = _messages.MessageField('ExecutionStageState', 23, repeated=True)
-  startTime = _messages.StringField(24)
-  steps = _messages.MessageField('Step', 25, repeated=True)
-  stepsLocation = _messages.StringField(26)
-  tempFiles = _messages.StringField(27, repeated=True)
-  transformNameMapping = _messages.MessageField('TransformNameMappingValue', 28)
-  type = _messages.EnumField('TypeValueValuesEnum', 29)
+  autoVmSelectionEnabled = _messages.BooleanField(1)
+  clientRequestId = _messages.StringField(2)
+  createTime = _messages.StringField(3)
+  createdFromSnapshotId = _messages.StringField(4)
+  currentState = _messages.EnumField('CurrentStateValueValuesEnum', 5)
+  currentStateTime = _messages.StringField(6)
+  environment = _messages.MessageField('Environment', 7)
+  executionInfo = _messages.MessageField('JobExecutionInfo', 8)
+  id = _messages.StringField(9)
+  jobMetadata = _messages.MessageField('JobMetadata', 10)
+  labels = _messages.MessageField('LabelsValue', 11)
+  location = _messages.StringField(12)
+  name = _messages.StringField(13)
+  pausable = _messages.BooleanField(14)
+  pipelineDescription = _messages.MessageField('PipelineDescription', 15)
+  projectId = _messages.StringField(16)
+  replaceJobId = _messages.StringField(17)
+  replacedByJobId = _messages.StringField(18)
+  requestedState = _messages.EnumField('RequestedStateValueValuesEnum', 19)
+  runtimeUpdatableParams = _messages.MessageField('RuntimeUpdatableParams', 20)
+  satisfiesPzi = _messages.BooleanField(21)
+  satisfiesPzs = _messages.BooleanField(22)
+  serviceResources = _messages.MessageField('ServiceResources', 23)
+  stageStates = _messages.MessageField('ExecutionStageState', 24, repeated=True)
+  startTime = _messages.StringField(25)
+  steps = _messages.MessageField('Step', 26, repeated=True)
+  stepsLocation = _messages.StringField(27)
+  tempFiles = _messages.StringField(28, repeated=True)
+  transformNameMapping = _messages.MessageField('TransformNameMappingValue', 29)
+  type = _messages.EnumField('TypeValueValuesEnum', 30)
 
 
 class JobExecutionDetails(_messages.Message):
@@ -4682,7 +4688,7 @@ class JobMessage(_messages.Message):
 
 class JobMetadata(_messages.Message):
   r"""Metadata available primarily for filtering jobs. Will be included in the
-  ListJob response and Job SUMMARY view.
+  `ListJobs` response and Job `SUMMARY` view.
 
   Messages:
     UserDisplayPropertiesValue: List of display properties to help UI filter
@@ -7838,7 +7844,7 @@ class Step(_messages.Message):
   Messages:
     PropertiesValue: Named properties associated with the step. Each kind of
       predefined step has its own required set of properties. Must be provided
-      on Create. Only retrieved with JOB_VIEW_ALL.
+      on Create. Only retrieved with `JOB_VIEW_ALL`.
 
   Fields:
     kind: The kind of step in the Cloud Dataflow job.
@@ -7846,14 +7852,14 @@ class Step(_messages.Message):
       with respect to all other steps in the Cloud Dataflow job.
     properties: Named properties associated with the step. Each kind of
       predefined step has its own required set of properties. Must be provided
-      on Create. Only retrieved with JOB_VIEW_ALL.
+      on Create. Only retrieved with `JOB_VIEW_ALL`.
   """
 
   @encoding.MapUnrecognizedFields('additionalProperties')
   class PropertiesValue(_messages.Message):
     r"""Named properties associated with the step. Each kind of predefined
     step has its own required set of properties. Must be provided on Create.
-    Only retrieved with JOB_VIEW_ALL.
+    Only retrieved with `JOB_VIEW_ALL`.
 
     Messages:
       AdditionalProperty: An additional property for a PropertiesValue object.

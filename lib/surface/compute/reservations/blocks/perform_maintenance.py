@@ -36,8 +36,13 @@ class PerformMaintenance(base.UpdateCommand):
 
   @staticmethod
   def Args(parser):
-    resource_args.GetReservationResourceArg().AddArgument(
-        parser, operation_type='perform-maintenance')
+    resource_args.GetReservationResourceArg(
+        help_text=(
+            'Name or URI of the existing Compute Engine reservation that'
+            ' contains the reservation block on which you want to perform'
+            ' maintenance.'
+        )
+    ).AddArgument(parser, operation_type='perform-maintenance')
     flags.AddDescribeFlags(parser)
     flags.AddScopeFlags(parser)
 

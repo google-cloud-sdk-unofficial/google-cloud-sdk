@@ -310,6 +310,77 @@ def _CreateProviderConfig(
   return provider_config
 
 
+def _BuildDeploymentUpdateMask(
+    service_account=None,
+    tf_version_constraint=None,
+    local_source=None,
+    artifacts_gcs_bucket=None,
+    worker_pool=None,
+    gcs_source=None,
+    git_source_repo=None,
+    git_source_directory=None,
+    git_source_ref=None,
+    input_values=None,
+    inputs_file=None,
+    labels=None,
+    quota_validation=None,
+    annotations=None,
+    provider_source=None,
+):
+  """Builds a comma-separated FieldMask string for UpdateDeployment.
+
+  Args:
+    service_account: Optional service account resource name.
+    tf_version_constraint: Optional Terraform version constraint string.
+    local_source: Optional local blueprint directory or archive path.
+    artifacts_gcs_bucket: Optional GCS bucket URI for build artifacts.
+    worker_pool: Optional Cloud Build worker pool resource name.
+    gcs_source: Optional GCS URI for the Terraform blueprint.
+    git_source_repo: Optional Git repository URL.
+    git_source_directory: Optional directory inside the Git repository.
+    git_source_ref: Optional Git branch or tag reference.
+    input_values: Optional dict of Terraform input variable values.
+    inputs_file: Optional path to a .tfvars file.
+    labels: Optional dict of deployment labels.
+    quota_validation: Optional quota validation enum value.
+    annotations: Optional dict of deployment annotations.
+    provider_source: Optional provider source enum value.
+
+  Returns:
+    Comma-separated Deployment field paths for the update request. Always
+    includes `import_existing_resources` so omitting the boolean flag preserves
+    the prior reset-to-false behavior.
+  """
+  paths = []
+  if gcs_source is not None or local_source is not None:
+    paths.append('terraform_blueprint.gcs_source')
+  elif any(
+      x is not None
+      for x in (git_source_repo, git_source_directory, git_source_ref)
+  ):
+    paths.append('terraform_blueprint.git_source')
+  if input_values is not None or inputs_file is not None:
+    paths.append('terraform_blueprint.input_values')
+  if service_account is not None:
+    paths.append('service_account')
+  if tf_version_constraint is not None:
+    paths.append('tf_version_constraint')
+  paths.append('import_existing_resources')
+  if artifacts_gcs_bucket is not None:
+    paths.append('artifacts_gcs_bucket')
+  if worker_pool is not None:
+    paths.append('worker_pool')
+  if labels is not None:
+    paths.append('labels')
+  if quota_validation is not None:
+    paths.append('quota_validation')
+  if annotations is not None:
+    paths.append('annotations')
+  if provider_source is not None:
+    paths.append('provider_config')
+  return ','.join(paths)
+
+
 def Apply(
     messages,
     async_,
@@ -511,8 +582,30 @@ def Apply(
   if is_creating_deployment:
     op = _CreateDeploymentOp(deployment, deployment_full_name)
   else:
+    update_mask = _BuildDeploymentUpdateMask(
+        service_account=service_account,
+        tf_version_constraint=tf_version_constraint,
+        local_source=local_source,
+        artifacts_gcs_bucket=artifacts_gcs_bucket,
+        worker_pool=worker_pool,
+        gcs_source=gcs_source,
+        git_source_repo=git_source_repo,
+        git_source_directory=git_source_directory,
+        git_source_ref=git_source_ref,
+        input_values=input_values,
+        inputs_file=inputs_file,
+        labels=labels,
+        quota_validation=quota_validation,
+        annotations=annotations,
+        provider_source=provider_source,
+    )
     op = _UpdateDeploymentOp(
-        deployment, existing_deployment, deployment_full_name, labels
+        deployment,
+        existing_deployment,
+        deployment_full_name,
+        labels,
+        annotations=annotations,
+        update_mask=update_mask,
     )
 
   log.debug('LRO: %s', op.name)
@@ -580,6 +673,8 @@ def _UpdateDeploymentOp(
     existing_deployment,
     deployment_full_name,
     labels,
+    annotations=None,
+    update_mask=None,
 ):
   """Initiates and returns an UpdateDeployment operation.
 
@@ -593,6 +688,10 @@ def _UpdateDeploymentOp(
       e.g. "projects/p/locations/l/deployments/d".
     labels: dictionary of string → string, labels to be associated with the
       deployment.
+    annotations: dictionary of string -> string, annotations to be associated
+      with the deployment, or None if unspecified.
+    update_mask: optional comma-separated string of Deployment field paths to
+      update, or None to omit updateMask.
 
   Returns:
     The UpdateDeployment operation.
@@ -600,13 +699,44 @@ def _UpdateDeploymentOp(
 
   log.info('Updating the existing deployment')
 
-  # If the user didn't specify labels here, then we don't want to overwrite
-  # the existing labels on the deployment, so we provide them back to the
-  # underlying API.
+  # If the user didn't specify labels or annotations here, then we don't want
+  # to overwrite the existing values on the deployment, so we provide them back
+  # to the underlying API.
   if labels is None:
     deployment.labels = existing_deployment.labels
+  if annotations is None:
+    deployment.annotations = existing_deployment.annotations
 
-  return configmanager_util.UpdateDeployment(deployment, deployment_full_name)
+  # Backfill unspecified git source fields when updating a partial git source
+  # so updateMask=terraform_blueprint.git_source does not clear stored fields.
+  git_source = (
+      deployment.terraformBlueprint.gitSource
+      if deployment.terraformBlueprint is not None
+      else None
+  )
+  existing_git_source = (
+      existing_deployment.terraformBlueprint.gitSource
+      if existing_deployment.terraformBlueprint is not None
+      else None
+  )
+  if (
+      git_source is not None
+      and existing_git_source is not None
+      and any(
+          x is not None
+          for x in (git_source.repo, git_source.directory, git_source.ref)
+      )
+  ):
+    if git_source.repo is None:
+      git_source.repo = existing_git_source.repo
+    if git_source.directory is None:
+      git_source.directory = existing_git_source.directory
+    if git_source.ref is None:
+      git_source.ref = existing_git_source.ref
+
+  return configmanager_util.UpdateDeployment(
+      deployment, deployment_full_name, update_mask=update_mask
+  )
 
 
 def ImportStateFile(messages, deployment_full_name, lock_id, file=None):

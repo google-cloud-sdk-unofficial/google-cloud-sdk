@@ -21,6 +21,7 @@ from googlecloudsdk.calliope import base
 @base.UniverseCompatible
 @base.ReleaseTracks(
     base.ReleaseTrack.ALPHA,
+    base.ReleaseTrack.BETA,
 )
 class Rules(base.Group):
   """Manage Workload Manager rules."""

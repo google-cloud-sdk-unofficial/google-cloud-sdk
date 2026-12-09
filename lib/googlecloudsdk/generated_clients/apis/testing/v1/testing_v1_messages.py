@@ -89,6 +89,14 @@ class AndroidInstrumentationTest(_messages.Message):
     appBundle: A multi-apk app bundle for the application under test.
     appPackageId: The java package for the application under test. The default
       value is determined by examining the application's manifest.
+    instrumentInPrivateComputeCore: Optional. Whether to use Private Compute
+      Core (PCC) sandbox testing. For self-instrumenting test APKs, the test
+      process runs directly inside the PCC sandbox. For separate test and
+      application APKs, the PCC sandbox is configured to allow the
+      application's PCC components to run and accept connections from the test
+      process. Effective only on Android 17 (API level 37) and higher, ignored
+      otherwise. Cannot be combined with
+      `OrchestratorOption.USE_ORCHESTRATOR`.
     orchestratorOption: The option of whether running each test within its own
       invocation of instrumentation with Android Test Orchestrator or not. **
       Orchestrator is only compatible with AndroidJUnitRunner version 1.1 or
@@ -134,12 +142,13 @@ class AndroidInstrumentationTest(_messages.Message):
   appApk = _messages.MessageField('FileReference', 1)
   appBundle = _messages.MessageField('AppBundle', 2)
   appPackageId = _messages.StringField(3)
-  orchestratorOption = _messages.EnumField('OrchestratorOptionValueValuesEnum', 4)
-  shardingOption = _messages.MessageField('ShardingOption', 5)
-  testApk = _messages.MessageField('FileReference', 6)
-  testPackageId = _messages.StringField(7)
-  testRunnerClass = _messages.StringField(8)
-  testTargets = _messages.StringField(9, repeated=True)
+  instrumentInPrivateComputeCore = _messages.BooleanField(4)
+  orchestratorOption = _messages.EnumField('OrchestratorOptionValueValuesEnum', 5)
+  shardingOption = _messages.MessageField('ShardingOption', 6)
+  testApk = _messages.MessageField('FileReference', 7)
+  testPackageId = _messages.StringField(8)
+  testRunnerClass = _messages.StringField(9)
+  testTargets = _messages.StringField(10, repeated=True)
 
 
 class AndroidMatrix(_messages.Message):

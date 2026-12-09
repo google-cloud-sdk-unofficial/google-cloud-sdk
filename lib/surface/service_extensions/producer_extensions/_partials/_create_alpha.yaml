@@ -21,12 +21,16 @@
   hints:
     read_only: false
   help_text:
-    brief: Create producerExtensions
-    description: Create a producerExtension
+    brief: Create a Producer Extension.
+    description: Creates a new ProducerExtension in a given project and location.
     examples: |-
-      To create the producerExtension, run:
+      To create a producer extension `my-producer-extension` in location `us-central1`, run:
 
-          $ {command}
+        $ {command} my-producer-extension \
+            --location=us-central1 \
+            --phase=AUTHZ \
+            --extension-settings-service="https://www.googleapis.com/compute/alpha/projects/12345/regions/us-central1/serviceAttachments/my-service-attachment" \
+            --extension-settings-supported-events=REQUEST_HEADERS
   arguments:
     params:
     - help_text: |-
@@ -60,20 +64,20 @@
       required: false
       repeated: false
       help_text: |-
-        Etag of the resource.
-        If this is provided, it must match the server's etag. If the provided etag
-        does not match the server's etag, the request will fail with a 409 ABORTED
-        error.
+        ETag of the resource.
+        If this is provided, it must match the server's ETag. If the provided ETag
+        doesn't match the server's ETag, then the request fails with a `409
+        ABORTED` error.
     - arg_name: phase
       api_field: producerExtension.phase
       required: true
       help_text: |-
-        The phase in which this `ProducerExtension` should execute.
+        The phase in which this `ProducerExtension` runs.
       choices:
       - arg_value: traffic
         enum_value: TRAFFIC
         help_text: |-
-          The `ProducerExtension` will be executed during the traffic phase.
+          Not supported.
       - arg_value: authz
         enum_value: AUTHZ
         help_text: |-
@@ -89,7 +93,7 @@
           required: true
           repeated: false
           help_text: |-
-            URI of the PSC attachment.
+            The URI of the Private Service Connect (PSC) attachment.
         - arg_name: extension-settings-authority
           api_field: producerExtension.extensionSettings.authority
           required: false
@@ -127,12 +131,69 @@
             enum_value: REQUEST_TRAILERS
             help_text: |-
               If included in `supported_events`,
-              the extension is called when the HTTP request trailers arrives.
+              the extension is called when the HTTP request trailers arrive.
           - arg_value: response-trailers
             enum_value: RESPONSE_TRAILERS
             help_text: |-
               If included in `supported_events`,
-              the extension is called when the HTTP response trailers arrives.
+              the extension is called when the HTTP response trailers arrive.
+        - group:
+            api_field: producerExtension.extensionSettings.extensionBehavior
+            required: false
+            help_text: |-
+              Specifies how the `ProducerExtension` acts on events. This information is
+              required to parallelize the execution of `ProducerExtension` resources.
+            params:
+            - arg_name: extension-behavior-request-body-action
+              api_field: producerExtension.extensionSettings.extensionBehavior.requestBodyAction
+              required: false
+              help_text: |-
+                Specifies how the `ProducerExtension` acts on the request body event.
+                This can be used to determine whether the `ProducerExtension` can run
+                in parallel with other extensions in the request direction.
+              choices:
+              - arg_value: observer
+                enum_value: OBSERVER
+                help_text: |-
+                  The extension observes the body without modifying it and does not
+                  respond with an allow or deny verdict via `immediate_response`. These
+                  extensions can run in parallel with other extensions where appropriate.
+              - arg_value: readonly
+                enum_value: READONLY
+                help_text: |-
+                  The extension reads the body without modifying it, and can respond with
+                  an allow or deny verdict via `immediate_response`. These extensions can
+                  run in parallel with other extensions where appropriate.
+              - arg_value: mutator
+                enum_value: MUTATOR
+                help_text: |-
+                  The extension can modify the body (for example, for PII redaction or
+                  prompt sanitization). These extensions execute in sequence.
+            - arg_name: extension-behavior-response-body-action
+              api_field: producerExtension.extensionSettings.extensionBehavior.responseBodyAction
+              required: false
+              help_text: |-
+                Specifies how the `ProducerExtension` acts on the response body event.
+                This can be used to determine whether the `ProducerExtension` can run in
+                parallel with other extensions in the response direction.
+              choices:
+              - arg_value: observer
+                enum_value: OBSERVER
+                help_text: |-
+                  The extension observes the body without modifying it and does not
+                  respond with an allow or deny verdict via `immediate_response`. These
+                  extensions can run in parallel with other extensions where appropriate.
+              - arg_value: readonly
+                enum_value: READONLY
+                help_text: |-
+                  The extension reads the body without modifying it, and can respond with
+                  an allow or deny verdict via `immediate_response`. These extensions can
+                  run in parallel with other extensions where appropriate.
+              - arg_value: mutator
+                enum_value: MUTATOR
+                help_text: |-
+                  The extension can modify the body (for example, for PII redaction or
+                  prompt sanitization). These extensions execute in sequence.
   request:
     api_version: v1alpha1
     collection:

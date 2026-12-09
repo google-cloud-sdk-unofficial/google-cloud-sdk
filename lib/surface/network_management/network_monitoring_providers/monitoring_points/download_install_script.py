@@ -15,6 +15,7 @@
 
 """Command to download an installation script for a Monitoring Point."""
 
+import re
 from urllib import parse
 
 from googlecloudsdk.api_lib.util import apis
@@ -25,6 +26,18 @@ from googlecloudsdk.core import properties
 from googlecloudsdk.core.credentials import transports
 from googlecloudsdk.core.util import files
 
+# Mirrors server-side hostname validation in HostnameValidator.
+_HOSTNAME_PATTERN = r'[A-Za-z0-9-]+'
+_GCE_VM_HOSTNAME_MAX_LENGTH = 40
+_GCE_VM_HOSTNAME_PATTERN = r'[a-z](?:[-a-z0-9]*[a-z0-9])?'
+
+# Cloud deployment types that can be requested for each Monitoring Point type.
+_SUPPORTED_CLOUD_DEPLOYMENT_TYPES = {
+    'aws-ec2': ('cloud-formation', 'terraform'),
+    'azure-vm': ('bicep', 'terraform'),
+    'gce-vm': ('terraform',),
+}
+
 
 @base.ReleaseTracks(base.ReleaseTrack.ALPHA)
 @base.DefaultUniverseOnly
@@ -33,7 +46,8 @@ class DownloadInstallScript(base.Command):
 
   detailed_help = {
       'BRIEF': 'Download an installation script for a Monitoring Point.',
-      'DESCRIPTION': """\
+      'DESCRIPTION': (
+          """\
           Downloads an installation script for a Monitoring Point for a given
           Network Monitoring Provider.
 
@@ -54,17 +68,31 @@ class DownloadInstallScript(base.Command):
           required, and flags like `--password`, `--time-zone`, `--use-dhcp`, and
           `--static-ip-address` are not allowed.
 
+          For `--monitoring-point-type=aws-ec2`, `--monitoring-point-type=azure-vm`,
+          and `--monitoring-point-type=gce-vm`, `--cloud-deployment-type` selects
+          the deployment format of the package: `cloud-formation` or `terraform`
+          for `aws-ec2`, `bicep` or `terraform` for `azure-vm`, and `terraform`
+          for `gce-vm`. If not specified, `aws-ec2` defaults to
+          `cloud-formation`, `azure-vm` to `bicep`, and `gce-vm` to `terraform`.
+          `--cloud-deployment-type` is not allowed for other types.
+
           If `--monitoring-point-type=kvm` or `--monitoring-point-type=vmware`
           is specified, `--password` and `--time-zone` are also required.
           You must also specify either `--use-dhcp` for DHCP configurations or
           `--static-ip-address` for static IP configurations. If using
           `--static-ip-address`, `--gateway-address` and `--dns-server-address`
           are also required.
-          """,
-      'EXAMPLES': """\
+          """
+      ),
+      'EXAMPLES': (
+          """\
           To download the install script for a Monitoring Point of type `container`, run:
 
             $ {command} --network-monitoring-provider=my-provider --location=global --monitoring-point-type=container --hostname=container-hostname --output-file=compose.container-hostname.tar.gz
+
+          To download the Terraform package for a Monitoring Point of type `aws-ec2`, run:
+
+            $ {command} --network-monitoring-provider=my-provider --location=global --monitoring-point-type=aws-ec2 --cloud-deployment-type=terraform --hostname=aws-hostname --output-file=terraform.aws-hostname.zip
 
           To download the install script for a Monitoring Point of type `kvm` using DHCP, run:
 
@@ -73,7 +101,8 @@ class DownloadInstallScript(base.Command):
           To download the install script for a Monitoring Point of type `vmware` using a static IP, run:
 
             $ {command} --network-monitoring-provider=my-provider --location=global --monitoring-point-type=vmware --hostname=vmware-hostname --password=my-password --time-zone=America/Los_Angeles --static-ip-address=192.168.1.100 --netmask=255.255.255.0 --gateway-address=192.168.1.1 --dns-server-address=8.8.8.8 --output-file=vmwareApplianceConfig.zip
-          """,
+          """
+      ),
   }
 
   @staticmethod
@@ -106,9 +135,36 @@ class DownloadInstallScript(base.Command):
         help='The type of the Monitoring Point.',
     )
     parser.add_argument(
+        '--cloud-deployment-type',
+        choices={
+            'bicep': 'Azure Bicep package (allowed for `azure-vm`).',
+            'cloud-formation': (
+                'AWS CloudFormation package (allowed for `aws-ec2`).'
+            ),
+            'terraform': (
+                'Terraform package (allowed for `aws-ec2`, `azure-vm`, and'
+                ' `gce-vm`).'
+            ),
+        },
+        help=(
+            'Deployment format of the package. Allowed only for'
+            ' `--monitoring-point-type` values `aws-ec2` (`cloud-formation` or'
+            ' `terraform`), `azure-vm` (`bicep` or `terraform`), and `gce-vm`'
+            ' (`terraform`). If not specified, the default format of the type'
+            ' is used.'
+        ),
+    )
+    parser.add_argument(
         '--hostname',
         required=True,
-        help='The hostname of the Monitoring Point (example: `test-vm`).',
+        help=(
+            'Hostname of the Monitoring Point (example: `test-vm`). Must'
+            ' contain only ASCII letters, digits, and hyphens. For'
+            ' `--monitoring-point-type=gce-vm`, must also be'
+            f' 1-{_GCE_VM_HOSTNAME_MAX_LENGTH} characters long, start with a'
+            ' lowercase letter, end with a lowercase letter or digit, and'
+            ' contain no uppercase letters.'
+        ),
     )
     parser.add_argument(
         '--output-file',
@@ -204,6 +260,46 @@ class DownloadInstallScript(base.Command):
     """Validates argument combinations based on monitoring_point_type."""
     mp_type = args.monitoring_point_type.upper().replace('-', '_')
 
+    if not args.hostname:
+      raise exceptions.InvalidArgumentException(
+          'hostname', 'Hostname cannot be empty.'
+      )
+    if mp_type == 'GCE_VM':
+      if len(args.hostname) > _GCE_VM_HOSTNAME_MAX_LENGTH or not re.fullmatch(
+          _GCE_VM_HOSTNAME_PATTERN, args.hostname
+      ):
+        raise exceptions.InvalidArgumentException(
+            'hostname',
+            'For --monitoring-point-type=gce-vm, hostname must be'
+            f' 1-{_GCE_VM_HOSTNAME_MAX_LENGTH} characters long, start with a'
+            ' lowercase letter, end with a lowercase letter or digit, and'
+            ' contain only lowercase letters, digits, and hyphens.',
+        )
+    elif not re.fullmatch(_HOSTNAME_PATTERN, args.hostname):
+      raise exceptions.InvalidArgumentException(
+          'hostname',
+          'Hostname must contain only letters, digits, and hyphens.',
+      )
+
+    if args.IsSpecified('cloud_deployment_type'):
+      supported_types = _SUPPORTED_CLOUD_DEPLOYMENT_TYPES.get(
+          args.monitoring_point_type
+      )
+      if not supported_types:
+        raise exceptions.InvalidArgumentException(
+            'cloud-deployment-type',
+            'Not allowed for'
+            f' --monitoring-point-type={args.monitoring_point_type}. Allowed'
+            ' only for aws-ec2, azure-vm, and gce-vm.',
+        )
+      if args.cloud_deployment_type not in supported_types:
+        raise exceptions.InvalidArgumentException(
+            'cloud-deployment-type',
+            f'{args.cloud_deployment_type} is not allowed for'
+            f' --monitoring-point-type={args.monitoring_point_type}.'
+            f' Supported values: {", ".join(supported_types)}',
+        )
+
     if mp_type in ['AWS_EC2', 'AZURE_VM', 'CONTAINER', 'GCE_VM', 'HELM']:
       illegal_container_args = [
           'password',
@@ -293,6 +389,11 @@ class DownloadInstallScript(base.Command):
             args.monitoring_point_type.upper().replace('-', '_'),
         ),
     ]
+    if args.IsSpecified('cloud_deployment_type'):
+      query_params.append((
+          'cloudDeploymentType',
+          args.cloud_deployment_type.upper().replace('-', '_'),
+      ))
     if args.IsSpecified('password'):
       query_params.append(('password', args.password))
     if args.IsSpecified('time_zone'):

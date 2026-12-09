@@ -1300,34 +1300,19 @@ class IamLocationsWorkforcePoolsProvidersScimTenantsSuggestClaimMappingRequest(_
   IamLocationsWorkforcePoolsProvidersScimTenantsSuggestClaimMappingRequest
   object.
 
-  Enums:
-    IntendedScimUsageValueValuesEnum: Required. The intended usage of the SCIM
-      tenant, which determines the suggested mappings.
-
   Fields:
-    intendedScimUsage: Required. The intended usage of the SCIM tenant, which
-      determines the suggested mappings.
-    parent: Required. The parent of the SCIM tenant. Format: 'locations/{locat
-      ion}/workforcePools/{workforce_pool}/providers/{provider}'
+    parent: Required. The resource name of the parent WorkforcePool (when
+      `provider_config` is provided) or existing WorkforcePoolProvider (when
+      `provider_config` is omitted). Formats: *
+      `locations/{location}/workforcePools/{workforce_pool}` * `locations/{loc
+      ation}/workforcePools/{workforce_pool}/providers/{provider}`
+    suggestScimTenantClaimMappingRequest: A
+      SuggestScimTenantClaimMappingRequest resource to be passed as the
+      request body.
   """
 
-  class IntendedScimUsageValueValuesEnum(_messages.Enum):
-    r"""Required. The intended usage of the SCIM tenant, which determines the
-    suggested mappings.
-
-    Values:
-      SCIM_USAGE_UNSPECIFIED: The SCIM usage is not specified.
-      ENABLED_FOR_GROUPS: Mappings are suggested for 'google.subject' and
-        'google.group'.
-      ENABLED_FOR_USERS_GROUPS: Mappings are suggested for all attributes
-        present in the provider's `attribute_mapping`.
-    """
-    SCIM_USAGE_UNSPECIFIED = 0
-    ENABLED_FOR_GROUPS = 1
-    ENABLED_FOR_USERS_GROUPS = 2
-
-  intendedScimUsage = _messages.EnumField('IntendedScimUsageValueValuesEnum', 1)
-  parent = _messages.StringField(2, required=True)
+  parent = _messages.StringField(1, required=True)
+  suggestScimTenantClaimMappingRequest = _messages.MessageField('SuggestScimTenantClaimMappingRequest', 2)
 
 
 class IamLocationsWorkforcePoolsProvidersScimTenantsTestIamPermissionsRequest(_messages.Message):
@@ -1559,6 +1544,24 @@ class IamLocationsWorkforcePoolsSubjectsUndeleteRequest(_messages.Message):
 
   name = _messages.StringField(1, required=True)
   undeleteWorkforcePoolSubjectRequest = _messages.MessageField('UndeleteWorkforcePoolSubjectRequest', 2)
+
+
+class IamLocationsWorkforcePoolsSuggestScimTenantClaimMappingRequest(_messages.Message):
+  r"""A IamLocationsWorkforcePoolsSuggestScimTenantClaimMappingRequest object.
+
+  Fields:
+    parent: Required. The resource name of the parent WorkforcePool (when
+      `provider_config` is provided) or existing WorkforcePoolProvider (when
+      `provider_config` is omitted). Formats: *
+      `locations/{location}/workforcePools/{workforce_pool}` * `locations/{loc
+      ation}/workforcePools/{workforce_pool}/providers/{provider}`
+    suggestScimTenantClaimMappingRequest: A
+      SuggestScimTenantClaimMappingRequest resource to be passed as the
+      request body.
+  """
+
+  parent = _messages.StringField(1, required=True)
+  suggestScimTenantClaimMappingRequest = _messages.MessageField('SuggestScimTenantClaimMappingRequest', 2)
 
 
 class IamLocationsWorkforcePoolsSuggestWorkspaceLinkAttributeMappingRequest(_messages.Message):
@@ -5039,6 +5042,102 @@ class PolicyDelta(_messages.Message):
   bindingDeltas = _messages.MessageField('BindingDelta', 1, repeated=True)
 
 
+class ProviderConfig(_messages.Message):
+  r"""Inline provider configuration used when the WorkforcePool exists, but
+  the WorkforcePoolProvider has not been created yet.
+
+  Enums:
+    ProtocolValueValuesEnum: Required. The authentication protocol of the
+      provider.
+    VendorTypeValueValuesEnum: Required. The vendor type of the third-party
+      identity provider.
+
+  Messages:
+    AttributeMappingValue: Required. Maps attributes from authentication
+      credentials issued by the external identity provider to IAM attributes
+      (for example, `{"google.subject": "assertion.oid"}`).
+
+  Fields:
+    attributeMapping: Required. Maps attributes from authentication
+      credentials issued by the external identity provider to IAM attributes
+      (for example, `{"google.subject": "assertion.oid"}`).
+    protocol: Required. The authentication protocol of the provider.
+    vendorType: Required. The vendor type of the third-party identity
+      provider.
+  """
+
+  class ProtocolValueValuesEnum(_messages.Enum):
+    r"""Required. The authentication protocol of the provider.
+
+    Values:
+      PROTOCOL_UNSPECIFIED: The protocol is not specified.
+      OIDC: OpenID Connect protocol.
+      SAML: SAML 2.0 protocol.
+    """
+    PROTOCOL_UNSPECIFIED = 0
+    OIDC = 1
+    SAML = 2
+
+  class VendorTypeValueValuesEnum(_messages.Enum):
+    r"""Required. The vendor type of the third-party identity provider.
+
+    Values:
+      VENDOR_TYPE_UNSPECIFIED: Default value, no vendor specified, backfilled
+        to existing providers.
+      ENTRA_ID: Microsoft Entra ID
+      OKTA: Okta
+      PING_FEDERATE: Ping Federate
+      ADFS: Microsoft Active Directory Federation Services
+      KEYCLOAK: Keycloak
+      FORGE_ROCK: ForgeRock
+      JUMP_CLOUD: JumpCloud
+      ONE_LOGIN: OneLogin
+      GENERIC: Other Generic Identity Providers
+    """
+    VENDOR_TYPE_UNSPECIFIED = 0
+    ENTRA_ID = 1
+    OKTA = 2
+    PING_FEDERATE = 3
+    ADFS = 4
+    KEYCLOAK = 5
+    FORGE_ROCK = 6
+    JUMP_CLOUD = 7
+    ONE_LOGIN = 8
+    GENERIC = 9
+
+  @encoding.MapUnrecognizedFields('additionalProperties')
+  class AttributeMappingValue(_messages.Message):
+    r"""Required. Maps attributes from authentication credentials issued by
+    the external identity provider to IAM attributes (for example,
+    `{"google.subject": "assertion.oid"}`).
+
+    Messages:
+      AdditionalProperty: An additional property for a AttributeMappingValue
+        object.
+
+    Fields:
+      additionalProperties: Additional properties of type
+        AttributeMappingValue
+    """
+
+    class AdditionalProperty(_messages.Message):
+      r"""An additional property for a AttributeMappingValue object.
+
+      Fields:
+        key: Name of the additional property.
+        value: A string attribute.
+      """
+
+      key = _messages.StringField(1)
+      value = _messages.StringField(2)
+
+    additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
+
+  attributeMapping = _messages.MessageField('AttributeMappingValue', 1)
+  protocol = _messages.EnumField('ProtocolValueValuesEnum', 2)
+  vendorType = _messages.EnumField('VendorTypeValueValuesEnum', 3)
+
+
 class QueryAuditableServicesRequest(_messages.Message):
   r"""A request to get the list of auditable services for a resource.
 
@@ -5723,6 +5822,43 @@ class Status(_messages.Message):
   message = _messages.StringField(3)
 
 
+class SuggestScimTenantClaimMappingRequest(_messages.Message):
+  r"""Request message for SuggestScimTenantClaimMapping.
+
+  Enums:
+    IntendedScimUsageValueValuesEnum: Optional. The intended usage of the SCIM
+      tenant, which determines the suggested mappings. Optional (will be
+      deprecated); defaults to `ENABLED_FOR_USERS_GROUPS` when unspecified.
+
+  Fields:
+    intendedScimUsage: Optional. The intended usage of the SCIM tenant, which
+      determines the suggested mappings. Optional (will be deprecated);
+      defaults to `ENABLED_FOR_USERS_GROUPS` when unspecified.
+    providerConfig: Optional. Inline provider configuration. Required when
+      `parent` is a WorkforcePool; must not be set when `parent` is a
+      WorkforcePoolProvider.
+  """
+
+  class IntendedScimUsageValueValuesEnum(_messages.Enum):
+    r"""Optional. The intended usage of the SCIM tenant, which determines the
+    suggested mappings. Optional (will be deprecated); defaults to
+    `ENABLED_FOR_USERS_GROUPS` when unspecified.
+
+    Values:
+      SCIM_USAGE_UNSPECIFIED: The SCIM usage is not specified.
+      ENABLED_FOR_GROUPS: Mappings are suggested for 'google.subject' and
+        'google.group'.
+      ENABLED_FOR_USERS_GROUPS: Mappings are suggested for all attributes
+        present in the provider's `attribute_mapping`.
+    """
+    SCIM_USAGE_UNSPECIFIED = 0
+    ENABLED_FOR_GROUPS = 1
+    ENABLED_FOR_USERS_GROUPS = 2
+
+  intendedScimUsage = _messages.EnumField('IntendedScimUsageValueValuesEnum', 1)
+  providerConfig = _messages.MessageField('ProviderConfig', 2)
+
+
 class SuggestScimTenantClaimMappingResponse(_messages.Message):
   r"""Response message for SuggestScimTenantClaimMapping.
 
@@ -6233,8 +6369,8 @@ class WorkforcePoolProvider(_messages.Message):
       (1800s) and 12 hours (43200s). This configuration is used only when the
       Google Cloud session length policy is configured. When Google Cloud
       session length policy is configured and `attribute_sync_interval` is not
-      configured, attributes are synced after a default interval of 12 hours
-      (43200 seconds).
+      configured, attributes are synced after a default interval of 30 minutes
+      (1800s).
     description: Optional. A description of the provider. Cannot exceed 256
       characters.
     detailedAuditLogging: Optional. If true, populates additional debug

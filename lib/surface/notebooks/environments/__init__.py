@@ -18,8 +18,19 @@
 from googlecloudsdk.calliope import base
 
 
-@base.ReleaseTracks(base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA,
-                    base.ReleaseTrack.GA)
+@base.ReleaseTracks(
+    base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA, base.ReleaseTrack.GA
+)
+@base.Deprecate(
+    is_removed=True,
+    error=(
+        'User-managed and Google-managed notebooks (Notebooks API v1) have '
+        'reached end of life. Use `gcloud workbench instances` instead. See '
+        'https://cloud.google.com/vertex-ai/docs/workbench/migrate.'
+    ),
+)
+@base.DefaultUniverseOnly
 class Environments(base.Group):
   """Notebooks Environments Command Group."""
+
   pass

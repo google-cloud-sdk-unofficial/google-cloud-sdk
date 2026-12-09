@@ -33,6 +33,7 @@ from googlecloudsdk.api_lib.run import traffic
 from googlecloudsdk.calliope import base
 from googlecloudsdk.calliope import exceptions as c_exceptions
 from googlecloudsdk.command_lib.artifacts import docker_util
+from googlecloudsdk.command_lib.express import hooks as express_hooks
 from googlecloudsdk.command_lib.run import artifact_registry
 from googlecloudsdk.command_lib.run import build_util
 from googlecloudsdk.command_lib.run import config_changes
@@ -65,6 +66,64 @@ from googlecloudsdk.core.resource import resource_printer
 from googlecloudsdk.core.util import regional
 
 _GPU_BUILD_MACHINE_TYPE = 'E2_HIGHCPU_8'
+
+
+def _IsSingleRegionManagedRun(args):
+  """Returns whether `args` targets a single-region managed Cloud Run deploy."""
+  if platforms.GetPlatform() != platforms.PLATFORM_MANAGED:
+    return False
+  if flags.GetMultiRegion(args):
+    return False
+  region = flags.GetRegion(args, prompt=False)
+  return not (region and ',' in region)
+
+
+def _InjectExpressLabel(args, app_slug):
+  """Attaches `cloud-express-app` onto managed Cloud Run deploy label args."""
+  if getattr(args, 'clear_labels', False):
+    return
+  if express_hooks.RESOURCE_LABEL_KEY in (
+      getattr(args, 'remove_labels', None) or ()
+  ):
+    return
+  if args.IsKnownAndSpecified('labels'):
+    labels = dict(getattr(args, 'labels', None) or {})
+    labels.setdefault(express_hooks.RESOURCE_LABEL_KEY, app_slug)
+    args.labels = labels
+    return
+  update_labels = dict(getattr(args, 'update_labels', None) or {})
+  update_labels.setdefault(express_hooks.RESOURCE_LABEL_KEY, app_slug)
+  args.update_labels = update_labels
+  args.GetSpecifiedArgsDict()['update_labels'] = '--update-labels'
+
+
+def _ExtractExpressServiceNames(args, unused_result, project_id):
+  """Extracts the canonical Cloud Run service name for Express tracking."""
+  service_ref = args.CONCEPTS.service.Parse()
+  region = flags.GetRegion(args, prompt=False)
+  if not service_ref or not region or ',' in region:
+    return []
+  if service_ref.namespacesId != project_id:
+    return []
+  return [
+      f'projects/{project_id}/locations/{region}/services/'
+      f'{service_ref.servicesId}'
+  ]
+
+
+def _ShouldWarnUnifiedBuildSwitch(
+    service, enable_unified_build, legacy_build_container
+):
+  """Returns whether a unified build service is rebuilt with the legacy build."""
+  return (
+      not enable_unified_build
+      and legacy_build_container is not None
+      and service is not None
+      and any(
+          c.build_config is not None
+          for c in service.template.containers.values()
+      )
+  )
 
 
 class BuildType(enum.Enum):
@@ -347,6 +406,8 @@ class Deploy(base.Command):
     validators.ValidateNoAutomaticUpdatesForContainers(
         source_containers, containers, self.ReleaseTrack()
     )
+    if enable_unified_build:
+      validators.ValidateBaseImageFlags(source_containers)
     validators.ValidateNoBuildFromSource(source_containers, self.ReleaseTrack())
 
     # add local context to each source container for easier local context
@@ -859,9 +920,10 @@ class Deploy(base.Command):
     )
 
   def _CheckSourceBucketViaList(self):
-    if self.ReleaseTrack() == base.ReleaseTrack.ALPHA:
-      return True
-    return False
+    return self.ReleaseTrack() in (
+        base.ReleaseTrack.ALPHA,
+        base.ReleaseTrack.BETA,
+    )
 
   def _GetRequiredApis(self, require_build):
     apis = []
@@ -982,6 +1044,12 @@ class Deploy(base.Command):
   def _VerifyDomain(self, domain_mapping_ref):
     domain_mapping_util.VerifyDomain(domain_mapping_ref)
 
+  @express_hooks.TrackCommand(
+      'run.deploy',
+      should_track=_IsSingleRegionManagedRun,
+      inject_label=_InjectExpressLabel,
+      extract_resources=_ExtractExpressServiceNames,
+  )
   def Run(self, args):
     """Deploy a container to Cloud Run."""
     flags.ValidatePublicFlags(args)
@@ -993,6 +1061,9 @@ class Deploy(base.Command):
 
     containers = self._ValidateAndGetContainers(args)
     source_containers = self._GetSourceContainers(containers)
+    validators.ApplyStaticBaseImageNoBuildDefault(
+        source_containers, self.ReleaseTrack()
+    )
     # Gate Unified Build to Alpha only
     enable_unified_build = self.ReleaseTrack() == base.ReleaseTrack.ALPHA
     if enable_unified_build and any(
@@ -1180,6 +1251,14 @@ class Deploy(base.Command):
       # Must run before the changes below so they can re-set annotations for
       # the new deployment type. Only the container build config cleanup
       # applies in every release track; the rest is Alpha only.
+      if _ShouldWarnUnifiedBuildSwitch(
+          service, enable_unified_build, legacy_build_container
+      ):
+        log.warning(
+            'This service was previously deployed with the new build'
+            ' configuration, which is not used by this deployment. The service'
+            ' may not behave as expected.'
+        )
       changes = deployment_type_switch.GetDeploymentTypeSwitchChanges(
           service, containers, enable_unified_build
       )
@@ -1403,6 +1482,7 @@ class AlphaDeploy(BetaDeploy):
     flags.AddPresetFlags(parser)
     flags.AddSshFlag(parser)
     flags.AddGracePeriodFlag(parser)
+    flags.AddMessageFlag(parser)
     concept_parsers.ConceptParser([
         presentation_specs.ResourcePresentationSpec(
             '--domain',

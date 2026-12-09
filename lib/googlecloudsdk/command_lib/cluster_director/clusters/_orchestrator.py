@@ -97,6 +97,9 @@ _GKE_NODE_POOL_FIELDS = frozenset([
     "container-startup-script",
 ])
 
+# gcloud-disable-gdu-domain
+_CLOUD_PLATFORM_SCOPE = "https://www.googleapis.com/auth/cloud-platform"
+
 # Error messages
 _GCE_FIELDS_ON_GKE_NODE_SET_ERROR = (
     "GCE node set fields (startupScript, labels, bootDisk, "
@@ -393,6 +396,14 @@ def _MakeSlurmPartition(message_module, partition):
   return slurm_partition
 
 
+def _MakeSlurmServiceAccount(message_module, service_account_args):
+  """Makes a ServiceAccount message, defaulting scopes to cloud-platform."""
+  return message_module.ServiceAccount(
+      email=service_account_args.get("email"),
+      scopes=service_account_args.get("scopes") or [_CLOUD_PLATFORM_SCOPE],
+  )
+
+
 def _MakeSlurmNodeSet(
     message_module,
     node_set,
@@ -533,6 +544,13 @@ def _MakeSlurmNodeSet(
   ):
     slurm_node_set.enablePublicIps = node_set.get("enablePublicIps")
 
+  if node_set.get("serviceAccount") and hasattr(
+      slurm_node_set, "serviceAccount"
+  ):
+    slurm_node_set.serviceAccount = _MakeSlurmServiceAccount(
+        message_module, node_set.get("serviceAccount")
+    )
+
   return slurm_node_set
 
 
@@ -619,6 +637,12 @@ def MakeClusterSlurmOrchestrator(
     tags = login_node.get("networkTags")
     if tags:
       slurm.loginNodes.networkTags = tags
+    if login_node.get("serviceAccount") and hasattr(
+        slurm.loginNodes, "serviceAccount"
+    ):
+      slurm.loginNodes.serviceAccount = _MakeSlurmServiceAccount(
+          message_module, login_node.get("serviceAccount")
+      )
   if args.IsSpecified("slurm_prolog_scripts"):
     slurm.prologBashScripts = args.slurm_prolog_scripts
   if args.IsSpecified("slurm_epilog_scripts"):
@@ -1071,6 +1095,12 @@ def MakeClusterSlurmOrchestratorPatch(
               _GetStoragePoolName(cluster_ref, p) for p in storage_pools
           ]
       login_nodes.bootDisk = boot_disk
+    if login_node_patch.get("serviceAccount") and hasattr(
+        login_nodes, "serviceAccount"
+    ):
+      login_nodes.serviceAccount = _MakeSlurmServiceAccount(
+          message_module, login_node_patch.get("serviceAccount")
+      )
     slurm.loginNodes = login_nodes
     update_mask.add("orchestrator.slurm.login_nodes")
 
@@ -1399,27 +1429,22 @@ def _MergeStringMap(
 def _PatchAdditionalDisks(
     message_module: Any,
     disks_args: Mapping[str, Any] | None,
-    existing_disks_msg: Any = None,
     cluster_ref: Any = None,
-    is_update: bool = False,
 ) -> Any:
-  """Builds or merges ManagedInstanceGroup.AdditionalDisksValue."""
+  """Builds ManagedInstanceGroup.AdditionalDisksValue."""
   if not disks_args:
     return None
-  merged = _ConvertMessageToDict(existing_disks_msg) if is_update else {}
+  disks = {}
   for device_name, disk_args in disks_args.items():
     if not disk_args:
-      if not is_update:
-        raise ClusterDirectorError(
-            f"Additional disk '{device_name}' configuration cannot be empty."
-        )
-      merged.pop(device_name, None)
-    else:
-      merged[device_name] = _MakeAdditionalDisk(
-          message_module, device_name, dict(disk_args), cluster_ref=cluster_ref
+      raise ClusterDirectorError(
+          f"Additional disk '{device_name}' configuration cannot be empty."
       )
+    disks[device_name] = _MakeAdditionalDisk(
+        message_module, device_name, dict(disk_args), cluster_ref=cluster_ref
+    )
   return MakeLabels(
-      merged, message_module.ManagedInstanceGroup.AdditionalDisksValue
+      disks, message_module.ManagedInstanceGroup.AdditionalDisksValue
   )
 
 
@@ -1685,14 +1710,6 @@ def MakeClusterComputeEngineOrchestratorPatch(
             existing_mig.metadata,
             mig.get("metadata"),
             message_module.ManagedInstanceGroup.MetadataValue,
-        )
-      if "additionalDisks" in mig:
-        existing_mig.additionalDisks = _PatchAdditionalDisks(
-            message_module,
-            mig.get("additionalDisks"),
-            existing_mig.additionalDisks,
-            cluster_ref=cluster_ref,
-            is_update=True,
         )
       if "acceleratorTopology" in mig:
         if not existing_mig.resourcePolicyConfig:

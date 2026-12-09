@@ -14,6 +14,7 @@
 # limitations under the License.
 """Base class for Cloud Run SSH commands."""
 
+from googlecloudsdk.api_lib.run import constants
 from googlecloudsdk.api_lib.run import ssh as run_ssh
 from googlecloudsdk.calliope import base
 from googlecloudsdk.command_lib.run import exceptions
@@ -56,12 +57,19 @@ class BaseSshCommand(base.Command):
           ' run/region property.'
       )
     if (
-        args.release_track != base.ReleaseTrack.ALPHA
+        workload_type in (
+            constants.WorkloadType.SERVICE,
+            constants.WorkloadType.WORKER_POOL,
+        )
         and instance_id
-        and getattr(args, 'revision', None) is None
+        and not args.IsSpecified('revision')
     ):
       raise exceptions.ArgumentError(
           'Revision must be specified with instance. Set --revision flag when'
           ' --instance flag is set.'
       )
+    if workload_type == constants.WorkloadType.JOB:
+      if not (getattr(args, 'execution', None) or '').strip():
+        raise exceptions.ArgumentError('Execution name cannot be empty.')
+      args.execution = args.execution.strip()
     run_ssh.Ssh(args, workload_type).Run()

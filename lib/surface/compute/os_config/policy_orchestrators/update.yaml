@@ -46,7 +46,14 @@
 
   arguments:
     resource:
-      help_text: Policy orchestrator to update.
+      help_text: |
+        ID or fully qualified resource identifier of the policy orchestrator to
+        update. Specify the value as a short ID (for example, `my-orchestrator`)
+        or as a fully qualified resource path (for example,
+        `projects/my-project/locations/global/policyOrchestrators/my-orchestrator`).
+        If you provide a short ID, then you must specify the parent folder
+        (`--folder`), organization (`--organization`), or project (`--project`
+        or the `core/project` property).
       spec: !REF googlecloudsdk.command_lib.compute.os_config.resources:policy_orchestrator
     params:
     - arg_name: action
@@ -57,7 +64,10 @@
       - arg_value: DELETE
         help_text: Delete a policy with a given name. `policy-id` must be specified.
     - arg_name: policy-id
-      help_text: Policy id. Must be specified for `DELETE` action.
+      help_text: |
+        Unique name of the OS policy assignment that the update targets,
+        specified as a string ID (for example, `baseline-policy`). Required when
+        you specify `--action=DELETE`.
     - arg_name: state
       help_text: State of the policy orchestrator.
       choices:
@@ -73,9 +83,17 @@
         mutex: true
         params:
         - arg_name: include-projects
-          help_text: Applies policy to selected projects only.
+          help_text: |
+            Comma-separated list of Google Cloud project numbers to which the
+            policy orchestrator applies (for example,
+            `123456789012,987654321098`). If you specify this flag, then this
+            flag replaces any previously included projects in the policy
+            orchestrator's resource hierarchy selector with the listed projects.
+            You can use this flag together with `--include-folders`.
         - arg_name: clear-projects
-          help_text: Clears included projects from policy orchestrator selectors.
+          help_text: |
+            If set, clears all included projects from the policy orchestrator
+            selectors and removes project-based targeting restrictions.
           type: bool
     - group:
         help_text: |
@@ -84,9 +102,17 @@
         mutex: true
         params:
         - arg_name: include-folders
-          help_text: Applies policy to selected folders only.
+          help_text: |
+            Comma-separated list of numeric Google Cloud folder IDs to which the
+            policy orchestrator applies (for example, `123456,789012`). If you
+            specify this flag, then this flag replaces any previously included
+            folders in the policy orchestrator's resource hierarchy selector
+            with the listed folders. You can use this flag together with
+            `--include-projects`.
         - arg_name: clear-folders
-          help_text: Clears included folders from policy orchestrator selectors.
+          help_text: |
+            If set, clears all included folders from the policy orchestrator
+            selectors and removes folder-based targeting restrictions.
           type: bool
     - group:
         help_text: |
@@ -95,9 +121,16 @@
         mutex: true
         params:
         - arg_name: include-locations
-          help_text: Applies policy to selected locations only.
+          help_text: |
+            Comma-separated list of Google Cloud locations to which the policy
+            orchestrator applies (for example, `us-central1-a,us-west1-b`). If
+            you specify this flag, then this flag replaces any previously
+            included locations in the policy orchestrator's location selector
+            and restricts the orchestrator rollout to the listed locations.
         - arg_name: clear-locations
-          help_text: Clears included locations from policy orchestrator selectors.
+          help_text: |
+            If set, clears all included locations from the policy orchestrator
+            selectors and removes location-based targeting restrictions.
           type: bool
     - arg_name: description
       help_text: Description of the policy orchestrator.

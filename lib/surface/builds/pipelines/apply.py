@@ -152,6 +152,9 @@ class Apply(base.CreateCommand):
     # once the pipeline operation above has finished.
     if triggers:
       _ApplyTriggers(client, pipeline_name, triggers, dry_run=False)
+    # TODO(b/574560444): Validate the applied pipeline here by calling
+    # CreatePipelineRun with validateOnly=True, with a flag to skip it.
+    # Blocked on the backend resolving remote configs during validation.
     return result
 
 

@@ -202,7 +202,14 @@ def ForwardingRuleArgumentForServiceAttachment(required=False):
       required=required,
       regional_collection='compute.forwardingRules',
       global_collection='compute.globalForwardingRules',
-      short_help='Target forwarding rule that receives forwarded traffic.',
+      global_help_text=(
+          'If set, the target forwarding rule specified by'
+          ' `--producer-forwarding-rule` is global rather than regional.'
+      ),
+      short_help=(
+          'Name or URI of the target internal forwarding rule that receives'
+          ' forwarded Private Service Connect traffic.'
+      ),
       region_explanation=compute_flags.REGION_PROPERTY_EXPLANATION)
 
 
@@ -213,6 +220,13 @@ BACKEND_SERVICE_ARG = compute_flags.ResourceArgument(
     regional_collection='compute.regionBackendServices',
     global_collection='compute.backendServices',
     short_help='Target backend service that receives the traffic.',
+    detailed_help="""\
+        Name or fully-qualified URI of the target backend service that
+        receives the routed traffic. The specified backend service must already
+        exist and be configured with a compatible load balancing scheme. If a
+        regional backend service is used, its region must exactly match the
+        region of the forwarding rule.
+        """,
     region_explanation=(
         'If not specified, the region is set to the'
         ' region of the forwarding rule.'
@@ -267,7 +281,24 @@ def TargetGrpcProxyArg():
       resource_name='target gRPC proxy',
       global_collection='compute.targetGrpcProxies',
       short_help='Target gRPC proxy that receives the traffic.',
-      detailed_help=('Target gRPC proxy that receives the traffic.'),
+      detailed_help=(
+          """
+          Name or full URI of the target gRPC proxy resource that receives
+          traffic routed by this forwarding rule. This value must be a string
+          representing an already existing target gRPC proxy. It is used to
+          distribute gRPC traffic through proxy-based load balancers (such as
+          Cloud Service Mesh). When specifying this flag, the forwarding rule
+          must be configured with a compatible load balancing scheme (such as
+          `INTERNAL_MANAGED` or `EXTERNAL_MANAGED`) and must use the `TCP` IP
+          protocol.
+
+          Example:
+          $ gcloud compute forwarding-rules create my-grpc-forwarding-rule
+          --global --target-grpc-proxy=my-target-proxy
+          --load-balancing-scheme=INTERNAL_MANAGED --network=default
+          --ports=8080
+        """
+      ),
       region_explanation=None)
   return target_grpc_proxy_arg
 
@@ -945,7 +976,16 @@ def AddExternalMigration(parser):
       required=False,
       action='store_true',
       default=None,
-      help='Clears current state of external managed migration.',
+      help="""\
+      Clear current state of an external managed backend bucket migration for
+      the forwarding rule. When specified, this parameter takes no additional
+      value and resets any ongoing migration progress, allowing the transition
+      to an external managed backend bucket to be safely aborted or restarted.
+
+      Example:
+      $ gcloud compute forwarding-rules update my-forwarding-rule --global
+      --clear-external-managed-backend-bucket-migration-state
+      """,
   )
   parser.add_argument(
       '--external-managed-backend-bucket-migration-testing-percentage',

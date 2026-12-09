@@ -10,10 +10,10 @@
       Cloud project associated with that organization.
 
       ### Working with templates
-      When using `--from-template`, keep the template file and every feature
-      file it references in the same directory. Feature paths are resolved
-      relative to the template file, so a template in one directory cannot
-      reference feature files in another.
+      When using `--from-template`, each feature path in the template's
+      `features` list is resolved relative to the directory that contains the
+      template file. Feature files can be in that directory or in a
+      subdirectory, for example `./features/spike-arrest.yaml`.
 
       ### After importing
       Each import creates a new API proxy revision rather than overwriting an
@@ -31,9 +31,10 @@
       API proxies. Grant a role such as `roles/apigee.apiAdmin` on the
       organization.
 
-      If `--from-template` cannot read a feature file, the feature file is not in
-      the template directory. Keep the template and its feature files in the same
-      directory. Feature paths are resolved relative to the template file.
+      If `--from-template` cannot read a feature file, the path in the
+      template's `features` list doesn't resolve relative to the template's
+      directory. Fix the path, for example `./features/spike-arrest.yaml` for a
+      feature in a `features` subdirectory next to the template.
 
       If `--from-template` fails with "Failed to parse YAML" or a schema error
       (for example, "missing required top-level 'gateway' field"), the template

@@ -27,7 +27,14 @@
 
   arguments:
     resource:
-      help_text: policy orchestrator to delete.
+      help_text: |
+        ID or fully qualified resource identifier of the policy orchestrator to
+        delete. Specify the value as a short ID (for example, `my-orchestrator`)
+        or as a fully qualified resource path (for example,
+        `projects/my-project/locations/global/policyOrchestrators/my-orchestrator`).
+        If you provide a short ID, then you must specify the parent folder
+        (`--folder`), organization (`--organization`), or project (`--project`
+        or the `core/project` property).
       spec: !REF googlecloudsdk.command_lib.compute.os_config.resources:policy_orchestrator
 
   async:

@@ -3,7 +3,7 @@
     read_only: true
   help_text:
     brief: View the details and configuration of a specified HA Controller.
-    description: Describe an High Availability (HA) Controller to view its details and configurations.
+    description: Describe a High Availability (HA) Controller to view its details and configurations.
     examples: |
       To view the details of an HA Controller named `my-ha-controller` in the `us-central1` region, run the following command:
 

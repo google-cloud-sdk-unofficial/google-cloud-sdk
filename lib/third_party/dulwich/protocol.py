@@ -41,6 +41,8 @@ __all__ = [
     "CAPABILITY_NO_PROGRESS",
     "CAPABILITY_OBJECT_FORMAT",
     "CAPABILITY_OFS_DELTA",
+    "CAPABILITY_PACKFILE_URIS",
+    "CAPABILITY_PUSH_OPTIONS",
     "CAPABILITY_QUIET",
     "CAPABILITY_REPORT_STATUS",
     "CAPABILITY_SHALLOW",
@@ -73,6 +75,7 @@ __all__ = [
     "SIDE_BAND_CHANNEL_PROGRESS",
     "SINGLE_ACK",
     "TCP_GIT_PORT",
+    "ZERO_SHA",
     "BufferedPktLineWriter",
     "PktLineParser",
     "Protocol",
@@ -415,6 +418,8 @@ class Protocol:
     For details on the pkt-line format, see the cgit distribution:
         Documentation/technical/protocol-common.txt
     """
+
+    _close: Callable[[], None] | None = None
 
     def __init__(
         self,

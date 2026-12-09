@@ -19,6 +19,7 @@ from googlecloudsdk.api_lib.composer import util as api_util
 from googlecloudsdk.calliope import base
 from googlecloudsdk.command_lib.composer import util as command_util
 from googlecloudsdk.core import yaml
+from googlecloudsdk.core.console import console_io
 
 _MEMBER_KEY_TO_PREFIX = {
     'user': 'user:',
@@ -41,9 +42,7 @@ def _ValidateRbacMemberPrefix(member):
     )
 
 
-def ParseAirflowRbacConfigFile(
-    file_path, release_track=base.ReleaseTrack.ALPHA
-):
+def ParseAirflowRbacConfigFile(file_path, release_track=base.ReleaseTrack.GA):
   """Parses a YAML or JSON file into an AirflowRbacConfig message.
 
   Args:
@@ -154,7 +153,7 @@ def ExtractMembersFromBindingDict(binding_dict):
 
 
 def ParseAirflowRbacBindingsList(
-    bindings_list, release_track=base.ReleaseTrack.ALPHA
+    bindings_list, release_track=base.ReleaseTrack.GA
 ):
   """Parses a list of binding dicts into a list of AirflowRbacBinding messages.
 
@@ -189,7 +188,7 @@ def ParseAirflowRbacBindingsList(
 def ParseAirflowRbacConfig(
     airflow_rbac_binding=None,
     config_file=None,
-    release_track=base.ReleaseTrack.ALPHA,
+    release_track=base.ReleaseTrack.GA,
 ):
   """Constructs an AirflowRbacConfig message from create command arguments.
 
@@ -232,7 +231,7 @@ def ConstructAirflowRbacPatch(
     update_airflow_rbac_binding=None,
     remove_airflow_rbac_binding=None,
     update_airflow_rbac_config_from_file=None,
-    release_track=base.ReleaseTrack.ALPHA,
+    release_track=base.ReleaseTrack.GA,
 ):
   """Constructs an environment patch for Airflow RBAC configuration.
 
@@ -254,6 +253,8 @@ def ConstructAirflowRbacPatch(
     command_util.InvalidUserInputError: if mutually exclusive Airflow RBAC
       update flags are specified together or if the RBAC configuration is
       invalid.
+    console_io.OperationCancelledError: if removing the last binding is
+      aborted by the user.
   """
   messages = api_util.GetMessagesModule(release_track=release_track)
 
@@ -312,7 +313,7 @@ def ConstructAirflowRbacPatch(
 
   role_to_members = {}
   for binding in existing_bindings:
-    role_to_members[binding.role] = set(binding.members)
+    role_to_members.setdefault(binding.role, set()).update(binding.members)
 
   if remove_airflow_rbac_binding:
     for binding_dict in remove_airflow_rbac_binding:
@@ -334,6 +335,27 @@ def ConstructAirflowRbacPatch(
       )
 
   if not new_bindings:
+    if existing_bindings:
+      env_name = (
+          env_obj.name
+          if env_obj and env_obj.name
+          else (env_ref.RelativeName() if env_ref else '')
+      )
+      target = (
+          'environment [{}]'.format(env_name) if env_name else 'the environment'
+      )
+      console_io.PromptContinue(
+          message=(
+              'You are about to remove the last Airflow RBAC binding from {}.'
+              ' This will clear the entire Airflow RBAC configuration, and the'
+              ' environment will revert to default Airflow user management.'
+              .format(target)
+          ),
+          default=True,
+          cancel_on_no=True,
+          cancel_string='Update aborted by user.',
+          throw_if_unattended=True,
+      )
     return _ConstructClearAirflowRbacPatch(messages)
 
   rbac_config = messages.AirflowRbacConfig(

@@ -28,12 +28,12 @@ class QuotaRulesClient(object):
   """Wrapper for working with Quota Rules in the Cloud NetApp Files API Client.
   """
 
-  def __init__(self, release_track=base.ReleaseTrack.BETA):
+  def __init__(self, release_track=base.ReleaseTrack.BETA, location=None):
     self.release_track = release_track
     if self.release_track == base.ReleaseTrack.BETA:
-      self._adapter = BetaQuotaRulesAdapter()
+      self._adapter = BetaQuotaRulesAdapter(location=location)
     elif self.release_track == base.ReleaseTrack.GA:
-      self._adapter = QuotaRulesAdapter()
+      self._adapter = QuotaRulesAdapter(location=location)
     else:
       raise ValueError('[{}] is not a valid API version.'.format(
           netapp_api_util.VERSION_MAP[release_track]))
@@ -127,6 +127,39 @@ class QuotaRulesClient(object):
         batch_size_attribute='pageSize',
     )
 
+  def FetchQuotaReport(
+      self, volume_ref, server_filter=None, limit=None, page_size=None
+  ):
+    """Fetch the live quota usage report for a Cloud NetApp Volume.
+
+    Args:
+      volume_ref: The Volume resource reference to fetch the quota report for.
+      server_filter: str, optional AIP-160 filter expression evaluated on the
+        server.
+      limit: int, optional maximum number of quota report entries to yield.
+      page_size: int, optional maximum number of records per page (defaults to
+        100).
+
+    Returns:
+      Generator that yields QuotaReportEntry messages.
+    """
+    request = (
+        self.messages.NetappProjectsLocationsVolumesFetchQuotaReportRequest(
+            name=volume_ref.RelativeName(),
+            filter=server_filter,
+        )
+    )
+    batch_size = page_size if page_size is not None else 100
+    return list_pager.YieldFromList(
+        self.client.projects_locations_volumes,
+        request,
+        method='FetchQuotaReport',
+        field=constants.QUOTA_REPORT_ENTRY_RESOURCE,
+        limit=limit,
+        batch_size=batch_size,
+        batch_size_attribute='pageSize',
+    )
+
   def GetQuotaRule(self, quota_rule_ref):
     """Get a Cloud NetApp Volume Quota Rule."""
     request = self.messages.NetappProjectsLocationsVolumesQuotaRulesGetRequest(
@@ -207,10 +240,10 @@ class QuotaRulesClient(object):
 class QuotaRulesAdapter(object):
   """Adapter for the Cloud NetApp Files API Quota Rule resource."""
 
-  def __init__(self):
+  def __init__(self, location=None):
     self.release_track = base.ReleaseTrack.GA
     self.client = netapp_api_util.GetClientInstance(
-        release_track=self.release_track
+        release_track=self.release_track, location=location
     )
     self.messages = netapp_api_util.GetMessagesModule(
         release_track=self.release_track
@@ -220,11 +253,11 @@ class QuotaRulesAdapter(object):
 class BetaQuotaRulesAdapter(QuotaRulesAdapter):
   """Adapter for the Beta Cloud NetApp Files API Quota Rule resource."""
 
-  def __init__(self):
-    super(BetaQuotaRulesAdapter, self).__init__()
+  def __init__(self, location=None):
+    super(BetaQuotaRulesAdapter, self).__init__(location=location)
     self.release_track = base.ReleaseTrack.BETA
     self.client = netapp_api_util.GetClientInstance(
-        release_track=self.release_track
+        release_track=self.release_track, location=location
     )
     self.messages = netapp_api_util.GetMessagesModule(
         release_track=self.release_track

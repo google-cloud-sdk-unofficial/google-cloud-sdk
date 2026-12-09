@@ -440,10 +440,8 @@ class AuthzExtension(_messages.Message):
       see [Backend services overview](https://cloud.google.com/load-
       balancing/docs/backend-service).
     WireFormatValueValuesEnum: Optional. The format of communication supported
-      by the callout extension. This field is supported only for regional
-      `AuthzExtension` resources. If not specified, the default value
-      `EXT_PROC_GRPC` is used. Global `AuthzExtension` resources use the
-      `EXT_PROC_GRPC` wire format.
+      by the callout extension. If not specified, the default value
+      `EXT_PROC_GRPC` is used.
 
   Messages:
     LabelsValue: Optional. Set of labels associated with the `AuthzExtension`
@@ -524,9 +522,7 @@ class AuthzExtension(_messages.Message):
       the stream. The timeout must be between 10-10000 milliseconds.
     updateTime: Output only. The timestamp when the resource was updated.
     wireFormat: Optional. The format of communication supported by the callout
-      extension. This field is supported only for regional `AuthzExtension`
-      resources. If not specified, the default value `EXT_PROC_GRPC` is used.
-      Global `AuthzExtension` resources use the `EXT_PROC_GRPC` wire format.
+      extension. If not specified, the default value `EXT_PROC_GRPC` is used.
   """
 
   class LoadBalancingSchemeValueValuesEnum(_messages.Enum):
@@ -550,9 +546,7 @@ class AuthzExtension(_messages.Message):
 
   class WireFormatValueValuesEnum(_messages.Enum):
     r"""Optional. The format of communication supported by the callout
-    extension. This field is supported only for regional `AuthzExtension`
-    resources. If not specified, the default value `EXT_PROC_GRPC` is used.
-    Global `AuthzExtension` resources use the `EXT_PROC_GRPC` wire format.
+    extension. If not specified, the default value `EXT_PROC_GRPC` is used.
 
     Values:
       WIRE_FORMAT_UNSPECIFIED: Not specified.
@@ -563,8 +557,8 @@ class AuthzExtension(_messages.Message):
         of the same gRPC stream.
       EXT_AUTHZ_GRPC: The extension service uses Envoy's `ext_authz` gRPC API.
         The backend service for the extension must use HTTP2 or H2C as the
-        protocol. `EXT_AUTHZ_GRPC` is only supported for regional
-        `AuthzExtension` resources.
+        protocol. `EXT_AUTHZ_GRPC` is only supported for `AuthzExtension`
+        resources.
     """
     WIRE_FORMAT_UNSPECIFIED = 0
     EXT_PROC_GRPC = 1
@@ -6125,6 +6119,21 @@ class ListTlsRoutesResponse(_messages.Message):
   unreachable = _messages.StringField(3, repeated=True)
 
 
+class ListVirtualModelsResponse(_messages.Message):
+  r"""Message for response to listing `VirtualModel` resources.
+
+  Fields:
+    nextPageToken: A token identifying a page of results the server should
+      return.
+    unreachable: Unordered list. Locations that could not be reached.
+    virtualModels: The list of `VirtualModel` resources.
+  """
+
+  nextPageToken = _messages.StringField(1)
+  unreachable = _messages.StringField(2, repeated=True)
+  virtualModels = _messages.MessageField('VirtualModel', 3, repeated=True)
+
+
 class ListWasmActionsResponse(_messages.Message):
   r"""Response returned by the `ListWasmActions` method.
 
@@ -6708,6 +6717,116 @@ class MetricsConfiguration(_messages.Message):
   """
 
   enabled = _messages.BooleanField(1)
+
+
+class ModelCandidate(_messages.Message):
+  r"""Configures a candidate model and its routing behaviors (such as failure
+  criteria for stateful sliding-window passive health tracking and eviction).
+
+  Fields:
+    failureStatusCodes: Optional. HTTP response status codes from the upstream
+      model that are counted as failures for passive health tracking and
+      failover. Each status code must be between 300 and 599, inclusive. If
+      not specified, defaults to `[429, 500, 503, 504]`.
+    modelEndpoint: Required. The candidate model endpoint to route traffic to.
+      The resource name of a cataloged `ModelEndpoint` in Agent Registry. Must
+      be a `SINGLE` type. This model endpoint must be within the same region
+      and project as the `VirtualModel` and its associated composite
+      `ModelEndpoint`. Format: `projects/{project}/locations/{location}/modelE
+      ndpoints/{model_endpoint}`
+  """
+
+  failureStatusCodes = _messages.IntegerField(1, repeated=True, variant=_messages.Variant.INT32)
+  modelEndpoint = _messages.StringField(2)
+
+
+class ModelInterface(_messages.Message):
+  r"""Defines a model interface, specifying the endpoint URL, protocol
+  binding, API standard, optional wrapping protocol, model name, and
+  publisher.
+
+  Enums:
+    ApiStandardValueValuesEnum: Required. Represents the API standard of the
+      protocol used by the model endpoint.
+    ProtocolBindingValueValuesEnum: Required. Represents the protocol binding
+      of the interface.
+    WrappingProtocolValueValuesEnum: Optional. Represents the wrapping
+      protocol used to frame requests sent to this interface. Defaults to
+      `WRAPPING_PROTOCOL_UNSPECIFIED` (no outer prediction envelope).
+      `RAW_PREDICT` is only supported with `OPEN_AI_CHAT_V1` or
+      `ANTHROPIC_MESSAGES_V1`.
+
+  Fields:
+    apiStandard: Required. Represents the API standard of the protocol used by
+      the model endpoint.
+    model: Required. Represents the name of the model available at this
+      endpoint requested by clients or served by the publisher (for example,
+      `coding-model` or `gemini-3.5-flash`). This does not need to match the
+      `VirtualModel` resource ID.
+    protocolBinding: Required. Represents the protocol binding of the
+      interface.
+    publisher: Optional. The publisher of the model available at this endpoint
+      (for example, `google`, `anthropic`, or `openai`).
+    url: Required. Represents the destination URL or custom gateway endpoint
+      URL used by clients to invoke the model.
+    wrappingProtocol: Optional. Represents the wrapping protocol used to frame
+      requests sent to this interface. Defaults to
+      `WRAPPING_PROTOCOL_UNSPECIFIED` (no outer prediction envelope).
+      `RAW_PREDICT` is only supported with `OPEN_AI_CHAT_V1` or
+      `ANTHROPIC_MESSAGES_V1`.
+  """
+
+  class ApiStandardValueValuesEnum(_messages.Enum):
+    r"""Required. Represents the API standard of the protocol used by the
+    model endpoint.
+
+    Values:
+      API_STANDARD_UNSPECIFIED: Indicates that the API standard is
+        unspecified.
+      OPEN_AI_CHAT_V1: Specifies an OpenAI `/v1/chat/completions` compatible
+        interface.
+      ANTHROPIC_MESSAGES_V1: Specifies an Anthropic `/v1/messages` compatible
+        interface.
+      GENERATE_CONTENT: Specifies a Gemini `generateContent` compatible
+        interface.
+    """
+    API_STANDARD_UNSPECIFIED = 0
+    OPEN_AI_CHAT_V1 = 1
+    ANTHROPIC_MESSAGES_V1 = 2
+    GENERATE_CONTENT = 3
+
+  class ProtocolBindingValueValuesEnum(_messages.Enum):
+    r"""Required. Represents the protocol binding of the interface.
+
+    Values:
+      PROTOCOL_BINDING_UNSPECIFIED: Indicates that the transport protocol is
+        unspecified.
+      HTTP_JSON: Specifies an HTTP+JSON specification.
+    """
+    PROTOCOL_BINDING_UNSPECIFIED = 0
+    HTTP_JSON = 1
+
+  class WrappingProtocolValueValuesEnum(_messages.Enum):
+    r"""Optional. Represents the wrapping protocol used to frame requests sent
+    to this interface. Defaults to `WRAPPING_PROTOCOL_UNSPECIFIED` (no outer
+    prediction envelope). `RAW_PREDICT` is only supported with
+    `OPEN_AI_CHAT_V1` or `ANTHROPIC_MESSAGES_V1`.
+
+    Values:
+      WRAPPING_PROTOCOL_UNSPECIFIED: Indicates that the wrapping protocol is
+        unspecified. Requests are not wrapped in an outer prediction envelope.
+      RAW_PREDICT: Specifies that requests are wrapped in a Vertex AI
+        `rawPredict` or `streamRawPredict` call.
+    """
+    WRAPPING_PROTOCOL_UNSPECIFIED = 0
+    RAW_PREDICT = 1
+
+  apiStandard = _messages.EnumField('ApiStandardValueValuesEnum', 1)
+  model = _messages.StringField(2)
+  protocolBinding = _messages.EnumField('ProtocolBindingValueValuesEnum', 3)
+  publisher = _messages.StringField(4)
+  url = _messages.StringField(5)
+  wrappingProtocol = _messages.EnumField('WrappingProtocolValueValuesEnum', 6)
 
 
 class MulticastConsumerAssociation(_messages.Message):
@@ -12969,6 +13088,115 @@ class NetworkservicesProjectsLocationsTlsRoutesPatchRequest(_messages.Message):
   updateMask = _messages.StringField(3)
 
 
+class NetworkservicesProjectsLocationsVirtualModelsCreateRequest(_messages.Message):
+  r"""A NetworkservicesProjectsLocationsVirtualModelsCreateRequest object.
+
+  Fields:
+    parent: Required. The parent resource of the `VirtualModel`, in the format
+      `projects/{project}/locations/{location}`.
+    requestId: Optional. An optional request ID to identify requests. Specify
+      a unique request ID so that if you must retry your request, the server
+      will know to ignore the request if it has already been completed. The
+      server will guarantee that for at least 60 minutes since the first
+      request. The request ID must be a valid UUID with the exception that
+      zero UUID is not supported (00000000-0000-0000-0000-000000000000).
+    virtualModel: A VirtualModel resource to be passed as the request body.
+    virtualModelId: Required. Short ID of the `VirtualModel` resource to be
+      created. Must be 1-63 characters long, start with a lowercase letter,
+      end with a lowercase letter or digit, and contain only lowercase
+      letters, digits, and hyphens.
+  """
+
+  parent = _messages.StringField(1, required=True)
+  requestId = _messages.StringField(2)
+  virtualModel = _messages.MessageField('VirtualModel', 3)
+  virtualModelId = _messages.StringField(4)
+
+
+class NetworkservicesProjectsLocationsVirtualModelsDeleteRequest(_messages.Message):
+  r"""A NetworkservicesProjectsLocationsVirtualModelsDeleteRequest object.
+
+  Fields:
+    etag: Optional. Etag of the `VirtualModel` resource to delete. If
+      provided, it must match the server's etag; otherwise, the request fails
+      with a `409 ABORTED` error.
+    name: Required. Name of the `VirtualModel` resource to delete, in the
+      format
+      `projects/{project}/locations/{location}/virtualModels/{virtual_model}`.
+    requestId: Optional. An optional request ID to identify requests. Specify
+      a unique request ID so that if you must retry your request, the server
+      will know to ignore the request if it has already been completed. The
+      server will guarantee that for at least 60 minutes after the first
+      request. The request ID must be a valid UUID with the exception that
+      zero UUID is not supported (00000000-0000-0000-0000-000000000000).
+  """
+
+  etag = _messages.StringField(1)
+  name = _messages.StringField(2, required=True)
+  requestId = _messages.StringField(3)
+
+
+class NetworkservicesProjectsLocationsVirtualModelsGetRequest(_messages.Message):
+  r"""A NetworkservicesProjectsLocationsVirtualModelsGetRequest object.
+
+  Fields:
+    name: Required. Name of the `VirtualModel` resource to get, in the format
+      `projects/{project}/locations/{location}/virtualModels/{virtual_model}`.
+  """
+
+  name = _messages.StringField(1, required=True)
+
+
+class NetworkservicesProjectsLocationsVirtualModelsListRequest(_messages.Message):
+  r"""A NetworkservicesProjectsLocationsVirtualModelsListRequest object.
+
+  Fields:
+    filter: Optional. Filtering expression that adheres to AIP-160.
+    orderBy: Optional. Hint for how to order the results.
+    pageSize: Optional. Requested page size. The server may return fewer items
+      than requested. If unspecified, the server will pick an appropriate
+      default.
+    pageToken: Optional. A token identifying a page of results the server
+      should return.
+    parent: Required. The project and location from which the `VirtualModel`
+      resources should be listed, in the format
+      `projects/{project}/locations/{location}`.
+  """
+
+  filter = _messages.StringField(1)
+  orderBy = _messages.StringField(2)
+  pageSize = _messages.IntegerField(3, variant=_messages.Variant.INT32)
+  pageToken = _messages.StringField(4)
+  parent = _messages.StringField(5, required=True)
+
+
+class NetworkservicesProjectsLocationsVirtualModelsPatchRequest(_messages.Message):
+  r"""A NetworkservicesProjectsLocationsVirtualModelsPatchRequest object.
+
+  Fields:
+    name: Identifier. Name of the `VirtualModel` resource. Format:
+      `projects/{project}/locations/{location}/virtualModels/{virtual_model}`
+    requestId: Optional. An optional request ID to identify requests. Specify
+      a unique request ID so that if you must retry your request, the server
+      will know to ignore the request if it has already been completed. The
+      server will guarantee that for at least 60 minutes since the first
+      request. The request ID must be a valid UUID with the exception that
+      zero UUID is not supported (00000000-0000-0000-0000-000000000000).
+    updateMask: Optional. Field mask is used to specify the fields to be
+      overwritten in the `VirtualModel` resource by the update. The fields
+      specified in the `update_mask` are relative to the resource, not the
+      full request. A field will be overwritten if it is in the mask. If the
+      user does not provide a mask then all fields present in the request will
+      be overwritten.
+    virtualModel: A VirtualModel resource to be passed as the request body.
+  """
+
+  name = _messages.StringField(1, required=True)
+  requestId = _messages.StringField(2)
+  updateMask = _messages.StringField(3)
+  virtualModel = _messages.MessageField('VirtualModel', 4)
+
+
 class NetworkservicesProjectsLocationsWasmActionsCreateRequest(_messages.Message):
   r"""A NetworkservicesProjectsLocationsWasmActionsCreateRequest object.
 
@@ -13644,6 +13872,32 @@ class Policy(_messages.Message):
   version = _messages.IntegerField(4, variant=_messages.Variant.INT32)
 
 
+class PriorityRouting(_messages.Message):
+  r"""Routes requests sequentially in priority order, failing over to the next
+  candidate when upstream models return configured HTTP error status codes or
+  are evicted into cooldown by passive health checking.
+
+  Fields:
+    healthCheck: Optional. Stateful passive health checking and sliding-window
+      outlier eviction.
+  """
+
+  healthCheck = _messages.MessageField('PriorityRoutingHealthCheckStrategy', 1)
+
+
+class PriorityRoutingHealthCheckStrategy(_messages.Message):
+  r"""Configuration for passive health checking and sliding-window outlier
+  eviction priority routing strategy.
+
+  Fields:
+    candidates: Required. Ordered list of fallback candidate models evaluated
+      sequentially under passive health checking and sliding-window outlier
+      eviction. At most 10 candidates can be specified.
+  """
+
+  candidates = _messages.MessageField('ModelCandidate', 1, repeated=True)
+
+
 class ProducerExtension(_messages.Message):
   r"""`ProducerExtension` is a resource that represents a producer-defined
   configuration for its service extension.
@@ -13727,6 +13981,87 @@ class ProducerExtension(_messages.Message):
   updateTime = _messages.StringField(8)
 
 
+class ProducerExtensionExtensionBehavior(_messages.Message):
+  r"""Specifies how the `ProducerExtension` acts on events. This information
+  is required to parallelize the execution of `ProducerExtension` resources.
+
+  Enums:
+    RequestBodyActionValueValuesEnum: Optional. Specifies how the
+      `ProducerExtension` acts on the request body event. This can be used to
+      determine whether the `ProducerExtension` can run in parallel with other
+      extensions in the request direction.
+    ResponseBodyActionValueValuesEnum: Optional. Specifies how the
+      `ProducerExtension` acts on the response body event. This can be used to
+      determine whether the `ProducerExtension` can run in parallel with other
+      extensions in the response direction.
+
+  Fields:
+    requestBodyAction: Optional. Specifies how the `ProducerExtension` acts on
+      the request body event. This can be used to determine whether the
+      `ProducerExtension` can run in parallel with other extensions in the
+      request direction.
+    responseBodyAction: Optional. Specifies how the `ProducerExtension` acts
+      on the response body event. This can be used to determine whether the
+      `ProducerExtension` can run in parallel with other extensions in the
+      response direction.
+  """
+
+  class RequestBodyActionValueValuesEnum(_messages.Enum):
+    r"""Optional. Specifies how the `ProducerExtension` acts on the request
+    body event. This can be used to determine whether the `ProducerExtension`
+    can run in parallel with other extensions in the request direction.
+
+    Values:
+      ACTION_UNSPECIFIED: Default value. When set, the strictest action
+        (`BODY_ACTION_MUTATOR`) is assumed. Extensions that modify the body
+        execute in sequence.
+      OBSERVER: The extension observes the body without modifying it and does
+        not respond with an allow or deny verdict via `immediate_response`.
+        These extensions can run in parallel with other extensions where
+        appropriate.
+      READONLY: The extension reads the body without modifying it, and can
+        respond with an allow or deny verdict via `immediate_response`. These
+        extensions can run in parallel with other extensions where
+        appropriate.
+      MUTATOR: The extension can modify the body (for example, for PII
+        redaction or prompt sanitization). These extensions execute in
+        sequence.
+    """
+    ACTION_UNSPECIFIED = 0
+    OBSERVER = 1
+    READONLY = 2
+    MUTATOR = 3
+
+  class ResponseBodyActionValueValuesEnum(_messages.Enum):
+    r"""Optional. Specifies how the `ProducerExtension` acts on the response
+    body event. This can be used to determine whether the `ProducerExtension`
+    can run in parallel with other extensions in the response direction.
+
+    Values:
+      ACTION_UNSPECIFIED: Default value. When set, the strictest action
+        (`BODY_ACTION_MUTATOR`) is assumed. Extensions that modify the body
+        execute in sequence.
+      OBSERVER: The extension observes the body without modifying it and does
+        not respond with an allow or deny verdict via `immediate_response`.
+        These extensions can run in parallel with other extensions where
+        appropriate.
+      READONLY: The extension reads the body without modifying it, and can
+        respond with an allow or deny verdict via `immediate_response`. These
+        extensions can run in parallel with other extensions where
+        appropriate.
+      MUTATOR: The extension can modify the body (for example, for PII
+        redaction or prompt sanitization). These extensions execute in
+        sequence.
+    """
+    ACTION_UNSPECIFIED = 0
+    OBSERVER = 1
+    READONLY = 2
+    MUTATOR = 3
+
+  requestBodyAction = _messages.EnumField('RequestBodyActionValueValuesEnum', 1)
+  responseBodyAction = _messages.EnumField('ResponseBodyActionValueValuesEnum', 2)
+
+
 class ProducerExtensionExtensionSettings(_messages.Message):
   r"""The configuration for the service that this `ProducerExtension` offers.
 
@@ -13736,6 +14071,8 @@ class ProducerExtensionExtensionSettings(_messages.Message):
   Fields:
     authority: Optional. The `:authority` header in the request sent to the
       extension service.
+    extensionBehavior: Optional. Specifies how the extension is expected to
+      act on events.
     observabilityMode: Optional. This field is not supported.
     service: Required. The URI of the Private Service Connect (PSC)
       attachment.
@@ -13769,9 +14106,10 @@ class ProducerExtensionExtensionSettings(_messages.Message):
     RESPONSE_TRAILERS = 6
 
   authority = _messages.StringField(1)
-  observabilityMode = _messages.BooleanField(2)
-  service = _messages.StringField(3)
-  supportedEvents = _messages.EnumField('SupportedEventsValueListEntryValuesEnum', 4, repeated=True)
+  extensionBehavior = _messages.MessageField('ProducerExtensionExtensionBehavior', 2)
+  observabilityMode = _messages.BooleanField(3)
+  service = _messages.StringField(4)
+  supportedEvents = _messages.EnumField('SupportedEventsValueListEntryValuesEnum', 5, repeated=True)
 
 
 class PublicKey(_messages.Message):
@@ -13981,7 +14319,7 @@ class RegionalMulticastGroupConsumerActivation(_messages.Message):
       multicast group consumer activation was created.
     description: Optional. An optional text description of the regional
       multicast group consumer activation.
-    interconnectAttachments: Required. The resource name of the interconnect
+    interconnectAttachments: Optional. The resource name of the interconnect
       attachments that are in the same region as this regional multicast group
       consumer activation and are used by on-premises consumers to receive
       multicast traffic. These attachments must have multicast functionality
@@ -14064,7 +14402,7 @@ class RegionalMulticastGroupProducerActivation(_messages.Message):
       multicast group producer activation was created.
     description: Optional. An optional text description of the regional
       multicast group producer activation.
-    interconnectAttachments: Required. The resource name of the interconnect
+    interconnectAttachments: Optional. The resource name of the interconnect
       attachments that are in the same region as this regional multicast group
       producer activation and are used with the on-premises multicast source.
       These attachments must have multicast functionality enabled. Use the
@@ -14485,6 +14823,25 @@ class Routing(_messages.Message):
 
   hostRules = _messages.MessageField('HostRule', 1, repeated=True)
   pathMatchers = _messages.MessageField('PathMatcher', 2, repeated=True)
+
+
+class RoutingRule(_messages.Message):
+  r"""An individual routing rule within a `VirtualModel` policy.
+
+  Fields:
+    id: Optional. An identifier used by the data plane in observability logs
+      and metrics to indicate that a routing decision was made using this
+      rule. If omitted, the rule is logged by its zero-based index (for
+      example, `rule[0]`). Example: `coding-model-redirect-rule`
+    priorityRoute: Optional. Sequentially routes traffic across ordered model
+      candidates with automatic failover.
+    staticRoute: Optional. Deterministically routes all matching traffic to a
+      single target model candidate.
+  """
+
+  id = _messages.StringField(1)
+  priorityRoute = _messages.MessageField('PriorityRouting', 2)
+  staticRoute = _messages.MessageField('StaticRouting', 3)
 
 
 class Secret(_messages.Message):
@@ -14979,6 +15336,21 @@ class StandardQueryParameters(_messages.Message):
   trace = _messages.StringField(10)
   uploadType = _messages.StringField(11)
   upload_protocol = _messages.StringField(12)
+
+
+class StaticRouting(_messages.Message):
+  r"""Deterministically routes matching requests to a single target model.
+
+  Fields:
+    modelEndpoint: Required. The target model endpoint to which matching
+      traffic is routed. The resource name of a cataloged `ModelEndpoint` in
+      Agent Registry. Must be a `SINGLE` type. This model endpoint must be
+      within the same region and project as the `VirtualModel` and its
+      associated composite `ModelEndpoint`. Format: `projects/{project}/locati
+      ons/{location}/modelEndpoints/{model_endpoint}`
+  """
+
+  modelEndpoint = _messages.StringField(1)
 
 
 class Status(_messages.Message):
@@ -15799,6 +16171,130 @@ class UrlRewrite(_messages.Message):
   pathPrefixRewrite = _messages.StringField(2)
   pathTemplateRewrite = _messages.StringField(3)
   regexRewrite = _messages.StringField(4)
+
+
+class VirtualModel(_messages.Message):
+  r"""VirtualModel defines a model routing policy that virtualizes inference
+  APIs. It intercepts requests sent to client-facing models (defined in
+  `interfaces`) and routes them to candidate models based on the
+  `routing_rules`. This policy is enforced by the data plane targets (such as
+  `AgentGateway` resources) specified in the `targets` field.
+
+  Messages:
+    LabelsValue: Optional. Set of label tags associated with the
+      `VirtualModel` resource. At most 64 labels can be specified. The format
+      must comply with [the requirements for
+      labels](https://cloud.google.com/compute/docs/labeling-
+      resources#requirements) for Google Cloud resources.
+
+  Fields:
+    createTime: Output only. The timestamp when the resource was created.
+    defaultModelEndpoint: Optional. Fallback model endpoint of last resort.
+      The resource name of a cataloged `ModelEndpoint` in Agent Registry. Must
+      be a `SINGLE` type. This model endpoint must be within the same region
+      and project as the `VirtualModel` and its associated composite
+      `ModelEndpoint`. If specified, traffic is routed to this model endpoint
+      during the initial propagation of a new `VirtualModel` resource, when no
+      routing rules match, or if any configuration issues are encountered when
+      evaluating `routing_rules`. For updates and deletes, the previous
+      configuration typically persists until the change has fully propagated.
+      Format: `projects/{project}/locations/{location}/modelEndpoints/{model_e
+      ndpoint}`
+    description: Optional. Human-readable description of the virtual model.
+      Maximum length is 1024 characters.
+    displayName: Optional. User-friendly display name for the virtual model.
+    etag: Optional. Etag of the resource for optimistic concurrency control.
+      If provided, it must match the server's etag; otherwise, the request
+      fails with a `409 ABORTED` error.
+    interfaces: Required. The model interfaces that define the client-facing
+      model endpoints (endpoint URL, protocol binding, API standard, wrapping
+      protocol, model name, and publisher) intercepted by the gateway. The
+      following constraints must be satisfied across all interfaces: - All
+      interfaces with the same URL must have the same protocol binding, API
+      standard, and wrapping protocol. This rule applies across all model
+      endpoints and their corresponding interfaces in Agent Registry. - Each
+      combination of URL, publisher, and model name must be unique. This rule
+      applies across all model endpoints and their corresponding interfaces in
+      Agent Registry. - Specified URL does not exactly match any of the URLs
+      of any existing Agent Registry resources (endpoints, MCP servers, etc.).
+      These interfaces are used to construct a read-only composite model
+      endpoint (`ModelEndpoint` resource of type `COMPOSITE`) in Agent
+      Registry. At most 100 interfaces can be specified.
+    labels: Optional. Set of label tags associated with the `VirtualModel`
+      resource. At most 64 labels can be specified. The format must comply
+      with [the requirements for
+      labels](https://cloud.google.com/compute/docs/labeling-
+      resources#requirements) for Google Cloud resources.
+    modelEndpoint: Output only. The resource name of the Agent Registry
+      composite `ModelEndpoint` created by this virtual model. Format: `projec
+      ts/{project}/locations/{location}/modelEndpoints/{model_endpoint}`
+    name: Identifier. Name of the `VirtualModel` resource. Format:
+      `projects/{project}/locations/{location}/virtualModels/{virtual_model}`
+    routingRules: Required. Ordered list of routing rules evaluated by the
+      data plane when a client requests the virtual model. Rules are evaluated
+      in the order they are defined. Once a match is found, the rule is
+      applied, and no further rules are evaluated. Currently limited to 1
+      routing rule.
+    targets: Optional. Specifies the data plane targets (such as
+      `AgentGateway` instances) to which this model routing policy is
+      attached.
+    updateTime: Output only. The timestamp when the resource was last updated.
+  """
+
+  @encoding.MapUnrecognizedFields('additionalProperties')
+  class LabelsValue(_messages.Message):
+    r"""Optional. Set of label tags associated with the `VirtualModel`
+    resource. At most 64 labels can be specified. The format must comply with
+    [the requirements for
+    labels](https://cloud.google.com/compute/docs/labeling-
+    resources#requirements) for Google Cloud resources.
+
+    Messages:
+      AdditionalProperty: An additional property for a LabelsValue object.
+
+    Fields:
+      additionalProperties: Additional properties of type LabelsValue
+    """
+
+    class AdditionalProperty(_messages.Message):
+      r"""An additional property for a LabelsValue object.
+
+      Fields:
+        key: Name of the additional property.
+        value: A string attribute.
+      """
+
+      key = _messages.StringField(1)
+      value = _messages.StringField(2)
+
+    additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
+
+  createTime = _messages.StringField(1)
+  defaultModelEndpoint = _messages.StringField(2)
+  description = _messages.StringField(3)
+  displayName = _messages.StringField(4)
+  etag = _messages.StringField(5)
+  interfaces = _messages.MessageField('ModelInterface', 6, repeated=True)
+  labels = _messages.MessageField('LabelsValue', 7)
+  modelEndpoint = _messages.StringField(8)
+  name = _messages.StringField(9)
+  routingRules = _messages.MessageField('RoutingRule', 10, repeated=True)
+  targets = _messages.MessageField('VirtualModelTarget', 11, repeated=True)
+  updateTime = _messages.StringField(12)
+
+
+class VirtualModelTarget(_messages.Message):
+  r"""Specifies a data plane target to which this `VirtualModel` routing
+  policy attaches.
+
+  Fields:
+    resources: Required. Specifies the target resources to which this binding
+      should attach. At most 10 target resources can be specified. For
+      example: `//networkservices.googleapis.com/projects/{project}/locations/
+      {location}/agentGateways/{agent_gateway}`
+  """
+
+  resources = _messages.StringField(1, repeated=True)
 
 
 class WasmAction(_messages.Message):

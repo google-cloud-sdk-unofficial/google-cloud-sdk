@@ -644,8 +644,10 @@ class GpuTypeChange(config_changes.TemplateConfigChanger):
   def Adjust(self, resource):
     if self.gpu_type:
       resource.template.node_selector.accelerator = self.gpu_type
-    else:
-      resource.template.node_selector.accelerator = None
+    elif 'node_selector' in resource.template:
+      del resource.template.node_selector.accelerator
+      if not resource.template.node_selector:
+        del resource.template.node_selector
     return resource
 
 
@@ -1740,6 +1742,22 @@ class NoPromoteChange(config_changes.NonTemplateConfigChanger):
     resource.instance_splits = instance_split_lib.ZeroLatestAssignment(
         list(resource.instance_splits), latest_ready_revision_name
     )
+    return resource
+
+
+@dataclasses.dataclass(frozen=True)
+class WorkerPoolSshChange(config_changes.NonTemplateConfigChanger):
+  """Represents the user intent to enable or disable SSH on a worker pool.
+
+  Attributes:
+    ssh_enabled: Whether SSH access to the worker pool should be enabled.
+  """
+
+  ssh_enabled: bool
+
+  def Adjust(self, resource: worker_pool_objects.WorkerPool):
+    """Mutates the given worker pool's SSH setting to match what's desired."""
+    resource.ssh_enabled = self.ssh_enabled
     return resource
 
 

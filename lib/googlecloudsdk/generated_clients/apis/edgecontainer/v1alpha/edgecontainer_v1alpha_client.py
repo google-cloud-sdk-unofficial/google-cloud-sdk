@@ -54,7 +54,6 @@ class EdgecontainerV1alpha(base_api.BaseApiClient):
     self.projects_locations_rolloutTemplates = self.ProjectsLocationsRolloutTemplatesService(self)
     self.projects_locations_rollouts = self.ProjectsLocationsRolloutsService(self)
     self.projects_locations_serviceAccounts = self.ProjectsLocationsServiceAccountsService(self)
-    self.projects_locations_vpnConnections = self.ProjectsLocationsVpnConnectionsService(self)
     self.projects_locations_zonalServices = self.ProjectsLocationsZonalServicesService(self)
     self.projects_locations_zones = self.ProjectsLocationsZonesService(self)
     self.projects_locations = self.ProjectsLocationsService(self)
@@ -2009,124 +2008,6 @@ class EdgecontainerV1alpha(base_api.BaseApiClient):
         request_field='serviceAccount',
         request_type_name='EdgecontainerProjectsLocationsServiceAccountsPatchRequest',
         response_type_name='Operation',
-        supports_download=False,
-    )
-
-  class ProjectsLocationsVpnConnectionsService(base_api.BaseApiService):
-    """Service class for the projects_locations_vpnConnections resource."""
-
-    _NAME = 'projects_locations_vpnConnections'
-
-    def __init__(self, client):
-      super(EdgecontainerV1alpha.ProjectsLocationsVpnConnectionsService, self).__init__(client)
-      self._upload_configs = {
-          }
-
-    def Create(self, request, global_params=None):
-      r"""Creates a new VPN connection in a given project and location.
-
-      Args:
-        request: (EdgecontainerProjectsLocationsVpnConnectionsCreateRequest) input message
-        global_params: (StandardQueryParameters, default: None) global arguments
-      Returns:
-        (Operation) The response message.
-      """
-      config = self.GetMethodConfig('Create')
-      return self._RunMethod(
-          config, request, global_params=global_params)
-
-    Create.method_config = lambda: base_api.ApiMethodInfo(
-        flat_path='v1alpha/projects/{projectsId}/locations/{locationsId}/vpnConnections',
-        http_method='POST',
-        method_id='edgecontainer.projects.locations.vpnConnections.create',
-        ordered_params=['parent'],
-        path_params=['parent'],
-        query_params=['requestId', 'vpnConnectionId'],
-        relative_path='v1alpha/{+parent}/vpnConnections',
-        request_field='vpnConnection',
-        request_type_name='EdgecontainerProjectsLocationsVpnConnectionsCreateRequest',
-        response_type_name='Operation',
-        supports_download=False,
-    )
-
-    def Delete(self, request, global_params=None):
-      r"""Deletes a single VPN connection.
-
-      Args:
-        request: (EdgecontainerProjectsLocationsVpnConnectionsDeleteRequest) input message
-        global_params: (StandardQueryParameters, default: None) global arguments
-      Returns:
-        (Operation) The response message.
-      """
-      config = self.GetMethodConfig('Delete')
-      return self._RunMethod(
-          config, request, global_params=global_params)
-
-    Delete.method_config = lambda: base_api.ApiMethodInfo(
-        flat_path='v1alpha/projects/{projectsId}/locations/{locationsId}/vpnConnections/{vpnConnectionsId}',
-        http_method='DELETE',
-        method_id='edgecontainer.projects.locations.vpnConnections.delete',
-        ordered_params=['name'],
-        path_params=['name'],
-        query_params=['requestId'],
-        relative_path='v1alpha/{+name}',
-        request_field='',
-        request_type_name='EdgecontainerProjectsLocationsVpnConnectionsDeleteRequest',
-        response_type_name='Operation',
-        supports_download=False,
-    )
-
-    def Get(self, request, global_params=None):
-      r"""Gets details of a single VPN connection.
-
-      Args:
-        request: (EdgecontainerProjectsLocationsVpnConnectionsGetRequest) input message
-        global_params: (StandardQueryParameters, default: None) global arguments
-      Returns:
-        (VpnConnection) The response message.
-      """
-      config = self.GetMethodConfig('Get')
-      return self._RunMethod(
-          config, request, global_params=global_params)
-
-    Get.method_config = lambda: base_api.ApiMethodInfo(
-        flat_path='v1alpha/projects/{projectsId}/locations/{locationsId}/vpnConnections/{vpnConnectionsId}',
-        http_method='GET',
-        method_id='edgecontainer.projects.locations.vpnConnections.get',
-        ordered_params=['name'],
-        path_params=['name'],
-        query_params=[],
-        relative_path='v1alpha/{+name}',
-        request_field='',
-        request_type_name='EdgecontainerProjectsLocationsVpnConnectionsGetRequest',
-        response_type_name='VpnConnection',
-        supports_download=False,
-    )
-
-    def List(self, request, global_params=None):
-      r"""Lists VPN connections in a given project and location.
-
-      Args:
-        request: (EdgecontainerProjectsLocationsVpnConnectionsListRequest) input message
-        global_params: (StandardQueryParameters, default: None) global arguments
-      Returns:
-        (ListVpnConnectionsResponse) The response message.
-      """
-      config = self.GetMethodConfig('List')
-      return self._RunMethod(
-          config, request, global_params=global_params)
-
-    List.method_config = lambda: base_api.ApiMethodInfo(
-        flat_path='v1alpha/projects/{projectsId}/locations/{locationsId}/vpnConnections',
-        http_method='GET',
-        method_id='edgecontainer.projects.locations.vpnConnections.list',
-        ordered_params=['parent'],
-        path_params=['parent'],
-        query_params=['filter', 'orderBy', 'pageSize', 'pageToken'],
-        relative_path='v1alpha/{+parent}/vpnConnections',
-        request_field='',
-        request_type_name='EdgecontainerProjectsLocationsVpnConnectionsListRequest',
-        response_type_name='ListVpnConnectionsResponse',
         supports_download=False,
     )
 

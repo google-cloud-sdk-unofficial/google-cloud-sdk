@@ -74,6 +74,8 @@ class TasksAsyncClient:
     parse_crypto_key_path = staticmethod(TasksClient.parse_crypto_key_path)
     execution_path = staticmethod(TasksClient.execution_path)
     parse_execution_path = staticmethod(TasksClient.parse_execution_path)
+    git_repository_link_path = staticmethod(TasksClient.git_repository_link_path)
+    parse_git_repository_link_path = staticmethod(TasksClient.parse_git_repository_link_path)
     job_path = staticmethod(TasksClient.job_path)
     parse_job_path = staticmethod(TasksClient.parse_job_path)
     secret_path = staticmethod(TasksClient.secret_path)

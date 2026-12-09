@@ -87,13 +87,19 @@ class AnalyzerExecutionSpec(_messages.Message):
 
     Values:
       ANALYZER_TYPE_UNSPECIFIED: Analyzer type is unspecified.
-      XMON: XMon analyzer suite, which runs the XMon root-cause sub-analyzers
-        to diagnose workload performance issues such as slow training steps.
+      PERFORMANCE: Performance analyzers, which run together to check the
+        workload for issues that can degrade its performance. The checks
+        include TPU devices (TPU throttling, thermal issues, and ICI links),
+        high-bandwidth memory (HBM) capacity and bandwidth, the host (memory
+        and CPU utilization), top-of-rack (ToR) networking (ToR uplink
+        congestion, ToR NIC links, and ToR NIC link FEC errors), and
+        frameworks (Megascale network transfer latency, PyGrain data loading,
+        and Orbax asynchronous checkpointing).
       SLICE_HEALTH: Slice health analyzer, which checks the TPU slices of the
         workload for unhealthy partitions and nodes that aren't ready.
     """
     ANALYZER_TYPE_UNSPECIFIED = 0
-    XMON = 1
+    PERFORMANCE = 1
     SLICE_HEALTH = 2
 
   analyzerType = _messages.EnumField('AnalyzerTypeValueValuesEnum', 1)
@@ -367,6 +373,31 @@ class CancelOperationRequest(_messages.Message):
   r"""The request message for Operations.CancelOperation."""
 
 
+class CandidateConfig(_messages.Message):
+  r"""Type-specific configuration of a candidate. Exactly one of the candidate
+  configs is set.
+
+  Fields:
+    modelCandidateConfig: Optional. Configuration of a model candidate.
+  """
+
+  modelCandidateConfig = _messages.MessageField('ModelCandidateConfig', 1)
+
+
+class CandidateSpec(_messages.Message):
+  r"""The candidate a recipe benchmarks, and which of its variants it is for.
+
+  Fields:
+    performanceCandidate: Required. The candidate. Format: projects/{project}/
+      locations/{location}/publishers/{publisher}/performanceCandidates/{perfo
+      rmance_candidate}
+    variantId: Optional. One of PerformanceCandidate.variants[].variant_id.
+  """
+
+  performanceCandidate = _messages.StringField(1)
+  variantId = _messages.StringField(2)
+
+
 class CheckClusterHealth(_messages.Message):
   r"""When set in OperationStep, indicates that cluster health check should be
   performed.
@@ -402,6 +433,12 @@ class Cluster(_messages.Message):
       referenced elsewhere, and must conform to
       [RFC-1034](https://datatracker.ietf.org/doc/html/rfc1034) (lower-case,
       alphanumeric, and at most 63 characters).
+    TagsValue: Optional. [Tags](https://cloud.google.com/resource-
+      manager/docs/tags/tags-creating-and-managing) bound to the cluster
+      resource. Tag keys and values have the same definition as IAM
+      [tags](https://cloud.google.com/iam/docs/tags-access-
+      control#definitions). Keys must be in the format `tagKeys/{tag_key_id}`,
+      and values are in the format `tagValues/{tag_value_id}`.
     VmTagsValue: Optional.
       [Tags](https://docs.cloud.google.com/compute/docs/tag-resources) applied
       to all provisioned VMs in the cluster. Tags are used to control access
@@ -441,6 +478,12 @@ class Cluster(_messages.Message):
       referenced elsewhere, and must conform to
       [RFC-1034](https://datatracker.ietf.org/doc/html/rfc1034) (lower-case,
       alphanumeric, and at most 63 characters).
+    tags: Optional. [Tags](https://cloud.google.com/resource-
+      manager/docs/tags/tags-creating-and-managing) bound to the cluster
+      resource. Tag keys and values have the same definition as IAM
+      [tags](https://cloud.google.com/iam/docs/tags-access-
+      control#definitions). Keys must be in the format `tagKeys/{tag_key_id}`,
+      and values are in the format `tagValues/{tag_value_id}`.
     uid: Output only. The globally unique identifier for this Cluster.
     updateTime: Output only. Time that the cluster was most recently updated.
     vmTags: Optional. [Tags](https://docs.cloud.google.com/compute/docs/tag-
@@ -563,6 +606,35 @@ class Cluster(_messages.Message):
     additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
 
   @encoding.MapUnrecognizedFields('additionalProperties')
+  class TagsValue(_messages.Message):
+    r"""Optional. [Tags](https://cloud.google.com/resource-
+    manager/docs/tags/tags-creating-and-managing) bound to the cluster
+    resource. Tag keys and values have the same definition as IAM
+    [tags](https://cloud.google.com/iam/docs/tags-access-control#definitions).
+    Keys must be in the format `tagKeys/{tag_key_id}`, and values are in the
+    format `tagValues/{tag_value_id}`.
+
+    Messages:
+      AdditionalProperty: An additional property for a TagsValue object.
+
+    Fields:
+      additionalProperties: Additional properties of type TagsValue
+    """
+
+    class AdditionalProperty(_messages.Message):
+      r"""An additional property for a TagsValue object.
+
+      Fields:
+        key: Name of the additional property.
+        value: A string attribute.
+      """
+
+      key = _messages.StringField(1)
+      value = _messages.StringField(2)
+
+    additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
+
+  @encoding.MapUnrecognizedFields('additionalProperties')
   class VmTagsValue(_messages.Message):
     r"""Optional. [Tags](https://docs.cloud.google.com/compute/docs/tag-
     resources) applied to all provisioned VMs in the cluster. Tags are used to
@@ -600,9 +672,20 @@ class Cluster(_messages.Message):
   reconciling = _messages.BooleanField(10)
   statuses = _messages.MessageField('Status', 11, repeated=True)
   storageResources = _messages.MessageField('StorageResourcesValue', 12)
-  uid = _messages.StringField(13)
-  updateTime = _messages.StringField(14)
-  vmTags = _messages.MessageField('VmTagsValue', 15)
+  tags = _messages.MessageField('TagsValue', 13)
+  uid = _messages.StringField(14)
+  updateTime = _messages.StringField(15)
+  vmTags = _messages.MessageField('VmTagsValue', 16)
+
+
+class Colocated(_messages.Message):
+  r"""Colocated serving: every server replica serves both prefill and decode.
+
+  Fields:
+    serverFrameworkSpec: Required. The model server framework.
+  """
+
+  serverFrameworkSpec = _messages.MessageField('FrameworkSpec', 1)
 
 
 class ComputeEngineNodeDetails(_messages.Message):
@@ -993,6 +1076,46 @@ class Configs(_messages.Message):
   hardwareConfigs = _messages.MessageField('HardwareConfigsValue', 1)
   softwareConfigs = _messages.MessageField('SoftwareConfigsValue', 2)
   userConfigs = _messages.MessageField('UserConfigsValue', 3)
+
+
+class Container(_messages.Message):
+  r"""The container that runs a framework. Mirrors the Kubernetes container
+  spec.
+
+  Messages:
+    EnvValue: Optional. Environment variables set in the container.
+
+  Fields:
+    args: Optional. Arguments passed to the container entrypoint, in order.
+    env: Optional. Environment variables set in the container.
+  """
+
+  @encoding.MapUnrecognizedFields('additionalProperties')
+  class EnvValue(_messages.Message):
+    r"""Optional. Environment variables set in the container.
+
+    Messages:
+      AdditionalProperty: An additional property for a EnvValue object.
+
+    Fields:
+      additionalProperties: Additional properties of type EnvValue
+    """
+
+    class AdditionalProperty(_messages.Message):
+      r"""An additional property for a EnvValue object.
+
+      Fields:
+        key: Name of the additional property.
+        value: A string attribute.
+      """
+
+      key = _messages.StringField(1)
+      value = _messages.StringField(2)
+
+    additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
+
+  args = _messages.StringField(1, repeated=True)
+  env = _messages.MessageField('EnvValue', 2)
 
 
 class ContainerEngineNodeDetails(_messages.Message):
@@ -1485,6 +1608,18 @@ class Empty(_messages.Message):
 
 
 
+class ExecutionSpec(_messages.Message):
+  r"""The workload of a recipe: training or inference.
+
+  Fields:
+    inferenceSpec: Optional. Model inference workload.
+    trainingSpec: Optional. Model training workload.
+  """
+
+  inferenceSpec = _messages.MessageField('InferenceExecutionSpec', 1)
+  trainingSpec = _messages.MessageField('TrainingExecutionSpec', 2)
+
+
 class ExistingBucketConfig(_messages.Message):
   r"""When set in a StorageResourceConfig, indicates that an existing [Google
   Cloud Storage](https://cloud.google.com/storage) bucket should be imported.
@@ -1501,14 +1636,22 @@ class ExistingContainerClusterOrchestrator(_messages.Message):
   orchestrator.
 
   Fields:
+    acceleratorTypes: Output only. Accelerator types configured on the GKE
+      cluster's node pools, as GKE accelerator names (values of the
+      `cloud.google.com/gke-accelerator` and `cloud.google.com/gke-tpu-
+      accelerator` node labels), for example `nvidia-b200` or `tpu7x`. Sorted
+      and deduplicated; empty if no node pool has statically configured
+      accelerators.
     cluster: Required. Immutable. Resource reference to the GKE cluster.
       Format: projects/{project}/locations/{location}/clusters/{cluster}
-    kubernetesNamespace: Required. Immutable. The Kubernetes namespace to
-      monitor.
+    kubernetesNamespace: Optional. Immutable. Deprecated: Cluster Director
+      clusters map 1:1 to GKE clusters; target namespaces in workloads
+      instead. Ignored if set.
   """
 
-  cluster = _messages.StringField(1)
-  kubernetesNamespace = _messages.StringField(2)
+  acceleratorTypes = _messages.StringField(1, repeated=True)
+  cluster = _messages.StringField(2)
+  kubernetesNamespace = _messages.StringField(3)
 
 
 class ExistingFilestoreConfig(_messages.Message):
@@ -1670,6 +1813,39 @@ class FilestoreReference(_messages.Message):
   filestore = _messages.StringField(1)
 
 
+class FirestoreStorageConfig(_messages.Message):
+  r"""Customer Firestore storage configuration for a trial.
+
+  Fields:
+    database: Optional. Immutable. Name of an existing Firestore Native
+      database. Format: projects/{project}/databases/{database} If unset, the
+      service creates a new Firestore database named `ai-performance-
+      studio-{region}`. Always populated in output to indicate where the
+      trial's Firestore document is stored.
+    documentId: Output only. Firestore document ID under the `ai-performance-
+      studio-trials` collection, set by the service.
+  """
+
+  database = _messages.StringField(1)
+  documentId = _messages.StringField(2)
+
+
+class FrameworkSpec(_messages.Message):
+  r"""A framework and the container that runs it.
+
+  Fields:
+    container: Optional. The container that runs the framework.
+    framework: Optional. Framework the container runs, for example "vllm",
+      "maxtext" or "inference-perf".
+    version: Optional. Framework version, for example "0.14.0". Always set on
+      published recipes.
+  """
+
+  container = _messages.MessageField('Container', 1)
+  framework = _messages.StringField(2)
+  version = _messages.StringField(3)
+
+
 class GCEWorkloadDetails(_messages.Message):
   r"""Workload details for GCE orchestrator.
 
@@ -1781,6 +1957,138 @@ class GcsHierarchicalNamespaceConfig(_messages.Message):
   """
 
   enabled = _messages.BooleanField(1)
+
+
+class GkeJobConfig(_messages.Message):
+  r"""Kubernetes namespace, Workload Identity, and node selector constraints
+  for running a trial on a Google Kubernetes Engine (GKE) cluster.
+
+  Messages:
+    NodeSelectorValue: Optional. Node labels for pod scheduling.
+
+  Fields:
+    initTimeout: Optional. Maximum time allowed for workload initialization
+      (e.g. weights download, container startup, health checks). Defaults to
+      30 minutes if unspecified.
+    kubernetesServiceAccount: Optional. Name of the Kubernetes ServiceAccount,
+      in `namespace`, that the benchmark pods run as. Must be a valid
+      Kubernetes object name (RFC 1123 subdomain, at most 253 characters). If
+      unspecified, the namespace's `default` ServiceAccount is used. To give
+      the workload access to Google Cloud resources (for example Cloud Storage
+      model weights and checkpoints, or the Firestore result store), configure
+      GKE Workload Identity for this ServiceAccount, either by linking it to
+      an IAM service account (annotation `iam.gke.io/gcp-service-account` plus
+      `roles/iam.workloadIdentityUser`) or by granting IAM roles directly to
+      its Workload Identity principal.
+    kueueQueue: Optional. Target Kueue LocalQueue name for scheduling and
+      quota admission. When specified, the workload pods are labeled with
+      `kueue.x-k8s.io/queue-name: ` and suspended pending Kueue admission.
+    namespace: Optional. Kubernetes target namespace (defaults to "default").
+    nodeSelector: Optional. Node labels for pod scheduling.
+    priorityClass: Optional. Kubernetes PriorityClass name assigned to the
+      workload pods (e.g., "high-priority", "batch-workload").
+    schedulingTimeout: Optional. Maximum time to wait for cluster queueing and
+      scheduling admission. Defaults to 24 hours if unspecified.
+    stallTimeout: Optional. Maximum time allowed between step iterations
+      before declaring an execution stall/hang. Defaults to 15 minutes if
+      unspecified.
+    targetCluster: Required. Target GKE cluster resource name or URI where the
+      benchmark runs. Format:
+      projects/{project}/locations/{location}/clusters/{cluster}
+    workloadTimeout: Optional. Maximum duration the workload is allowed to run
+      before being terminated by the cluster controller (maps to
+      activeDeadlineSeconds). Defaults to 3 hours if unspecified; maximum is 5
+      hours 30 minutes.
+  """
+
+  @encoding.MapUnrecognizedFields('additionalProperties')
+  class NodeSelectorValue(_messages.Message):
+    r"""Optional. Node labels for pod scheduling.
+
+    Messages:
+      AdditionalProperty: An additional property for a NodeSelectorValue
+        object.
+
+    Fields:
+      additionalProperties: Additional properties of type NodeSelectorValue
+    """
+
+    class AdditionalProperty(_messages.Message):
+      r"""An additional property for a NodeSelectorValue object.
+
+      Fields:
+        key: Name of the additional property.
+        value: A string attribute.
+      """
+
+      key = _messages.StringField(1)
+      value = _messages.StringField(2)
+
+    additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
+
+  initTimeout = _messages.StringField(1)
+  kubernetesServiceAccount = _messages.StringField(2)
+  kueueQueue = _messages.StringField(3)
+  namespace = _messages.StringField(4)
+  nodeSelector = _messages.MessageField('NodeSelectorValue', 5)
+  priorityClass = _messages.StringField(6)
+  schedulingTimeout = _messages.StringField(7)
+  stallTimeout = _messages.StringField(8)
+  targetCluster = _messages.StringField(9)
+  workloadTimeout = _messages.StringField(10)
+
+
+class HardwareSpec(_messages.Message):
+  r"""Hardware a recipe runs on.
+
+  Fields:
+    acceleratorTopology: Optional. Topology of the interconnected
+      accelerators, in the format `AxB` or `AxBxC`, where `A`, `B` and `C` are
+      integers, for example "2x2x1". Set for TPU machine types.
+    machineType: Required. Compute Engine machine type, for example
+      "a4-highgpu-8g".
+    nodeCount: Optional. Number of nodes. Required for GPU machine types; must
+      not be set for TPU machine types.
+    sliceCount: Optional. Number of TPU slices of `accelerator_topology`.
+  """
+
+  acceleratorTopology = _messages.StringField(1)
+  machineType = _messages.StringField(2)
+  nodeCount = _messages.IntegerField(3, variant=_messages.Variant.INT32)
+  sliceCount = _messages.IntegerField(4, variant=_messages.Variant.INT32)
+
+
+class Health(_messages.Message):
+  r"""Health check results for a Node.
+
+  Enums:
+    StateValueValuesEnum: Output only. Consolidated health state of the node.
+
+  Fields:
+    state: Output only. Consolidated health state of the node.
+  """
+
+  class StateValueValuesEnum(_messages.Enum):
+    r"""Output only. Consolidated health state of the node.
+
+    Values:
+      STATE_UNSPECIFIED: Not set.
+      HEALTHY: The node is passing its health checks.
+      UNHEALTHY: The node failed its health checks, or is being repaired or
+        verified after a repair.
+      UNKNOWN: The health state can't be determined, for example because
+        health checks are disabled on the cluster, the node has no running VM,
+        or the node hasn't reported a result yet.
+      NOT_APPLICABLE: Health checks don't apply to the node, for example a
+        node without GPUs.
+    """
+    STATE_UNSPECIFIED = 0
+    HEALTHY = 1
+    UNHEALTHY = 2
+    UNKNOWN = 3
+    NOT_APPLICABLE = 4
+
+  state = _messages.EnumField('StateValueValuesEnum', 1)
 
 
 class HealthChecks(_messages.Message):
@@ -2595,6 +2903,43 @@ class HypercomputeclusterProjectsLocationsPerformanceStudiesPerformanceStudyTask
   parent = _messages.StringField(5, required=True)
 
 
+class HypercomputeclusterProjectsLocationsPerformanceTrialsCreateRequest(_messages.Message):
+  r"""A HypercomputeclusterProjectsLocationsPerformanceTrialsCreateRequest
+  object.
+
+  Fields:
+    parent: Required. The parent Location to create the performance trial in.
+      Format: projects/{project}/locations/{location}
+    performanceTrial: A PerformanceTrial resource to be passed as the request
+      body.
+    performanceTrialId: Optional. The ID to use for the performance trial. If
+      unspecified, an ID will be generated automatically.
+    validateOnly: Optional. If set, validate the request without creating the
+      performance trial. Validation runs the same checks as a real create
+      (recipe resolution, caller authorization, and target GKE cluster
+      preflight, including a Kubernetes server-side dry run of the workload)
+      and returns any error a real create would return before the workload is
+      submitted.
+  """
+
+  parent = _messages.StringField(1, required=True)
+  performanceTrial = _messages.MessageField('PerformanceTrial', 2)
+  performanceTrialId = _messages.StringField(3)
+  validateOnly = _messages.BooleanField(4)
+
+
+class HypercomputeclusterProjectsLocationsPerformanceTrialsDeleteRequest(_messages.Message):
+  r"""A HypercomputeclusterProjectsLocationsPerformanceTrialsDeleteRequest
+  object.
+
+  Fields:
+    name: Required. The name of the performance trial to delete. Format: proje
+      cts/{project}/locations/{location}/performanceTrials/{performance_trial}
+  """
+
+  name = _messages.StringField(1, required=True)
+
+
 class HypercomputeclusterProjectsLocationsPerformanceTrialsGetRequest(_messages.Message):
   r"""A HypercomputeclusterProjectsLocationsPerformanceTrialsGetRequest
   object.
@@ -2635,6 +2980,103 @@ class HypercomputeclusterProjectsLocationsPerformanceTrialsListRequest(_messages
   parent = _messages.StringField(5, required=True)
 
 
+class HypercomputeclusterProjectsLocationsPublishersPerformanceCandidatesGetRequest(_messages.Message):
+  r"""A HypercomputeclusterProjectsLocationsPublishersPerformanceCandidatesGet
+  Request object.
+
+  Fields:
+    name: Required. The name of the candidate to retrieve. Format: projects/{p
+      roject}/locations/{location}/publishers/{publisher}/performanceCandidate
+      s/{performance_candidate}
+  """
+
+  name = _messages.StringField(1, required=True)
+
+
+class HypercomputeclusterProjectsLocationsPublishersPerformanceCandidatesListRequest(_messages.Message):
+  r"""A HypercomputeclusterProjectsLocationsPublishersPerformanceCandidatesLis
+  tRequest object.
+
+  Fields:
+    filter: Optional. Filtering results.
+    orderBy: Optional. Hint for how to order the results.
+    pageSize: Optional. The maximum number of candidates to return. The
+      service may return fewer than this value. If unspecified, at most 50
+      candidates are returned. The maximum value is 1000; larger values are
+      coerced to 1000.
+    pageToken: Optional. A page token, received from a previous
+      `ListPerformanceCandidates` call. Provide this to retrieve the
+      subsequent page. When paginating, all other parameters provided to
+      `ListPerformanceCandidates` must match the call that provided the page
+      token.
+    parent: Required. The parent location and publisher. Format:
+      projects/{project}/locations/{location}/publishers/{publisher}
+  """
+
+  filter = _messages.StringField(1)
+  orderBy = _messages.StringField(2)
+  pageSize = _messages.IntegerField(3, variant=_messages.Variant.INT32)
+  pageToken = _messages.StringField(4)
+  parent = _messages.StringField(5, required=True)
+
+
+class HypercomputeclusterProjectsLocationsPublishersPerformanceRecipesGetRequest(_messages.Message):
+  r"""A
+  HypercomputeclusterProjectsLocationsPublishersPerformanceRecipesGetRequest
+  object.
+
+  Fields:
+    name: Required. The name of the recipe to retrieve. Format: projects/{proj
+      ect}/locations/{location}/publishers/{publisher}/performanceRecipes/{per
+      formance_recipe}
+  """
+
+  name = _messages.StringField(1, required=True)
+
+
+class HypercomputeclusterProjectsLocationsPublishersPerformanceRecipesListRequest(_messages.Message):
+  r"""A
+  HypercomputeclusterProjectsLocationsPublishersPerformanceRecipesListRequest
+  object.
+
+  Fields:
+    filter: Optional. Filtering results (AIP-160), for example `spec.candidate
+      _spec.performance_candidate="projects/{project}/locations/{location}/pub
+      lishers/{publisher}/performanceCandidates/{performance_candidate}"`.
+    orderBy: Optional. Hint for how to order the results.
+    pageSize: Optional. The maximum number of recipes to return. The service
+      may return fewer than this value. If unspecified, at most 50 recipes are
+      returned. The maximum value is 1000; larger values are coerced to 1000.
+    pageToken: Optional. A page token, received from a previous
+      `ListPerformanceRecipes` call. Provide this to retrieve the subsequent
+      page. When paginating, all other parameters provided to
+      `ListPerformanceRecipes` must match the call that provided the page
+      token.
+    parent: Required. The parent location and publisher. Format:
+      projects/{project}/locations/{location}/publishers/{publisher}
+  """
+
+  filter = _messages.StringField(1)
+  orderBy = _messages.StringField(2)
+  pageSize = _messages.IntegerField(3, variant=_messages.Variant.INT32)
+  pageToken = _messages.StringField(4)
+  parent = _messages.StringField(5, required=True)
+
+
+class InferenceExecutionSpec(_messages.Message):
+  r"""An inference workload: a model server and an optional load-generator
+  client.
+
+  Fields:
+    clientFrameworkSpec: Optional. The load-generator client framework, for
+      example InferenceX.
+    colocated: Optional. Colocated serving.
+  """
+
+  clientFrameworkSpec = _messages.MessageField('FrameworkSpec', 1)
+  colocated = _messages.MessageField('Colocated', 2)
+
+
 class InferenceOptimizationTask(_messages.Message):
   r"""A long-running hill-climbing optimization of an inference workload. The
   agent starts from a base recipe and proposes an optimized recipe.
@@ -2663,6 +3105,18 @@ class InferenceOptimizationTask(_messages.Message):
 
   baseRecipe = _messages.MessageField('BaseRecipe', 1)
   optimizationFunction = _messages.EnumField('OptimizationFunctionValueValuesEnum', 2)
+
+
+class InlineRecipe(_messages.Message):
+  r"""A recipe supplied in the trial request rather than published in the
+  Recipe Store.
+
+  Fields:
+    spec: Required. The executable configuration of the recipe. The model
+      weights, if any, are those of `spec.candidate_spec`'s variant.
+  """
+
+  spec = _messages.MessageField('RecipeSpec', 1)
 
 
 class ListClustersResponse(_messages.Message):
@@ -2747,6 +3201,32 @@ class ListOperationsResponse(_messages.Message):
   nextPageToken = _messages.StringField(1)
   operations = _messages.MessageField('Operation', 2, repeated=True)
   unreachable = _messages.StringField(3, repeated=True)
+
+
+class ListPerformanceCandidatesResponse(_messages.Message):
+  r"""Response message for Benchmarking.ListPerformanceCandidates.
+
+  Fields:
+    nextPageToken: A token, which can be sent as `page_token` to retrieve the
+      next page. If this field is omitted, there are no subsequent pages.
+    performanceCandidates: The list of candidates.
+  """
+
+  nextPageToken = _messages.StringField(1)
+  performanceCandidates = _messages.MessageField('PerformanceCandidate', 2, repeated=True)
+
+
+class ListPerformanceRecipesResponse(_messages.Message):
+  r"""Response message for Benchmarking.ListPerformanceRecipes.
+
+  Fields:
+    nextPageToken: A token, which can be sent as `page_token` to retrieve the
+      next page. If this field is omitted, there are no subsequent pages.
+    performanceRecipes: The list of recipes.
+  """
+
+  nextPageToken = _messages.StringField(1)
+  performanceRecipes = _messages.MessageField('PerformanceRecipe', 2, repeated=True)
 
 
 class ListPerformanceStudiesResponse(_messages.Message):
@@ -3119,6 +3599,9 @@ class MaintenanceWindow(_messages.Message):
 class ManagedInstanceGroup(_messages.Message):
   r"""A managed instance group based on a compute resource.
 
+  Enums:
+    EnabledHealthChecksValueListEntryValuesEnum:
+
   Messages:
     AdditionalDisksValue: Optional. Additional disks for the managed instance
       group. Each VM of the MIG will have its own clone of each disk described
@@ -3149,6 +3632,8 @@ class ManagedInstanceGroup(_messages.Message):
       on instances in this managed instance group.
     enablePublicIps: Optional. Whether to enable public IPs for the instances
       in the managed instance group.
+    enabledHealthChecks: Output only. The built-in health checks effectively
+      running on this managed instance group.
     instanceGroupManager: Output only. Name of the managed instance group, in
       the format `projects/{project}/zones/{zone}/instanceGroupManagers/{insta
       nce_group_manager}`. or `projects/{project}/regions/{region}/instanceGro
@@ -3178,6 +3663,24 @@ class ManagedInstanceGroup(_messages.Message):
     targetSize: Optional. Target number of running instances for this managed
       instance group.
   """
+
+  class EnabledHealthChecksValueListEntryValuesEnum(_messages.Enum):
+    r"""EnabledHealthChecksValueListEntryValuesEnum enum type.
+
+    Values:
+      TYPE_UNSPECIFIED: Not set.
+      DCGM: Health checks performed using NVIDIA DCGM. These checks run
+        diagnostics to verify the health and proper functioning of NVIDIA GPU
+        hardware.
+      GUEST_TPU_CHECK: Health checks performed diagnostics at the guest OS
+        level of a TPU node.
+      HOST_TPU_CHECK: Health checks performed diagnostics at the host level of
+        a TPU node.
+    """
+    TYPE_UNSPECIFIED = 0
+    DCGM = 1
+    GUEST_TPU_CHECK = 2
+    HOST_TPU_CHECK = 3
 
   @encoding.MapUnrecognizedFields('additionalProperties')
   class AdditionalDisksValue(_messages.Message):
@@ -3267,16 +3770,37 @@ class ManagedInstanceGroup(_messages.Message):
   computeId = _messages.StringField(3)
   enableOsLogin = _messages.BooleanField(4)
   enablePublicIps = _messages.BooleanField(5)
-  instanceGroupManager = _messages.StringField(6)
-  instanceTemplate = _messages.StringField(7)
-  labels = _messages.MessageField('LabelsValue', 8)
-  metadata = _messages.MessageField('MetadataValue', 9)
-  resourcePolicyConfig = _messages.MessageField('ResourcePolicyConfig', 10)
-  serviceAccount = _messages.MessageField('ServiceAccount', 11)
-  startupScript = _messages.StringField(12)
-  startupScriptTimeout = _messages.StringField(13)
-  storageConfigs = _messages.MessageField('StorageConfig', 14, repeated=True)
-  targetSize = _messages.IntegerField(15)
+  enabledHealthChecks = _messages.EnumField('EnabledHealthChecksValueListEntryValuesEnum', 6, repeated=True)
+  instanceGroupManager = _messages.StringField(7)
+  instanceTemplate = _messages.StringField(8)
+  labels = _messages.MessageField('LabelsValue', 9)
+  metadata = _messages.MessageField('MetadataValue', 10)
+  resourcePolicyConfig = _messages.MessageField('ResourcePolicyConfig', 11)
+  serviceAccount = _messages.MessageField('ServiceAccount', 12)
+  startupScript = _messages.StringField(13)
+  startupScriptTimeout = _messages.StringField(14)
+  storageConfigs = _messages.MessageField('StorageConfig', 15, repeated=True)
+  targetSize = _messages.IntegerField(16)
+
+
+class MetricValue(_messages.Message):
+  r"""The value of an additional metric.
+
+  Fields:
+    boolValue: Output only. A boolean value.
+    displayName: Output only. Human-readable name of the metric.
+    doubleValue: Output only. A numeric value.
+    higherIsBetter: Output only. Whether a higher value is better.
+    stringValue: Output only. A string value.
+    unit: Output only. Unit of the value, for example "ms".
+  """
+
+  boolValue = _messages.BooleanField(1)
+  displayName = _messages.StringField(2)
+  doubleValue = _messages.FloatField(3)
+  higherIsBetter = _messages.BooleanField(4)
+  stringValue = _messages.StringField(5)
+  unit = _messages.StringField(6)
 
 
 class Metrics(_messages.Message):
@@ -3303,6 +3827,71 @@ class Metrics(_messages.Message):
   avgTpuTensorcoreUtilization = _messages.FloatField(6, variant=_messages.Variant.FLOAT)
 
 
+class ModelCandidateConfig(_messages.Message):
+  r"""Configuration of a model candidate.
+
+  Fields:
+    modelMetadata: Optional. Architecture facts about the model.
+    variants: Output only. The model's checkpoints. Empty for candidate types
+      without variants.
+  """
+
+  modelMetadata = _messages.MessageField('ModelMetadata', 1)
+  variants = _messages.MessageField('ModelVariant', 2, repeated=True)
+
+
+class ModelInferenceMetrics(_messages.Message):
+  r"""Metrics of an inference workload.
+
+  Fields:
+    achievedRequestsPerSecond: Output only. Requests completed per second.
+    outputTokensPerSecond: Output only. Output tokens generated per second
+      across the workload.
+    outputTokensPerSecondPerChip: Output only. Output tokens generated per
+      second per accelerator chip.
+    p50TimePerOutputToken: Output only. Median time per output token.
+    p50TimeToFirstToken: Output only. Median time to first token.
+    p99E2eLatency: Output only. 99th percentile end-to-end request latency.
+    p99TimePerOutputToken: Output only. 99th percentile time per output token.
+    p99TimeToFirstToken: Output only. 99th percentile time to first token.
+    runDuration: Output only. Wall-clock duration of the measured run.
+  """
+
+  achievedRequestsPerSecond = _messages.FloatField(1)
+  outputTokensPerSecond = _messages.FloatField(2)
+  outputTokensPerSecondPerChip = _messages.FloatField(3)
+  p50TimePerOutputToken = _messages.StringField(4)
+  p50TimeToFirstToken = _messages.StringField(5)
+  p99E2eLatency = _messages.StringField(6)
+  p99TimePerOutputToken = _messages.StringField(7)
+  p99TimeToFirstToken = _messages.StringField(8)
+  runDuration = _messages.StringField(9)
+
+
+class ModelMetadata(_messages.Message):
+  r"""Architecture facts about a model candidate.
+
+  Fields:
+    contextWindowTokens: Optional. Maximum context window, in tokens.
+    hiddenDimension: Optional. Hidden (embedding) dimension.
+    kvHeadCount: Optional. Attention key/value heads; fewer than query heads
+      for GQA/MQA.
+    layerCount: Optional. Number of transformer layers.
+    parameterCount: Optional. Total trainable parameters, for example
+      405000000000.
+    queryHeadCount: Optional. Attention query heads.
+    vocabularySize: Optional. Tokenizer vocabulary size.
+  """
+
+  contextWindowTokens = _messages.IntegerField(1, variant=_messages.Variant.INT32)
+  hiddenDimension = _messages.IntegerField(2, variant=_messages.Variant.INT32)
+  kvHeadCount = _messages.IntegerField(3, variant=_messages.Variant.INT32)
+  layerCount = _messages.IntegerField(4, variant=_messages.Variant.INT32)
+  parameterCount = _messages.IntegerField(5)
+  queryHeadCount = _messages.IntegerField(6, variant=_messages.Variant.INT32)
+  vocabularySize = _messages.IntegerField(7, variant=_messages.Variant.INT32)
+
+
 class ModelRecipe(_messages.Message):
   r"""Generates a starting recipe for a candidate, framework, and machine type
   combination.
@@ -3320,6 +3909,55 @@ class ModelRecipe(_messages.Message):
   candidate = _messages.StringField(1)
   framework = _messages.StringField(2)
   machineType = _messages.StringField(3)
+
+
+class ModelTrainingMetrics(_messages.Message):
+  r"""Metrics of a training workload.
+
+  Fields:
+    firstMeasuredStep: Output only. First training step included in the
+      measured window. Earlier steps are warm-up, which differs per framework.
+    lastMeasuredStep: Output only. Last training step included in the measured
+      window.
+    mfu: Output only. Model FLOPs utilization: achieved FLOPs as a fraction of
+      the hardware's peak, between 0 and 1.
+    runDuration: Output only. Wall-clock duration of the measured run.
+    stepDuration: Output only. Duration of one training step.
+    tflopsPerChip: Output only. TFLOPS achieved per accelerator chip.
+    throughputTokensPerSecond: Output only. Tokens processed per second across
+      the workload.
+    tokensPerSecondPerChip: Output only. Tokens processed per second per
+      accelerator chip.
+  """
+
+  firstMeasuredStep = _messages.IntegerField(1)
+  lastMeasuredStep = _messages.IntegerField(2)
+  mfu = _messages.FloatField(3)
+  runDuration = _messages.StringField(4)
+  stepDuration = _messages.StringField(5)
+  tflopsPerChip = _messages.FloatField(6)
+  throughputTokensPerSecond = _messages.FloatField(7)
+  tokensPerSecondPerChip = _messages.FloatField(8)
+
+
+class ModelVariant(_messages.Message):
+  r"""A variant of a model candidate: one published form of its weights, for
+  example a precision (BF16, FP8) or a fine-tune, identified by `variant_id`.
+
+  Fields:
+    sourceUri: Output only. Where the variant comes from upstream, for example
+      "https://huggingface.co/nvidia/Llama-3.1-8B-Instruct-FP8".
+      Informational; not where the service loads the files from.
+    variantId: Output only. Identifier of the variant, unique within the
+      candidate.
+    weightsPrecision: Output only. Precision the variant's weights are stored
+      in, for example "BF16" or "FP8". The recipe's precision is what it runs
+      at and can be lower.
+  """
+
+  sourceUri = _messages.StringField(1)
+  variantId = _messages.StringField(2)
+  weightsPrecision = _messages.StringField(3)
 
 
 class MonitoredEvent(_messages.Message):
@@ -3868,6 +4506,7 @@ class Node(_messages.Message):
     containerEngineDetails: Output only. Container Engine-specific details for
       the node.
     createTime: Output only. Time that the node was originally created.
+    health: Output only. Health check results for the node.
     name: Identifier. [Relative resource name](https://google.aip.dev/122) of
       the node, in the format `projects/{project}/locations/{location}/cluster
       s/{cluster}/nodes/{node}`.
@@ -3910,7 +4549,7 @@ class Node(_messages.Message):
       STATE_UNSPECIFIED: Not set.
       CREATING: The node is being provisioned at the infrastructure layer or
         initialized by the orchestrator.
-      ACTIVE: The node is healthy and operational.
+      ACTIVE: The node is running and operational.
       SUSPENDING: The node is transitioning to a stopped or suspended state.
       SUSPENDED: The node is suspended or stopped and not consuming compute
         resources.
@@ -3933,14 +4572,15 @@ class Node(_messages.Message):
   computeEngineDetails = _messages.MessageField('ComputeEngineNodeDetails', 2)
   containerEngineDetails = _messages.MessageField('ContainerEngineNodeDetails', 3)
   createTime = _messages.StringField(4)
-  name = _messages.StringField(5)
-  provisioningModel = _messages.EnumField('ProvisioningModelValueValuesEnum', 6)
-  runningJobs = _messages.BooleanField(7)
-  slurmDetails = _messages.MessageField('SlurmNodeDetails', 8)
-  state = _messages.EnumField('StateValueValuesEnum', 9)
-  stateMessage = _messages.StringField(10)
-  updateTime = _messages.StringField(11)
-  zone = _messages.StringField(12)
+  health = _messages.MessageField('Health', 5)
+  name = _messages.StringField(6)
+  provisioningModel = _messages.EnumField('ProvisioningModelValueValuesEnum', 7)
+  runningJobs = _messages.BooleanField(8)
+  slurmDetails = _messages.MessageField('SlurmNodeDetails', 9)
+  state = _messages.EnumField('StateValueValuesEnum', 10)
+  stateMessage = _messages.StringField(11)
+  updateTime = _messages.StringField(12)
+  zone = _messages.StringField(13)
 
 
 class Operation(_messages.Message):
@@ -4210,6 +4850,149 @@ class Orchestrator(_messages.Message):
   slurm = _messages.MessageField('SlurmOrchestrator', 3)
 
 
+class OrchestratorConfig(_messages.Message):
+  r"""The orchestrator that runs a trial's workload.
+
+  Fields:
+    gkeJobConfig: Optional. Run the workload as Kubernetes jobs on a GKE
+      cluster.
+  """
+
+  gkeJobConfig = _messages.MessageField('GkeJobConfig', 1)
+
+
+class PerformanceCandidate(_messages.Message):
+  r"""A candidate that is benchmarked in the catalog, for example a model. A
+  candidate's recipes are the benchmarks published for it. Format: projects/{p
+  roject}/locations/{location}/publishers/{publisher}/performanceCandidates/{p
+  erformance_candidate}
+
+  Messages:
+    LabelsValue: Optional. Labels for the candidate.
+
+  Fields:
+    candidateConfig: Optional. Immutable. Type-specific configuration of the
+      candidate.
+    description: Optional. Description of the candidate, shown on its details
+      page.
+    displayName: Optional. Human-readable name of the candidate.
+    labels: Optional. Labels for the candidate.
+    name: Identifier. The resource name of the candidate.
+    supportedAccelerators: Output only. Accelerator types used by the
+      candidate's published recipes.
+    supportedFrameworks: Output only. Frameworks used by the candidate's
+      published recipes, for example "vllm".
+    supportedTasks: Output only. Tasks the candidate supports, for example
+      "Text Generation" or "Video".
+    supportedWorkloads: Output only. Workload types of the candidate's
+      published recipes, for example "Inference", "RL" or "Training".
+  """
+
+  @encoding.MapUnrecognizedFields('additionalProperties')
+  class LabelsValue(_messages.Message):
+    r"""Optional. Labels for the candidate.
+
+    Messages:
+      AdditionalProperty: An additional property for a LabelsValue object.
+
+    Fields:
+      additionalProperties: Additional properties of type LabelsValue
+    """
+
+    class AdditionalProperty(_messages.Message):
+      r"""An additional property for a LabelsValue object.
+
+      Fields:
+        key: Name of the additional property.
+        value: A string attribute.
+      """
+
+      key = _messages.StringField(1)
+      value = _messages.StringField(2)
+
+    additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
+
+  candidateConfig = _messages.MessageField('CandidateConfig', 1)
+  description = _messages.StringField(2)
+  displayName = _messages.StringField(3)
+  labels = _messages.MessageField('LabelsValue', 4)
+  name = _messages.StringField(5)
+  supportedAccelerators = _messages.StringField(6, repeated=True)
+  supportedFrameworks = _messages.StringField(7, repeated=True)
+  supportedTasks = _messages.StringField(8, repeated=True)
+  supportedWorkloads = _messages.StringField(9, repeated=True)
+
+
+class PerformanceRecipe(_messages.Message):
+  r"""A recipe configuration and its published metrics. Recipes are top-level
+  under the publisher and refer to their candidate through
+  `spec.candidate_spec`. Google publishes recipes; customers Get and List
+  them. Format: projects/{project}/locations/{location}/publishers/{publisher}
+  /performanceRecipes/{performance_recipe}
+
+  Enums:
+    SupportedActionsValueListEntryValuesEnum:
+
+  Messages:
+    LabelsValue: Optional. Labels for the recipe.
+
+  Fields:
+    baselineMetrics: Output only. Metrics measured when this recipe was
+      benchmarked.
+    displayName: Optional. Human-readable name of the recipe.
+    labels: Optional. Labels for the recipe.
+    name: Identifier. The resource name of the recipe.
+    spec: Optional. Immutable. A working candidate, hardware and framework
+      combination.
+    supportedActions: Output only. Actions allowed on this recipe.
+  """
+
+  class SupportedActionsValueListEntryValuesEnum(_messages.Enum):
+    r"""SupportedActionsValueListEntryValuesEnum enum type.
+
+    Values:
+      SUPPORTED_ACTION_UNSPECIFIED: Not specified.
+      RUN: The recipe has an executable spec and users can run it as is on
+        their own infrastructure as a PerformanceTrial.
+      OPTIMIZE: An optimization agent supports this recipe's framework and
+        workload type, so users can optimize it on their own infrastructure.
+    """
+    SUPPORTED_ACTION_UNSPECIFIED = 0
+    RUN = 1
+    OPTIMIZE = 2
+
+  @encoding.MapUnrecognizedFields('additionalProperties')
+  class LabelsValue(_messages.Message):
+    r"""Optional. Labels for the recipe.
+
+    Messages:
+      AdditionalProperty: An additional property for a LabelsValue object.
+
+    Fields:
+      additionalProperties: Additional properties of type LabelsValue
+    """
+
+    class AdditionalProperty(_messages.Message):
+      r"""An additional property for a LabelsValue object.
+
+      Fields:
+        key: Name of the additional property.
+        value: A string attribute.
+      """
+
+      key = _messages.StringField(1)
+      value = _messages.StringField(2)
+
+    additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
+
+  baselineMetrics = _messages.MessageField('TrialMetrics', 1)
+  displayName = _messages.StringField(2)
+  labels = _messages.MessageField('LabelsValue', 3)
+  name = _messages.StringField(4)
+  spec = _messages.MessageField('RecipeSpec', 5)
+  supportedActions = _messages.EnumField('SupportedActionsValueListEntryValuesEnum', 6, repeated=True)
+
+
 class PerformanceStudy(_messages.Message):
   r"""A performance study is one end-to-end exercise to achieve a target goal,
   for example iteratively optimizing a model or converting a PyTorch model to
@@ -4325,21 +5108,74 @@ class PerformanceStudyTask(_messages.Message):
 class PerformanceTrial(_messages.Message):
   r"""A performance trial represents an execution of a benchmark.
 
+  Enums:
+    StateValueValuesEnum: Output only. Current lifecycle state of the trial.
+
   Messages:
-    LabelsValue: Optional. Labels for the performance trial.
+    LabelsValue: Optional. User-defined labels.
 
   Fields:
     createTime: Output only. Create time of the performance trial.
-    labels: Optional. Labels for the performance trial.
+    description: Optional. User-facing description.
+    displayName: Optional. User-friendly display name.
+    error: Output only. Why the trial did not succeed. Set only when `state`
+      is FAILED or CANCELLED. `code` is the canonical `google.rpc.Code` for
+      the failure (for example `INVALID_ARGUMENT` for an invalid
+      configuration, `RESOURCE_EXHAUSTED` for exceeded quota or out-of-memory,
+      or `DEADLINE_EXCEEDED` for a timeout), `message` is a human-readable
+      explanation, and `details` carries a `google.rpc.ErrorInfo` whose
+      `reason` is a stable machine-readable cause (for example
+      "SCHEDULING_TIMEOUT").
+    executionEndTime: Output only. Timestamp when the trial reached a terminal
+      state.
+    executionStartTime: Output only. Timestamp when the trial began pod
+      execution on cluster.
+    firestoreStorageConfig: Optional. Immutable. The customer's Firestore
+      database and document that store the trial's input and results. If
+      unset, the service creates the database.
+    inlineRecipe: Optional. Immutable. An inline, ad-hoc recipe definition
+      that is not published in the Recipe Store. Used for bring-your-own
+      workloads and for optimization iterations that mutate a recipe without
+      publishing it. The definition is validated against the same schema as
+      published recipes but does not create or modify a published recipe.
+    labels: Optional. User-defined labels.
     name: Identifier. The resource name of the performance trial. Format: proj
       ects/{project}/locations/{location}/performanceTrials/{performance_trial
       }
+    orchestratorConfig: Required. Immutable. Where and how the trial's
+      workload runs.
+    recipe: Optional. Immutable. Published recipe name and optional override
+      values.
+    result: Output only. The trial result, read from the customer's Firestore.
+    state: Output only. Current lifecycle state of the trial.
     updateTime: Output only. Update time of the performance trial.
   """
 
+  class StateValueValuesEnum(_messages.Enum):
+    r"""Output only. Current lifecycle state of the trial.
+
+    Values:
+      STATE_UNSPECIFIED: Unspecified state.
+      PENDING: Trial has been created and is waiting for cluster scheduling,
+        quota admission, or pod initialization.
+      RUNNING: Workload pods have been scheduled and are actively executing
+        the benchmark.
+      SUCCEEDED: Workload completed successfully and benchmark telemetry was
+        recorded.
+      FAILED: Workload failed to execute or terminated with an error. Details
+        are available in `error`.
+      CANCELLED: Trial was cancelled by the user prior to completion.
+    """
+    STATE_UNSPECIFIED = 0
+    PENDING = 1
+    RUNNING = 2
+    SUCCEEDED = 3
+    FAILED = 4
+    CANCELLED = 5
+
   @encoding.MapUnrecognizedFields('additionalProperties')
   class LabelsValue(_messages.Message):
-    r"""Optional. Labels for the performance trial.
+    r"""Optional. User-defined labels.
 
     Messages:
       AdditionalProperty: An additional property for a LabelsValue object.
@@ -4362,9 +5198,20 @@ class PerformanceTrial(_messages.Message):
     additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
 
   createTime = _messages.StringField(1)
-  labels = _messages.MessageField('LabelsValue', 2)
-  name = _messages.StringField(3)
-  updateTime = _messages.StringField(4)
+  description = _messages.StringField(2)
+  displayName = _messages.StringField(3)
+  error = _messages.MessageField('Status', 4)
+  executionEndTime = _messages.StringField(5)
+  executionStartTime = _messages.StringField(6)
+  firestoreStorageConfig = _messages.MessageField('FirestoreStorageConfig', 7)
+  inlineRecipe = _messages.MessageField('InlineRecipe', 8)
+  labels = _messages.MessageField('LabelsValue', 9)
+  name = _messages.StringField(10)
+  orchestratorConfig = _messages.MessageField('OrchestratorConfig', 11)
+  recipe = _messages.MessageField('PublishedRecipe', 12)
+  result = _messages.MessageField('TrialResult', 13)
+  state = _messages.EnumField('StateValueValuesEnum', 14)
+  updateTime = _messages.StringField(15)
 
 
 class PreemptParameters(_messages.Message):
@@ -4643,6 +5490,29 @@ class ProfilerTarget(_messages.Message):
   nodeIndex = _messages.IntegerField(5, variant=_messages.Variant.INT32)
 
 
+class PublishedRecipe(_messages.Message):
+  r"""A reference to a recipe published in the Recipe Store, with optional
+  overrides.
+
+  Fields:
+    executionSpecOverride: Optional. Container argument and environment
+      variable overrides applied on top of the resolved recipe. The workload
+      type (training or inference) and serving mode must match the recipe.
+      Only `container.args` and `container.env` are applied; `framework` and
+      `version` are ignored, so a trial always runs the recipe's published
+      image.
+    recipe: Required. Resource name of a recipe published in the Recipe Store.
+      Format: projects/{project}/locations/{location}/publishers/{publisher}/p
+      erformanceRecipes/{performance_recipe} The service resolves the full
+      recipe definition server-side; the framework, accelerator, topology,
+      image, and baseline arguments are all sourced from the Recipe Store
+      entry.
+  """
+
+  executionSpecOverride = _messages.MessageField('ExecutionSpec', 1)
+  recipe = _messages.StringField(2)
+
+
 class QueryTask(_messages.Message):
   r"""A quick request-response query, for example to generate a starting
   recipe.
@@ -4665,6 +5535,21 @@ class QueryTaskResult(_messages.Message):
 
   gcsUri = _messages.StringField(1)
   summary = _messages.StringField(2)
+
+
+class RecipeSpec(_messages.Message):
+  r"""The executable configuration of a recipe. Also accepted inline by
+  PerformanceTrial.
+
+  Fields:
+    candidateSpec: Required. The candidate this recipe benchmarks.
+    executionSpec: Required. What to run on the hardware.
+    hardwareSpec: Required. Hardware the recipe runs on.
+  """
+
+  candidateSpec = _messages.MessageField('CandidateSpec', 1)
+  executionSpec = _messages.MessageField('ExecutionSpec', 2)
+  hardwareSpec = _messages.MessageField('HardwareSpec', 3)
 
 
 class RecipeTaskResult(_messages.Message):
@@ -5145,8 +6030,8 @@ class SlurmLoginNodes(_messages.Message):
       login nodes, e.g. `n2-standard-2`.
     networkTags: Optional. Network tags to be applied to each login node
       instance. A maximum of 64 network tags are allowed.
-    serviceAccount: Optional. Unstable: Contact hypercompute-service-eng@
-      before using.
+    serviceAccount: Optional. Service account to be used by login node
+      instances.
     startupScript: Optional. [Startup
       script](https://cloud.google.com/compute/docs/instances/startup-
       scripts/linux) to be run on each login node instance. Max 256KB. The
@@ -5285,8 +6170,8 @@ class SlurmNodeSet(_messages.Message):
       create nodes dynamically, and instead rely only on static nodes.
     resourcePolicyConfig: Optional. Resource policy configuration for the
       nodeset.
-    serviceAccount: Optional. Unstable: Contact hypercompute-service-eng@
-      before using.
+    serviceAccount: Optional. Immutable. Service account to be used by
+      instances in the nodeset.
     staticNodeCount: Optional. Number of nodes to be statically created for
       this nodeset. The cluster will attempt to ensure that at least this many
       nodes exist at all times.
@@ -5302,9 +6187,15 @@ class SlurmNodeSet(_messages.Message):
       DCGM: Health checks performed using NVIDIA DCGM. These checks run
         diagnostics to verify the health and proper functioning of NVIDIA GPU
         hardware.
+      GUEST_TPU_CHECK: Health checks performed diagnostics at the guest OS
+        level of a TPU node.
+      HOST_TPU_CHECK: Health checks performed diagnostics at the host level of
+        a TPU node.
     """
     TYPE_UNSPECIFIED = 0
     DCGM = 1
+    GUEST_TPU_CHECK = 2
+    HOST_TPU_CHECK = 3
 
   computeId = _messages.StringField(1)
   computeInstance = _messages.MessageField('ComputeInstanceSlurmNodeSet', 2)
@@ -5900,6 +6791,69 @@ class Tool(_messages.Message):
   diagnosticsAgent = _messages.MessageField('DiagnosticsAgent', 1)
   smon = _messages.MessageField('Smon', 2)
   xprof = _messages.MessageField('Xprof', 3)
+
+
+class TrainingExecutionSpec(_messages.Message):
+  r"""A training workload.
+
+  Fields:
+    trainingFrameworkSpec: Required. The training framework.
+  """
+
+  trainingFrameworkSpec = _messages.MessageField('FrameworkSpec', 1)
+
+
+class TrialMetrics(_messages.Message):
+  r"""Metrics measured by a benchmark run: the baseline of a published recipe,
+  or the result of a trial.
+
+  Messages:
+    ExtraMetricsValue: Output only. Additional metrics, keyed by metric name.
+
+  Fields:
+    extraMetrics: Output only. Additional metrics, keyed by metric name.
+    inferenceMetrics: Output only. Metrics of an inference workload.
+    trainingMetrics: Output only. Metrics of a training workload.
+  """
+
+  @encoding.MapUnrecognizedFields('additionalProperties')
+  class ExtraMetricsValue(_messages.Message):
+    r"""Output only. Additional metrics, keyed by metric name.
+
+    Messages:
+      AdditionalProperty: An additional property for a ExtraMetricsValue
+        object.
+
+    Fields:
+      additionalProperties: Additional properties of type ExtraMetricsValue
+    """
+
+    class AdditionalProperty(_messages.Message):
+      r"""An additional property for a ExtraMetricsValue object.
+
+      Fields:
+        key: Name of the additional property.
+        value: A MetricValue attribute.
+      """
+
+      key = _messages.StringField(1)
+      value = _messages.MessageField('MetricValue', 2)
+
+    additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
+
+  extraMetrics = _messages.MessageField('ExtraMetricsValue', 1)
+  inferenceMetrics = _messages.MessageField('ModelInferenceMetrics', 2)
+  trainingMetrics = _messages.MessageField('ModelTrainingMetrics', 3)
+
+
+class TrialResult(_messages.Message):
+  r"""The content of a trial's result.
+
+  Fields:
+    metrics: Output only. The metrics the trial measured.
+  """
+
+  metrics = _messages.MessageField('TrialMetrics', 1)
 
 
 class UpdateLoginNode(_messages.Message):

@@ -42,7 +42,17 @@ class Delete(base.DeleteCommand):
   @classmethod
   def Args(cls, parser):
     cls.ORG_SECURITY_POLICY_ARG = flags.OrgSecurityPolicyArgument(
-        required=True, operation='delete')
+        required=True,
+        operation='delete',
+        short_help=(
+            'Short name or numeric ID of the organization security policy to'
+            ' delete. This argument requires a single scalar string or numeric'
+            ' value representing the identifier, rather than a file path, list,'
+            ' or complex mapping. Provide either the system-generated numeric'
+            ' ID (for example, `123456789012`) or the user-assigned short name'
+            ' (for example, `my-org-policy`, which requires `--organization`).'
+        ),
+    )
     cls.ORG_SECURITY_POLICY_ARG.AddArgument(parser, operation_type='delete')
     parser.add_argument(
         '--organization',

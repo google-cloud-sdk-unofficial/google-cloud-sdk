@@ -41,3 +41,4 @@
     api_version: v1alpha
     collection:
     - faulttesting.projects.locations.exclusionWindows
+    regional_endpoint_compatibility: NOT_SUPPORTED

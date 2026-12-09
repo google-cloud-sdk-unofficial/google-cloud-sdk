@@ -18,6 +18,7 @@
 from googlecloudsdk.api_lib.compute import request_helper
 from googlecloudsdk.api_lib.compute import utils
 from googlecloudsdk.command_lib.compute import exceptions
+from googlecloudsdk.core import properties
 from googlecloudsdk.core.console import console_io
 
 
@@ -86,6 +87,12 @@ class ZoneResourceFetcher(object):
 
   def WarnForZonalCreation(self, resource_refs):
     """Warns the user if a zone has upcoming deprecation."""
+    # With prompts disabled, PromptContinue() below accepts without output, so
+    # don't fetch the zones. Don't validate here: an invalid value should only
+    # fail when PromptContinue() reads it.
+    if properties.VALUES.core.disable_prompts.GetBool(validate=False):
+      return
+
     zones = self.GetZones(resource_refs)
     if not zones:
       return

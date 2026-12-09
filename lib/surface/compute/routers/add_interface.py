@@ -31,6 +31,7 @@ from googlecloudsdk.command_lib.compute.vpn_tunnels import (
 
 
 @base.ReleaseTracks(base.ReleaseTrack.GA, base.ReleaseTrack.PREVIEW)
+@base.UniverseCompatible
 class AddInterface(base.UpdateCommand):
   """Add an interface to a Compute Engine router.
 
@@ -42,6 +43,18 @@ class AddInterface(base.UpdateCommand):
   VPN_TUNNEL_ARG = None
   INTERCONNECT_ATTACHMENT_ARG = None
   SUBNETWORK_ARG = None
+
+  detailed_help = {
+      'EXAMPLES': (
+          'To add an interface named `my-interface` for VPN tunnel'
+          ' `my-vpn-tunnel` with IP address `169.254.1.1` and subnet mask'
+          ' length `30` to router `my-router` in region `us-central1`,'
+          ' run:\n\n'
+          '  $ {command} my-router --interface-name=my-interface'
+          ' --vpn-tunnel=my-vpn-tunnel --ip-address=169.254.1.1'
+          ' --mask-length=30 --region=us-central1\n'
+      ),
+  }
 
   @classmethod
   def _Args(cls, parser):

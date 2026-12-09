@@ -112,13 +112,15 @@ def CreateDeployment(deployment, deployment_id, location):
   )
 
 
-def UpdateDeployment(deployment, deployment_full_name):
+def UpdateDeployment(deployment, deployment_full_name, update_mask=None):
   """Calls into the UpdateDeployment API.
 
   Args:
     deployment: a messages.Deployment resource (containing properties like the
       blueprint).
     deployment_full_name: the fully qualified name of the deployment.
+    update_mask: optional comma-separated string of Deployment field paths to
+      update, or None to omit updateMask.
 
   Returns:
     A messages.OperationMetadata representing a long-running operation.
@@ -127,7 +129,9 @@ def UpdateDeployment(deployment, deployment_full_name):
   messages = client.MESSAGES_MODULE
   return client.projects_locations_deployments.Patch(
       messages.ConfigProjectsLocationsDeploymentsPatchRequest(
-          deployment=deployment, name=deployment_full_name, updateMask=None
+          deployment=deployment,
+          name=deployment_full_name,
+          updateMask=update_mask,
       )
   )
 

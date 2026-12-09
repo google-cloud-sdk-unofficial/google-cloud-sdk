@@ -53,7 +53,17 @@ class List(base.ListCommand):
     """)
 
     parser.add_argument(
-        '--network', help='Only show peerings of a specific network.')
+        '--network',
+        help=(
+            'Name of the VPC network used to filter the returned list of'
+            ' network peerings. When this flag is provided, the command output'
+            ' exclusively displays peering connections associated with the'
+            ' specified VPC network. If omitted, peerings for all networks in'
+            ' the current project are shown. The value must be a string'
+            ' matching the exact name of an existing network in the current'
+            ' project.'
+        ),
+    )
 
   def Run(self, args):
     holder = base_classes.ComputeApiHolder(self.ReleaseTrack())

@@ -138,12 +138,24 @@ def CopyBackup(source_backup_ref,
     copy_backup_request.encryptionConfig = msgs.CopyBackupEncryptionConfig(
         encryptionType=encryption_type,
     )
+  partition_mappings = {}
+  if (
+      args.IsKnownAndSpecified('auto_match_partitions')
+      and args.auto_match_partitions
+  ):
+    source_backup = GetBackup(source_backup_ref)
+    for instance_partition in source_backup.instancePartitions:
+      partition_id = instance_partition.instancePartition.split('/')[-1]
+      if partition_id != 'default':
+        partition_mappings[partition_id] = partition_id
   if args.IsKnownAndSpecified('instance_partition_mappings'):
+    partition_mappings.update(args.instance_partition_mappings)
+  if partition_mappings:
     mappings_value = msgs.CopyBackupRequest.InstancePartitionMappingsValue
     copy_backup_request.instancePartitionMappings = mappings_value(
         additionalProperties=[
             mappings_value.AdditionalProperty(key=key, value=value)
-            for key, value in sorted(args.instance_partition_mappings.items())
+            for key, value in sorted(partition_mappings.items())
         ]
     )
 

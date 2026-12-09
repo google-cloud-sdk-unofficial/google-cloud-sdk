@@ -36,20 +36,12 @@ properties:
     description: |-
       A description for your cluster. You can use up to 2,048 characters.
     type: string
-  healthChecks:
-    description: Health checks on the cluster.
-    $ref: HealthChecks.yaml
   labels:
     description: |-
       [Labels](https://cloud.google.com/compute/docs/labeling- resources)
       applied to the cluster. Labels can be used to organize clusters and to
       filter them in queries.
     $ref: LabelsValue.yaml
-  maintenancePolicy:
-    description: |-
-      Policy controlling how system-initiated maintenance should be conducted on
-      the cluster.
-    $ref: MaintenancePolicy.yaml
   name:
     description: |-
       Identifier. [Relative resource name](https://google.aip.dev/122) of the
@@ -76,18 +68,3 @@ properties:
       to [RFC-1034](https://datatracker.ietf.org/doc/html/rfc1034) (lower-case,
       alphanumeric, and at most 63 characters).
     $ref: StorageResourcesValue.yaml
-  tags:
-    description: |-
-      [Tags](https://cloud.google.com/resource- manager/docs/tags/tags-creating-
-      and-managing) bound to the cluster resource. Tag keys and values have the
-      same definition as IAM [tags](https://cloud.google.com/iam/docs/tags-
-      access- control#definitions). Keys must be in the format
-      `tagKeys/{tag_key_id}`, and values are in the format
-      `tagValues/{tag_value_id}`.
-    $ref: TagsValue.yaml
-  vmTags:
-    description: |-
-      [Tags](https://docs.cloud.google.com/compute/docs/tag- resources) applied
-      to all provisioned VMs in the cluster. Tags are used to control access to
-      the VMs and to apply policies to them.
-    $ref: VmTagsValue.yaml

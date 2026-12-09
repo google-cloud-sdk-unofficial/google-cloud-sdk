@@ -346,6 +346,27 @@ def InstancePartitionMappings(hidden: bool = True) -> base.Argument:
   )
 
 
+def AutoMatchPartitions(hidden: bool = True) -> base.Argument:
+  """Initializes an auto match partitions flag.
+
+  Args:
+    hidden: Whether the flag should be hidden from help text.
+
+  Returns:
+    An Argument instance for the --auto-match-partitions flag.
+  """
+  return base.Argument(
+      '--auto-match-partitions',
+      action='store_true',
+      hidden=hidden,
+      help=(
+          'Automatically maps any unmapped non-default source instance'
+          ' partitions to destination instance partitions with identical'
+          ' partition IDs when copying backups in geo-partitioned instances.'
+      ),
+  )
+
+
 def ProcessingUnits(
     required=False, text='Number of processing units for the instance.'
 ):

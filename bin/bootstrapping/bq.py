@@ -68,7 +68,7 @@ def main():
     store.IMPERSONATION_TOKEN_PROVIDER = (
         iamcred_util.ImpersonationAccessTokenProvider()
     )
-    creds = store.Load()  # Checks if there are active credentials
+    store.Load()  # Checks if there are active credentials
 
     project, account = bootstrapping.GetActiveProjectAndAccount()
     if print_logging:
@@ -81,10 +81,20 @@ def main():
         print('Using Google auth')
       args = ['--use_google_auth']
     elif bootstrapping.GetActiveImpersonateServiceAccount():
+      if nouse_google_auth:
+        raise exceptions.InvalidArgumentException(
+            '--nouse_google_auth',
+            'Service account impersonation (`auth/impersonate_service_account`)'
+            ' is not supported with `--nouse_google_auth`. Remove'
+            ' `--nouse_google_auth` to use Google Auth.',
+        )
       if print_logging:
-        print('Using Oauth')
-      args = ['--oauth_access_token', creds.token]
-    elif gce.Metadata() and account in gce.Metadata().Accounts():
+        print('Using Google auth')
+    elif (
+        gce.Metadata()
+        and account in gce.Metadata().Accounts()
+        and nouse_google_auth
+    ):
       if print_logging:
         print('Using a GCE service account')
       args = ['--use_gce_service_account']

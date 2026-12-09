@@ -156,8 +156,9 @@ class Configs:
     # GCE Instance Config
     config.host = self.messages.Host()
     config.host.gceInstance = self.messages.GceInstance()
-    config.host.gceInstance.machineType = args.machine_type
     config.host.gceInstance.serviceAccount = args.service_account
+    if args.machine_type:
+      config.host.gceInstance.machineType = args.machine_type
     if args.service_account_scopes:
       config.host.gceInstance.serviceAccountScopes = args.service_account_scopes
     if args.network_tags:
@@ -220,40 +221,10 @@ class Configs:
       if args.disable_localhost_replacement:
         config.httpOptions.disableLocalhostReplacement = True
 
-    if (
-        self.api_version != VERSION_MAP.get(base.ReleaseTrack.GA)
-        and args.boost_config
-    ):
-      for boost_config in args.boost_config:
-        desired_boost_config = self.messages.BoostConfig()
-        for key, value in boost_config.items():
-          if key == 'accelerator-type' or key == 'accelerator-count':
-            desired_boost_config.accelerators = [
-                self.messages.Accelerator(
-                    type=boost_config.get('accelerator-type', ''),
-                    count=boost_config.get('accelerator-count', 0),
-                )
-            ]
-          elif key == 'reservation-affinity':
-            desired_reservation_affinity = self.messages.ReservationAffinity()
-            for key, value in boost_config.get(
-                'reservation-affinity', {}
-            ).items():
-              if key == 'consume-reservation-type':
-                value = self.messages.ReservationAffinity.ConsumeReservationTypeValueValuesEnum(
-                    value
-                )
-              setattr(
-                  desired_reservation_affinity,
-                  RESERVATION_AFFINITY_MAP.get(key),
-                  value,
-              )
-            desired_boost_config.reservationAffinity = (
-                desired_reservation_affinity
-            )
-          else:
-            setattr(desired_boost_config, BOOST_CONFIG_MAP.get(key), value)
-        config.host.gceInstance.boostConfigs.append(desired_boost_config)
+    if args.boost_config:
+      config.host.gceInstance.boostConfigs = self._build_boost_configs(
+          args.boost_config
+      )
 
     if (
         self.api_version != VERSION_MAP.get(base.ReleaseTrack.GA)
@@ -280,89 +251,10 @@ class Configs:
         config.allowedPorts.append(desired_port_range)
 
     # Persistent directory
-    disk_type = None
     if not args.no_persistent_storage:
-      pd = self.messages.PersistentDirectory()
-      pd.mountPath = '/home'
-
-      use_disk_flags = (
-          (args.IsKnownAndSpecified('disk_type'))
-          or (args.IsKnownAndSpecified('disk_size'))
-          or (args.IsKnownAndSpecified('disk_source_snapshot'))
-          or (args.IsKnownAndSpecified('disk_reclaim_policy'))
-          or (args.IsKnownAndSpecified('disk_archive_timeout'))
-          or (args.IsKnownAndSpecified('disk_provisioned_iops'))
-          or (args.IsKnownAndSpecified('disk_provisioned_throughput'))
+      config.persistentDirectories.append(
+          self._build_persistent_directory(args)
       )
-
-      if use_disk_flags:
-        disk_type = (
-            args.disk_type if args.IsSpecified('disk_type') else 'pd-standard'
-        )
-        source_snapshot = (
-            args.disk_source_snapshot
-            if args.IsSpecified('disk_source_snapshot')
-            else None
-        )
-        disk_size = args.disk_size if args.IsSpecified('disk_size') else 200
-        reclaim_policy = (
-            args.disk_reclaim_policy
-            if args.IsSpecified('disk_reclaim_policy')
-            else 'delete'
-        )
-      else:
-        disk_type = args.pd_disk_type
-        disk_size = args.pd_disk_size
-        source_snapshot = args.pd_source_snapshot
-        reclaim_policy = args.pd_reclaim_policy
-
-      if disk_type != 'hyperdisk-balanced-ha':
-        if is_specified(args, 'disk_provisioned_iops'):
-          raise exceptions.InvalidArgumentException(
-              '--disk-provisioned-iops',
-              'Can only be set when creating a hyperdisk type.',
-          )
-        if is_specified(args, 'disk_provisioned_throughput'):
-          raise exceptions.InvalidArgumentException(
-              '--disk-provisioned-throughput',
-              'Can only be set when creating a hyperdisk type.',
-          )
-
-      # Not all instance types can take Hyperdisks, but this is validated on the
-      # backend.
-      archive_timeout_str = None
-      if is_specified(args, 'disk_archive_timeout'):
-        archive_timeout_str = f'{args.disk_archive_timeout}s'
-
-      if disk_type == 'hyperdisk-balanced-ha':
-        pd.gceHd = self.messages.GceHyperdiskBalancedHighAvailability(
-            sizeGb=0 if source_snapshot else disk_size,
-            reclaimPolicy=(
-                self.messages.GceHyperdiskBalancedHighAvailability.ReclaimPolicyValueValuesEnum.RETAIN
-                if reclaim_policy == 'retain'
-                else self.messages.GceHyperdiskBalancedHighAvailability.ReclaimPolicyValueValuesEnum.DELETE
-            ),
-            sourceSnapshot=source_snapshot,
-            archiveTimeout=archive_timeout_str,
-        )
-        if is_specified(args, 'disk_provisioned_iops'):
-          pd.gceHd.provisionedIops = args.disk_provisioned_iops
-        if is_specified(args, 'disk_provisioned_throughput'):
-          pd.gceHd.provisionedThroughput = args.disk_provisioned_throughput
-      else:
-        pd.gcePd = self.messages.GceRegionalPersistentDisk(
-            sizeGb=0 if source_snapshot else disk_size,
-            fsType='' if source_snapshot else 'ext4',
-            diskType=disk_type,
-            reclaimPolicy=(
-                self.messages.GceRegionalPersistentDisk.ReclaimPolicyValueValuesEnum.RETAIN
-                if reclaim_policy == 'retain'
-                else self.messages.GceRegionalPersistentDisk.ReclaimPolicyValueValuesEnum.DELETE
-            ),
-            sourceSnapshot=source_snapshot,
-            archiveTimeout=archive_timeout_str,
-        )
-      config.persistentDirectories.append(pd)
     else:
       if is_specified(args, 'disk_provisioned_iops'):
         raise exceptions.InvalidArgumentException(
@@ -469,6 +361,99 @@ class Configs:
     log.status.Print('Created configuration [{}].'.format(config_id))
 
     return result
+
+  def _build_persistent_directory(self, args):
+    """Builds the persistent directory for a new workstation configuration."""
+
+    pd = self.messages.PersistentDirectory()
+    pd.mountPath = '/home'
+
+    # If any of the newer --disk-* flags were provided by the user, then we use
+    # them. Otherwise, we use the legacy --pd_* flags.
+    use_disk_flags = (
+        (args.IsKnownAndSpecified('disk_type'))
+        or (args.IsKnownAndSpecified('disk_size'))
+        or (args.IsKnownAndSpecified('disk_source_snapshot'))
+        or (args.IsKnownAndSpecified('disk_reclaim_policy'))
+        or (args.IsKnownAndSpecified('disk_archive_timeout'))
+        or (args.IsKnownAndSpecified('disk_provisioned_iops'))
+        or (args.IsKnownAndSpecified('disk_provisioned_throughput'))
+    )
+
+    if use_disk_flags:
+      disk_type = args.disk_type
+      source_snapshot = args.disk_source_snapshot
+      disk_size = args.disk_size
+      reclaim_policy = args.disk_reclaim_policy
+    else:
+      disk_type = args.pd_disk_type
+      disk_size = args.pd_disk_size
+      source_snapshot = args.pd_source_snapshot
+      reclaim_policy = args.pd_reclaim_policy
+
+    # Provisioned IOPS and throughput are only supported for hyperdisk types.
+    # And, not all instance types can take Hyperdisks, but this is validated on
+    # the backend.
+    if disk_type != 'hyperdisk-balanced-ha':
+      if is_specified(args, 'disk_provisioned_iops'):
+        raise exceptions.InvalidArgumentException(
+            '--disk-provisioned-iops',
+            'Can only be set when creating a hyperdisk type.',
+        )
+      if is_specified(args, 'disk_provisioned_throughput'):
+        raise exceptions.InvalidArgumentException(
+            '--disk-provisioned-throughput',
+            'Can only be set when creating a hyperdisk type.',
+        )
+
+    archive_timeout_str = None
+    if is_specified(args, 'disk_archive_timeout'):
+      archive_timeout_str = f'{args.disk_archive_timeout}s'
+
+    # If no disk fields were given, leave gcePd/gceHd unset so the backend picks
+    # the universe default.
+    disk_fields_specified = (
+        is_specified(args, 'disk_size')
+        or is_specified(args, 'disk_source_snapshot')
+        or is_specified(args, 'disk_reclaim_policy')
+        or is_specified(args, 'disk_archive_timeout')
+        or is_specified(args, 'pd_disk_size')
+        or is_specified(args, 'pd_source_snapshot')
+        or is_specified(args, 'pd_reclaim_policy')
+    )
+    if disk_type is None and not disk_fields_specified:
+      return pd
+
+    # Build Hyperdisk or regional PD according to the requested disk type.
+    if disk_type == 'hyperdisk-balanced-ha':
+      pd.gceHd = self.messages.GceHyperdiskBalancedHighAvailability(
+          sizeGb=0 if source_snapshot else disk_size,
+          reclaimPolicy=(
+              self.messages.GceHyperdiskBalancedHighAvailability.ReclaimPolicyValueValuesEnum.RETAIN
+              if reclaim_policy == 'retain'
+              else self.messages.GceHyperdiskBalancedHighAvailability.ReclaimPolicyValueValuesEnum.DELETE
+          ),
+          sourceSnapshot=source_snapshot,
+          archiveTimeout=archive_timeout_str,
+      )
+      if is_specified(args, 'disk_provisioned_iops'):
+        pd.gceHd.provisionedIops = args.disk_provisioned_iops
+      if is_specified(args, 'disk_provisioned_throughput'):
+        pd.gceHd.provisionedThroughput = args.disk_provisioned_throughput
+    else:
+      pd.gcePd = self.messages.GceRegionalPersistentDisk(
+          sizeGb=0 if source_snapshot else disk_size,
+          fsType='' if source_snapshot else 'ext4',
+          diskType=disk_type,
+          reclaimPolicy=(
+              self.messages.GceRegionalPersistentDisk.ReclaimPolicyValueValuesEnum.RETAIN
+              if reclaim_policy == 'retain'
+              else self.messages.GceRegionalPersistentDisk.ReclaimPolicyValueValuesEnum.DELETE
+          ),
+          sourceSnapshot=source_snapshot,
+          archiveTimeout=archive_timeout_str,
+      )
+    return pd
 
   def Update(self, args):  # pylint: disable=invalid-name
     """Updates an existing workstation configuration.
@@ -696,37 +681,10 @@ class Configs:
       config.host.gceInstance.accelerators = accelerators
       update_mask.append('host.gce_instance.accelerators')
 
-    if self.api_version != VERSION_MAP.get(
-        base.ReleaseTrack.GA
-    ) and args.IsSpecified('boost_config'):
-      for boost_config in args.boost_config:
-        desired_boost_config = self.messages.BoostConfig()
-        for key, value in boost_config.items():
-          if key == 'accelerator-type' or key == 'accelerator-count':
-            desired_boost_config.accelerators = [
-                self.messages.Accelerator(
-                    type=boost_config['accelerator-type'],
-                    count=boost_config['accelerator-count'],
-                )
-            ]
-          elif key == 'reservation-affinity':
-            desired_reservation_affinity = self.messages.ReservationAffinity()
-            for key, value in boost_config['reservation-affinity'].items():
-              if key == 'consume-reservation-type':
-                value = self.messages.ReservationAffinity.ConsumeReservationTypeValueValuesEnum(
-                    value
-                )
-              setattr(
-                  desired_reservation_affinity,
-                  RESERVATION_AFFINITY_MAP.get(key),
-                  value,
-              )
-            desired_boost_config.reservationAffinity = (
-                desired_reservation_affinity
-            )
-          else:
-            setattr(desired_boost_config, BOOST_CONFIG_MAP.get(key), value)
-        config.host.gceInstance.boostConfigs.append(desired_boost_config)
+    if args.IsSpecified('boost_config'):
+      config.host.gceInstance.boostConfigs = self._build_boost_configs(
+          args.boost_config
+      )
       update_mask.append('host.gce_instance.boost_configs')
 
     if args.IsSpecified('allowed_ports'):
@@ -963,6 +921,44 @@ class Configs:
     )
     log.status.Print('Updated configuration [{}].'.format(config_id))
     return result
+
+  def _build_boost_configs(self, boost_configs):
+    """Builds BoostConfig messages from parsed --boost-config flag values."""
+    desired_boost_configs = []
+    for boost_config in boost_configs:
+      desired_boost_config = self.messages.BoostConfig()
+      for key, value in boost_config.items():
+        if key == 'accelerator-type' or key == 'accelerator-count':
+          desired_boost_config.accelerators = [
+              self.messages.Accelerator(
+                  type=boost_config.get('accelerator-type', ''),
+                  count=boost_config.get('accelerator-count', 0),
+              )
+          ]
+        elif key == 'reservation-affinity':
+          if self.api_version != VERSION_MAP.get(base.ReleaseTrack.GA):
+            desired_reservation_affinity = (
+                self.messages.ReservationAffinity()
+            )
+            for res_key, res_value in boost_config.get(
+                'reservation-affinity', {}
+            ).items():
+              if res_key == 'consume-reservation-type':
+                res_value = self.messages.ReservationAffinity.ConsumeReservationTypeValueValuesEnum(
+                    res_value
+                )
+              setattr(
+                  desired_reservation_affinity,
+                  RESERVATION_AFFINITY_MAP.get(res_key),
+                  res_value,
+              )
+            desired_boost_config.reservationAffinity = (
+                desired_reservation_affinity
+            )
+        else:
+          setattr(desired_boost_config, BOOST_CONFIG_MAP.get(key), value)
+      desired_boost_configs.append(desired_boost_config)
+    return desired_boost_configs
 
 
 def extract_disk_type(old_config) -> str:

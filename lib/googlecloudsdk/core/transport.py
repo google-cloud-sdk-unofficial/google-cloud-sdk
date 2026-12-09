@@ -18,6 +18,8 @@ import abc
 import os
 import platform
 import re
+import sqlite3
+import threading
 import time
 import uuid
 
@@ -602,6 +604,10 @@ def ReportDuration():
   return _ReportDuration
 
 
+_CACHED_CLIENT_ARCH = {}
+_CLIENT_ARCH_LOCK = threading.Lock()
+
+
 def GetAndCacheArchitecture(user_platform):
   """Get and cache architecture of client machine.
 
@@ -618,30 +624,52 @@ def GetAndCacheArchitecture(user_platform):
   Returns:
     client machine architecture
   """
+  cache_key = (
+      config.Paths().global_config_dir,
+      user_platform.operating_system if user_platform else None,
+      user_platform.architecture if user_platform else None,
+  )
+  with _CLIENT_ARCH_LOCK:
+    cached_arch = _CACHED_CLIENT_ARCH.get(cache_key)
+    if cached_arch is not None:
+      return cached_arch
 
-  active_config_store = config_sqlite_store.GetConfigStore()
-  try:
-    cached_arch = active_config_store.Get('client_arch')
-  except Exception:  # pylint: disable=broad-except
+    active_config_store = None
     cached_arch = None
-  if active_config_store and cached_arch:
-    return cached_arch
+    store_error = False
+    try:
+      active_config_store = config_sqlite_store.GetConfigStore()
+      if active_config_store:
+        cached_arch = active_config_store.Get('client_arch')
+    except (sqlite3.Error, OSError):
+      cached_arch = None
+      store_error = True
 
-  # Determine if this is an M1 Mac Python using x86_64 emulation.
-  if (
-      user_platform.operating_system == platforms.OperatingSystem.MACOSX
-      and user_platform.architecture == platforms.Architecture.x86_64
-      and platforms.Platform.IsActuallyM1ArmArchitecture()
-  ):
-    arch = '{}_{}'.format(
-        platforms.Architecture.x86_64, platforms.Architecture.arm
-    )
-  else:
-    arch = str(user_platform.architecture)
+    if cached_arch:
+      _CACHED_CLIENT_ARCH[cache_key] = cached_arch
+      return cached_arch
 
-  if active_config_store:
-    active_config_store.Set('client_arch', arch)
-  return arch
+    # Determine if this is an M1 Mac Python using x86_64 emulation.
+    if (
+        user_platform
+        and user_platform.operating_system == platforms.OperatingSystem.MACOSX
+        and user_platform.architecture == platforms.Architecture.x86_64
+        and platforms.Platform.IsActuallyM1ArmArchitecture()
+    ):
+      arch = '{}_{}'.format(
+          platforms.Architecture.x86_64, platforms.Architecture.arm
+      )
+    else:
+      arch = str(user_platform.architecture) if user_platform else ''
+
+    if active_config_store and not store_error:
+      try:
+        active_config_store.Set('client_arch', arch)
+      except (sqlite3.Error, OSError):
+        pass
+
+    _CACHED_CLIENT_ARCH[cache_key] = arch
+    return arch
 
 
 def MakeUserAgentString(cmd_path=None):
@@ -722,8 +750,33 @@ def GetDefaultTimeout():
   return properties.VALUES.core.http_timeout.GetInt() or 300
 
 
+_STS_HOST_RE = re.compile(r'^(?:[a-z0-9-]+[.-])?sts(?:-[a-z0-9-]+)?\.[^.]+')
+_STS_TOKEN_PATHS = frozenset((
+    '/v1/oauthtoken',
+    '/v1/token',
+    '/v1beta/token',
+    '/v1/introspect',
+    '/v1/revoke',
+))
+
+
+def _IsStsTokenUri(uri):
+  """Returns True if the URI targets a credential-bearing STS endpoint."""
+  try:
+    parsed = urllib.parse.urlsplit(uri)
+    hostname = parsed.hostname
+  except ValueError:
+    return False
+  return (
+      parsed.scheme == 'https'
+      and bool(hostname)
+      and _STS_HOST_RE.match(hostname) is not None
+      and parsed.path in _STS_TOKEN_PATHS
+  )
+
+
 def IsTokenUri(uri):
-  """Determine if the given URI is for requesting an access token."""
+  """Determine if the URI is for token exchange, introspection, or revoke."""
   if uri in TOKEN_URIS:
     return True
 
@@ -737,12 +790,32 @@ def IsTokenUri(uri):
       r'-/serviceAccounts/.*?:generateAccessToken'
   )
 
+  cloudoauth_token = (
+      r'^https://(?:[a-z0-9-]+-)?cloudoauth\.(?:mtls\.)?[^/?]+'
+      r'/v1/(?:common|organizations/[^/?]+)/(?:token|revoke)(?:\?|$)'
+  )
+
+  workstations_push_credentials = (
+      r'^https://(?:[a-z0-9-]+-)?workstations\.(?:mtls\.)?[^/?]+'
+      r'/v[^/?]+/projects/[^/?]+/locations/[^/?]+'
+      r'/workstationClusters/[^/?]+/workstationConfigs/[^/?]+'
+      r'/workstations/[^/?]+:pushCredentials(?:\?|$)'
+  )
+
   if re.search(metadata_regexp, uri) is not None:
     return True
 
   if re.search(impersonate_service_account, uri) is not None:
     return True
 
+  if re.search(cloudoauth_token, uri) is not None:
+    return True
+
+  if _IsStsTokenUri(uri):
+    return True
+
+  if re.search(workstations_push_credentials, uri) is not None:
+    return True
   return False
 
 

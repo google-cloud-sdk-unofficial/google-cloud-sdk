@@ -11,16 +11,6 @@ from apitools.base.py import extra_types
 package = 'orchestration'
 
 
-class Action(_messages.Message):
-  r"""A single step in an orchestration pipeline.
-
-  Fields:
-    pipeline: Runs a data transformation framework.
-  """
-
-  pipeline = _messages.MessageField('PipelineAction', 1)
-
-
 class AdHocContainer(_messages.Message):
   r"""A container for ad-hoc runs. Holds no definition of its own; each run
   under it supplies `PipelineRun.pipeline_spec`.
@@ -48,6 +38,17 @@ class ArtifactStorage(_messages.Message):
   gcs = _messages.MessageField('GcsStorage', 1)
 
 
+class BigQueryComputeUsage(_messages.Message):
+  r"""BigQuery compute resources consumed by a node run.
+
+  Fields:
+    slotMs: Output only. Slot-milliseconds consumed across BigQuery jobs in
+      the node run.
+  """
+
+  slotMs = _messages.IntegerField(1)
+
+
 class BigQueryEngine(_messages.Message):
   r"""Runs work in BigQuery.
 
@@ -59,20 +60,36 @@ class BigQueryEngine(_messages.Message):
   location = _messages.StringField(1)
 
 
+class BigQueryJob(_messages.Message):
+  r"""A BigQuery job.
+
+  Fields:
+    job: Output only. Resource name of the BigQuery job. Format:
+      `projects/{project}/jobs/{job}`
+    location: Output only. The geographic location of the BigQuery job (for
+      example, `US` or `us-central1`).
+  """
+
+  job = _messages.StringField(1)
+  location = _messages.StringField(2)
+
+
 class CancelOperationRequest(_messages.Message):
   r"""The request message for Operations.CancelOperation."""
 
 
-class ComputeResources(_messages.Message):
-  r"""Compute resources for a container.
+class ComputeUsage(_messages.Message):
+  r"""Compute resources consumed by a node run.
 
   Fields:
-    cpu: Optional. CPU to allocate, for example `500m` or `2`.
-    memory: Optional. Memory to allocate, for example `1024Mi` or `2Gi`.
+    bigquery: Output only. BigQuery compute resources consumed by the node
+      run.
+    managedSpark: Output only. Managed Service for Apache Spark compute
+      resources consumed by the node run.
   """
 
-  cpu = _messages.StringField(1)
-  memory = _messages.StringField(2)
+  bigquery = _messages.MessageField('BigQueryComputeUsage', 1)
+  managedSpark = _messages.MessageField('ManagedSparkComputeUsage', 2)
 
 
 class CronSource(_messages.Message):
@@ -105,6 +122,8 @@ class DataAsset(_messages.Message):
       used to reference the asset in `DataAssetEdge`.
     lakehouseTable: Output only. Lakehouse table. Format: `projects/{project}/
       catalogs/{catalog}/namespaces/{namespace}/tables/{table}`
+    sourceLocations: Output only. Source code locations defining this data
+      asset.
   """
 
   bigqueryTable = _messages.StringField(1)
@@ -112,6 +131,7 @@ class DataAsset(_messages.Message):
   gcsUri = _messages.StringField(3)
   id = _messages.StringField(4)
   lakehouseTable = _messages.StringField(5)
+  sourceLocations = _messages.MessageField('SourceLocation', 6, repeated=True)
 
 
 class DataAssetEdge(_messages.Message):
@@ -135,11 +155,15 @@ class DataModel(_messages.Message):
     dbt: Runs a dbt project.
     id: Required. ID of the data model, unique within the pipeline.
     sdp: Runs a Spark Declarative Pipelines project.
+    sourceDirectoryPath: Optional. Directory of the data model relative to
+      `PipelineSpec.source_directory` (use `.` for the root). Requires
+      `PipelineSpec.source_directory`.
   """
 
   dbt = _messages.MessageField('DbtDataModel', 1)
   id = _messages.StringField(2)
   sdp = _messages.MessageField('SdpDataModel', 3)
+  sourceDirectoryPath = _messages.StringField(4)
 
 
 class DataPipeline(_messages.Message):
@@ -180,144 +204,32 @@ class DataPipelineTask(_messages.Message):
   sql = _messages.MessageField('SqlTask', 1)
 
 
+class DataprocBatch(_messages.Message):
+  r"""A Dataproc Serverless batch.
+
+  Fields:
+    batch: Output only. Resource name of the Dataproc batch. Format:
+      `projects/{project}/locations/{location}/batches/{batch}`
+  """
+
+  batch = _messages.StringField(1)
+
+
 class DbtDataModel(_messages.Message):
   r"""A dbt data model.
 
   Fields:
     executionArchive: Required. Self-contained archive used to execute the
-      data model. Independent of `source_path` and
-      `PipelineSpec.source_directory`.
+      data model. Independent of `PipelineSpec.source_directory`.
     managedRuntime: A Google-managed runtime with the requested dbt version.
-    sourcePath: Required. Path to the directory containing `dbt_project.yml`,
-      relative to `PipelineSpec.source_directory`, for example `dbt_gold` or
-      `./dbt_gold`. The `./` prefix is optional.
+    sourcePath: Required. Path to the directory containing `dbt_project.yml`
+      within `execution_archive`, for example `dbt_gold` or `./dbt_gold`. The
+      `./` prefix is optional.
   """
 
   executionArchive = _messages.MessageField('SourceArchive', 1)
   managedRuntime = _messages.MessageField('DbtManagedRuntime', 2)
   sourcePath = _messages.StringField(3)
-
-
-class DbtDependencyConfig(_messages.Message):
-  r"""Settings for installing dbt package dependencies.
-
-  Fields:
-    autoInstallDeps: Optional. Whether to run `dbt deps` before the
-      invocations.
-    packageCacheUri: Optional. Cloud Storage or Artifact Registry URI of a
-      package cache, for environments without access to public package
-      registries.
-  """
-
-  autoInstallDeps = _messages.BooleanField(1)
-  packageCacheUri = _messages.StringField(2)
-
-
-class DbtFrameworkSpec(_messages.Message):
-  r"""Configuration for running a dbt project.
-
-  Fields:
-    invocations: Optional. dbt commands to run, in order. All invocations run
-      sequentially in the same environment, so local state such as installed
-      packages and the compiled manifest carries over between them. For
-      example: `deps`, then `build` with `select` set to `tag:nightly`, then
-      `test`.
-    isolated: Run in a dedicated container, isolated from other workloads.
-  """
-
-  invocations = _messages.MessageField('DbtInvocation', 1, repeated=True)
-  isolated = _messages.MessageField('DbtIsolatedExecution', 2)
-
-
-class DbtInvocation(_messages.Message):
-  r"""A single dbt command and its arguments.
-
-  Messages:
-    VarsValue: Optional. Variables passed to dbt with `--vars`.
-
-  Fields:
-    command: Required. dbt command to run, for example `build`, `run`, `test`,
-      `snapshot`, `freshness`, `deps`, or `compile`.
-    exclude: Optional. Nodes to exclude, as with `--exclude`.
-    extraArgs: Optional. Additional command-line arguments passed to dbt
-      unchanged, for example `--store-failures`.
-    failFast: Optional. Whether to stop at the first failure (`--fail-fast`).
-    fullRefresh: Optional. Whether to rebuild incremental models from scratch
-      (`--full-refresh`).
-    select: Optional. Nodes to include, as with `--select`. For example,
-      `tag:nightly` or `my_model+`.
-    target: Optional. Target to use from the dbt profile (`--target`).
-    threads: Optional. Number of threads for parallel execution (`--threads`).
-    vars: Optional. Variables passed to dbt with `--vars`.
-  """
-
-  @encoding.MapUnrecognizedFields('additionalProperties')
-  class VarsValue(_messages.Message):
-    r"""Optional. Variables passed to dbt with `--vars`.
-
-    Messages:
-      AdditionalProperty: An additional property for a VarsValue object.
-
-    Fields:
-      additionalProperties: Additional properties of type VarsValue
-    """
-
-    class AdditionalProperty(_messages.Message):
-      r"""An additional property for a VarsValue object.
-
-      Fields:
-        key: Name of the additional property.
-        value: A string attribute.
-      """
-
-      key = _messages.StringField(1)
-      value = _messages.StringField(2)
-
-    additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
-
-  command = _messages.StringField(1)
-  exclude = _messages.StringField(2, repeated=True)
-  extraArgs = _messages.StringField(3, repeated=True)
-  failFast = _messages.BooleanField(4)
-  fullRefresh = _messages.BooleanField(5)
-  select = _messages.StringField(6, repeated=True)
-  target = _messages.StringField(7)
-  threads = _messages.IntegerField(8, variant=_messages.Variant.INT32)
-  vars = _messages.MessageField('VarsValue', 9)
-
-
-class DbtIsolatedExecution(_messages.Message):
-  r"""Runs a dbt project in a dedicated container, isolated from other
-  workloads.
-
-  Fields:
-    customImageUri: URI of a custom container image, for example in Artifact
-      Registry.
-    dependencyConfig: Optional. Settings for installing dbt package
-      dependencies.
-    impersonationChain: Optional. Chain of service accounts to impersonate.
-      The container runs as the last account in the chain.
-    managedRuntime: A Google-managed image with the requested dbt version.
-    observabilitySettings: Optional. Lineage and metadata settings.
-    outputGcsUri: Optional. Cloud Storage URI to which output files and logs
-      are written, for example `gs://my-bucket/dbt_artifacts/`.
-    projectDirectoryPath: Required. Path to the directory containing
-      `dbt_project.yml`, relative to the root of the pipeline bundle.
-    resources: Optional. CPU and memory for the container.
-    sourceArchive: Required. Archive with the pipeline bundle.
-    timeout: Optional. Maximum time the container can run.
-  """
-
-  customImageUri = _messages.StringField(1)
-  dependencyConfig = _messages.MessageField('DbtDependencyConfig', 2)
-  impersonationChain = _messages.StringField(3, repeated=True)
-  managedRuntime = _messages.MessageField('DbtManagedRuntime', 4)
-  observabilitySettings = _messages.MessageField('DbtObservabilitySettings', 5)
-  outputGcsUri = _messages.StringField(6)
-  projectDirectoryPath = _messages.StringField(7)
-  resources = _messages.MessageField('ComputeResources', 8)
-  sourceArchive = _messages.MessageField('SourceArchive', 9)
-  timeout = _messages.StringField(10)
 
 
 class DbtManagedRuntime(_messages.Message):
@@ -332,22 +244,6 @@ class DbtManagedRuntime(_messages.Message):
 
   bigqueryAdapterVersion = _messages.StringField(1)
   dbtVersion = _messages.StringField(2)
-
-
-class DbtObservabilitySettings(_messages.Message):
-  r"""Lineage and metadata settings for a dbt run.
-
-  Fields:
-    enableKnowledgeCatalogSync: Optional. Whether to register dataset and
-      model lineage in Knowledge Catalog.
-    enableOpenlineage: Optional. Whether to emit OpenLineage events.
-    entryGroup: Optional. Knowledge Catalog entry group into which metadata is
-      ingested.
-  """
-
-  enableKnowledgeCatalogSync = _messages.BooleanField(1)
-  enableOpenlineage = _messages.BooleanField(2)
-  entryGroup = _messages.StringField(3)
 
 
 class Empty(_messages.Message):
@@ -392,31 +288,35 @@ class ExecutionIdentity(_messages.Message):
   serviceAccount = _messages.MessageField('ServiceAccountIdentity', 2)
 
 
-class ExponentialBackoffStrategy(_messages.Message):
-  r"""Retries an action with exponentially increasing delays.
+class ExecutionMetrics(_messages.Message):
+  r"""Execution volume and compute metrics for a node run.
 
   Fields:
-    initialDelay: Required. Delay before the first retry attempt.
-    maxDelay: Optional. Upper bound on the delay between retry attempts.
-    multiplier: Optional. Factor by which the delay grows after each attempt.
-      Defaults to 2.0.
-    randomizeJitter: Optional. Whether to add random jitter to each delay.
+    computeUsage: Output only. Compute resources consumed by this node run.
+      Unset if no compute usage was reported.
+    processedRows: Output only. Total rows written across materialized
+      physical tables in this node run. Unset if no physical tables reported
+      row counts.
+    scannedBytes: Output only. Total input bytes scanned across queries and
+      jobs executed in this node run. Unset if no scanned byte statistics were
+      reported.
   """
 
-  initialDelay = _messages.StringField(1)
-  maxDelay = _messages.StringField(2)
-  multiplier = _messages.FloatField(3)
-  randomizeJitter = _messages.BooleanField(4)
+  computeUsage = _messages.MessageField('ComputeUsage', 1)
+  processedRows = _messages.MessageField('RowCount', 2)
+  scannedBytes = _messages.IntegerField(3)
 
 
-class FixedDelayStrategy(_messages.Message):
-  r"""Retries an action after a fixed delay.
+class ExternalJob(_messages.Message):
+  r"""An external compute job launched by a node.
 
   Fields:
-    retryDelay: Required. Delay between retry attempts.
+    bigqueryJob: Output only. A BigQuery job.
+    dataprocBatch: Output only. A Dataproc Serverless batch.
   """
 
-  retryDelay = _messages.StringField(1)
+  bigqueryJob = _messages.MessageField('BigQueryJob', 1)
+  dataprocBatch = _messages.MessageField('DataprocBatch', 2)
 
 
 class GcsSourceArchive(_messages.Message):
@@ -599,15 +499,89 @@ class Location(_messages.Message):
   name = _messages.StringField(5)
 
 
+class ManagedSparkComputeUsage(_messages.Message):
+  r"""Managed Service for Apache Spark compute resources consumed by a node
+  run.
+
+  Fields:
+    milliDcuSeconds: Output only. Milli-DCU seconds consumed across Managed
+      Service for Apache Spark batches in the node run.
+    shuffleStorageGbSeconds: Output only. Shuffle storage gigabyte seconds
+      consumed across Managed Service for Apache Spark batches in the node
+      run.
+  """
+
+  milliDcuSeconds = _messages.IntegerField(1)
+  shuffleStorageGbSeconds = _messages.IntegerField(2)
+
+
 class ManagedSparkEngine(_messages.Message):
   r"""Runs work on serverless Google Cloud Managed Spark, without clusters.
 
   Fields:
     location: Optional. Region in which the work runs, for example `us-
       central1`. Defaults to the location of the pipeline.
+    subnetwork: Optional. Full resource name of the subnetwork to run the work
+      in, for example `projects/my-project/regions/us-central1/subnetworks/my-
+      subnet`. The subnetwork must have Private Google Access enabled. Set it
+      for now: managed Spark doesn't fall back to a default network for the
+      runtime that the work runs on, so work without a subnetwork fails.
   """
 
   location = _messages.StringField(1)
+  subnetwork = _messages.StringField(2)
+
+
+class NodeRun(_messages.Message):
+  r"""Execution details and status for a single node within a pipeline run.
+
+  Enums:
+    StateValueValuesEnum: Output only. The execution state of the node.
+
+  Fields:
+    endTime: Output only. Time the node finished executing.
+    errorMessage: Output only. Error message explaining why the node run
+      failed.
+    executionMetrics: Output only. Execution volume and compute metrics for
+      this node run. Unset if no execution metrics were reported.
+    externalJobs: Output only. External compute jobs launched to execute this
+      node.
+    nodeId: Output only. Identifier of the node within the pipeline.
+    qualityGateSummary: Output only. Summary of quality gate checks evaluated
+      during this node run. Unset if no quality gate results were reported.
+    startTime: Output only. Time the node started executing.
+    state: Output only. The execution state of the node.
+  """
+
+  class StateValueValuesEnum(_messages.Enum):
+    r"""Output only. The execution state of the node.
+
+    Values:
+      STATE_UNSPECIFIED: Unspecified state.
+      PENDING: The node is waiting to execute or queued.
+      RUNNING: The node is currently executing.
+      SUCCEEDED: The node completed successfully.
+      FAILED: The node failed during execution.
+      CANCELLED: The node was cancelled before completion.
+      UPSTREAM_FAILED: The node did not execute because an upstream dependency
+        did not succeed.
+    """
+    STATE_UNSPECIFIED = 0
+    PENDING = 1
+    RUNNING = 2
+    SUCCEEDED = 3
+    FAILED = 4
+    CANCELLED = 5
+    UPSTREAM_FAILED = 6
+
+  endTime = _messages.StringField(1)
+  errorMessage = _messages.StringField(2)
+  executionMetrics = _messages.MessageField('ExecutionMetrics', 3)
+  externalJobs = _messages.MessageField('ExternalJob', 4, repeated=True)
+  nodeId = _messages.StringField(5)
+  qualityGateSummary = _messages.MessageField('QualityGateSummary', 6)
+  startTime = _messages.StringField(7)
+  state = _messages.EnumField('StateValueValuesEnum', 8)
 
 
 class NotebookTask(_messages.Message):
@@ -768,21 +742,6 @@ class OperationMetadata(_messages.Message):
   verb = _messages.StringField(7)
 
 
-class OrchestrationPipeline(_messages.Message):
-  r"""Defines an imperative orchestration pipeline: a DAG of actions.
-
-  Fields:
-    actions: Required. Actions that make up the pipeline, forming a DAG. At
-      least one action is required.
-    defaults: Required. Default settings for the pipeline's actions.
-    description: Optional. Description of the pipeline.
-  """
-
-  actions = _messages.MessageField('Action', 1, repeated=True)
-  defaults = _messages.MessageField('PipelineDefaults', 2)
-  description = _messages.StringField(3)
-
-
 class OrchestrationProjectsLocationsGetRequest(_messages.Message):
   r"""A OrchestrationProjectsLocationsGetRequest object.
 
@@ -907,6 +866,10 @@ class OrchestrationProjectsLocationsPipelinesDeleteRequest(_messages.Message):
   r"""A OrchestrationProjectsLocationsPipelinesDeleteRequest object.
 
   Fields:
+    force: Optional. If set to true, any PipelineRuns for this Pipeline will
+      also be deleted. Otherwise, the request only works if the Pipeline has
+      no PipelineRuns. Active PipelineRuns are not cancelled; the request
+      fails with FAILED_PRECONDITION if any run is still in progress.
     name: Required. Name of the resource
     requestId: Optional. An optional request ID to identify requests. Specify
       a unique request ID so that if you must retry your request, the server
@@ -921,8 +884,9 @@ class OrchestrationProjectsLocationsPipelinesDeleteRequest(_messages.Message):
       not supported (00000000-0000-0000-0000-000000000000).
   """
 
-  name = _messages.StringField(1, required=True)
-  requestId = _messages.StringField(2)
+  force = _messages.BooleanField(1)
+  name = _messages.StringField(2, required=True)
+  requestId = _messages.StringField(3)
 
 
 class OrchestrationProjectsLocationsPipelinesGetRequest(_messages.Message):
@@ -1048,13 +1012,37 @@ class OrchestrationProjectsLocationsPipelinesRunsListRequest(_messages.Message):
   parent = _messages.StringField(5, required=True)
 
 
+class OrchestrationProjectsLocationsPipelinesRunsQueryPipelineRunGraphRequest(_messages.Message):
+  r"""A
+  OrchestrationProjectsLocationsPipelinesRunsQueryPipelineRunGraphRequest
+  object.
+
+  Fields:
+    name: Required. The name of the pipeline run whose graph to query. Format:
+      projects/{project}/locations/{location}/pipelines/{pipeline}/runs/{run}
+    pageSize: Optional. The maximum number of node runs to return. The service
+      may return fewer than this value. If unspecified, at most 1000 node runs
+      will be returned. The maximum value is 1000; values above 1000 will be
+      coerced to 1000.
+    pageToken: Optional. A page token, received from a previous
+      `QueryPipelineRunGraph` call. Provide this to retrieve the subsequent
+      page.
+  """
+
+  name = _messages.StringField(1, required=True)
+  pageSize = _messages.IntegerField(2, variant=_messages.Variant.INT32)
+  pageToken = _messages.StringField(3)
+
+
 class Pipeline(_messages.Message):
   r"""A deployed pipeline of either kind, with its configuration, or a
   container for ad-hoc runs.
 
   Enums:
-    TypeValueValuesEnum: Output only. The kind of pipeline defined in `spec`.
-      Unset when the pipeline is an ad-hoc container.
+    TypeValueValuesEnum: Output only. Deprecated: Check whether `spec` sets
+      `orchestration_pipeline`, `data_pipeline` or `task` instead. This field
+      will be removed. The kind of pipeline defined in `spec`. Unset when the
+      pipeline is an ad-hoc container.
 
   Messages:
     AnnotationsValue: Optional. Unstructured key-value map that clients can
@@ -1082,6 +1070,10 @@ class Pipeline(_messages.Message):
       projects/{project}/locations/{location}/pipelines/{pipeline}
     outputArtifactStorage: Optional. Storage for extra pipeline output
       artifacts.
+    slaConfigs: Optional. SLA configurations monitored for runs of this
+      pipeline. Each configuration is evaluated and notifies its targets
+      independently. At most 10 unique SLA configurations are allowed per
+      pipeline. Must be empty on an ad-hoc container.
     spec: A deployed pipeline of either kind.
     tags: Optional. Tags bound directly to this pipeline. Keys are tag key
       namespaced names and values are tag value short names, for example
@@ -1089,7 +1081,9 @@ class Pipeline(_messages.Message):
     triggers: Optional. Triggers that start runs of this pipeline
       automatically. At most 10 triggers are allowed per pipeline, and no two
       may be the same. Must be empty on an ad-hoc container.
-    type: Output only. The kind of pipeline defined in `spec`. Unset when the
+    type: Output only. Deprecated: Check whether `spec` sets
+      `orchestration_pipeline`, `data_pipeline` or `task` instead. This field
+      will be removed. The kind of pipeline defined in `spec`. Unset when the
       pipeline is an ad-hoc container.
     updateTime: Output only. Update time stamp.
     versionId: Optional. Version ID (e.g. Git SHA or semantic tag) of the
@@ -1097,7 +1091,9 @@ class Pipeline(_messages.Message):
   """
 
   class TypeValueValuesEnum(_messages.Enum):
-    r"""Output only. The kind of pipeline defined in `spec`. Unset when the
+    r"""Output only. Deprecated: Check whether `spec` sets
+    `orchestration_pipeline`, `data_pipeline` or `task` instead. This field
+    will be removed. The kind of pipeline defined in `spec`. Unset when the
     pipeline is an ad-hoc container.
 
     Values:
@@ -1196,147 +1192,13 @@ class Pipeline(_messages.Message):
   labels = _messages.MessageField('LabelsValue', 7)
   name = _messages.StringField(8)
   outputArtifactStorage = _messages.MessageField('ArtifactStorage', 9)
-  spec = _messages.MessageField('PipelineSpec', 10)
-  tags = _messages.MessageField('TagsValue', 11)
-  triggers = _messages.MessageField('PipelineTrigger', 12, repeated=True)
-  type = _messages.EnumField('TypeValueValuesEnum', 13)
-  updateTime = _messages.StringField(14)
-  versionId = _messages.StringField(15)
-
-
-class PipelineAction(_messages.Message):
-  r"""Runs a data transformation framework, such as dbt, as a single action.
-
-  Enums:
-    TriggerRuleValueValuesEnum: Optional. Condition on upstream actions that
-      determines when this action runs. Defaults to `ALL_SUCCESS`.
-
-  Messages:
-    LabelsValue: Optional. Labels for the action.
-    ParamsValue: Optional. Parameters passed to the framework. Keys must match
-      `^[a-zA-Z0-9_-]+$`. Values must not contain `'`, `;`, `|`, `&`, or
-      backticks.
-
-  Fields:
-    dependsOn: Optional. Names of the actions that this action depends on.
-    executionTimeout: Optional. Maximum time the action can run.
-    framework: Required. The framework to run and its configuration.
-    labels: Optional. Labels for the action.
-    name: Required. Name of the action, unique within the pipeline. Must match
-      `^[a-zA-Z0-9_.-]+$` and be 1 to 64 characters long.
-    params: Optional. Parameters passed to the framework. Keys must match
-      `^[a-zA-Z0-9_-]+$`. Values must not contain `'`, `;`, `|`, `&`, or
-      backticks.
-    retryPolicy: Optional. Retry policy for the action. Overrides
-      `PipelineDefaults.retry_policy`.
-    triggerRule: Optional. Condition on upstream actions that determines when
-      this action runs. Defaults to `ALL_SUCCESS`.
-  """
-
-  class TriggerRuleValueValuesEnum(_messages.Enum):
-    r"""Optional. Condition on upstream actions that determines when this
-    action runs. Defaults to `ALL_SUCCESS`.
-
-    Values:
-      TRIGGER_RULE_UNSPECIFIED: Unspecified. Equivalent to `ALL_SUCCESS`.
-      ALL_SUCCESS: Run when all upstream actions succeed.
-      ALL_FAILED: Run when all upstream actions fail.
-      ALL_DONE: Run when all upstream actions finish, regardless of outcome.
-      ONE_FAILED: Run as soon as any upstream action fails.
-      ONE_SUCCESS: Run as soon as any upstream action succeeds.
-      ALWAYS: Always run.
-    """
-    TRIGGER_RULE_UNSPECIFIED = 0
-    ALL_SUCCESS = 1
-    ALL_FAILED = 2
-    ALL_DONE = 3
-    ONE_FAILED = 4
-    ONE_SUCCESS = 5
-    ALWAYS = 6
-
-  @encoding.MapUnrecognizedFields('additionalProperties')
-  class LabelsValue(_messages.Message):
-    r"""Optional. Labels for the action.
-
-    Messages:
-      AdditionalProperty: An additional property for a LabelsValue object.
-
-    Fields:
-      additionalProperties: Additional properties of type LabelsValue
-    """
-
-    class AdditionalProperty(_messages.Message):
-      r"""An additional property for a LabelsValue object.
-
-      Fields:
-        key: Name of the additional property.
-        value: A string attribute.
-      """
-
-      key = _messages.StringField(1)
-      value = _messages.StringField(2)
-
-    additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
-
-  @encoding.MapUnrecognizedFields('additionalProperties')
-  class ParamsValue(_messages.Message):
-    r"""Optional. Parameters passed to the framework. Keys must match
-    `^[a-zA-Z0-9_-]+$`. Values must not contain `'`, `;`, `|`, `&`, or
-    backticks.
-
-    Messages:
-      AdditionalProperty: An additional property for a ParamsValue object.
-
-    Fields:
-      additionalProperties: Additional properties of type ParamsValue
-    """
-
-    class AdditionalProperty(_messages.Message):
-      r"""An additional property for a ParamsValue object.
-
-      Fields:
-        key: Name of the additional property.
-        value: A string attribute.
-      """
-
-      key = _messages.StringField(1)
-      value = _messages.StringField(2)
-
-    additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
-
-  dependsOn = _messages.StringField(1, repeated=True)
-  executionTimeout = _messages.StringField(2)
-  framework = _messages.MessageField('PipelineFramework', 3)
-  labels = _messages.MessageField('LabelsValue', 4)
-  name = _messages.StringField(5)
-  params = _messages.MessageField('ParamsValue', 6)
-  retryPolicy = _messages.MessageField('RetryPolicy', 7)
-  triggerRule = _messages.EnumField('TriggerRuleValueValuesEnum', 8)
-
-
-class PipelineDefaults(_messages.Message):
-  r"""Sets the defaults for the actions in an orchestration pipeline.
-
-  Fields:
-    location: Required. Location in which actions run by default, for example
-      `us-central1`.
-    projectId: Required. ID of the project in which actions run by default.
-    retryPolicy: Optional. Retry policy for actions that don't set their own.
-  """
-
-  location = _messages.StringField(1)
-  projectId = _messages.StringField(2)
-  retryPolicy = _messages.MessageField('RetryPolicy', 3)
-
-
-class PipelineFramework(_messages.Message):
-  r"""A data transformation framework to run.
-
-  Fields:
-    dbt: Runs a dbt project.
-  """
-
-  dbt = _messages.MessageField('DbtFrameworkSpec', 1)
+  slaConfigs = _messages.MessageField('SlaConfig', 10, repeated=True)
+  spec = _messages.MessageField('PipelineSpec', 11)
+  tags = _messages.MessageField('TagsValue', 12)
+  triggers = _messages.MessageField('PipelineTrigger', 13, repeated=True)
+  type = _messages.EnumField('TypeValueValuesEnum', 14)
+  updateTime = _messages.StringField(15)
+  versionId = _messages.StringField(16)
 
 
 class PipelineIntent(_messages.Message):
@@ -1355,7 +1217,9 @@ class PipelineRun(_messages.Message):
   `pipeline_spec`.
 
   Enums:
-    PipelineTypeValueValuesEnum: Output only. The kind of the executed
+    PipelineTypeValueValuesEnum: Output only. Deprecated: Check whether
+      `effective_pipeline_spec` sets `orchestration_pipeline`, `data_pipeline`
+      or `task` instead. This field will be removed. The kind of the executed
       pipeline. For an ad-hoc run, the kind of `pipeline_spec`.
     RunModeValueValuesEnum: Optional. How this run executes.
     StateValueValuesEnum: Output only. The state of the run.
@@ -1393,8 +1257,10 @@ class PipelineRun(_messages.Message):
     pipelineSpec: Optional. Immutable. Inline pipeline definition for a run
       under an ad-hoc container (`Pipeline.ad_hoc`), where it is required.
       Must be unset for runs of deployed pipelines.
-    pipelineType: Output only. The kind of the executed pipeline. For an ad-
-      hoc run, the kind of `pipeline_spec`.
+    pipelineType: Output only. Deprecated: Check whether
+      `effective_pipeline_spec` sets `orchestration_pipeline`, `data_pipeline`
+      or `task` instead. This field will be removed. The kind of the executed
+      pipeline. For an ad-hoc run, the kind of `pipeline_spec`.
     runMode: Optional. How this run executes.
     startTime: Output only. Time the run started executing.
     state: Output only. The state of the run.
@@ -1406,7 +1272,9 @@ class PipelineRun(_messages.Message):
   """
 
   class PipelineTypeValueValuesEnum(_messages.Enum):
-    r"""Output only. The kind of the executed pipeline. For an ad-hoc run, the
+    r"""Output only. Deprecated: Check whether `effective_pipeline_spec` sets
+    `orchestration_pipeline`, `data_pipeline` or `task` instead. This field
+    will be removed. The kind of the executed pipeline. For an ad-hoc run, the
     kind of `pipeline_spec`.
 
     Values:
@@ -1587,15 +1455,13 @@ class PipelineSpec(_messages.Message):
   Fields:
     dataPipeline: A set of declarative data models with data-driven
       dependencies.
-    orchestrationPipeline: An imperative orchestration pipeline.
     sourceDirectory: Optional. Directory containing the pipeline source files.
     task: A single task.
   """
 
   dataPipeline = _messages.MessageField('DataPipeline', 1)
-  orchestrationPipeline = _messages.MessageField('OrchestrationPipeline', 2)
-  sourceDirectory = _messages.MessageField('SourceDirectory', 3)
-  task = _messages.MessageField('Task', 4)
+  sourceDirectory = _messages.MessageField('SourceDirectory', 2)
+  task = _messages.MessageField('Task', 3)
 
 
 class PipelineTrigger(_messages.Message):
@@ -1649,19 +1515,50 @@ class PysparkTaskEngine(_messages.Message):
   managedSpark = _messages.MessageField('ManagedSparkEngine', 1)
 
 
-class RetryPolicy(_messages.Message):
-  r"""Policy for retrying a failed action.
+class QualityGateSummary(_messages.Message):
+  r"""Summary of quality gate checks evaluated during a node run.
 
   Fields:
-    exponentialBackoff: Retry with exponentially increasing delays.
-    fixedDelay: Retry after a fixed delay.
-    maxRetries: Required. Maximum number of retry attempts across all
-      strategies. Must be 0 or greater.
+    failedCount: Output only. Number of quality gate checks that failed.
+    passedCount: Output only. Number of quality gate checks that passed.
+    skippedCount: Output only. Number of quality gate checks that were
+      skipped.
+    warnedCount: Output only. Number of quality gate checks that triggered
+      warnings.
   """
 
-  exponentialBackoff = _messages.MessageField('ExponentialBackoffStrategy', 1)
-  fixedDelay = _messages.MessageField('FixedDelayStrategy', 2)
-  maxRetries = _messages.IntegerField(3, variant=_messages.Variant.INT32)
+  failedCount = _messages.IntegerField(1, variant=_messages.Variant.INT32)
+  passedCount = _messages.IntegerField(2, variant=_messages.Variant.INT32)
+  skippedCount = _messages.IntegerField(3, variant=_messages.Variant.INT32)
+  warnedCount = _messages.IntegerField(4, variant=_messages.Variant.INT32)
+
+
+class QueryPipelineRunGraphResponse(_messages.Message):
+  r"""Message for response to querying the run graph of a PipelineRun.
+
+  Fields:
+    nextPageToken: A token identifying a page of results the server should
+      return.
+    nodeRuns: The list of node runs for the pipeline run.
+  """
+
+  nextPageToken = _messages.StringField(1)
+  nodeRuns = _messages.MessageField('NodeRun', 2, repeated=True)
+
+
+class RowCount(_messages.Message):
+  r"""Row count reported across materialized physical tables in a node run.
+
+  Fields:
+    count: Output only. Total number of rows written across materialized
+      physical tables that reported row statistics.
+    partial: Output only. Whether `count` is a partial sum because at least
+      one succeeded physical table in the node run did not report row
+      statistics.
+  """
+
+  count = _messages.IntegerField(1)
+  partial = _messages.BooleanField(2)
 
 
 class SdpDataModel(_messages.Message):
@@ -1670,15 +1567,12 @@ class SdpDataModel(_messages.Message):
   and SQL files that define its datasets.
 
   Fields:
-    executionArchive: Required. Zip archive of
-      `PipelineSpec.source_directory`. This is what is being run. The pipeline
-      spec is read from `spec_path` within the archive, and the files in
-      `PipelineSpec.source_directory` are not read when the data model runs.
+    executionArchive: Required. Self-contained zip archive used to execute the
+      data model. Independent of `PipelineSpec.source_directory`.
     executionConfig: Optional. How the data model is run.
-    specPath: Required. Path to the pipeline spec, relative to
-      `PipelineSpec.source_directory`, for example `spark_sdp/spark-
-      pipeline.yml` or `./spark_sdp/spark-pipeline.yml`. The `./` prefix is
-      optional.
+    specPath: Required. Path to the pipeline spec within `execution_archive`,
+      for example `spark_sdp/spark-pipeline.yml` or `./spark_sdp/spark-
+      pipeline.yml`. The `./` prefix is optional.
   """
 
   executionArchive = _messages.MessageField('SourceArchive', 1)
@@ -1694,12 +1588,17 @@ class SdpExecutionConfig(_messages.Message):
       catalog settings.
 
   Fields:
+    archiveUris: Optional. Cloud Storage URIs of archives to extract into the
+      working directory of the driver and each executor (supported file types:
+      .jar, .tar, .tar.gz, .tgz, .zip). Append `#` to choose the directory
+      name. Requires `python_version`.
     jarUris: Optional. Cloud Storage URIs of additional jars to add to the
       driver and executors, for example a catalog runtime.
-    launcherOverride: Optional. Overrides for the launcher that runs the data
-      model, for testing new launchers and runtimes.
     properties: Optional. Spark properties for the batch, for example catalog
       settings.
+    pythonVersion: Optional. Python version to run the data model with
+      (supported: `3.13`). Required when `archive_uris` is set; otherwise
+      defaults to the runtime's Python.
     subnetwork: Optional. Full resource name of the subnetwork to run the
       batch in, for example `projects/my-project/regions/us-
       central1/subnetworks/my-subnet`.
@@ -1730,66 +1629,11 @@ class SdpExecutionConfig(_messages.Message):
 
     additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
 
-  jarUris = _messages.StringField(1, repeated=True)
-  launcherOverride = _messages.MessageField('SdpLauncherOverride', 2)
+  archiveUris = _messages.StringField(1, repeated=True)
+  jarUris = _messages.StringField(2, repeated=True)
   properties = _messages.MessageField('PropertiesValue', 3)
-  subnetwork = _messages.StringField(4)
-
-
-class SdpLauncherOverride(_messages.Message):
-  r"""Overrides for running a Spark Declarative Pipelines data model, used
-  both when the pipeline is compiled and when it runs. Unset fields keep the
-  defaults.
-
-  Messages:
-    PropertiesValue: Optional. Spark properties for the batch, for example the
-      runtime image. They take precedence over
-      `SdpExecutionConfig.properties`.
-
-  Fields:
-    args: Optional. Arguments to pass to the launcher's main class. They
-      replace the arguments derived from the data model.
-    jarFileUris: Optional. Cloud Storage URIs of the launcher jar and its
-      dependencies.
-    mainClass: Optional. The fully qualified name of the launcher's main
-      class.
-    properties: Optional. Spark properties for the batch, for example the
-      runtime image. They take precedence over
-      `SdpExecutionConfig.properties`.
-    runtimeVersion: Optional. The runtime version of the batch, for example
-      `4.0`.
-  """
-
-  @encoding.MapUnrecognizedFields('additionalProperties')
-  class PropertiesValue(_messages.Message):
-    r"""Optional. Spark properties for the batch, for example the runtime
-    image. They take precedence over `SdpExecutionConfig.properties`.
-
-    Messages:
-      AdditionalProperty: An additional property for a PropertiesValue object.
-
-    Fields:
-      additionalProperties: Additional properties of type PropertiesValue
-    """
-
-    class AdditionalProperty(_messages.Message):
-      r"""An additional property for a PropertiesValue object.
-
-      Fields:
-        key: Name of the additional property.
-        value: A string attribute.
-      """
-
-      key = _messages.StringField(1)
-      value = _messages.StringField(2)
-
-    additionalProperties = _messages.MessageField('AdditionalProperty', 1, repeated=True)
-
-  args = _messages.StringField(1, repeated=True)
-  jarFileUris = _messages.StringField(2, repeated=True)
-  mainClass = _messages.StringField(3)
-  properties = _messages.MessageField('PropertiesValue', 4)
-  runtimeVersion = _messages.StringField(5)
+  pythonVersion = _messages.StringField(4)
+  subnetwork = _messages.StringField(5)
 
 
 class ServiceAccountIdentity(_messages.Message):
@@ -1801,6 +1645,32 @@ class ServiceAccountIdentity(_messages.Message):
   """
 
   email = _messages.StringField(1)
+
+
+class SlaConfig(_messages.Message):
+  r"""Defines an SLA condition and the targets notified when it is breached.
+
+  Fields:
+    completionDeadline: Wall-clock deadline schedule by which a pipeline run
+      started since the previous deadline must succeed.
+    targets: Required. Targets notified when the SLA condition is breached. At
+      least 1 and at most 10 unique targets are allowed.
+  """
+
+  completionDeadline = _messages.MessageField('CronSource', 1)
+  targets = _messages.MessageField('SlaTarget', 2, repeated=True)
+
+
+class SlaTarget(_messages.Message):
+  r"""Defines a notification target for an SLA breach.
+
+  Fields:
+    dataAgent: Resource name of the Gemini Data Analytics data agent to
+      notify. Format:
+      `projects/{project}/locations/{location}/dataAgents/{data_agent}`
+  """
+
+  dataAgent = _messages.StringField(1)
 
 
 class SourceArchive(_messages.Message):
@@ -1826,12 +1696,27 @@ class SourceDirectory(_messages.Message):
   gcs = _messages.MessageField('GcsStorage', 1)
 
 
+class SourceLocation(_messages.Message):
+  r"""A location in source code.
+
+  Fields:
+    filePath: Output only. Source file path relative to the producing data
+      model's directory (see `DataModel.source_directory_path`).
+    lineNumber: Output only. 1-based line number in `file_path`, if known.
+  """
+
+  filePath = _messages.StringField(1)
+  lineNumber = _messages.IntegerField(2, variant=_messages.Variant.INT32)
+
+
 class SqlQuery(_messages.Message):
   r"""Specifies a SQL query, given inline or as a file.
 
   Fields:
     inline: Query text, for example `DELETE FROM app.sessions WHERE expires_at
-      < CURRENT_TIMESTAMP()`.
+      < CURRENT_TIMESTAMP()`. Only supported with the `bigquery` engine;
+      `managed_spark` doesn't support inline Spark SQL queries and requires
+      `path`.
     path: Path to a file containing the query, relative to
       `PipelineSpec.source_directory`, for example `sql/purge_sessions.sql`.
   """
@@ -1858,7 +1743,8 @@ class SqlTaskEngine(_messages.Message):
   Fields:
     bigquery: Runs the query as a BigQuery job.
     managedSpark: Runs the query as Spark SQL on serverless Google Cloud
-      Managed Spark.
+      Managed Spark. Requires `SqlQuery.path`; `SqlQuery.inline` is not
+      supported.
   """
 
   bigquery = _messages.MessageField('BigQueryEngine', 1)

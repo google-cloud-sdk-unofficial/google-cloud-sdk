@@ -58,7 +58,7 @@ class CreateDomainMappingRequest(proto.Message):
             must be a valid domain name that the caller is authorized to
             map, and must contain fewer than 254 characters. The name of
             the domain mapping becomes
-            ``{parent}/domainMappings/{domain_mapping_id}``.
+            ``{parent}/domainmappings/{domain_mapping_id}``.
         validate_only (bool):
             Optional. Indicates that the request should
             be validated and default values populated,
@@ -198,7 +198,7 @@ class GetDomainMappingRequest(proto.Message):
     Attributes:
         name (str):
             Required. The full name of the DomainMapping. Format:
-            ``projects/{project}/locations/{location}/domainMappings/{domain_mapping}``,
+            ``projects/{project}/locations/{location}/domainmappings/{domain_mapping}``,
             where ``{project}`` can be project id or number.
     """
 
@@ -214,7 +214,7 @@ class DeleteDomainMappingRequest(proto.Message):
     Attributes:
         name (str):
             Required. The full name of the DomainMapping. Format:
-            ``projects/{project}/locations/{location}/domainMappings/{domain_mapping}``,
+            ``projects/{project}/locations/{location}/domainmappings/{domain_mapping}``,
             where ``{project}`` can be project id or number.
         validate_only (bool):
             Optional. Indicates that the request should
@@ -252,7 +252,7 @@ class DomainMapping(proto.Message):
             CreateDomainMappingRequest.domain_mapping_id.
 
             Format:
-            projects/{project}/locations/{location}/domainMappings/{domain_mapping}
+            projects/{project}/locations/{location}/domainmappings/{domain_mapping}
         uid (str):
             Output only. Server assigned unique
             identifier for the trigger. The value is a UUID4
@@ -330,9 +330,11 @@ class DomainMapping(proto.Message):
             and GA-level features are used, this field will be BETA on
             output.
         service (str):
-            Required. The name of the Service that this
-            DomainMapping applies to. The service must
-            exist.
+            Required. The full name of the Service that
+            this DomainMapping applies to, in the form
+            projects/{project}/locations/{location}/services/{service},
+            where {project} can be project id or number.
+            The service must exist.
         observed_generation (int):
             Output only. The generation of this DomainMapping currently
             serving traffic. See comments in ``reconciling`` for
@@ -359,9 +361,6 @@ class DomainMapping(proto.Message):
             must be added to the domain's DNS configuration
             in order to serve the application via this
             domain mapping.
-        mapped_service (str):
-            Output only. The name of the service that the
-            mapping currently points to.
         reconciling (bool):
             Output only. Returns true if the DomainMapping is currently
             being acted upon by the system to bring it into the desired
@@ -371,24 +370,22 @@ class DomainMapping(proto.Message):
             updated, Cloud Run will asynchronously perform all necessary
             steps to bring the DomainMapping to the desired serving
             state. This process is called reconciliation. While
-            reconciliation is in process, ``observed_generation`` and
-            ``mapped_service`` will have transient values that might
-            mismatch the intended state: Once reconciliation is over
-            (and this field is false), there are two possible outcomes:
-            reconciliation succeeded and the serving state matches the
-            DomainMapping, or there was an error, and reconciliation
-            failed. This state can be found in
-            ``terminal_condition.state``.
+            reconciliation is in process, ``observed_generation`` will
+            have a transient value that might mismatch the intended
+            state: Once reconciliation is over (and this field is
+            false), there are two possible outcomes: reconciliation
+            succeeded and the serving state matches the DomainMapping,
+            or there was an error, and reconciliation failed. This state
+            can be found in ``terminal_condition.state``.
 
-            If reconciliation succeeded, the following fields will
-            match: ``service`` and ``mapped_service``,
-            ``observed_generation`` and ``generation``.
+            If reconciliation succeeded, ``observed_generation`` and
+            ``generation`` will match.
 
-            If reconciliation failed, ``observed_generation`` and
-            ``mapped_service`` will have the state of the last serving
-            revision, or empty for newly created DomainMappings.
-            Additional information on the failure can be found in
-            ``terminal_condition`` and ``conditions``.
+            If reconciliation failed, ``observed_generation`` will have
+            the state of the last serving revision, or empty for newly
+            created DomainMappings. Additional information on the
+            failure can be found in ``terminal_condition`` and
+            ``conditions``.
         etag (str):
             A system-generated fingerprint for this
             version of the resource. May be used to detect
@@ -480,10 +477,6 @@ class DomainMapping(proto.Message):
         proto.MESSAGE,
         number=20,
         message=common_domain_mapping.ResourceRecord,
-    )
-    mapped_service: str = proto.Field(
-        proto.STRING,
-        number=21,
     )
     reconciling: bool = proto.Field(
         proto.BOOL,

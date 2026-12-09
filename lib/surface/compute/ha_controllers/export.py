@@ -34,7 +34,7 @@ def _DetailedHelp():
           'Export an HA Controller.',
       'DESCRIPTION':
           """\
-          Exports an High Availability (HA) Controller's configuration to a
+          Exports a High Availability (HA) Controller's configuration to a
           file. This configuration can be imported at a later time.
           """,
       'EXAMPLES':
@@ -69,7 +69,7 @@ def _GetSchemaPath(release_track, for_help=False):
 class Export(base.ExportCommand):
   """Export an HA Controller.
 
-  Export an High Availability (HA) Controller, which helps
+  Export a High Availability (HA) Controller, which helps
   ensure that a virtual machine (VM) instance remains operational by
   automatically managing failover across two zones.
   """

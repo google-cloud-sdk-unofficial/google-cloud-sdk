@@ -47,7 +47,14 @@ class List(base.ListCommand):
 
     parser.add_argument(
         '--network',
-        help='Only show subnetworks of a specific network.')
+        help=(
+            'Name of the target VPC network used to filter the returned list'
+            ' of subnetworks (for example, `my-custom-vpc`). When provided,'
+            ' the output is restricted to only include subnets associated with'
+            ' this specific network. If omitted, subnetworks from all networks'
+            ' in the project are returned.'
+        ),
+    )
 
     if cls._include_view:
       parser.add_argument(

@@ -28,15 +28,6 @@ properties:
     description: Unknown API fields that cannot be imported.
     items:
       type: string
-  atmTags:
-    description: |-
-      Immutable. Unstable: Contact hypercompute-service-eng@ before using.
-    $ref: AtmTagsValue.yaml
-  confidentialInstanceConfig:
-    description: |-
-      Immutable. Confidential Computing options for the VM instances. If unset,
-      the instances are not Confidential VMs.
-    $ref: ConfidentialInstanceConfig.yaml
   machineType:
     description: |-
       Immutable. Name of the Compute Engine [machine

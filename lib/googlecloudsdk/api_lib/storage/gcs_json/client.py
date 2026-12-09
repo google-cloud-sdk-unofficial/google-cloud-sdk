@@ -336,6 +336,9 @@ class JsonClient(cloud_api.CloudApi):
   # https://cloud.google.com/storage/docs/json_api/v1/objects/compose
   MAX_OBJECTS_PER_COMPOSE_CALL = 32
 
+  client = None
+  messages = None
+
   def __init__(self):
     super(JsonClient, self).__init__()
     self.client = core_apis.GetClientInstance('storage', 'v1')
@@ -1292,7 +1295,7 @@ class JsonClient(cloud_api.CloudApi):
           response_handler=self._stream_response_handler)
     apitools_download.bytes_http = self._download_http_client
 
-    additional_headers = self.client.additional_http_headers
+    additional_headers = self.client.additional_http_headers.copy()
     if do_not_decompress:
       # TODO(b/161453101): Optimize handling of gzip-encoded downloads.
       additional_headers['accept-encoding'] = 'gzip'

@@ -267,6 +267,9 @@ class WorkerPool(proto.Message):
     which encapsulates software lifecycle decisions such as rollout
     policy and team resource ownership.
 
+
+    .. _oneof: https://proto-plus-python.readthedocs.io/en/stable/fields.html#oneofs-mutually-exclusive-fields
+
     Attributes:
         name (str):
             The fully qualified name of this WorkerPool. In
@@ -410,6 +413,11 @@ class WorkerPool(proto.Message):
             Cloud Run.
         satisfies_pzs (bool):
             Output only. Reserved for future use.
+        ssh_enabled (bool):
+            Optional. Enables SSH access to the
+            WorkerPool.
+
+            This field is a member of `oneof`_ ``_ssh_enabled``.
         reconciling (bool):
             Output only. Returns true if the WorkerPool is currently
             being acted upon by the system to bring it into the desired
@@ -570,6 +578,11 @@ class WorkerPool(proto.Message):
     satisfies_pzs: bool = proto.Field(
         proto.BOOL,
         number=38,
+    )
+    ssh_enabled: bool = proto.Field(
+        proto.BOOL,
+        number=29,
+        optional=True,
     )
     reconciling: bool = proto.Field(
         proto.BOOL,

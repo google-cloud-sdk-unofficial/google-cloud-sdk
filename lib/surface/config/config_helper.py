@@ -109,6 +109,11 @@ class ConfigurationHelper(base.Command):
 
     config_name = named_configs.ConfigurationStore.ActiveConfig().name
     props = properties.VALUES.AllValues()
+    # metrics/agent_name is hidden, so AllValues() omits it when resolved via
+    # its agent-detection callback rather than set explicitly.
+    agent_name = properties.VALUES.metrics.agent_name.Get()
+    if agent_name:
+      props.setdefault('metrics', {})['agent_name'] = agent_name
 
     return config_helper.ConfigHelperResult(
         credential=cred,

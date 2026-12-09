@@ -22,6 +22,7 @@ import subprocess
 from typing import Any
 
 from googlecloudsdk.api_lib.run import constants
+from googlecloudsdk.api_lib.run import execution
 from googlecloudsdk.api_lib.run import k8s_object
 from googlecloudsdk.command_lib.compute import iap_tunnel
 from googlecloudsdk.command_lib.compute import ssh_utils
@@ -29,6 +30,7 @@ from googlecloudsdk.command_lib.run import exceptions
 from googlecloudsdk.command_lib.util.ssh import ssh
 from googlecloudsdk.core import execution_utils
 from googlecloudsdk.core import log
+from googlecloudsdk.core import properties
 from googlecloudsdk.core import requests as core_requests
 from googlecloudsdk.core.console import console_io
 from googlecloudsdk.core.util import platforms
@@ -67,10 +69,9 @@ def _ValidateSSHEnabled(workload_json: dict[str, Any]) -> None:
     exceptions.ConfigurationError: If the workload has SSH disabled.
   """
   ssh_enabled = (
-      workload_json.get(constants.METADATA, {})
-      .get(constants.ANNOTATIONS, {})
-      .get(k8s_object.SSH_ENABLED_ANNOTATION)
-  )
+      (workload_json.get(constants.METADATA) or {}).get(constants.ANNOTATIONS)
+      or {}
+  ).get(k8s_object.SSH_ENABLED_ANNOTATION)
   if ssh_enabled != "true":
     raise exceptions.ConfigurationError(
         "SSH is not enabled for this deployment. Use the --ssh flag to enable"
@@ -95,8 +96,9 @@ def CreateSshTunnelArgs(
     track: ReleaseTrack, The currently running release track.
     project_number: str, the project number (string with digits).
     project: str, the project id.
-    deployment_name: str, the name of the deployment. For services this will be
-      of the form {service-name}/revisions/{revision-id}.
+    deployment_name: str, the name of the deployment. For services and worker
+      pools this will be of the form {name}/revisions/{revision-id}, and for
+      jobs {job-name}/executions/{execution-id}.
     workload_type: constants.WorkloadType, the type of the workload.
     region: str, the region of the deployment.
     instance_id: str, the instance id (optional).
@@ -148,12 +150,17 @@ class Ssh:
       self, args: argparse.Namespace, workload_type: constants.WorkloadType
   ):
     """Initialize the SSH library."""
+    if not properties.IsDefaultUniverse():
+      raise exceptions.ConfigurationError(
+          "Cloud Run SSH is only supported in the default universe domain."
+      )
     self.deployment_name = args.deployment_name
     self.workload_type = workload_type
     self.project = args.project
     self.instance = getattr(args, "instance", None)
     self.container = getattr(args, "container", None)
     self.revision = getattr(args, "revision", None)
+    self.execution = getattr(args, "execution", None)
     self.region = args.region
     self.release_track = args.release_track
     self.iap_tunnel_url_override = getattr(
@@ -161,10 +168,16 @@ class Ssh:
     )
 
     workload_json = self._GetWorkloadJson()
+
     _ValidateSSHEnabled(workload_json)
 
-    if self.workload_type == constants.WorkloadType.SERVICE:
+    if self.workload_type in (
+        constants.WorkloadType.SERVICE,
+        constants.WorkloadType.WORKER_POOL,
+    ):
       self.revision = self._GetOrValidateRevision(workload_json)
+    elif self.workload_type == constants.WorkloadType.JOB:
+      self.instance = self._ValidateJobExecution(workload_json)
 
     self.service_account = self._GetServiceAccountFromWorkloadJson(
         workload_json
@@ -191,9 +204,13 @@ class Ssh:
       exceptions.ArgumentError: If the revision is invalid, or if there is a
         traffic split and the user cannot be prompted to select a revision.
     """
-    traffic_targets = workload_json.get(constants.STATUS, {}).get(
-        constants.TRAFFIC, []
+    is_worker_pool = self.workload_type == constants.WorkloadType.WORKER_POOL
+    split_key = (
+        constants.INSTANCE_SPLITS if is_worker_pool else constants.TRAFFIC
     )
+    traffic_targets = (workload_json.get(constants.STATUS) or {}).get(
+        split_key
+    ) or []
     serving_revisions = list(
         dict.fromkeys(
             t.get(constants.REVISION_NAME)
@@ -212,13 +229,23 @@ class Ssh:
     )
 
     if not active_revisions:
+      if is_worker_pool:
+        raise exceptions.NoActiveRevisionsError(
+            "No active revisions found for the worker pool."
+        )
       raise exceptions.NoActiveRevisionsError(
           "No serving revisions found for the service."
       )
 
-    if self.revision and self.revision in active_revisions:
-      return self.revision
-    if self.revision:
+    if self.revision is not None:
+      if self.revision in active_revisions:
+        return self.revision
+      if is_worker_pool:
+        raise exceptions.ArgumentError(
+            f"Revision {self.revision} is invalid, or it has no active instance"
+            " split. Please specify one of the following revisions:"
+            f" {active_revisions} using the --revision flag."
+        )
       raise exceptions.ArgumentError(
           f"Revision {self.revision} is invalid, or it is not serving"
           " traffic. Please specify one of the following revisions:"
@@ -228,18 +255,19 @@ class Ssh:
     if len(serving_revisions) == 1:
       return serving_revisions[0]
 
-    # The user did not specify a revision, and there is a traffic split.
+    # The user did not specify a revision, and there is a revision split.
     if len(active_revisions) > 1:
+      split_desc = "an instance split" if is_worker_pool else "a traffic split"
       if not console_io.CanPrompt():
         raise exceptions.ArgumentError(
-            "There is a traffic split. Please specify a revision from the"
+            f"There is {split_desc}. Please specify a revision from the"
             f" following list: {active_revisions} using the --revision flag."
         )
 
       idx = console_io.PromptChoice(
           active_revisions,
           message=(
-              "There is a traffic split. Please specify which revision to SSH"
+              f"There is {split_desc}. Please specify which revision to SSH"
               " into:\n"
           ),
           cancel_option=True,
@@ -248,6 +276,52 @@ class Ssh:
     # The user did not specify a revision, and there is only one active
     # revision.
     return active_revisions[0]
+
+  def _ValidateJobExecution(self, execution_json: dict[str, Any]) -> str:
+    """Validates the job execution and returns the task index."""
+    metadata = execution_json.get(constants.METADATA) or {}
+    job_label = (metadata.get(constants.LABELS) or {}).get(execution.JOB_LABEL)
+    if job_label and job_label != self.deployment_name:
+      raise exceptions.ArgumentError(
+          f"Execution {self.execution} does not belong to job"
+          f" {self.deployment_name}."
+      )
+
+    status = execution_json.get(constants.STATUS) or {}
+    if status.get(constants.COMPLETION_TIME) or any(
+        c.get(constants.TYPE) == execution.COMPLETED_CONDITION
+        and c.get(constants.STATUS) in ("True", "False")
+        for c in status.get(constants.CONDITIONS) or []
+    ):
+      raise exceptions.ConfigurationError(
+          f"Execution {self.execution} has already completed."
+      )
+
+    task_count = (execution_json.get(constants.SPEC) or {}).get(
+        constants.TASK_COUNT
+    ) or 1
+    if self.instance is None:
+      if task_count == 1:
+        return constants.DEFAULT_TASK_INDEX
+      raise exceptions.ArgumentError(
+          f"Task index must be specified for execution {self.execution} because"
+          f" it has {task_count} tasks. Set the --task flag"
+          f" (0 to {task_count - 1})."
+      )
+
+    try:
+      task_index = int(self.instance)
+    except ValueError as e:
+      raise exceptions.ArgumentError(
+          f"Invalid task index: {self.instance}. Must be a non-negative"
+          " integer."
+      ) from e
+    if task_index < 0 or task_index >= task_count:
+      raise exceptions.ArgumentError(
+          f"Task index {task_index} is out of range for execution"
+          f" {self.execution} (task count: {task_count})."
+      )
+    return str(task_index)
 
   def _UseQualDomain(self) -> bool:
     """Returns whether to use the Qual domain override."""
@@ -277,18 +351,27 @@ class Ssh:
         else []
     )
     if self.workload_type == constants.WorkloadType.SERVICE:
-      command.extend(track_prefix + ["run", "services", "describe"])
+      command.extend(
+          track_prefix + ["run", "services", "describe", self.deployment_name]
+      )
     elif self.workload_type == constants.WorkloadType.WORKER_POOL:
-      command.extend(["beta", "run", "worker-pools", "describe"])
+      command.extend(
+          track_prefix
+          + ["run", "worker-pools", "describe", self.deployment_name]
+      )
     elif self.workload_type == constants.WorkloadType.JOB:
-      command.extend(track_prefix + ["run", "jobs", "describe"])
+      command.extend(
+          track_prefix
+          + ["run", "jobs", "executions", "describe", self.execution]
+      )
     elif self.workload_type == constants.WorkloadType.INSTANCE:
-      command.extend(["alpha", "run", "instances", "describe"])
+      command.extend(
+          ["alpha", "run", "instances", "describe", self.deployment_name]
+      )
     else:
       raise ValueError(f"Unsupported workload type: {self.workload_type}")
 
     command.extend([
-        self.deployment_name,
         "--region",
         self.region,
         "--project",
@@ -345,7 +428,7 @@ class Ssh:
 
   def HostKeyAlias(self):
     """Returns the host key alias for the SSH connection."""
-    return constants.SSH_HOST_KEY_ALIAS
+    return f"cloud-run-{self.project_number}-{self.region}"
 
   def GetSshCommandComponents(self):
     """Returns the SSH command components."""
@@ -392,15 +475,17 @@ class Ssh:
     if ca_keys:
       known_hosts = ssh.KnownHosts.FromDefaultFile()
       known_hosts.AddCertAuthority(
-          host_pattern=dest_addr, ca_public_keys=list(ca_keys)
+          host_pattern=f"cloud-run-*-{self.region}",
+          ca_public_keys=list(ca_keys),
       )
       known_hosts.Write()
 
-    deployment_name = (
-        f"{self.deployment_name}/revisions/{self.revision}"
-        if self.revision
-        else self.deployment_name
-    )
+    if self.revision:
+      deployment_name = f"{self.deployment_name}/revisions/{self.revision}"
+    elif self.execution:
+      deployment_name = f"{self.deployment_name}/executions/{self.execution}"
+    else:
+      deployment_name = self.deployment_name
     iap_tunnel_args = CreateSshTunnelArgs(
         self.release_track,
         self.project_number,
@@ -416,7 +501,7 @@ class Ssh:
     ssh_helper = ssh_utils.BaseSSHCLIHelper()
     ssh_options = ssh_helper.GetConfig(
         host_key_alias=dest_addr,
-        strict_host_key_checking="no",
+        strict_host_key_checking="yes",
     )
 
     return SshCommandComponents(

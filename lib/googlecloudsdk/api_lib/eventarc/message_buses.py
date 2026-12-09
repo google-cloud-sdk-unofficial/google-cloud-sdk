@@ -35,19 +35,138 @@ def GetMessageBusURI(resource):
   return message_buses.SelfLink()
 
 
+def GetDefaultMessageBusName(location_ref):
+  """Returns the relative resource name of the default message bus."""
+  return '{}/defaultMessageBus'.format(location_ref.RelativeName())
+
+
+def _BuildMessageBusMessage(
+    messages, name, logging_config, crypto_key_name, labels
+):
+  """Builds a MessageBus proto message."""
+  logging_config_enum = None
+  if logging_config is not None:
+    logging_config_enum = messages.LoggingConfig(
+        logSeverity=messages.LoggingConfig.LogSeverityValueValuesEnum(
+            logging_config
+        ),
+    )
+  return messages.MessageBus(
+      name=name,
+      loggingConfig=logging_config_enum,
+      cryptoKeyName=crypto_key_name,
+      labels=labels,
+  )
+
+
+def _BuildMessageBusUpdateMask(
+    logging_config, crypto_key, clear_crypto_key, labels
+):
+  """Builds a comma-separated update mask for a MessageBus."""
+  update_mask = []
+  if logging_config:
+    update_mask.append('loggingConfig')
+  if crypto_key or clear_crypto_key:
+    update_mask.append('cryptoKeyName')
+  if labels:
+    update_mask.append('labels')
+
+  if not update_mask:
+    raise NoFieldsSpecifiedError('Must specify at least one field to update.')
+  return ','.join(update_mask)
+
+
+def _BuildCloudEventAttributes(publishing_messages, event_attributes):
+  """Builds CloudEvent attributes map for Eventarc Publishing v1."""
+  if event_attributes is None:
+    return None
+  cloud_event_cls = (
+      publishing_messages.GoogleCloudEventarcPublishingV1CloudEvent
+  )
+  attr_value_cls = (
+      publishing_messages.GoogleCloudEventarcPublishingV1CloudEventCloudEventAttributeValue
+  )
+  return cloud_event_cls.AttributesValue(
+      additionalProperties=[
+          cloud_event_cls.AttributesValue.AdditionalProperty(
+              key=key,
+              value=attr_value_cls(ceString=value),
+          )
+          for key, value in event_attributes.items()
+      ]
+  )
+
+
+def _BuildCloudEventProtoMessage(
+    publishing_messages,
+    event_id,
+    event_type,
+    event_source,
+    event_data,
+    event_attributes,
+):
+  """Builds a CloudEvent proto message for Eventarc Publishing v1."""
+  if (
+      event_id is None
+      or event_type is None
+      or event_source is None
+      or event_data is None
+  ):
+    return None
+  return publishing_messages.GoogleCloudEventarcPublishingV1CloudEvent(
+      id=event_id,
+      type=event_type,
+      source=event_source,
+      specVersion='1.0',
+      textData=event_data,
+      attributes=_BuildCloudEventAttributes(
+          publishing_messages, event_attributes
+      ),
+  )
+
+
+def _BuildPublishRequestBody(
+    publishing_messages,
+    json_message,
+    avro_message,
+    event_id,
+    event_type,
+    event_source,
+    event_data,
+    event_attributes,
+    destination_enrollment_ref=None,
+):
+  """Builds a PublishRequest body for Eventarc Publishing v1."""
+  return publishing_messages.GoogleCloudEventarcPublishingV1PublishRequest(
+      protoMessage=_BuildCloudEventProtoMessage(
+          publishing_messages,
+          event_id,
+          event_type,
+          event_source,
+          event_data,
+          event_attributes,
+      ),
+      avroMessage=avro_message,
+      jsonMessage=json_message,
+      destinationEnrollment=(
+          destination_enrollment_ref.RelativeName()
+          if destination_enrollment_ref
+          else None
+      ),
+  )
+
+
 class MessageBusClientV1(base.EventarcClientBase):
   """MessageBus Client for interaction with v1 of Eventarc MessageBuses API."""
 
   def __init__(self):
+    """Initializes the instance."""
     super(MessageBusClientV1, self).__init__(
         common.API_NAME, common.API_VERSION_1, 'message bus'
     )
 
-    # Eventarc Client
-    client = apis.GetClientInstance(common.API_NAME, common.API_VERSION_1)
-
-    self._messages = client.MESSAGES_MODULE
-    self._service = client.projects_locations_messageBuses
+    self._messages = self._client.MESSAGES_MODULE
+    self._service = self._client.projects_locations_messageBuses
 
     # Eventarc Publishing client
     publishing_client = apis.GetClientInstance(
@@ -183,17 +302,16 @@ class MessageBusClientV1(base.EventarcClientBase):
 
     publish_req = self._publishing_messages.EventarcpublishingProjectsLocationsMessageBusesPublishRequest(
         messageBus=message_bus_ref.RelativeName(),
-        googleCloudEventarcPublishingV1PublishRequest=self._publishing_messages.GoogleCloudEventarcPublishingV1PublishRequest(
-            protoMessage=self._BuildCloudEventProtoMessage(
-                event_id, event_type, event_source, event_data, event_attributes
-            ),
-            avroMessage=avro_message,
-            jsonMessage=json_message,
-            destinationEnrollment=(
-                destination_enrollment_ref.RelativeName()
-                if destination_enrollment_ref
-                else None
-            ),
+        googleCloudEventarcPublishingV1PublishRequest=_BuildPublishRequestBody(
+            self._publishing_messages,
+            json_message,
+            avro_message,
+            event_id,
+            event_type,
+            event_source,
+            event_data,
+            event_attributes,
+            destination_enrollment_ref=destination_enrollment_ref,
         ),
     )
 
@@ -218,18 +336,12 @@ class MessageBusClientV1(base.EventarcClientBase):
   def BuildMessageBus(
       self, message_bus_ref, logging_config, crypto_key_name, labels
   ):
-    logging_config_enum = None
-    if logging_config is not None:
-      logging_config_enum = self._messages.LoggingConfig(
-          logSeverity=self._messages.LoggingConfig.LogSeverityValueValuesEnum(
-              logging_config
-          ),
-      )
-    return self._messages.MessageBus(
-        name=message_bus_ref.RelativeName(),
-        loggingConfig=logging_config_enum,
-        cryptoKeyName=crypto_key_name,
-        labels=labels,
+    return _BuildMessageBusMessage(
+        self._messages,
+        message_bus_ref.RelativeName(),
+        logging_config,
+        crypto_key_name,
+        labels,
     )
 
   def BuildUpdateMask(
@@ -250,56 +362,196 @@ class MessageBusClientV1(base.EventarcClientBase):
     Raises:
       NoFieldsSpecifiedError: No fields are being updated.
     """
-    update_mask = []
-    if logging_config:
-      update_mask.append('loggingConfig')
-    if crypto_key or clear_crypto_key:
-      update_mask.append('cryptoKeyName')
-    if labels:
-      update_mask.append('labels')
-
-    if not update_mask:
-      raise NoFieldsSpecifiedError('Must specify at least one field to update.')
-    return ','.join(update_mask)
+    return _BuildMessageBusUpdateMask(
+        logging_config, crypto_key, clear_crypto_key, labels
+    )
 
   def LabelsValueClass(self):
     """Returns the labels value class."""
     return self._messages.MessageBus.LabelsValue
 
-  def _BuildCloudEventProtoMessage(
-      self, event_id, event_type, event_source, event_data, event_attributes
-  ):
-    if (
-        event_id is None
-        or event_type is None
-        or event_source is None
-        or event_data is None
-    ):
-      return None
-    return self._publishing_messages.GoogleCloudEventarcPublishingV1CloudEvent(
-        id=event_id,
-        type=event_type,
-        source=event_source,
-        specVersion='1.0',
-        textData=event_data,
-        attributes=self._BuildCloudEventAttributes(event_attributes),
-    )
-
-  def _BuildCloudEventAttributes(self, event_attributes):
-    if event_attributes is None:
-      return None
-    return self._publishing_messages.GoogleCloudEventarcPublishingV1CloudEvent.AttributesValue(
-        additionalProperties=[
-            self._publishing_messages.GoogleCloudEventarcPublishingV1CloudEvent.AttributesValue.AdditionalProperty(
-                key=key,
-                value=self._publishing_messages.GoogleCloudEventarcPublishingV1CloudEventCloudEventAttributeValue(
-                    ceString=value
-                ),
-            )
-            for key, value in event_attributes.items()
-        ]
-    )
-
   @property
   def _resource_label_plural(self):
     return 'message-buses'
+
+
+class DefaultMessageBusClientV1(base.EventarcClientBase):
+  """Client for interaction with v1 of Eventarc DefaultMessageBus API."""
+
+  def __init__(self, location=None):
+    """Initializes the instance.
+
+    Args:
+      location: str or None, optional region for regional endpoints (REP). If
+        None, regional routing is omitted when optional (global endpoint is
+        used) and raises ValueError when regional endpoints are required.
+    """
+    super().__init__(
+        common.API_NAME,
+        common.API_VERSION_1,
+        'default message bus',
+        location=location,
+    )
+    self._messages = self._client.MESSAGES_MODULE
+    self._service = self._client.projects_locations
+
+  def Get(self, location_ref):
+    """Gets the default MessageBus for the specified location.
+
+    Args:
+      location_ref: Resource, the location of the default MessageBus.
+
+    Returns:
+      The MessageBus message.
+    """
+    get_req = (
+        self._messages.EventarcProjectsLocationsGetDefaultMessageBusRequest(
+            name=GetDefaultMessageBusName(location_ref)
+        )
+    )
+    return self._service.GetDefaultMessageBus(get_req)
+
+  def Patch(self, location_ref, message_bus_message, update_mask):
+    """Updates the default MessageBus for the specified location.
+
+    Args:
+      location_ref: Resource, the location of the default MessageBus.
+      message_bus_message: MessageBus, the messageBus message that holds default
+        message bus fields to update.
+      update_mask: str, a comma-separated list of MessageBus fields to update.
+
+    Returns:
+      A long-running operation for update.
+    """
+    patch_req = (
+        self._messages.EventarcProjectsLocationsUpdateDefaultMessageBusRequest(
+            name=GetDefaultMessageBusName(location_ref),
+            messageBus=message_bus_message,
+            updateMask=update_mask,
+        )
+    )
+    return self._service.UpdateDefaultMessageBus(patch_req)
+
+  def BuildMessageBus(
+      self, location_ref, logging_config, crypto_key_name, labels
+  ):
+    """Builds a MessageBus message for the default MessageBus.
+
+    Args:
+      location_ref: Resource, the location of the default MessageBus.
+      logging_config: str or None, log severity for the default MessageBus. If
+        None, loggingConfig is left unset.
+      crypto_key_name: str or None, KMS crypto key resource name for CMEK. If
+        None, cryptoKeyName is left unset (clearing it when included in the
+        update mask).
+      labels: MessageBus.LabelsValue or None, labels value to set. If None,
+        labels is left unset.
+
+    Returns:
+      The constructed MessageBus message.
+    """
+    return _BuildMessageBusMessage(
+        self._messages,
+        GetDefaultMessageBusName(location_ref),
+        logging_config,
+        crypto_key_name,
+        labels,
+    )
+
+  def BuildUpdateMask(
+      self, logging_config, crypto_key, clear_crypto_key, labels
+  ):
+    """Builds an update mask for updating the default MessageBus.
+
+    Args:
+      logging_config: bool, whether to update the logging config.
+      crypto_key: bool, whether to update the crypto key.
+      clear_crypto_key: bool, whether to clear the crypto key.
+      labels: bool, whether to update the labels.
+
+    Returns:
+      The update mask as a string.
+
+    Raises:
+      NoFieldsSpecifiedError: No fields are being updated.
+    """
+    return _BuildMessageBusUpdateMask(
+        logging_config, crypto_key, clear_crypto_key, labels
+    )
+
+  def LabelsValueClass(self):
+    """Returns the labels value class."""
+    return self._messages.MessageBus.LabelsValue
+
+  @property
+  def _resource_label_plural(self):
+    return 'default-message-bus'
+
+
+class DefaultMessageBusPublishingClientV1:
+  """Client for publishing events to the Eventarc default MessageBus API."""
+
+  def __init__(self, location=None):
+    """Initializes the instance.
+
+    Args:
+      location: str or None, optional region for regional endpoints (REP). If
+        None, regional routing is omitted when optional (global endpoint is
+        used) and raises ValueError when regional endpoints are required.
+    """
+    publishing_client = apis.GetClientInstance(
+        common_publishing.API_NAME,
+        common_publishing.API_VERSION_1,
+        location=location,
+    )
+    self._messages = publishing_client.MESSAGES_MODULE
+    # TODO(b/561617072): Switch to `projects_locations_defaultMessageBus` if
+    # the public publishing discovery doc adds a dedicated defaultMessageBus
+    # collection. Both share the `v1/{+messageBus}:publish` path template, so
+    # passing `GetDefaultMessageBusName(location_ref)` routes requests to
+    # `projects/{project}/locations/{location}/defaultMessageBus:publish`.
+    self._service = publishing_client.projects_locations_messageBuses
+
+  def Publish(
+      self,
+      location_ref,
+      json_message,
+      avro_message,
+      event_id,
+      event_type,
+      event_source,
+      event_data,
+      event_attributes,
+  ):
+    """Publishes a CloudEvent to the default MessageBus.
+
+    Args:
+      location_ref: Resource, the location of the default MessageBus.
+      json_message: str or None, the JSON string payload to publish.
+      avro_message: bytes or None, the binary Avro payload to publish.
+      event_id: str or None, the id of the event.
+      event_type: str or None, the type of the event.
+      event_source: str or None, the source of the event.
+      event_data: str or None, the data of the event.
+      event_attributes: dict or None, the attributes of the event.
+
+    Returns:
+      The PublishResponse message returned by the API.
+    """
+    req_cls = (
+        self._messages.EventarcpublishingProjectsLocationsMessageBusesPublishRequest
+    )
+    publish_req = req_cls(
+        messageBus=GetDefaultMessageBusName(location_ref),
+        googleCloudEventarcPublishingV1PublishRequest=_BuildPublishRequestBody(
+            self._messages,
+            json_message,
+            avro_message,
+            event_id,
+            event_type,
+            event_source,
+            event_data,
+            event_attributes,
+        ),
+    )
+    return self._service.Publish(publish_req)

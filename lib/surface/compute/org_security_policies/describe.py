@@ -43,7 +43,16 @@ class Describe(base.DescribeCommand):
   @classmethod
   def Args(cls, parser):
     cls.ORG_SECURITY_POLICY_ARG = flags.OrgSecurityPolicyArgument(
-        required=True, operation='describe')
+        required=True,
+        operation='describe',
+        short_help=(
+            'Short name or numeric ID of the organization security policy to'
+            ' describe. This argument accepts either the short name assigned'
+            ' during creation (for example, `my-org-policy`, which requires'
+            ' `--organization`) or the system-generated numeric ID (for'
+            ' example, `123456789012`).'
+        ),
+    )
     cls.ORG_SECURITY_POLICY_ARG.AddArgument(parser, operation_type='get')
     parser.add_argument(
         '--organization',

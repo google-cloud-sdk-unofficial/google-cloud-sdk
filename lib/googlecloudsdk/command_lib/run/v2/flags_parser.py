@@ -958,6 +958,9 @@ def GetWorkerPoolConfigurationChanges(
     changes.extend(_GetWorkerPoolScalingChanges(args, release_track))
   if flags.HasInstanceSplitChanges(args):
     changes.append(_GetInstanceSplitChanges(args))
+  # SSH
+  if flags.FlagIsExplicitlySet(args, 'ssh'):
+    changes.append(config_changes.WorkerPoolSshChange(ssh_enabled=args.ssh))
   if 'no_promote' in args and args.no_promote:
     changes.append(config_changes.NoPromoteChange())
   _PrependClientNameAndVersionChange(args, changes)

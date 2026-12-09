@@ -1187,16 +1187,27 @@ class NetworkmanagementProjectsLocationsNetworkMonitoringProvidersMonitoringPoin
   PointsDownloadInstallScriptRequest object.
 
   Enums:
-    CloudDeploymentTypeValueValuesEnum: Optional. The deployment type for
-      Cloud Monitoring Points.
+    CloudDeploymentTypeValueValuesEnum: Optional. Specifies the deployment
+      type for Cloud Monitoring Points. Supported values: `TERRAFORM` for
+      `GCE_VM`; `BICEP` or `TERRAFORM` for `AZURE_VM`; and `CLOUD_FORMATION`
+      or `TERRAFORM` for `AWS_EC2`. If unspecified, defaults to `TERRAFORM`,
+      `BICEP`, and `CLOUD_FORMATION`, respectively. Leave it unspecified for
+      other types.
     MonitoringPointTypeValueValuesEnum: Required. The type of the monitoring
       point.
 
   Fields:
     _password: Optional. Password for logging into the MonitoringPoint.
-    cloudDeploymentType: Optional. The deployment type for Cloud Monitoring
-      Points.
-    hostname: Required. The hostname of the MonitoringPoint, e.g. "test-vm"
+    cloudDeploymentType: Optional. Specifies the deployment type for Cloud
+      Monitoring Points. Supported values: `TERRAFORM` for `GCE_VM`; `BICEP`
+      or `TERRAFORM` for `AZURE_VM`; and `CLOUD_FORMATION` or `TERRAFORM` for
+      `AWS_EC2`. If unspecified, defaults to `TERRAFORM`, `BICEP`, and
+      `CLOUD_FORMATION`, respectively. Leave it unspecified for other types.
+    hostname: Required. The hostname of the MonitoringPoint, for example
+      `test-vm`. Must contain only ASCII letters, digits, and hyphens. When
+      `monitoring_point_type` is `GCE_VM`, it must also be 1-40 characters
+      long, start with a lowercase letter, end with a lowercase letter or
+      digit, and contain no uppercase letters.
     monitoringPointType: Required. The type of the monitoring point.
     ntpServerAddress: Optional. Network Time Protocol a user can configure. If
       the user omits the field, the default is either NTP servers provided in
@@ -1227,14 +1238,19 @@ class NetworkmanagementProjectsLocationsNetworkMonitoringProvidersMonitoringPoin
   """
 
   class CloudDeploymentTypeValueValuesEnum(_messages.Enum):
-    r"""Optional. The deployment type for Cloud Monitoring Points.
+    r"""Optional. Specifies the deployment type for Cloud Monitoring Points.
+    Supported values: `TERRAFORM` for `GCE_VM`; `BICEP` or `TERRAFORM` for
+    `AZURE_VM`; and `CLOUD_FORMATION` or `TERRAFORM` for `AWS_EC2`. If
+    unspecified, defaults to `TERRAFORM`, `BICEP`, and `CLOUD_FORMATION`,
+    respectively. Leave it unspecified for other types.
 
     Values:
       CLOUD_DEPLOYMENT_TYPE_UNSPECIFIED: Default value. If unspecified,
         defaults to `TERRAFORM` for `GCE_VM`, `BICEP` for `AZURE_VM`, and
         `CLOUD_FORMATION` for `AWS_EC2`.
-      TERRAFORM: Deploys using Terraform.
-      CLOUD_FORMATION: Deploys using AWS Cloud Formation. Supported only for
+      TERRAFORM: Deploys using Terraform. Supported only for `GCE_VM`,
+        `AZURE_VM`, and `AWS_EC2` deployments.
+      CLOUD_FORMATION: Deploys using AWS CloudFormation. Supported only for
         `AWS_EC2` deployments.
       BICEP: Deploys using Azure Bicep. Supported only for `AZURE_VM`
         deployments.

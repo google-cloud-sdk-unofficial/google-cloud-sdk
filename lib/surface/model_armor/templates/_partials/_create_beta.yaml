@@ -204,6 +204,48 @@
                 enum_value: DISABLED
                 help_text: |-
                   Disabled
+        - group:
+            api_field: template.filterConfig.csamFilterSettings
+            required: false
+            help_text: |-
+              Child sexual abuse material (CSAM) filter settings.
+            params:
+            - arg_name: csam-filter-settings-enforcement
+              api_field: template.filterConfig.csamFilterSettings.filterEnforcement
+              required: false
+              help_text: |-
+                Specifies whether the CSAM filter is enabled or disabled.
+              choices:
+              - arg_value: enabled
+                enum_value: ENABLED
+                help_text: |-
+                  Enables CSAM detection filtering for user prompts and model responses.
+              - arg_value: disabled
+                enum_value: DISABLED
+                help_text: |-
+                  Disables CSAM detection filtering for user prompts and model responses.
+            - arg_name: csam-filter-settings-confidence-level
+              api_field: template.filterConfig.csamFilterSettings.confidenceLevel
+              required: false
+              help_text: |-
+                Confidence level for this CSAM filter.
+                This field is used to determine the threshold for the filter. If
+                detection confidence is greater than or equal to the specified level, a
+                positive match is reported. Confidence level will only be used if the
+                filter is enabled.
+              choices:
+              - arg_value: low-and-above
+                enum_value: LOW_AND_ABOVE
+                help_text: |-
+                  Highest chance of a false positive.
+              - arg_value: medium-and-above
+                enum_value: MEDIUM_AND_ABOVE
+                help_text: |-
+                  Some chance of false positives.
+              - arg_value: high
+                enum_value: HIGH
+                help_text: |-
+                  Low chance of false positives.
     - group:
         api_field: template.templateMetadata
         required: false

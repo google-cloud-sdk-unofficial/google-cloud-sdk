@@ -430,10 +430,14 @@ def _AddUpdatePolicyMaxUnavailableFlag(group):
       metavar='MAX_UNAVAILABLE',
       type=str,
       help=(
-          'Maximum number of VMs that can be unavailable during the update '
-          'process. This can be a fixed number (e.g. 5) or a percentage of '
-          'size to the managed instance group (e.g. 10%). Defaults to the '
-          'number of zones in which the managed instance group operates.'
+          """
+          Maximum number of virtual machines that can be unavailable during
+          the update process. This value can be formatted as either a fixed
+          integer representing the exact instance count (for example, `5`) or
+          as a percentage string of the managed instance group's total size
+          ending with a `%` symbol (for example, `10%`). Defaults to the
+          number of zones in which the managed instance group operates.
+          """
       ),
   )
 
@@ -444,9 +448,13 @@ def _AddUpdatePolicyMaxSurgeFlag(group):
       metavar='MAX_SURGE',
       type=str,
       help=(
-          'Maximum additional number of VMs that can be created during the '
-          'update process. This can be a fixed number (e.g. 5) or a percentage '
-          'of size to the managed instance group (e.g. 10%).'
+          """
+          Maximum number of additional virtual machines that can be created
+          above the target capacity during the update process. This parameter
+          accepts either a fixed integer representing the exact number of
+          instances (for example, `5`) or a percentage string calculated against
+          the total size of the managed instance group (for example, `10%`).
+          """
       ),
   )
 
@@ -853,10 +861,13 @@ def AddStandbyPolicyFlags(parser):
       '--standby-policy-initial-delay',
       type=int,
       help=(
-          'Specifies the number of seconds that the MIG should wait before'
-          ' suspending or stopping a VM. The initial delay gives the'
-          ' initialization script the time to prepare your VM for a quick scale'
-          ' out.'
+          """
+          Duration in seconds that the Managed Instance Group (MIG) waits
+          before suspending or stopping a VM. This value must be provided as an
+          integer (for example, `120`). The initial delay ensures the
+          initialization script has sufficient time to prepare the VM for a
+          quick scale out.
+          """
       ),
   )
   parser.add_argument(
@@ -920,9 +931,12 @@ def AddWorkloadPolicyFlag(parser: parser_arguments.ArgumentInterceptor):
       type=str,
       metavar='WORKLOAD_POLICY',
       help=(
-          'Specifies the workload policy for the managed instance group. It '
-          'can be a full or partial URL to a resource policy containing '
-          'the workload policy.'
+          """
+          Full or partial URL to a Compute Engine resource policy that defines
+          the workload requirements for the managed instance group. The value is
+          a string formatted as a complete REST URI or a relative resource path
+          (for example, `projects/my-project-id/regions/us-central1/resourcePolicies/my-workload-policy`).
+          """
       ),
   )
 

@@ -16,6 +16,7 @@
 
 
 from googlecloudsdk.calliope import arg_parsers
+from googlecloudsdk.calliope import base
 
 
 def AddFullUri(parser, positional=False, help_text=None, **kwargs):
@@ -71,6 +72,44 @@ def AddPIJBFilterSettingsGroup(parser):
           ' be either "high", "medium-and-above" or "low-and-above"'
       ),
   )
+
+
+def AddCsamFilterSettingsGroup(parser):
+  """Add flags for specifying CSAM filter settings."""
+  group = parser.add_group(
+      mutex=False, help='Child sexual abuse material (CSAM) filter settings.'
+  )
+  base.ChoiceArgument(
+      _ArgOrFlag('csam-filter-settings-enforcement', False),
+      metavar='CSAM_FILTER_SETTINGS_ENFORCEMENT',
+      choices={
+          'enabled': (
+              'Enables CSAM detection filtering for user prompts and model'
+              ' responses.'
+          ),
+          'disabled': (
+              'Disables CSAM detection filtering for user prompts and model'
+              ' responses.'
+          ),
+      },
+      help_str='Specifies whether the CSAM filter is enabled or disabled.',
+  ).AddToParser(group)
+  base.ChoiceArgument(
+      _ArgOrFlag('csam-filter-settings-confidence-level', False),
+      metavar='CSAM_FILTER_SETTINGS_CONFIDENCE_LEVEL',
+      choices={
+          'low-and-above': 'Highest chance of a false positive.',
+          'medium-and-above': 'Some chance of false positives.',
+          'high': 'Low chance of false positives.',
+      },
+      help_str=(
+          'Confidence level for this CSAM filter. This field is used to'
+          ' determine the threshold for the filter. If detection confidence is'
+          ' greater than or equal to the specified level, a positive match is'
+          ' reported. Confidence level will only be used if the filter is'
+          ' enabled.'
+      ),
+  ).AddToParser(group)
 
 
 def AddSDPFilterBasicConfigGroup(parser):

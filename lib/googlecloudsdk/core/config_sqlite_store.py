@@ -19,6 +19,7 @@ import json
 import logging
 import os
 import sqlite3
+import threading
 from typing import Dict
 
 from googlecloudsdk.core import config
@@ -36,33 +37,47 @@ class _SqlCursor(object):
 
   def __init__(self, store_file):
     self._store_file = store_file
-    self._connection = None
-    self._cursor = None
+    self._local = threading.local()
 
   def __enter__(self):
-    self._connection = sqlite3.connect(
+    self._local.connection = sqlite3.connect(
         self._store_file,
+        timeout=5.0,
         detect_types=sqlite3.PARSE_DECLTYPES,
         isolation_level=None,  # Use autocommit mode.
         check_same_thread=True,  # Only creating thread may use the connection.
     )
-    # Wait up to 1 second for any locks to clear up.
+    # Wait up to 5 seconds for any locks to clear up.
     # https://sqlite.org/pragma.html#pragma_busy_timeout
-    self._connection.execute('PRAGMA busy_timeout = 1000')
-    self._cursor = self._connection.cursor()
+    self._local.connection.execute('PRAGMA busy_timeout = 5000')
+    self._local.cursor = self._local.connection.cursor()
     return self
 
   def __exit__(self, exc_type, unused_value, unused_traceback):
-    if not exc_type:
-      # Don't try to commit if exception is in progress.
-      self._connection.commit()
-    self._connection.close()
+    try:
+      cursor = getattr(self._local, 'cursor', None)
+      if cursor is not None:
+        self._local.last_rowcount = cursor.rowcount
+      connection = getattr(self._local, 'connection', None)
+      if connection:
+        try:
+          if not exc_type:
+            # Don't try to commit if exception is in progress.
+            connection.commit()
+        finally:
+          connection.close()
+    finally:
+      self._local.connection = None
+      self._local.cursor = None
 
   def RowCount(self):
-    return self._cursor.rowcount
+    cursor = getattr(self._local, 'cursor', None)
+    if cursor is not None:
+      return cursor.rowcount
+    return getattr(self._local, 'last_rowcount', -1)
 
   def Execute(self, *args):
-    return self._cursor.execute(*args)
+    return self._local.cursor.execute(*args)
 
 
 def GetConfigStore(config_name=None):
@@ -129,16 +144,60 @@ class InvalidValueError(Error):
   """An exception to be raised when the set value of a config attribute is invalid."""
 
 
+def _IsDatabaseCorruptedError(error):
+  return isinstance(error, sqlite3.DatabaseError) and not isinstance(
+      error,
+      (
+          sqlite3.OperationalError,
+          sqlite3.DataError,
+          sqlite3.IntegrityError,
+          sqlite3.ProgrammingError,
+          sqlite3.InternalError,
+          sqlite3.NotSupportedError,
+      ),
+  )
+
+
 class SqliteConfigStore(object):
   """Sqlite backed config store."""
 
   def __init__(self, store_file, config_name):
+    self._store_file = store_file
     self._cursor = _SqlCursor(store_file)
     self._config_name = config_name
+    try:
+      self._InitTable()
+    except sqlite3.DatabaseError as e:
+      if not self._TryRecreateCorruptedDb(e):
+        logging.warning(
+            'Could not initialize config database [%s]: %s',
+            store_file,
+            str(e),
+        )
+
+  def _InitTable(self):
     self._Execute(
         'CREATE TABLE IF NOT EXISTS config '
         '(config_attr TEXT PRIMARY KEY, value BLOB)'
     )
+
+  def _RecreateCorruptedDb(self, error):
+    logging.warning(
+        'Config database [%s] is corrupted (%s); recreating it.',
+        self._store_file,
+        str(error),
+    )
+    self.DeleteConfig()
+    self._InitTable()
+
+  def _TryRecreateCorruptedDb(self, error):
+    if not _IsDatabaseCorruptedError(error):
+      return False
+    try:
+      self._RecreateCorruptedDb(error)
+      return True
+    except sqlite3.DatabaseError:
+      return False
 
   def _Execute(self, *args):
     with self._cursor as cur:
@@ -147,13 +206,14 @@ class SqliteConfigStore(object):
   def _LoadAttribute(self, config_attr, required):
     """Returns the attribute value from the SQLite table."""
     loaded_config = None
-    with self._cursor as cur:
-      try:
+    try:
+      with self._cursor as cur:
         loaded_config = cur.Execute(
             'SELECT value FROM config WHERE config_attr = ?',
             (config_attr,),
         ).fetchone()
-      except sqlite3.OperationalError as e:
+    except sqlite3.DatabaseError as e:
+      if not self._TryRecreateCorruptedDb(e):
         logging.warning(
             'Could not load config attribute [%s] in cache: %s',
             config_attr,
@@ -172,12 +232,13 @@ class SqliteConfigStore(object):
   def _Load(self):
     """Returns the entire config object from the SQLite table."""
     loaded_config = None
-    with self._cursor as cur:
-      try:
+    try:
+      with self._cursor as cur:
         loaded_config = cur.Execute(
             'SELECT config_attr, value FROM config ORDER BY rowid',
         ).fetchall()
-      except sqlite3.OperationalError as e:
+    except sqlite3.DatabaseError as e:
+      if not self._TryRecreateCorruptedDb(e):
         logging.warning(
             'Could not store config attribute in cache: %s', (str(e))
         )
@@ -317,14 +378,34 @@ class SqliteConfigStore(object):
       config_attr: string, the primary key of the attribute to store.
       config_value: obj, the value of the config key attribute.
     """
-    self._Execute(
-        'REPLACE INTO config (config_attr, value) VALUES (?,?)',
-        (config_attr, config_value),
-    )
+    try:
+      self._Execute(
+          'REPLACE INTO config (config_attr, value) VALUES (?,?)',
+          (config_attr, config_value),
+      )
+    except sqlite3.DatabaseError as e:
+      if self._TryRecreateCorruptedDb(e):
+        try:
+          self._Execute(
+              'REPLACE INTO config (config_attr, value) VALUES (?,?)',
+              (config_attr, config_value),
+          )
+          return
+        except sqlite3.DatabaseError as retry_e:
+          e = retry_e
+      logging.warning(
+          'Could not store config attribute [%s] in cache: %s',
+          config_attr,
+          str(e),
+      )
 
   def DeleteConfig(self):
     """Permanently erases the config .db file."""
-    config_db_path = config.Paths().config_db_path.format(self._config_name)
+    config_db_path = (
+        self._store_file
+        if getattr(self, '_store_file', None)
+        else config.Paths().config_db_path.format(self._config_name)
+    )
 
     try:
       if os.path.exists(config_db_path):

@@ -20,10 +20,9 @@ from googlecloudsdk.command_lib.run import flags
 from googlecloudsdk.command_lib.run import ssh_command
 
 
-@base.ReleaseTracks(base.ReleaseTrack.ALPHA)
+@base.ReleaseTracks(base.ReleaseTrack.ALPHA, base.ReleaseTrack.BETA)
 @base.Hidden
 @base.DefaultUniverseOnly
-@base.RegionalEndpointsSupported
 class Ssh(ssh_command.BaseSshCommand):
   """SSH into a job instance."""
 
@@ -35,16 +34,21 @@ class Ssh(ssh_command.BaseSshCommand):
       ),
       'EXAMPLES': (
           """\
-          To start an interactive shell session with a Cloud Run job:
+          To start an interactive shell session with a single-task Cloud Run job execution:
 
-              $ {command} my-job --instance=my-instance-id
+              $ {command} my-job --execution=my-execution-id
+
+          To connect to a specific task of a Cloud Run job execution:
+
+              $ {command} my-job --execution=my-execution-id --task=2
           """
       ),
   }
 
   @classmethod
   def Args(cls, parser):
-    flags.AddInstanceArg(parser)
+    flags.AddExecutionArg(parser)
+    flags.AddTaskArg(parser)
     cls.AddBaseArgs(parser)
     parser.add_argument('job', help='The name of the job to SSH into.')
 
@@ -53,5 +57,5 @@ class Ssh(ssh_command.BaseSshCommand):
         args,
         constants.WorkloadType.JOB,
         args.job,
-        getattr(args, 'instance', None),
+        getattr(args, 'task', None),
     )

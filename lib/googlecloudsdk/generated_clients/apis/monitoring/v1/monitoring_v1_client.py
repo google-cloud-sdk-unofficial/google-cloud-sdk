@@ -50,6 +50,9 @@ class MonitoringV1(base_api.BaseApiClient):
     self.projects_location_prometheus = self.ProjectsLocationPrometheusService(self)
     self.projects_location = self.ProjectsLocationService(self)
     self.projects = self.ProjectsService(self)
+    self.prometheus_api_v2 = self.PrometheusApiV2Service(self)
+    self.prometheus_api = self.PrometheusApiService(self)
+    self.prometheus = self.PrometheusService(self)
 
   class LocationsGlobalMetricsScopesProjectsService(base_api.BaseApiService):
     """Service class for the locations_global_metricsScopes_projects resource."""
@@ -636,5 +639,61 @@ class MonitoringV1(base_api.BaseApiClient):
 
     def __init__(self, client):
       super(MonitoringV1.ProjectsService, self).__init__(client)
+      self._upload_configs = {
+          }
+
+  class PrometheusApiV2Service(base_api.BaseApiService):
+    """Service class for the prometheus_api_v2 resource."""
+
+    _NAME = 'prometheus_api_v2'
+
+    def __init__(self, client):
+      super(MonitoringV1.PrometheusApiV2Service, self).__init__(client)
+      self._upload_configs = {
+          }
+
+    def Write(self, request, global_params=None):
+      r"""Writes Prometheus time series to Cloud Monitoring using the Prometheus Remote Write protocol.This method is compatible with Prometheus's remote write 2.0 spec: https://prometheus.io/docs/specs/prw/remote_write_spec_2_0.
+
+      Args:
+        request: (Request) input message
+        global_params: (StandardQueryParameters, default: None) global arguments
+      Returns:
+        (HttpBody) The response message.
+      """
+      config = self.GetMethodConfig('Write')
+      return self._RunMethod(
+          config, request, global_params=global_params)
+
+    Write.method_config = lambda: base_api.ApiMethodInfo(
+        http_method='POST',
+        method_id='monitoring.prometheus.api.v2.write',
+        ordered_params=[],
+        path_params=[],
+        query_params=[],
+        relative_path='v1/prometheus/api/v2/write',
+        request_field='<request>',
+        request_type_name='Request',
+        response_type_name='HttpBody',
+        supports_download=False,
+    )
+
+  class PrometheusApiService(base_api.BaseApiService):
+    """Service class for the prometheus_api resource."""
+
+    _NAME = 'prometheus_api'
+
+    def __init__(self, client):
+      super(MonitoringV1.PrometheusApiService, self).__init__(client)
+      self._upload_configs = {
+          }
+
+  class PrometheusService(base_api.BaseApiService):
+    """Service class for the prometheus resource."""
+
+    _NAME = 'prometheus'
+
+    def __init__(self, client):
+      super(MonitoringV1.PrometheusService, self).__init__(client)
       self._upload_configs = {
           }

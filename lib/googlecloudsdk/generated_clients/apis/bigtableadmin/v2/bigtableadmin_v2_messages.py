@@ -103,9 +103,9 @@ class ApplyDdlRequest(_messages.Message):
       applied. Format: `projects/{project}/instances/{instance}`.
     statements: Required. The list of DDL statements to be applied
       sequentially. Each statement is a string with a single DDL statement.
-      Example: "CREATE TABLE MyTable ( Family1 STRING(MAX), Family2
-      BYTES(4096) )" "ALTER TABLE MyTable ADD COLUMN Family3 INT64" "DROP
-      TABLE MyTable"
+      Example: * `"CREATE TABLE MyTable (_key BYTES PRIMARY KEY, cf1 MAP, cf2
+      MAP)"` * `"ALTER TABLE MyTable ADD COLUMN cf3 MAP"` * `"DROP TABLE
+      MyTable"`
   """
 
   name = _messages.StringField(1)
@@ -3190,14 +3190,7 @@ class GoogleBigtableAdminV2MaterializedViewClusterState(_messages.Message):
 
 
 class GoogleBigtableAdminV2MemoryLayerMemoryConfig(_messages.Message):
-  r"""Configuration of a memory layer.
-
-  Fields:
-    storageSizeGib: Output only. Reporting the current size of the memory
-      layer in GiB.
-  """
-
-  storageSizeGib = _messages.IntegerField(1, variant=_messages.Variant.INT32)
+  r"""Configuration of a memory layer."""
 
 
 class GoogleBigtableAdminV2TypeAggregate(_messages.Message):
@@ -5741,13 +5734,14 @@ class WasmFunction(_messages.Message):
       TIMESTAMP - ARRAY of the above types.
     source: Required. Input only. The WASM binary in source .wasm format.
       Maximum size: 10 MiB.
-    sourceSha256: Output only. SHA-256 hash of source. Computed server-side.
+    sourceSha256: Output only. Unprefixed 64-character lowercase hex-encoded
+      SHA-256 hash of source. Computed server-side.
   """
 
   arguments = _messages.MessageField('Argument', 1, repeated=True)
   returnType = _messages.MessageField('Type', 2)
   source = _messages.BytesField(3)
-  sourceSha256 = _messages.BytesField(4)
+  sourceSha256 = _messages.StringField(4)
 
 
 encoding.AddCustomJsonFieldMapping(

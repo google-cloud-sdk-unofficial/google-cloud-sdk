@@ -1694,8 +1694,6 @@ class CopyRepositoryMetadata(_messages.Message):
     copyFailureTime: Represents the time that the copy operation failed.
     copyStartTime: The time that the request was received, and the time we
       will copy from. Artifacts pushed after this time will not be copied.
-    destinationRepository: Repository being copied to. Format:
-      projects/{project}/locations/{location}/repositories/{repository}
     packagesCopiedCount: The total number of packages successfully copied.
     skippedVersionErrorCount: Indicates the total number of skipped version
       errors encountered during the repo copy.
@@ -1704,8 +1702,6 @@ class CopyRepositoryMetadata(_messages.Message):
       capped at 100 to avoid excessive response size. You may compare the
       length of this list with the value of `skipped_version_error_count` to
       determine if the list was truncated.
-    sourceRepository: Repository being copied from. Format:
-      projects/{project}/locations/{location}/repositories/{repository}
     totalPackagesCount: The total number of packages in the repository.
     totalVersionsCount: The total number of versions in the repository. You
       can use this field to calculate the progress of the repository copy:
@@ -1716,14 +1712,12 @@ class CopyRepositoryMetadata(_messages.Message):
 
   copyFailureTime = _messages.StringField(1)
   copyStartTime = _messages.StringField(2)
-  destinationRepository = _messages.StringField(3)
-  packagesCopiedCount = _messages.IntegerField(4, variant=_messages.Variant.INT32)
-  skippedVersionErrorCount = _messages.IntegerField(5, variant=_messages.Variant.INT32)
-  skippedVersionErrorSamples = _messages.MessageField('SkippedVersionError', 6, repeated=True)
-  sourceRepository = _messages.StringField(7)
-  totalPackagesCount = _messages.IntegerField(8, variant=_messages.Variant.INT32)
-  totalVersionsCount = _messages.IntegerField(9, variant=_messages.Variant.INT32)
-  versionsCopiedCount = _messages.IntegerField(10, variant=_messages.Variant.INT32)
+  packagesCopiedCount = _messages.IntegerField(3, variant=_messages.Variant.INT32)
+  skippedVersionErrorCount = _messages.IntegerField(4, variant=_messages.Variant.INT32)
+  skippedVersionErrorSamples = _messages.MessageField('SkippedVersionError', 5, repeated=True)
+  totalPackagesCount = _messages.IntegerField(6, variant=_messages.Variant.INT32)
+  totalVersionsCount = _messages.IntegerField(7, variant=_messages.Variant.INT32)
+  versionsCopiedCount = _messages.IntegerField(8, variant=_messages.Variant.INT32)
 
 
 class CopyRepositoryRequest(_messages.Message):
@@ -1748,8 +1742,6 @@ class CopyRepositoryResponse(_messages.Message):
       completed.
     copyStartTime: The time that the request was received, and the time we
       will copy from. Artifacts pushed after this time will not be copied.
-    destinationRepository: Repository copied to. Format:
-      projects/{project}/locations/{location}/repositories/{repository}
     packagesCopiedCount: The total number of packages successfully copied.
     skippedVersionErrorCount: Indicates the total number of skipped version
       errors encountered during the repo copy.
@@ -1758,19 +1750,15 @@ class CopyRepositoryResponse(_messages.Message):
       capped at 100 to avoid excessive response size. You may compare the
       length of this list with the value of `skipped_version_error_count` to
       determine if the list was truncated.
-    sourceRepository: Repository copied from. Format:
-      projects/{project}/locations/{location}/repositories/{repository}
     versionsCopiedCount: The total number of versions successfully copied.
   """
 
   copyCompleteTime = _messages.StringField(1)
   copyStartTime = _messages.StringField(2)
-  destinationRepository = _messages.StringField(3)
-  packagesCopiedCount = _messages.IntegerField(4, variant=_messages.Variant.INT32)
-  skippedVersionErrorCount = _messages.IntegerField(5, variant=_messages.Variant.INT32)
-  skippedVersionErrorSamples = _messages.MessageField('SkippedVersionError', 6, repeated=True)
-  sourceRepository = _messages.StringField(7)
-  versionsCopiedCount = _messages.IntegerField(8, variant=_messages.Variant.INT32)
+  packagesCopiedCount = _messages.IntegerField(3, variant=_messages.Variant.INT32)
+  skippedVersionErrorCount = _messages.IntegerField(4, variant=_messages.Variant.INT32)
+  skippedVersionErrorSamples = _messages.MessageField('SkippedVersionError', 5, repeated=True)
+  versionsCopiedCount = _messages.IntegerField(6, variant=_messages.Variant.INT32)
 
 
 class DockerImage(_messages.Message):
@@ -3714,6 +3702,7 @@ class Repository(_messages.Message):
       GENERIC: Generic package format.
       RUBY: Ruby package format.
       CONDA: Conda package format.
+      CARGO: Cargo package format.
     """
     FORMAT_UNSPECIFIED = 0
     DOCKER = 1
@@ -3728,6 +3717,7 @@ class Repository(_messages.Message):
     GENERIC = 10
     RUBY = 11
     CONDA = 12
+    CARGO = 13
 
   class ModeValueValuesEnum(_messages.Enum):
     r"""Optional. The mode of the repository.
@@ -4475,6 +4465,7 @@ class Version(_messages.Message):
       GENERIC: Generic package format.
       RUBY: Ruby package format.
       CONDA: Conda package format.
+      CARGO: Cargo package format.
     """
     FORMAT_UNSPECIFIED = 0
     DOCKER = 1
@@ -4489,6 +4480,7 @@ class Version(_messages.Message):
     GENERIC = 10
     RUBY = 11
     CONDA = 12
+    CARGO = 13
 
   @encoding.MapUnrecognizedFields('additionalProperties')
   class AnnotationsValue(_messages.Message):
@@ -4558,12 +4550,10 @@ class VersionFilter(_messages.Message):
 
   Fields:
     createdWithin: Optional. Only copy versions created within this duration
-      of the operation's start time. Must be at least 1 day (24 hours). For
-      repositories migrated from GCR, creation time is the original GCR upload
-      time.
+      of the operation's start time. Must be at least 1 hour. For repositories
+      migrated from GCR, creation time is the original GCR upload time.
     updatedWithin: Optional. Only copy versions created or updated within this
-      duration of the operation's start time. Must be at least 1 day (24
-      hours).
+      duration of the operation's start time. Must be at least 1 hour.
   """
 
   createdWithin = _messages.StringField(1)
